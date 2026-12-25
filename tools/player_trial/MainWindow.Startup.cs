@@ -38,30 +38,19 @@ namespace PlayerTrial
         /// <summary>Пуск: эталон, видео, сенсор (--no-sensor пропускает), затем снимок --shot.</summary>
         private async Task ApplyStartup()
         {
-            // сцена комнаты (specs/player/trial-scene.md, S110, окно T109u): загружается при старте;
-            // в регрессиях и на снимках файл демо-сцены data/preview/scene-demo.json, настоящий
-            // data/scene/scene.json не читается; файла нет — пустое состояние (демо-подмена в отладке).
-            // Путь запоминается: после ритуала и быстрой проверки сцена пишется в тот же файл (T109s)
-            scenePath = opts.Regress != null || opts.GameState != null
-                ? Path.Combine(RepoRoot(), "data", "preview", "scene-demo.json")
-                : Path.Combine(RepoRoot(), "data", "scene", "scene.json");
+            // план старта (T111f8st1): путь сцены, состояние снимка до игры, прямой старт,
+            // демонстрационная история; сцена пишется в тот же файл после ритуала и быстрой
+            // проверки (T109s), файла нет — пустое состояние (демо-подмена в отладке)
+            var plan = StartupPlan.From(opts, RepoRoot());
+            scenePath = plan.ScenePath;
             var sceneAtStart = SceneStore.Load(scenePath);
             scene = sceneAtStart.Current;
             journal?.Note("event", "сцена при старте: " + (scene.Screen != null ? "экран есть" : "экрана нет")
                 + ", версий " + (sceneAtStart.Versions.Count + 1).ToString(CultureInfo.InvariantCulture)); // сцена при старте (T110ad2)
             preGame.SetScene(scene); // таблица «Параметров сцены» строится по сцене запуска (S117, T109t1)
 
-            // экраны до трека (specs/player/trial-pre-game.md, S66, S69, T70, T71, T72a): в игре без аргументов
-            // снимков, регрессий (кроме pregame, catalog и duo) и туров окно стартует на ступени PreGame без записи;
-            // перечень состояний снимков до игры — единый с Program.cs: Options.PreGameShotStates (T110y3g)
-            var preGameState = opts.GameState != null
-                && Array.IndexOf(Options.PreGameShotStates, opts.GameState) >= 0
-                ? opts.GameState
-                : null;
-            var playDirectly = opts.Tour != null
-                || (opts.Regress != null && opts.Regress != "pregame" && opts.Regress != "catalog" && opts.Regress != "duo"
-                    && opts.Regress != "capture") // регрессия capture (T111c) идёт полным путём игры: ритуал, узнавание, настройка сцены
-                || (opts.GameState != null && preGameState == null);
+            var preGameState = plan.PreGameState;
+            var playDirectly = plan.PlayDirectly;
             if ((opts.Ui == "game" || opts.Regress == "capture") && !playDirectly)
             {
                 SetUiMode(UiMode.Game);
@@ -80,32 +69,10 @@ namespace PlayerTrial
                     RecordCatalog.EnsureStats(catalog, RepoRoot(),
                         StatsTable.Load(Path.Combine(RepoRoot(), "data", "derived", "trial", "stats.tsv")));
                 }
-                // состояния снимков и демо берут демо-хранилище в памяти (S68): рабочий файл не читается и не пишется;
-                // для login, login-count, login-new и login-timeout-new профиля «Демо» нет, для login-known, login-timeout и login-remeasure есть, но не текущий (S68, T72b);
-                // без состояния — рабочий файл, как раньше; --players 2 и регрессия duo — демо-хранилище
-                // (trial-duel, S12, T107c): в нём есть «Аня» и «Гость», игроки демонстрации вдвоём
-                // демонстрационная история снимков (trial-history, раздел 7, T103d2a): вместо файла
-                // истории — DemoHistory.Build(); в снимках модель советов не запускается (T103d2b)
-                demoHistory = preGameState == "history" || preGameState == "history-page2" || preGameState == "next-up"
-                    || preGameState == "game-duo" || preGameState == "game-duo-lost"
-                    || preGameState == "two-views-duo"
-                    || preGameState == "preview-offer" || preGameState == "preview-done"; // снимки показа: демо-история, файлы не читаются (T109o2)
-                profiles = preGameState == null
-                    ? opts.Regress == "duo" || opts.Players == 2
-                        ? DemoProfiles.Build(withDemo: false, demoCurrent: false)
-                        : ProfileStore.Load(profilesPath)
-                    : preGameState == "login" || preGameState == "login-count" || preGameState == "login-new"
-                        || preGameState == "login-timeout-new" || preGameState == "login-duo"
-                        || preGameState == "login-duo-confirm" // вопрос «Играем вдвоём?»: на входе ещё никто не вошёл (T110z1)
-                        || preGameState == "login-duo-result" || preGameState == "game-duo"
-                        || preGameState == "game-duo-lost" || preGameState == "two-views-duo"
-                        ? DemoProfiles.Build(withDemo: false, demoCurrent: false)
-                        : preGameState == "login-known" || preGameState == "login-timeout" || preGameState == "ritual-timeout"
-                        || preGameState == "login-remeasure" || preGameState == "login-suggest"
-                            ? DemoProfiles.Build(withDemo: true, demoCurrent: false)
-                            : preGameState == "record-duo"
-                                ? DuoDemoProfiles()
-                                : DemoProfiles.Build(withDemo: true, demoCurrent: true);
+                // демо-хранилище или рабочий файл и демо-история — по плану старта (T111f8st1):
+                // рабочий файл не читается и не пишется в снимках и демо (S68, T72b)
+                demoHistory = plan.DemoHistoryWanted;
+                profiles = StartupProfiles.Load(preGameState, opts, profilesPath, DuoDemoProfiles);
                 appliedProfileId = profiles.CurrentId;
                 preGame.SetProfiles(profiles);
                 var entry = catalog.FirstOrDefault(e => e.Seq == opts.Seq);
@@ -567,92 +534,7 @@ namespace PlayerTrial
                     }
                 }
 
-                // game-duo и game-duo-lost уже в игре: попытка стартовала по R (T107e); карточку
-                // записи поверх игры не показываем — game-duo-lost тоже игровой экран (T107f2)
-                ShowPreGame(preGameState != "game-duo" && preGameState != "game-duo-lost"
-                    && preGameState != "two-views-duo");
-                if (preGameState == "gesture-point")
-                {
-                    // снимок жеста (S83, редакция 2): демо-человек ведёт руку на кнопку, потом часы жестов стоят
-                    shotDrivers.PreGame.ApplyGestureShot("Локинг");
-                }
-
-                if (preGameState == "styles-edge")
-                {
-                    // снимок листания у края (S149, T110y1): рука демо-человека за правым краем
-                    // на высоте полосы (0,856 H); индикатор «›» с заполнением 0,5 окно ставит напрямую
-                    shell.UpdateLayout();
-                    DriveGestures(GesturePointAt(1.06 * shell.ActualWidth, 0.856 * shell.ActualHeight), 9);
-                    preGame.SetPageIndicator(true, false, 0.5, 0.0);
-                    gesturesFrozen = true;
-                }
-
-                if (preGameState == "scene-check")
-                {
-                    // снимок быстрой проверки сцены (trial-scene S119, T109s): демо-луч на подсвеченной
-                    // точке макета (макет на колонках 1-4, T109t4), потом часы жестов и проверки стоят
-                    shell.UpdateLayout();
-                    var checkMock = preGame.SceneCheckViewRect();
-                    var (su, sv) = SceneCheckPoints[0];
-                    var aimX = checkMock.IsEmpty ? su * shell.ActualWidth : checkMock.Left + (su * checkMock.Width);
-                    var aimY = checkMock.IsEmpty
-                        ? (1.0 - sv) * shell.ActualHeight
-                        : checkMock.Top + ((1.0 - sv) * checkMock.Height);
-                    DriveGestures(GesturePointAt(aimX, aimY), 9);
-                    gesturesFrozen = true;
-                }
-
-                if (preGameState == "scene-setup")
-                {
-                    // снимок полной настройки (trial-scene S119, T110s2): рука демо-человека
-                    // направлена на подсвеченную первую точку (центр игрового поля — та же
-                    // система координат, что у курсора жеста), потом часы жестов стоят
-                    shell.UpdateLayout();
-                    var (setupU, setupV) = SceneSetupTargets[0];
-                    DriveGestures(GesturePointAt(
-                        setupU * shell.ActualWidth, (1.0 - setupV) * shell.ActualHeight), 9);
-                    gesturesFrozen = true;
-                }
-
-                if (preGameState == "scene-setup-place")
-                {
-                    // снимок шага места (S128, T110af3b): часы настройки стоят — выдержка зоны
-                    // не тикает, подсказка остаётся, как её поставил BeginSceneSetupPlace
-                    gesturesFrozen = true;
-                }
-
-                if (preGameState == "scene-setup-low")
-                {
-                    // снимок «Точность низка» (T110y3b): четыре прохода со смещением по
-                    // демо-лучам — после ShowPreGame, размеры площади известны; часы жестов
-                    // стоят — кадр стабилен
-                    DriveSceneSetupLowShot();
-                    gesturesFrozen = true;
-                }
-
-                if (preGameState == "scene-setup-done")
-                {
-                    // снимок шага итога (S126, T110ac): часы жестов стоят — StepSceneSetup
-                    // не тикает и автоуход в меню через SceneSetupDoneSec не срабатывает
-                    gesturesFrozen = true;
-                }
-
-                if (preGameState == "voice-heard")
-                {
-                    // снимок индикатора голоса (specs/player/trial-voice-menu.md, S88, T82): фраза услышана, уровень 0.4
-                    voiceFrozen = true;
-                    preGame.SetVoice(VoiceStatus.Listening, 0.4, "услышал: старт");
-                }
-
-                if (preGameState == "tutorial-point" || preGameState == "tutorial-nod"
-                    || preGameState == "tutorial-sidearm" || preGameState == "tutorial-foot"
-                    || preGameState == "tutorial-hold"
-                    || preGameState == "tutorial-shake" || preGameState == "tutorial-stop")
-                {
-                    // снимки обучения (S83, T78; T109ze; S157, T157 — шаги новых способов):
-                    // экран уже показан; наставник на 0.3 секунде показа, часы потом стоят
-                    shotDrivers.PreGame.ApplyTutorialShot(preGameState);
-                }
+                ShotBeams.Apply(this, preGameState); // демо-лучи снимков состояний и заморозки часов (T111f8st1)
 
                 if (opts.Regress == "pregame")
                 {
@@ -1010,7 +892,7 @@ namespace PlayerTrial
         internal bool duoLoginDemo; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
         /// <summary>Сцена комнаты (specs/player/trial-scene.md, S110): загружена при старте окна; экран сцены ведёт курсор жеста (S115). В регрессиях и на снимках читается data/preview/scene-demo.json, иначе data/scene/scene.json.</summary>
         private SceneSettings scene = SceneSettings.Empty;
-        private bool gesturesFrozen = false;                     // часы жестов стоят (снимки состояний)
+        internal bool gesturesFrozen = false;                     // часы жестов стоят (снимки состояний); internal: ShotBeams (T111f8st1)
         private DateTime sceneLastTickUtc = DateTime.MinValue; // часы реального времени сцены: проверка и настройка (T109t3)
         /// <summary>Хранилище профилей запуска (S67, T71): список и текущий профиль.</summary>
         internal ProfileStoreState profiles { get => Profiles.profiles; set => Profiles.profiles = value; } // internal: Regression/PreGameLoginRegression читает (К16-d), Regression/PreGameRitualProfilesRegression пишет (К16-i)
@@ -1024,6 +906,6 @@ namespace PlayerTrial
         private double lastVideoSeconds;
         // водители снимков и тура (T111f8sl35b): создаются лениво, хранятся вместе
         private ShotDrivers? _shotDrivers;
-        private ShotDrivers shotDrivers => _shotDrivers ??= new ShotDrivers(this);
+        internal ShotDrivers shotDrivers => _shotDrivers ??= new ShotDrivers(this); // internal: ShotBeams (T111f8st1)
     }
 }

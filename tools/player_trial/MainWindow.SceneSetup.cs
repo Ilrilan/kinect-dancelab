@@ -78,7 +78,7 @@ namespace PlayerTrial
         private (double X, double Z, double LeftX, double LeftZ)? SceneSetupPlayerPosition() => sceneSetupFeature.SceneSetupPlayerPosition();
         private bool SceneSetupAccuracyLowNodAllowed() => sceneSetupFeature.SceneSetupAccuracyLowNodAllowed();
         internal double SceneSetupDemoShiftM(SceneSetupPlace place) => SceneSetupDriver.DemoShiftM(place); // internal: Regression/PreGameSceneDemos (К16-c)
-        private void DriveSceneSetupLowShot() => SceneSetupDriver.DriveLowShot(sceneSetupFeature);
+        internal void DriveSceneSetupLowShot() => SceneSetupDriver.DriveLowShot(sceneSetupFeature); // internal: ShotBeams (T111f8st1)
         private void KeepSceneSetupAsIs() => sceneSetupFeature.KeepSceneSetupAsIs();
         internal void ShowSceneSetupDone(string hint, string result) => sceneSetupFeature.ShowSceneSetupDone(hint, result); // internal: Regression/PreGameSceneSetupPointsRegression (К16-g)
         internal void StepSceneSetup(double dt) => sceneSetupFeature.StepSceneSetup(dt); // internal: Regression/PreGameSceneDemos (К16-c)

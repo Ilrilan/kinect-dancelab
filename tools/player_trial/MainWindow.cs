@@ -565,7 +565,7 @@ namespace PlayerTrial
         /// StopPoseDemo.Pose(), T109ze): его видят сцена обучения и трекер шага; null — как обычно.</summary>
         internal CanonicalFrame? tutorialDemoFrame { get => tutorial.tutorialDemoFrame; set => tutorial.tutorialDemoFrame = value; } // пересылка: поле переехало в TutorialFeature (T111f5b); ставит регрессия; internal: Regression/PreGameTutorialStepsRegression (К16-j)
 
-        private bool voiceFrozen;                              // часы индикатора голоса стоят (снимок состояния)
+        internal bool voiceFrozen;                              // часы индикатора голоса стоят (снимок состояния); internal: ShotBeams (T111f8st1)
 
         /// <summary>Файл хранилища профилей из --profiles; относительный путь от корня репозитория (S68, T71).</summary>
         public string profilesPath { get => Profiles.profilesPath; internal set => Profiles.profilesPath = value; } // internal: Regression/PreGameLoginRegression читает (К16-d) // internal: Regression/UiCountdownRestartRegression.cs (T111f8sr)
