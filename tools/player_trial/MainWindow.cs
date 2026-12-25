@@ -285,7 +285,7 @@ namespace PlayerTrial
         private BodyMeasures? ritualMeasures;
         private bool ritualFinished;                              // Done обработан
         private string? remeasureProfileId { get => Profiles.remeasureProfileId; set => Profiles.remeasureProfileId = value; }
-        private DateTime ritualLastTickUtc = DateTime.MinValue;
+        internal DateTime ritualLastTickUtc = DateTime.MinValue; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
         /// <summary>Верхняя граница прогона демо-ритуала до таймаута (секунды ритуала, T110v):
         /// TimeoutSec с запасом на перестановку часов призрака; цикл выходит по TimedOut.</summary>
         internal const double RitualTimeoutLimitSec = RitualTracker.TimeoutSec + RitualTracker.GraceSec + 2.0; // internal: Regression/PreGameRitualProfilesRegression (К16-i)
@@ -315,14 +315,14 @@ namespace PlayerTrial
             new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false),
         };
 
-        private readonly ProfileMatch[] duoRitualMatch =
+        internal readonly ProfileMatch[] duoRitualMatch =
         {
             new ProfileMatch(null, 0.0),
             new ProfileMatch(null, 0.0),
-        };
+        }; // internal: Regression/DuoLoginHeadAnswersRegression (T111f8sr)
 
 
-        private readonly bool[] duoRitualFinished = { false, false };
+        internal readonly bool[] duoRitualFinished = { false, false }; // internal: Regression/DuoLoginProfilesRegression (T111f8sr)
 
 
         /// <summary>Вопрос «войти одному?» в строке места (T110aa, S21): покачивание места
@@ -342,7 +342,7 @@ namespace PlayerTrial
             RightSuggest,
         }
 
-        private DuoDemoMatchKind duoDemoMatchKind = DuoDemoMatchKind.Normal;
+        internal DuoDemoMatchKind duoDemoMatchKind = DuoDemoMatchKind.Normal; // internal: Regression/DuoLoginProfilesRegression (T111f8sr)
 
 
 
@@ -595,7 +595,7 @@ namespace PlayerTrial
 
         /// <summary>Обёртка игровой площади (T109lf, «Считалка» specs/player/trial-layout-gesture.md):
         /// контейнер площади внутри окна; Content окна. Shell лежит в ней.</summary>
-        private readonly Grid playAreaHost = new Grid();
+        internal readonly Grid playAreaHost = new Grid(); // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
 
         /// <summary>Игровая площадь: отношение сторон не уже 1,65 к 1 (T109lf). Окно уже —
         /// площадь ниже, по центру по вертикали, сверху и снизу полосы цвета фона окна.</summary>

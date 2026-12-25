@@ -37,7 +37,7 @@ namespace PlayerTrial
 
         // --- Пересылки (шаблон выноса, пункт 5): методы зовутся из других областей окна и из проверок ---
         internal void StepRitual(double dt) => login.StepRitual(dt); // internal: Regression/PreGameLoginRegression (К16-d)
-        private void StepRitualDuo(double dt) => login.StepRitualDuo(dt);
-        private void UpdateDuoLoginPanel() => login.UpdateDuoLoginPanel();
+        internal void StepRitualDuo(double dt) => login.StepRitualDuo(dt); // internal: Regression/DuoLoginEntranceRegression (T111f8sr)
+        internal void UpdateDuoLoginPanel() => login.UpdateDuoLoginPanel(); // internal: Regression/DuoLoginHeadAnswersRegression (T111f8sr)
     }
 }

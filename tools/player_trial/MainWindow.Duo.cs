@@ -579,16 +579,16 @@ namespace PlayerTrial
             Visibility = Visibility.Collapsed,
         };
         /// <summary>Число игроков для запуска попытки (trial-duel, раздел 4): 1 или 2; по умолчанию 2 при duo.</summary>
-        private int playersCount = 1;
+        internal int playersCount = 1; // internal: Regression/DuoLoginEntranceRegression (T111f8sr)
         /// <summary>Игроки пары: индекс 0 — левое место, 1 — правое (trial-duel, раздел 4, T107c).</summary>
-        private readonly PlayerRun[] duoPlayers = { new PlayerRun(), new PlayerRun() };
+        internal readonly PlayerRun[] duoPlayers = { new PlayerRun(), new PlayerRun() }; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
         /// <summary>Места игроков на попытке (trial-duel, раздел 4 «Ход попытки», T107d): экземпляр
         /// попытки, отдельный от мест входа; стороны и тела закреплены на старте попытки.</summary>
         private readonly PlayerSlots attemptSlots = new PlayerSlots();
         /// <summary>Профили, закреплённые за местами (trial-duel, раздел 4, T107c2): узнанный
         /// сам при конце счёта, «Это я», выбранный или созданный; «Играть вдвоём» — только
         /// когда закреплены оба. null — место ещё без профиля.</summary>
-        private UserProfile?[] duoSlotProfiles => Profiles.duoSlotProfiles;
+        internal UserProfile?[] duoSlotProfiles => Profiles.duoSlotProfiles; // internal: Regression/DuoLoginHeadAnswersRegression (T111f8sr)
         /// <summary>Центральная колонка duoViews: то же, что колонка видео одиночной игры —
         /// панель сцены с призраком эталона, поверх неё панель видео, когда запись с видео.</summary>
         private readonly Grid duoCenter = new Grid();

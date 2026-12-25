@@ -95,10 +95,10 @@ namespace PlayerTrial
         private void ApplyStage() => login.ApplyStage();
         internal void ShowLogin() => login.ShowLogin(); // internal: Regression/PreGameLoginRegression (К16-d)
         private void ResetDuoLogin() => login.ResetDuoLogin();
-        private void UpdateRitual() => login.UpdateRitual();
+        internal void UpdateRitual() => login.UpdateRitual(); // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
         private bool DuoLoginEngaged() => login.DuoLoginEngaged();
         private void UpdateLoginMode(double dt) => login.UpdateLoginMode(dt);
-        private void SwitchLoginMode(bool toDuo) => login.SwitchLoginMode(toDuo);
+        internal void SwitchLoginMode(bool toDuo) => login.SwitchLoginMode(toDuo); // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
 
         // --- Возврат в начало (T131b2, specs/player/trial-scene-players.md, «Возврат в начало») ---
 

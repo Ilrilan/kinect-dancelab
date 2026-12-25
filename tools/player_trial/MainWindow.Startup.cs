@@ -1005,9 +1005,9 @@ namespace PlayerTrial
             + tuning.HoldSec + RitualTracker.SettleSec + 2.0;
         /// <summary>Игра вдвоём (trial-duel, S1-S3, T107c): поднимается «Играть вдвоём», правый
         /// игрок живёт только здесь — хранилище профилей не меняется.</summary>
-        private bool duo;
+        internal bool duo; // internal: Regression/DuoLoginEntranceRegression (T111f8sr)
         /// <summary>Демо-вход вдвоём (состояния снимков login-duo и регрессия duo): два демо-человека по сторонам.</summary>
-        private bool duoLoginDemo;
+        internal bool duoLoginDemo; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
         /// <summary>Сцена комнаты (specs/player/trial-scene.md, S110): загружена при старте окна; экран сцены ведёт курсор жеста (S115). В регрессиях и на снимках читается data/preview/scene-demo.json, иначе data/scene/scene.json.</summary>
         private SceneSettings scene = SceneSettings.Empty;
         private bool gesturesFrozen = false;                     // часы жестов стоят (снимки состояний)

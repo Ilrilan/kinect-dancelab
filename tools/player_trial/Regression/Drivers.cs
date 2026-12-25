@@ -82,7 +82,7 @@ namespace PlayerTrial
         /// Зацепка проверок (T110aa): подать позу в смотритель головы места заданное число тиков
         /// по образцу DriveGestures; сработавшие кивок и покачивание исполняются, как от поз кадра.
         /// </summary>
-        private void DriveDuoHead(int side, ReconstructedPose pose, int ticks)
+        internal void DriveDuoHead(int side, ReconstructedPose pose, int ticks) // internal: Regression/DuoLoginHeadAnswersRegression (T111f8sr)
         {
             for (var i = 0; i < ticks; i++)
             {
