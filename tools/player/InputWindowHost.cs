@@ -96,35 +96,20 @@ namespace DanceLab.Player
         VoiceController IVoiceGateHost.Voice => window.voice;
         void IVoiceGateHost.SendVoiceCommand(VoiceCommand command) => window.voiceInput.Command(command);
 
-        // --- Явная реализация IUiModeSwitchHost (T111f8in2): поверхность UiModeSwitcher ---
+        // --- Явная реализация IUiModeSwitchHost (T111f8in2, T111f7h): поверхность UiModeSwitcher — значения и операции ---
         UiMode IUiModeSwitchHost.UiMode { get => window.settingsState.UiMode; set => window.settingsState.UiMode = value; }
-        InputOptions IUiModeSwitchHost.InputOptions => window.inputOptions;
-        Options IUiModeSwitchHost.Opts => window.opts;
-        string? IUiModeSwitchHost.CurrentCamera => window.viewsFeature.CurrentCamera;
-        double IUiModeSwitchHost.SpeedFactor => window.speedFactor;
-        double IUiModeSwitchHost.ZoomValue => window.debugPanel.ZoomSlider.Value;
         bool IUiModeSwitchHost.ModeScene => window.mode == AppMode.Scene;
-        ComboBox IUiModeSwitchHost.ModeBox => window.debugPanel.ModeBox;
-        StackPanel IUiModeSwitchHost.Bars => window.debugPanel.Bars;
-        Border IUiModeSwitchHost.HudPlate => window.hudPlate;
-        FrameworkElement IUiModeSwitchHost.PreGameRoot => window.preGame.Root;
-        DockPanel IUiModeSwitchHost.PlayRoot => window.hudShell.PlayRoot;
-        GameChrome IUiModeSwitchHost.Chrome => window.game;
-        Grid IUiModeSwitchHost.Views => window.views;
-        Grid IUiModeSwitchHost.DuoViews => window.duoScreen.DuoViews;
-        Grid IUiModeSwitchHost.VideoPanel => window.videoPanel;
-        Grid IUiModeSwitchHost.GhostPanel => window.ghostPanel;
-        GhostCanvas IUiModeSwitchHost.Ghost => window.ghost;
-        IReadOnlyList<Button> IUiModeSwitchHost.RingButtons => window.ringButtons;
-        void IUiModeSwitchHost.ApplyStage() => window.ApplyStage();
+        bool IUiModeSwitchHost.PauseScreensOpen => window.ModePauseScreensOpen;
+        void IUiModeSwitchHost.ApplyInputMode() => window.ApplyInputMode();
+        void IUiModeSwitchHost.ShowShell(bool isGame) => window.ShowModeShell(isGame);
+        void IUiModeSwitchHost.ResetModeBox() => window.ResetModeBox();
+        void IUiModeSwitchHost.ApplyModeLayout(bool isGame) => window.ApplyModeLayout(isGame);
         void IUiModeSwitchHost.ClosePauseCameraScreens() => window.ClosePauseCameraScreens();
         void IUiModeSwitchHost.PauseScreensClosedByWindow() => window.PauseScreensClosedByWindow();
-        void IUiModeSwitchHost.UpdatePlayButton() => window.UpdatePlayButton();
-        void IUiModeSwitchHost.UpdateCardViewCamera() => window.UpdateCardViewCamera();
-        string IUiModeSwitchHost.GameTrackTitle(string seq, bool gameForm, RecordEntry? entry) => RecordCardFeature.GameTrackTitle(seq, gameForm, entry);
-        RecordEntry? IUiModeSwitchHost.TitleEntry(string seq) => window.TitleEntry(seq);
-        string IUiModeSwitchHost.AngleButtonLabel(string cam) => window.AngleButtonLabel(cam);
-        void IUiModeSwitchHost.FollowerReset(double zoom) => window.follower?.Reset(zoom);
-        void IUiModeSwitchHost.SetStatus(string text) => window.SetStatus(text);
+        void IUiModeSwitchHost.HideOverlays() => window.HideGameOverlays();
+        void IUiModeSwitchHost.SetTrackTitle(bool isGame) => window.SetModeTrackTitle(isGame);
+        void IUiModeSwitchHost.SetCameraForm(bool isGame) => window.SetModeCamera(isGame);
+        void IUiModeSwitchHost.RelabelRingButtons() => window.RelabelModeRing();
+        void IUiModeSwitchHost.RefreshModeForms(bool isGame) => window.RefreshModeForms(isGame);
     }
 }

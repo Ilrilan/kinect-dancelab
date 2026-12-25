@@ -4,75 +4,43 @@
 // MainWindow.Input.cs слово в слово (T111f8in2, specs/player/architecture.md, принцип 11);
 // состояние окна сущность читает через узкую поверхность IUiModeSwitchHost; запись фона самого
 // окна остаётся в окне одной строкой после вызова типа.
-using System;
-using System.Collections.Generic;
-using System.Windows;
-using System.Windows.Controls;
-
 namespace DanceLab.Player
 {
-    /// <summary>Узкая поверхность окна для переключения оформления (T111f8in2): только члены,
-    /// которые читают и пишут перенесённые тела (разведка facts-input-members, G5).</summary>
+    /// <summary>Узкая поверхность окна для переключения оформления (T111f7h): только значения
+    /// и операции; тела операций живут в окне (MainWindow.ModeView.cs), порядок операций —
+    /// в переключателе.</summary>
     internal interface IUiModeSwitchHost
     {
         /// <summary>Режим оформления окна: единственный писатель — переключение (К3, T111f2b2).</summary>
         UiMode UiMode { get; set; }
-        /// <summary>Общий вход: режим оформления — включатель источников (T111f2b2).</summary>
-        InputOptions InputOptions { get; }
-        /// <summary>Настройки запуска: строка записи в строке состояния.</summary>
-        Options Opts { get; }
-        /// <summary>Выбранный ракурс.</summary>
-        string? CurrentCamera { get; }
-        /// <summary>Множитель скорости.</summary>
-        double SpeedFactor { get; }
-        /// <summary>Масштаб: значение ползунка.</summary>
-        double ZoomValue { get; }
         /// <summary>Режим «Сцена» (игровое оформление только в «Пробе», S16).</summary>
         bool ModeScene { get; }
-        /// <summary>Список режимов (debugPanel).</summary>
-        ComboBox ModeBox { get; }
-        /// <summary>Полосы отладки (debugPanel).</summary>
-        StackPanel Bars { get; }
-        /// <summary>Табло подложки HUD.</summary>
-        Border HudPlate { get; }
-        /// <summary>Корень экранов до игры (PreGameChrome).</summary>
-        FrameworkElement PreGameRoot { get; }
-        /// <summary>Корень игровой площади (hudShell).</summary>
-        DockPanel PlayRoot { get; }
-        /// <summary>Игровой экран: полосы HUD, слой над сценой, экраны паузы.</summary>
-        GameChrome Chrome { get; }
-        /// <summary>Сетка видов игры.</summary>
-        Grid Views { get; }
-        /// <summary>Сетка видов вдвоём.</summary>
-        Grid DuoViews { get; }
-        /// <summary>Панель видео.</summary>
-        Grid VideoPanel { get; }
-        /// <summary>Панель сцены.</summary>
-        Grid GhostPanel { get; }
-        /// <summary>Призрак: подписи сцены и сброс кадра.</summary>
-        GhostCanvas Ghost { get; }
-        /// <summary>Кольцо камер отладки.</summary>
-        IReadOnlyList<Button> RingButtons { get; }
-        /// <summary>Применение ступени: корни по ступени на входе в игру.</summary>
-        void ApplyStage();
+        /// <summary>Экраны ракурсов и видов паузы открыты (T109le).</summary>
+        bool PauseScreensOpen { get; }
+        /// <summary>Режим оформления — включатель источников: меняет только окно (К3, T111f2b2).</summary>
+        void ApplyInputMode();
+        /// <summary>Корни экранов по оформлению (S69, T68): в игре применяется ступень,
+        /// в отладке экраны до трека скрыты, корень игры показан.</summary>
+        void ShowShell(bool isGame);
+        /// <summary>Сброс списка режимов: игровое оформление только в «Пробе» (S16).</summary>
+        void ResetModeBox();
+        /// <summary>Видимость полос, панелей и подписей сцены по оформлению (S50, S51).</summary>
+        void ApplyModeLayout(bool isGame);
         /// <summary>Закрытие экранов ракурсов паузы (T109le, B7c).</summary>
         void ClosePauseCameraScreens();
         /// <summary>Шаг после закрытия экранов окном (B7c).</summary>
         void PauseScreensClosedByWindow();
-        /// <summary>Кнопка хода в двух формах.</summary>
-        void UpdatePlayButton();
-        /// <summary>Подпись ракурса карточки (specs/player/labels.md, раздел 1).</summary>
-        void UpdateCardViewCamera();
-        /// <summary>Заголовок трека в двух формах (specs/player/labels.md, раздел 3).</summary>
-        string GameTrackTitle(string seq, bool gameForm, RecordEntry? entry);
-        /// <summary>Запись по строке записи.</summary>
-        RecordEntry? TitleEntry(string seq);
-        /// <summary>Подпись кнопки кольца ракурсов.</summary>
-        string AngleButtonLabel(string cam);
-        /// <summary>Сброс следящего кадра под новые размеры.</summary>
-        void FollowerReset(double zoom);
-        /// <summary>Строка состояния.</summary>
-        void SetStatus(string text);
+        /// <summary>Закрытие всех надложений игрового экрана (в отладочном оформлении).</summary>
+        void HideOverlays();
+        /// <summary>Заголовок трека в форме текущего оформления (specs/player/labels.md, раздел 3).</summary>
+        void SetTrackTitle(bool isGame);
+        /// <summary>Ракурс в форме текущего оформления (specs/player/labels.md, раздел 3).</summary>
+        void SetCameraForm(bool isGame);
+        /// <summary>Подписи кольца ракурсов по оформлению.</summary>
+        void RelabelRingButtons();
+        /// <summary>Формы по оформлению: скорость, ракурс карточки, масштаб, кнопка хода,
+        /// следящий кадр, кадр сцены и строка состояния.</summary>
+        void RefreshModeForms(bool isGame);
     }
 
     /// <summary>Переключение оформления (S50, S51): «Игре» — полосы HUD и табло скрыты, панели
@@ -106,41 +74,19 @@ namespace DanceLab.Player
             }
 
             host.UiMode = ui;
-            host.InputOptions.Mode = host.UiMode; // режим оформления — включатель источников: меняет только окно (К3, T111f2b2)
+            host.ApplyInputMode(); // режим оформления — включатель источников: меняет только окно (К3, T111f2b2)
             var isGame = ui == UiMode.Game;
-            if (!isGame)
-            {
-                // экраны до трека существуют только в игровом оформлении (S69, T68); ступень не меняется —
-                // возврат в игру открывает ту же ступень (specs/player/pre-game.md, S69, T70)
-                host.PreGameRoot.Visibility = Visibility.Collapsed;
-                host.PlayRoot.Visibility = Visibility.Visible;
-            }
-            else
-            {
-                host.ApplyStage();
-            }
-
+            host.ShowShell(isGame);
             if (isGame && host.ModeScene)
             {
-                host.ModeBox.SelectedIndex = 0; // игровое оформление только в «Пробе» (S16)
+                host.ResetModeBox(); // игровое оформление только в «Пробе» (S16)
             }
 
-            var on = isGame ? Visibility.Visible : Visibility.Collapsed;
-            var off = isGame ? Visibility.Collapsed : Visibility.Visible;
-            host.Bars.Visibility = off;
-            host.Chrome.Top.Visibility = on;
-            host.Chrome.UpdateBottomVisibility(isGame); // нижняя полоса по одному правилу: видна в игре без меню паузы (T110y1b)
-            host.Chrome.Overlay.Visibility = on;
-            host.HudPlate.Visibility = off;
-            host.Ghost.ShowLabels = !isGame;
-            host.Views.Margin = new Thickness(isGame ? 16 : 0, isGame ? 8 : 0, isGame ? 16 : 0, isGame ? 8 : 0);
-            host.DuoViews.Margin = host.Views.Margin; // сетка вдвоём живёт в той же области, что views (T107e)
-            host.VideoPanel.Margin = new Thickness(isGame ? 0 : 10, 0, isGame ? 6 : 5, isGame ? 0 : 10);
-            host.GhostPanel.Margin = new Thickness(isGame ? 6 : 5, 0, isGame ? 0 : 10, isGame ? 0 : 10);
+            host.ApplyModeLayout(isGame);
             // кольцо камер осталось в отладочном оформлении (T109le): в игре ракурс меняют
             // экраны крупных кнопок меню паузы и кнопки «◉» (S148); смена оформления закрывает
             // экраны ракурсов: на ступени Play шаг после закрытия пишет автомат (B7c)
-            var pauseScreensWereOpen = host.Chrome.PauseCameraOpen || host.Chrome.PauseViewsOpen;
+            var pauseScreensWereOpen = host.PauseScreensOpen;
             host.ClosePauseCameraScreens();
             if (pauseScreensWereOpen)
             {
@@ -148,23 +94,13 @@ namespace DanceLab.Player
             }
             if (!isGame)
             {
-                host.Chrome.HideAllOverlays();
+                host.HideOverlays();
             }
 
-            host.Chrome.SetTrack(host.GameTrackTitle(host.Opts.Seq, isGame, host.TitleEntry(host.Opts.Seq))); // заголовок и ракурс в двух формах (specs/player/labels.md, раздел 3)
-            host.Chrome.SetCamera(host.CurrentCamera ?? "c01", isGame);
-            foreach (var b in host.RingButtons)
-            {
-                b.Content = host.AngleButtonLabel((string)b.Tag); // подписи кольца ракурсов по оформлению
-            }
-
-            host.Chrome.SetSpeed(host.SpeedFactor);
-            host.UpdateCardViewCamera(); // подпись ракурса карточки в двух формах (specs/player/labels.md, раздел 1, T108c)
-            host.Chrome.SetZoom(Math.Round(host.ZoomValue, 1));
-            host.UpdatePlayButton();
-            host.FollowerReset(Math.Round(host.ZoomValue, 1));
-            host.Ghost.ResetFrame();
-            host.SetStatus(isGame ? "Игровое оформление: F4 или шестерёнка возвращают отладку." : "Режим пробы: " + host.Opts.Seq + ".");
+            host.SetTrackTitle(isGame); // заголовок и ракурс в двух формах (specs/player/labels.md, раздел 3)
+            host.SetCameraForm(isGame);
+            host.RelabelRingButtons();
+            host.RefreshModeForms(isGame);
         }
     }
 }
