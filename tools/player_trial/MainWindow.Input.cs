@@ -277,7 +277,7 @@ namespace PlayerTrial
         /// шапки — первая цель, когда видима (все ветки паузы: меню, экран положений,
         /// «Ракурсы эталона»); на итогах и в танце она скрыта и среди целей её нет. Полосы HUD
         /// прочие целей не имеют (Tag «no-gesture» целиком).</summary>
-        private List<GestureTarget> CollectPauseGestureTargets()
+        internal List<GestureTarget> CollectPauseGestureTargets() // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)
         {
             var targets = game.FinalShown
                 ? CollectGestureTargets(game.FinalBandRoot) // итоги: две кнопки полосы (S151)

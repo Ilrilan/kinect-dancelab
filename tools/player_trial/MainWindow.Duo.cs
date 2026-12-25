@@ -570,7 +570,7 @@ namespace PlayerTrial
         internal readonly Grid ghostPanel = new Grid { Margin = new Thickness(5, 0, 10, 10) }; // internal: Regression/CatalogBrowseRegression (К16-cat1)
         /// <summary>Панель второго вида внутри ghostPanel: правый нижний угол, ширину и высоту
         /// (16:9) ведёт UpdateSecondView; сквозные жесты не ловит. Прячется при одном ракурсе (S136).</summary>
-        private readonly Grid secondViewPanel = new Grid
+        internal readonly Grid secondViewPanel = new Grid // internal: Regression/UiGameScreensRegression (T111f8sr)
         {
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Bottom,

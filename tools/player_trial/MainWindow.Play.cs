@@ -60,7 +60,7 @@ namespace PlayerTrial
         private bool previewMode => attemptFeature.PreviewMode;
         private int countdownRemaining => attemptFeature.CountdownRemaining;
         internal bool finalShown => attemptFeature.FinalShown; // internal: Regression/MusicPlaybackRegression.cs, MusicShortWavRegression.cs (T111f8sr)
-        private bool pauseMenuOpen => attemptFeature.PauseMenuOpen;
+        internal bool pauseMenuOpen => attemptFeature.PauseMenuOpen; // internal: Regression/UiGameScreensRegression (T111f8sr)
         private bool startGate => attemptFeature.StartGate;
         private bool resumeCountdown => attemptFeature.ResumeCountdown;   // читают водители проверок (UiRegression, DuoRegression)
         private bool stopPoseRollback => attemptFeature.StopPoseRollback; // читают водители проверок (UiRegression, DuoRegression)

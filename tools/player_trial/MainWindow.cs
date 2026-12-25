@@ -120,7 +120,7 @@ namespace PlayerTrial
         /// строка «Центр кольца ракурса»); регрессии сверяют её с подсказкой элемента.</summary>
         internal const string RingArrowToolTip = "Стрелка показывает, куда смотрит танцор: камера у острия видит лицо"; // internal: Regression/CatalogBrowseRegression (К16-cat1)
 
-        private readonly Canvas angleRing = new Canvas { Width = CameraRing.CanvasW, Height = CameraRing.CanvasH, Margin = new Thickness(10, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
+        internal readonly Canvas angleRing = new Canvas { Width = CameraRing.CanvasW, Height = CameraRing.CanvasH, Margin = new Thickness(10, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center }; // internal: Regression/UiGameScreensRegression (T111f8sr)
         internal readonly List<Button> ringButtons = new List<Button>(); // internal: Regression/CatalogBrowseRegression (К16-cat1)
 
         /// <summary>Стрелка танцора в центре кольца (T108e): не кнопка и не цель жеста — для
@@ -135,7 +135,7 @@ namespace PlayerTrial
         /// учитывается при загрузке записи: wanted = viewCamera ?? opts.Camera.</summary>
         internal string? viewCamera; // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
         private readonly TextBlock speedLabel = new TextBlock { Foreground = Text, Text = "Скорость", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 8, 4, 8) };
-        internal readonly Slider speedSlider = new Slider { Width = 120, Minimum = 0.2, Maximum = 2.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) }; // internal: Regression/MusicPlaybackRegression.cs, MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
+        internal readonly Slider speedSlider = new Slider { Width = 120, Minimum = 0.2, Maximum = 2.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) }; // internal: Regression/MusicPlaybackRegression.cs, MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs, Regression/UiStartRegression (T111f8sr)
         private readonly TextBlock speedValue = new TextBlock { Foreground = Text, Text = "x1.0", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
 
         // Подпись звука в отладочной полосе рядом со значением скорости (specs/player/trial-sound.md, раздел 5,
@@ -146,7 +146,7 @@ namespace PlayerTrial
         // регулятор кадра (S21, T11): множитель поверх авто-зума видео (T12: авто-кадр по bbox танцора)
         // и зума сцены призраков; умолчание 1.0 (чистый авто-кадр); один слайдер меняет оба сразу (S19)
         private readonly TextBlock zoomLabel = new TextBlock { Foreground = Text, Text = "Кадр", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 8, 4, 8) };
-        private readonly Slider zoomSlider = new Slider { Width = 120, Minimum = 1.0, Maximum = 3.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
+        internal readonly Slider zoomSlider = new Slider { Width = 120, Minimum = 1.0, Maximum = 3.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) }; // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)
         private readonly TextBlock zoomValue = new TextBlock { Foreground = Text, Text = "x1.0 × авто", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
         private readonly TextBlock countdownText = new TextBlock
         {
@@ -279,7 +279,7 @@ namespace PlayerTrial
         // эталона под углом второй камеры (secondGhost); ведение за основным носителем —
         // UpdateSecondView на тике, часы трека остаются media.Position ---
         // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
-        private int viewCount { get => viewsFeature.ViewCount; set => viewsFeature.ViewCount = value; }                // 1 или 2 ракурса эталона (S130): appearance.json, --views перекрывает
+        internal int viewCount { get => viewsFeature.ViewCount; set => viewsFeature.ViewCount = value; } // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)                // 1 или 2 ракурса эталона (S130): appearance.json, --views перекрывает
         internal int ViewCountForChecks => viewCount; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
 
         /// <summary>Путь файла настройки вида (T109zc): обычный запуск — AppearanceStore.DefaultPath,
@@ -307,13 +307,13 @@ namespace PlayerTrial
         // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
         private string secondViewCamera { get => viewsFeature.SecondViewCamera; set => viewsFeature.SecondViewCamera = value; }  // камера второго вида (S132): appearance.json, --camera2 перекрывает
         internal string SecondViewCameraForChecks => secondViewCamera; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
-        private bool media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; }
+        internal bool media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; } // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)
         private int secondViewCorrections;        // счётчик исправлений позиции media2 (диагностика, S131)
-        private string? currentVideoFile2;        // открытый файл второй камеры; null — режим призрака (S133)
+        internal string? currentVideoFile2;       // internal: Regression/UiStartRegression (T111f8sr); открытый файл второй камеры; null — режим призрака (S133)
 
         /// <summary>Носитель второго вида: без звука всегда (IsMuted и Volume 0), Manual, Uniform —
         /// как основной, но никогда не источник времени и не звука.</summary>
-        private readonly MediaElement media2 = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true, IsMuted = true, Volume = 0 };
+        internal readonly MediaElement media2 = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true, IsMuted = true, Volume = 0 }; // internal: Regression/UiStartRegression (T111f8sr)
 
         /// <summary>Призрак второго вида (S133): только эталон под углом второй камеры — без пола,
         /// подписей, стрелки направления и человека.</summary>
@@ -670,7 +670,7 @@ namespace PlayerTrial
         internal List<RecordEntry> CatalogForChecks => catalog; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2), только чтение: поле переписывается при загрузке каталога
 
         /// <summary>Текущее оформление окна (S50): отладка или игра.</summary>
-        private UiMode uiMode = UiMode.Debug;
+        internal UiMode uiMode = UiMode.Debug; // internal: Regression/UiGameScreensRegression (T111f8sr)
 
         /// <summary>
         /// Полный экран (specs/player/trial-fullscreen.md, S2): MaxWidth и MaxHeight обычного окна
@@ -683,10 +683,10 @@ namespace PlayerTrial
         private readonly Button uiButton = new Button { Content = "Игровой экран", Width = 125 };
 
         /// <summary>Панель управления отладки.</summary>
-        private readonly StackPanel controls = new StackPanel { Orientation = Orientation.Horizontal, Background = Panel };
+        internal readonly StackPanel controls = new StackPanel { Orientation = Orientation.Horizontal, Background = Panel }; // internal: Regression/UiGameScreensRegression (T111f8sr)
 
         /// <summary>Обе панели отладки (строка режима и управление).</summary>
-        private readonly StackPanel bars = new StackPanel { Background = Panel };
+        internal readonly StackPanel bars = new StackPanel { Background = Panel }; // internal: Regression/UiGameScreensRegression (T111f8sr)
         private readonly Grid sceneView = new Grid { Visibility = Visibility.Collapsed };
 
         private readonly TextBlock hud = new TextBlock
@@ -700,7 +700,7 @@ namespace PlayerTrial
         // подложка HUD сцены (S41): плотная плашка цвета фона — подписи «без сенсора»/«время»
         // читаются при любом зуме, призрак проходит под ней; в ghostPanel добавляется подложка,
         // содержимое правится по имени поля hud как раньше
-        private readonly Border hudPlate = new Border
+        internal readonly Border hudPlate = new Border // internal: Regression/UiGameScreensRegression (T111f8sr)
         {
             Background = new SolidColorBrush(Color.FromArgb(0xB0, 0x0A, 0x0B, 0x0E)),
             CornerRadius = new CornerRadius(4),
@@ -770,7 +770,7 @@ namespace PlayerTrial
         private HeadingUnwrapper userHeading => soloBody.Heading;
 
         private AppMode mode = AppMode.Probe;
-        private bool mediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; }
+        internal bool mediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; } // internal: Regression/UiStartRegression (T111f8sr)
         internal bool MediaOkForChecks => mediaOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии носителя
         private bool videoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; }
         internal bool VideoOkForChecks => videoOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии записи

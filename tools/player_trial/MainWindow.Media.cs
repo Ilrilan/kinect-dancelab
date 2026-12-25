@@ -36,8 +36,8 @@ namespace PlayerTrial
         private void RemoveSpeedSound() => mediaFeature.RemoveSpeedSound();
         private void TrackSpeedSound() => mediaFeature.TrackSpeedSound();
         private string? FindVideo(string? fileName) => mediaFeature.FindVideo(fileName);
-        private string Pos() => mediaFeature.Pos();
-        internal string Dur() => mediaFeature.Dur(); // internal: Regression/MusicPlaybackRegression.cs, MusicShortWavRegression.cs (T111f8sr)
+        internal string Pos() => mediaFeature.Pos(); // internal: Regression/UiStartRegression (T111f8sr)
+        internal string Dur() => mediaFeature.Dur(); // internal: Regression/MusicPlaybackRegression.cs, MusicShortWavRegression.cs, Regression/UiStartRegression (T111f8sr)
 
         // --- Поведение окна вне области, которое зовёт переносимый код фичи. Явные
         // реализации: одноимённые методы окна private в файлах других областей (Card,
