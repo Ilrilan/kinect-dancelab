@@ -7,25 +7,6 @@ using DanceLab.Voice;
 
 namespace PlayerTrial
 {
-    /// <summary>Состояние голосовых команд для индикатора шапки (specs/player/trial-voice-menu.md, S86, T82).</summary>
-    internal enum VoiceStatus
-    {
-        /// <summary>Голос включён, но экран не входит в список S84: микрофон не слушает.</summary>
-        Disabled,
-
-        /// <summary>Файла модели нет на диске.</summary>
-        NoModel,
-
-        /// <summary>Микрофонного массива сенсора нет среди устройств записи.</summary>
-        NoDevice,
-
-        /// <summary>Выключен клавишей V или кнопкой микрофона.</summary>
-        Off,
-
-        /// <summary>Слушает.</summary>
-        Listening,
-    }
-
     /// <summary>
     /// Голосовые команды окна (specs/player/trial-voice-menu.md, S84-S90, T82): слушает микрофонный массив
     /// сенсора, когда голос включён, модель и устройство есть и экран входит в список S84. Модель грузится
@@ -46,15 +27,14 @@ namespace PlayerTrial
         private bool enabled = true;
         private bool allowed;
         private bool voiceAllowed = true;
-        private string lastPhrase = string.Empty;
-        private DateTime lastPhraseUtc = DateTime.MinValue;
+        private readonly VoicePhraseWindow phraseWindow = new();
 
         public VoiceController(string repoRoot)
         {
             dispatcher = Dispatcher.CurrentDispatcher;
             modelDir = Path.Combine(repoRoot, ModelDir);
-            ModelPresent = VoiceListener.ModelPresent(modelDir);
-            DeviceName = FindDevice() ?? string.Empty;
+            ModelPresent = VoiceDeviceProbe.IsModelPresent(modelDir);
+            DeviceName = VoiceDeviceProbe.FindDevice() ?? string.Empty;
             HasDevice = DeviceName.Length > 0;
         }
 
@@ -79,9 +59,7 @@ namespace PlayerTrial
         public double Level01 { get; private set; }
 
         /// <summary>Последняя услышанная фраза, пока не прошло PhraseShowSec; иначе пусто.</summary>
-        public string LastPhrase => DateTime.UtcNow - lastPhraseUtc <= TimeSpan.FromSeconds(PhraseShowSec)
-            ? lastPhrase
-            : string.Empty;
+        public string LastPhrase => phraseWindow.Current;
 
         /// <summary>Клавиша V и кнопка микрофона (S90); по умолчанию включён.</summary>
         public bool Enabled
@@ -163,11 +141,7 @@ namespace PlayerTrial
         /// Голос, выключенный в настройках (S156), — статус «выключен» независимо от остального.</summary>
         private void UpdateState()
         {
-            var next = !voiceAllowed || !enabled ? VoiceStatus.Off
-                : !ModelPresent ? VoiceStatus.NoModel
-                : !HasDevice ? VoiceStatus.NoDevice
-                : allowed ? VoiceStatus.Listening
-                : VoiceStatus.Disabled;
+            var next = VoiceStateResolver.Resolve(voiceAllowed, enabled, ModelPresent, HasDevice, allowed);
             Status = next;
             try
             {
@@ -237,8 +211,7 @@ namespace PlayerTrial
         {
             loaded.Command += command => Post(() =>
             {
-                lastPhrase = command.Text;
-                lastPhraseUtc = DateTime.UtcNow;
+                phraseWindow.Set(command.Text);
                 Command?.Invoke(command);
             });
             loaded.Heard += (text, confidence) => Post(() => Heard?.Invoke(text, confidence));
@@ -250,25 +223,5 @@ namespace PlayerTrial
             dispatcher.BeginInvoke(DispatcherPriority.Background, action);
         }
 
-        /// <summary>Устройство записи, имя которого содержит DefaultDevicePart (S86); нет: null.</summary>
-        private static string? FindDevice()
-        {
-            try
-            {
-                foreach (var name in VoiceListener.Devices())
-                {
-                    if (name.IndexOf(VoiceListener.DefaultDevicePart, StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        return name;
-                    }
-                }
-            }
-            catch (Exception)
-            {
-                return null; // перечислить устройства не удалось: для окна микрофона нет
-            }
-
-            return null;
-        }
     }
 }
