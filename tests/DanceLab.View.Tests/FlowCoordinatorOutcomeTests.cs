@@ -2,7 +2,8 @@
 // строки (specs/player/trial-play-states.md, «Таблица переходов ступени Play»; Contract
 // «Переходники: один вход команд» в specs/player/trial-architecture.md): состояние окна
 // равно To строки — окончания «окно осталось» нет; не равно To — строка кончается
-// «; окно осталось: <имя>»; у строки-моста (Bridge строки, T111f5d2a4) сверка не делается.
+// «; окно осталось: <имя>»; сверка выполняется всегда (T111f4k2: пометки Bridge и
+// строки-мосты сняты, бывший факт Handle_Bridge_WindowStateDiffersFromTo_NoCheck удалён).
 // Журнал — SessionJournal.Start во временном каталоге. Окно не создаётся. Факты перенесены
 // из FlowCoordinatorTests (правило владельца о размерах файлов); помощники чтения журнала
 // у каждого файла свои.
@@ -133,27 +134,6 @@ namespace DanceLab.View.Tests
             Assert.Equal(FlowState.Play(PlaySteps.WaitStartPose), machine.State);
             var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));
             Assert.Equal("Play.Playing → Play.WaitStartPose; Restart; Gesture", flow.Details);
-            Assert.DoesNotContain("окно осталось", flow.Details, StringComparison.Ordinal);
-            journal.Dispose();
-        }
-
-        /// <summary>(г, T111f3b0+T111f5d2a4) Строка-мост реальной таблицы (LegacyHeadYes
-        /// несёт Bridge): сверка с исходами не делается — окно осталось не в To (Login),
-        /// а «окно осталось» в строке нет.</summary>
-        [Fact]
-        public void Handle_Bridge_WindowStateDiffersFromTo_NoCheck()
-        {
-            var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
-            var machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Login));
-            var windowState = FlowState.PreGame(PreGameScreen.Login);
-            var actions = new FlowActions();
-            actions.Register("LegacyHeadYes", _ => windowState = FlowState.PreGame(PreGameScreen.Styles));
-            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
-
-            coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Gesture));
-
-            Assert.Equal(FlowState.PreGame(PreGameScreen.Styles), windowState);
-            var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));
             Assert.DoesNotContain("окно осталось", flow.Details, StringComparison.Ordinal);
             journal.Dispose();
         }

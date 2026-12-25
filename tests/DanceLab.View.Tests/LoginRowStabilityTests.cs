@@ -17,8 +17,10 @@ namespace DanceLab.View.Tests
     ///   новой между нажатием и отпусканием и клик не завершается;
     /// - смена состояния (Done без совпадения → Done с предложением) перестраивает ряд: прежней
     ///   кнопки «Новый профиль» больше нет, «Это я» появилась;
-    /// - «Не узнал» задаёт ответ головой в обе стороны и зовёт кивнуть второй строкой подсказки;
-    /// - таймаут без совпадения задаёт ответ головой в обе стороны;
+    /// - «Не узнал»: пары ответов нет (T111f4k2), строки шага Done.None ведут те же действия
+    ///   (Confirm «Новый профиль», Cancel «Выбрать профиль»), вторая строка подсказки зовёт кивнуть;
+    /// - таймаут без совпадения: пары нет (T111f4k2), строки шага TimedOut.None ведут
+    ///   «Выбрать профиль» в обе стороны;
     /// - вопрос «Играем вдвоём?» включением и выключением перестраивает ряд: после выключения
     ///   на месте кнопки прежнего состояния («Новый профиль»).
     /// </summary>
@@ -115,42 +117,55 @@ namespace DanceLab.View.Tests
             Assert.True(itIsMe, "кнопка «Это я» не появилась");
         }
 
-        /// <summary>«Не узнал» задаёт ответ головой в обе стороны (T110z4), вторая строка подсказки
-        /// зовёт кивнуть.</summary>
+        /// <summary>«Не узнал»: пары ответов нет (T111f4k2), кивок и покачивание ведут
+        /// строки шага Done.None — те же действия, что у кнопок ряда; вторая строка
+        /// подсказки зовёт кивнуть.</summary>
         [Fact]
-        public void DoneNoMatch_SetsHeadAnswer_AndHintCallsNod()
+        public void DoneNoMatch_RowCellsLeadSameActions_HintCallsNod()
         {
-            bool hasYes = false, hasNo = false, hintCallsNod = false;
+            bool pairGone = false, hintCallsNod = false;
             BuildLogin(chrome =>
             {
                 chrome.SetRitual(DoneNoMatch(), new ProfileMatch(null, 0.0), string.Empty);
             }, chrome =>
             {
-                hasYes = chrome.HeadAnswer.Yes != null;
-                hasNo = chrome.HeadAnswer.No != null;
+                pairGone = !chrome.HasHeadAnswer;
                 hintCallsNod = chrome.LoginNoteText.IndexOf("Кивните", StringComparison.Ordinal) >= 0;
             });
 
-            Assert.True(hasYes && hasNo, "в «Не узнал» ответ головой не задан");
+            Assert.True(pairGone, "в «Не узнал» пары ответов быть не должно (T111f4k2)");
+            var doneNone = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Login, "Done.None")];
+            var confirm = Assert.Single(doneNone[new FlowKey(CommandKind.Confirm, null)]);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.ProfileEdit, "New"), confirm.To);
+            Assert.Equal(Targets.LoginNewProfile, confirm.Action);
+            var cancel = Assert.Single(doneNone[new FlowKey(CommandKind.Cancel, null)]);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.Profiles), cancel.To);
+            Assert.Equal(Targets.LoginPickProfile, cancel.Action);
             Assert.True(hintCallsNod, "в подсказке «Не узнал» нет второй строки про кивок");
         }
 
-        /// <summary>Таймаут без совпадения задаёт ответ головой в обе стороны (T110z4).</summary>
+        /// <summary>Таймаут без совпадения: пары ответов нет (T111f4k2), кивок и покачивание
+        /// ведут строки шага TimedOut.None в «Выбрать профиль».</summary>
         [Fact]
-        public void TimedOutNoMatch_SetsHeadAnswerBothWays()
+        public void TimedOutNoMatch_RowCellsLeadSameActions()
         {
-            bool hasYes = false, hasNo = false;
+            bool pairGone = false;
             BuildLogin(chrome =>
             {
                 chrome.SetRitual(new RitualState(RitualPhase.TimedOut, 0, 0.0, null, null, true),
                     new ProfileMatch(null, 0.0), string.Empty);
             }, chrome =>
             {
-                hasYes = chrome.HeadAnswer.Yes != null;
-                hasNo = chrome.HeadAnswer.No != null;
+                pairGone = !chrome.HasHeadAnswer;
             });
 
-            Assert.True(hasYes && hasNo, "в таймауте без совпадения ответ головой не задан");
+            Assert.True(pairGone, "в таймауте без совпадения пары ответов быть не должно (T111f4k2)");
+            var timedOut = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Login, "TimedOut.None")];
+            var confirm = Assert.Single(timedOut[new FlowKey(CommandKind.Confirm, null)]);
+            Assert.Equal(FlowState.PreGame(PreGameScreen.Profiles), confirm.To);
+            Assert.Equal(Targets.LoginPickProfile, confirm.Action);
+            var cancel = Assert.Single(timedOut[new FlowKey(CommandKind.Cancel, null)]);
+            Assert.Equal(Targets.LoginPickProfile, cancel.Action);
         }
 
         /// <summary>Включение и выключение вопроса «Играем вдвоём?» перестраивает ряд (T110z4):

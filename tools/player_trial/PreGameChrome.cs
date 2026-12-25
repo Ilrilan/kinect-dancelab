@@ -370,14 +370,8 @@ namespace PlayerTrial
         /// <summary>«Назад» с карточки записи (S66, T69).</summary>
         public event Action? LibraryRequested;
 
-        /// <summary>Клик по плашке профиля в шапке (S67, T68).</summary>
-        public event Action? ProfileOpened;
-
         /// <summary>«Назад» на экране профиля (S67, T71).</summary>
         public event Action? ProfileClosed;
-
-        /// <summary>«Это я» на входе: профиль из последнего SetRitual (S58, T72a).</summary>
-        public event Action? LoginAccepted;
 
         /// <summary>«Сохранить» в режиме создания профиля: имя, цвет (S67, T71).</summary>
         public event Action<string, string>? ProfileCreated;
@@ -401,16 +395,10 @@ namespace PlayerTrial
 
         // События «Играть вдвоём», «Войти одному», «Это я» места, «Выбрать профиль» места,
         // «Новый профиль» места и «Войти вдвоём» сняты (T111f5d2e): единственные подъёмы были
-        // на их кнопках, те объявляют команды таблицы; кивки и покачивания вопросов идут
-        // через DuoConfirmRequested и DuoDeclineRequested, оставленные ниже.
-
-        /// <summary>«Да, вдвоём» на вопросе входа (trial-duel-change, T110z1, S1): явное «да» —
-        /// вход вдвоём начинается с начала счёта; ведёт окно.</summary>
-        public event Action? DuoConfirmRequested;
-
-        /// <summary>«Нет, один» на вопросе входа (trial-duel-change, T110z1, S13): вопрос
-        /// закрывается, вход остаётся одиночным; отказ запоминает окно.</summary>
-        public event Action? DuoDeclineRequested;
+        // на их кнопках, те объявляют команды таблицы. События ProfileOpened, LoginAccepted,
+        // DuoConfirmRequested и DuoDeclineRequested сняты (T111f4k2): подъёмов не осталось,
+        // ответ на вопрос входа («Да, вдвоём», «Нет, один») идёт строками таблицы шагов
+        // (клетки Confirm и Cancel шагов Counting и Question под условием DuoConfirmOffer).
 
         /// <summary>Подвид экрана обучения (T111f8pg1): построение перенесено в TutorialView,
         /// здесь поле подвида и переходники с прежними именами.</summary>

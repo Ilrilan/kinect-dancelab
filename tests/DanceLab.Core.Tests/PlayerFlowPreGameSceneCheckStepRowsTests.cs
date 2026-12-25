@@ -125,7 +125,6 @@ namespace DanceLab.Core.Tests
             Assert.False(row.ContainsKey(new FlowKey(CommandKind.Press, Targets.SceneSetupRequested)));
 
             var later = Assert.Single(row[new FlowKey(CommandKind.Press, Targets.SceneCheckSkipped)]);
-            Assert.False(later.Bridge);
             Assert.Null(later.Guard);
             Assert.Equal(Menu, later.To);
             Assert.Equal(Targets.SceneCheckSkipped, later.Action);

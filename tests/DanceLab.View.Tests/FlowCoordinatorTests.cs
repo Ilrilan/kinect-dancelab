@@ -136,26 +136,6 @@ namespace DanceLab.View.Tests
             journal.Dispose();
         }
 
-        /// <summary>Мост: действие LegacyHeadYes меняет readState на Menu, в строке flow нет «окно осталось».</summary>
-        [Fact]
-        public void Handle_Bridge_NoWindowRemainedText()
-        {
-            var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
-            var machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Login));
-            var windowState = FlowState.PreGame(PreGameScreen.Login);
-            var actions = new FlowActions();
-            actions.Register("LegacyHeadYes", _ => windowState = FlowState.PreGame(PreGameScreen.Menu));
-            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => windowState);
-
-            coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Gesture));
-
-            Assert.Equal(FlowState.PreGame(PreGameScreen.Menu), windowState); // прежний код решил путь
-            var flow = Assert.Single(ParseAll(journal.Path).Where(l => l.Kind == "flow"));
-            Assert.Equal("PreGame.Login → PreGame.Login; Confirm; Gesture", flow.Details);
-            Assert.DoesNotContain("окно осталось", flow.Details, StringComparison.Ordinal);
-            journal.Dispose();
-        }
-
         /// <summary>Press с целью: в тексте строки «; Press [Start]; Gesture».</summary>
         [Fact]
         public void Handle_PressWithTarget_FlowLineContainsTarget()

@@ -8,9 +8,8 @@
 // таблица, программные переходы и водители проверок. С задачи C2 изменения автомата
 // (specs/player/trial-architecture-change.md) сверка «шаг = линза(поля)» и окончание строки
 // flow «; флаги разошлись» сняты: признаки хода читаются из шага автомата, сверке нет чему
-// расходиться. После действия сверяется состояние окна с целью строки — To (у строк-мостов
-// сверка не делается: мост — свойство Bridge самой строки, T111f5d2a4, её путь решает
-// действие; приставка Legacy в имени действия больше не признак моста) и при расхождении
+// расходиться. После действия сверяется состояние окна с целью строки — To, сверка
+// выполняется всегда (T111f4k2: пометки Bridge и строки-мосты сняты) и при расхождении
 // дописывается «; окно осталось: <имя>» — детектор ошибки таблицы. Строка flow описана в
 // specs/player/trial-debug-journal.md (Contract, «Строка flow»). Изменение
 // trial-architecture-change.md (сценарии S1, S5, S8): переход — фазы (правило границы, подбор
@@ -154,20 +153,17 @@ namespace PlayerTrial
             actions.Execute(step); // исключения из действия не глотаются
 
             var details = Head(step.From, step.To, step.Command);
-            if (!edge.Bridge) // мост — свойство строки (T111f5d2a4), приставка Legacy не проверяется
+            var windowState = readState();
+            // Правило 3 механизма (specs/player/trial-pregame-states.md): сверка исхода
+            // сравнивает экран всегда, а шаг только когда оба его назвали; цель без шага
+            // или окно без шага (у экрана цели нет читателя шага) расхождением не считаются
+            var mismatch = windowState.Stage != step.To.Stage
+                || windowState.Screen != step.To.Screen
+                || (step.To.Step.Length > 0 && windowState.Step.Length > 0
+                    && windowState.Step != step.To.Step);
+            if (mismatch)
             {
-                var windowState = readState();
-                // Правило 3 механизма (specs/player/trial-pregame-states.md): сверка исхода
-                // сравнивает экран всегда, а шаг только когда оба его назвали; цель без шага
-                // или окно без шага (у экрана цели нет читателя шага) расхождением не считаются
-                var mismatch = windowState.Stage != step.To.Stage
-                    || windowState.Screen != step.To.Screen
-                    || (step.To.Step.Length > 0 && windowState.Step.Length > 0
-                        && windowState.Step != step.To.Step);
-                if (mismatch)
-                {
-                    details += "; окно осталось: " + windowState.Name;
-                }
+                details += "; окно осталось: " + windowState.Name;
             }
 
             journal?.Note("flow", details);

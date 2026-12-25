@@ -29,32 +29,26 @@ namespace DanceLab.View.Tests
                     .First(p => p.Name == "Демо");
                 var suggestSimilarity = (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0;
 
-                // вход, ритуал не окончен: вопроса нет (S121)
+                // вход, ритуал не окончен: пары ответов на входе сняты (T111f4k2), вопроса нет (S121)
                 chrome.Show(PreGameScreen.Login);
                 chrome.SetRitual(new RitualState(RitualPhase.ArmsOut, 1, 0.5, null, null, true),
                     new ProfileMatch(null, 0.0), string.Empty);
                 Assert.False(chrome.HasHeadAnswer);
                 Assert.Equal((null, null), chrome.HeadAnswer);
 
-                // вход, предложение «Это вы, Имя?»: кивок «Это я», покачивание «Выбрать профиль» (S121)
-                var accepted = false;
-                var profileOpened = false;
-                chrome.LoginAccepted += () => accepted = true;
-                chrome.ProfileOpened += () => profileOpened = true;
+                // вход, предложение «Это вы, Имя?»: пары нет (T111f4k2): кивок и покачивание
+                // ведут строки шага Done.Suggest (Confirm «Это я», Cancel «Выбрать профиль»)
                 chrome.SetRitual(new RitualState(RitualPhase.Done, 3, 1.0, null, null, true),
                     new ProfileMatch(demo, suggestSimilarity), string.Empty);
-                Assert.True(chrome.HasHeadAnswer);
-                chrome.HeadAnswer.Yes!.Invoke();
-                chrome.HeadAnswer.No!.Invoke();
-                Assert.True(accepted, "Yes — то же, что кнопка «Это я»");
-                Assert.True(profileOpened, "No — то же, что «Выбрать профиль»");
+                Assert.False(chrome.HasHeadAnswer);
+                Assert.Equal((null, null), chrome.HeadAnswer);
 
-                // вход, известный профиль: кивок входит сразу, запасного нет (S121)
+                // вход, известный профиль: пары нет (T111f4k2): кивок ведёт строка Confirm
+                // шага Done.Known («Это я»)
                 chrome.SetRitual(new RitualState(RitualPhase.Done, 3, 1.0, null, null, true),
                     new ProfileMatch(demo, 0.99), string.Empty);
-                Assert.True(chrome.HasHeadAnswer);
-                Assert.NotNull(chrome.HeadAnswer.Yes);
-                Assert.Null(chrome.HeadAnswer.No);
+                Assert.False(chrome.HasHeadAnswer);
+                Assert.Equal((null, null), chrome.HeadAnswer);
 
                 // главное меню и стили: вопроса нет
                 chrome.Show(PreGameScreen.Menu);

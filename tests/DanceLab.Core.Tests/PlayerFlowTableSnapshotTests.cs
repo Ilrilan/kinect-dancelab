@@ -1,8 +1,8 @@
 // T111f4b4 (часть 1): сверка файла-снимка с настоящей таблицей. Ошибки, которые ловит:
 // чужая семья добавила или убрала строку таблицы, не поправив свою строку снимка;
-// сборщик копий потерял клетки шагов (сумма вариантов группы экрана просела);
-// старый мост объявлен в таблице без строки снимка или наоборот. Список мостов пути
-// снят (T111f4k1): клетки пути входа вдвоём ведут строками с условиями.
+// сборщик копий потерял клетки шагов (сумма вариантов группы экрана просела).
+// Перечень старых мостов снят (T111f4k2): строк Legacy… в таблице нет, это держит
+// FlowTests.Bridges.
 
 namespace DanceLab.Core.Tests
 {
@@ -79,57 +79,7 @@ namespace DanceLab.Core.Tests
                 + string.Join("; ", diff) + "; сумма вариантов: снимок " + snapshotSum + ", таблица " + actualSum);
         }
 
-        /// <summary>(2) Строки Legacy… строк экранов совпадают со списком старых мостов
-        /// снимка в обе стороны (T111f4k1: помеченных Bridge клеток пути больше нет).</summary>
-        [Fact]
-        public void LegacyRows_MatchSnapshotList_BothWays()
-        {
-            var listedLegacy = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var row in PlayerFlowTableSnapshot.LegacyRows())
-            {
-                listedLegacy.Add(row.Screen + ":" + row.Kind + ":" + row.Action);
-            }
-
-            var seenLegacy = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var stateRow in PlayerFlow.Table)
-            {
-                if (stateRow.Key.Stage != Stage.PreGame || !string.IsNullOrEmpty(stateRow.Key.Step))
-                {
-                    continue; // сверка по строкам экранов; на шагах копии и строки шагов семей
-                }
-
-                foreach (var cell in stateRow.Value)
-                {
-                    foreach (var edge in cell.Value)
-                    {
-                        if (!edge.Bridge || !edge.Action.StartsWith("Legacy", StringComparison.Ordinal))
-                        {
-                            continue;
-                        }
-
-                        seenLegacy.Add(stateRow.Key.Screen + ":" + cell.Key.Kind + ":" + edge.Action);
-                    }
-                }
-            }
-
-            Assert.True(
-                listedLegacy.SetEquals(seenLegacy),
-                "старые мосты разошлись с таблицей: в таблице нет в снимке "
-                + Join(seenLegacy, listedLegacy) + ", в снимке нет в таблице " + Join(listedLegacy, seenLegacy));
-        }
-
-        private static string Join(HashSet<string> left, HashSet<string> right)
-        {
-            var names = new List<string>();
-            foreach (var pair in left)
-            {
-                if (!right.Contains(pair))
-                {
-                    names.Add(pair);
-                }
-            }
-
-            return "[" + string.Join("; ", names) + "]";
-        }
+        // (2) Факт старых мостов снят (T111f4k2): строк Legacy… в таблице нет,
+        // это держит FlowTests.Bridges; снимок перечня LegacyBridges удалён вместе с ним.
     }
 }

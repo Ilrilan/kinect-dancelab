@@ -16,13 +16,13 @@ namespace DanceLab.Core.Flow
     /// перезаписи мерок (T111f5d2a2).</summary>
     public static partial class Targets
     {
-        /// <summary>«Это я» на входе (событие LoginAccepted).</summary>
+        /// <summary>«Это я» на входе (действие строки таблицы переходов).</summary>
         public const string LoginThisIsMe = "Login.ThisIsMe";
 
         /// <summary>«Новый профиль» ряда входа (раздел 3 фактов: PreGameChrome.Login.cs:786, 793).</summary>
         public const string LoginNewProfile = "Login.NewProfile";
 
-        /// <summary>«Выбрать профиль» ряда входа (событие ProfileOpened).</summary>
+        /// <summary>«Выбрать профиль» ряда входа (действие строки таблицы переходов).</summary>
         public const string LoginPickProfile = "Login.PickProfile";
 
         /// <summary>Действие строки события LoginOutcome «перезапуск счёта» (T111f4, вход
@@ -62,10 +62,10 @@ namespace DanceLab.Core.Flow
         /// <summary>«Войти вдвоём» с одиночного входа (событие DuoJoinRequested).</summary>
         public const string DuoJoin = "Duo.Join";
 
-        /// <summary>«Да, вдвоём» вопроса входа (событие DuoConfirmRequested).</summary>
+        /// <summary>«Да, вдвоём» вопроса входа (действие строки таблицы шагов).</summary>
         public const string DuoConfirm = "Duo.Confirm";
 
-        /// <summary>«Нет, один» вопроса входа (событие DuoDeclineRequested).</summary>
+        /// <summary>«Нет, один» вопроса входа (действие строки таблицы шагов).</summary>
         public const string DuoDecline = "Duo.Decline";
 
         /// <summary>Ключ строки таблицы для «Войти одному» места: Duo.Solo:&lt;сторона&gt;.</summary>

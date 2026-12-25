@@ -39,9 +39,9 @@ namespace DanceLab.Core.Tests
         /// <summary>(14, в T111f2c1) Строки Back — по переключателю GoBack() шапки: у
         /// экранов из BackTargets безусловный выход HeaderBack на цель переключателя; у
         /// остальных экранов со строкой Back выход условный — мост Legacy с целью «то же
-        /// состояние»; набор экранов условных выходов равен «Back:»-строкам старых мостов
-        /// файла-снимка (T111f4b4); строка Back экрана Camera объявлена на шагах (T111f4c),
-        /// у строки экрана её нет.</summary>
+        /// состояние» (сверка со списком старых мостов снимка снята, T111f4k2: строк
+        /// Legacy… в таблице нет, это держит FlowTests.Bridges); строка Back экрана
+        /// Camera объявлена на шагах (T111f4c), у строки экрана её нет.</summary>
         [Fact]
         public void BackRows_UnconditionalHeaderBackByGoBack_ConditionalAreLegacyBridges()
         {
@@ -75,19 +75,6 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            var snapshotBackScreens = new HashSet<PreGameScreen>();
-            foreach (var row in PlayerFlowTableSnapshot.LegacyRows())
-            {
-                if (row.Kind == CommandKind.Back)
-                {
-                    snapshotBackScreens.Add(row.Screen);
-                }
-            }
-
-            Assert.True(
-                snapshotBackScreens.SetEquals(legacyBackScreens),
-                "условные выходы Back разошлись со старыми мостами снимка");
-
             var expectedBackScreens = new HashSet<PreGameScreen>(BackTargets.Keys);
             foreach (var screen in legacyBackScreens)
             {
@@ -96,7 +83,7 @@ namespace DanceLab.Core.Tests
 
             Assert.True(
                 expectedBackScreens.SetEquals(backScreens),
-                "экраны со строкой Back разошлись с раскладкой шапки и старыми мостами");
+                "экраны со строкой Back разошлись с раскладкой шапки");
         }
 
         /// <summary>(15) ProfileBack остался только строками Cancel (экран Profile и четыре

@@ -14,8 +14,8 @@
 // ProfileReturnScreen), ProfileEdit (путь решают editBack и editBackCloses). Цель, равная
 // самому состоянию (мосты Legacy…), состояние не меняет — исполняется только действие:
 // у моста путь решает прежний код окна (принцип 11, К2). Menu строк не имеет: ключом
-// таблицы не является; Login стал ключом — его Confirm и Cancel ведут в то же состояние
-// мостами LegacyHeadYes и LegacyHeadNo, внутренние шаги входа — отдельная задача (T111f4).
+// таблицы не является; строка экрана Login с мостами LegacyHeadYes и LegacyHeadNo снята
+// (T111f4k2): кивок и покачивание на входе ведут строки шагов Counting и Question.
 // Tutorial и SceneSetup до T111f4 держат «да» и «нет» экрана-вопроса мостами
 // (LegacyHeadYes, LegacyHeadNo); у Tutorial, кроме того, покачивание (LegacyTutorialShake).
 // Retry остаётся в CommandKind для шагов настройки сцены (отдельная задача), строк в
@@ -49,8 +49,8 @@ namespace DanceLab.Core.Flow
         /// <summary>Строка из клеток: ключ клетки — (вид, null) для всех видов, кроме Press
         /// (Press-клетки с целью — строки ступени Play, T111f3a; цели нажатия экранов до
         /// игры — T111f5b). На каждый ключ кладётся список ровно из одной строки (этап A:
-        /// вариантов у клетки пока нет). Строка со старым мостом Legacy… несёт
-        /// Bridge = true (T111f5d2a4): приставка в именах остаётся до T111f4.</summary>
+        /// вариантов у клетки пока нет). Пометка Bridge по приставке Legacy снята
+        /// (T111f4k2): строк-мостов Legacy… в таблице больше нет.</summary>
         private static IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>> Row(
             params (CommandKind Kind, FlowState To, string Action)[] cells)
         {
@@ -58,10 +58,9 @@ namespace DanceLab.Core.Flow
             foreach (var cell in cells)
             {
                 // не-Press: цель в ключ не входит (Send её тоже отбрасывает)
-                var bridge = cell.Action.StartsWith("Legacy", StringComparison.Ordinal);
                 row.Add(
                     new FlowKey(cell.Kind, null),
-                    new[] { new FlowEdge(null, cell.To, cell.Action) { Bridge = bridge } });
+                    new[] { new FlowEdge(null, cell.To, cell.Action) });
             }
 
             return row;

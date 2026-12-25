@@ -17,9 +17,10 @@ namespace DanceLab.View.Tests
     /// экран PreGameChrome строится в корне Grid 1320 на 780 в потоке STA без создания окна,
     /// как в LoginLayoutTests; экран показан до подачи (Show(Login) — единый вход смены экрана,
     /// после него вопрос включается UpdateLoginState'ом). Факты из спеки:
-    /// - вопрос включён (SetDuoConfirmOffer(true)): свойство вопроса истина, ответ «да» и «нет»
-    ///   заданы (HeadAnswer), в ряду кнопок входа две кнопки «Да, вдвоём» и «Нет, один», цифра
-    ///   счёта с подписью скрыты (SetRitualScene со счётом 3 цифру не рисует);
+    /// - вопрос включён (SetDuoConfirmOffer(true)): свойство вопроса истина, данные условия
+    ///   показаны, в ряду кнопок входа две кнопки «Да, вдвоём» и «Нет, один», цифра
+    ///   счёта с подписью скрыты (SetRitualScene со счётом 3 цифру не рисует); кивок и
+    ///   покачивание ведут строки шагов с условием DuoConfirmOffer (T111f4k2), пары нет;
     /// - вопрос выключен (SetDuoConfirmOffer(false)): свойство ложно, ответ головой не задан,
     ///   кнопок вопроса нет;
     /// - в режиме вдвоём (SetLoginDuo(true)) кнопки вопроса в ряд кнопок одиночного входа
@@ -41,13 +42,14 @@ namespace DanceLab.View.Tests
             return null;
         }
 
-        /// <summary>Вопрос включён (S1, T110z1): свойство вопроса истина, ответ «да» и «нет»
-        /// заданы, в ряду кнопок входа две кнопки «Да, вдвоём» и «Нет, один», цифра счёта
+        /// <summary>Вопрос включён (S1, T110z1): свойство вопроса истина, данные условия
+        /// показаны (T111f4k2: кивок и покачивание ведут строки шагов, пары нет), в ряду
+        /// кнопок входа две кнопки «Да, вдвоём» и «Нет, один», цифра счёта
         /// с подписью скрыты.</summary>
         [Fact]
         public void ConfirmOfferOn_ShowsQuestionButtons_HidesDigit()
         {
-            bool offer = false, hasYes = false, hasNo = false, confirmSeen = false, declineSeen = false;
+            bool offer = false, confirmSeen = false, declineSeen = false;
             string heading = string.Empty, note = string.Empty, confirmText = string.Empty, declineText = string.Empty;
             int rowButtons = -1;
             bool digitHidden = true, captionHidden = true;
@@ -62,8 +64,6 @@ namespace DanceLab.View.Tests
                 offer = chrome.LoginDuoConfirmOffer;
                 heading = chrome.LoginDuoConfirmHeading;
                 note = chrome.LoginDuoConfirmNote;
-                hasYes = chrome.HeadAnswer.Yes != null;
-                hasNo = chrome.HeadAnswer.No != null;
                 var confirm = chrome.LoginDuoConfirmButton;
                 var decline = chrome.LoginDuoDeclineButton;
                 confirmSeen = confirm != null;
@@ -78,7 +78,6 @@ namespace DanceLab.View.Tests
             Assert.True(offer, "свойство вопроса ложно при SetDuoConfirmOffer(true)");
             Assert.Equal("В кадре двое. Играем вдвоём?", heading);
             Assert.Equal("Кивните — да, покачайте головой — нет. Поодиношке — пусть второй выйдет из кадра", note);
-            Assert.True(hasYes && hasNo, "ответ головой «да» и «нет» не задан");
             Assert.True(confirmSeen && declineSeen, "кнопок вопроса нет");
             Assert.Equal("Да, вдвоём", confirmText);
             Assert.Equal("Нет, один", declineText);

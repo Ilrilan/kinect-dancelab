@@ -103,12 +103,7 @@ namespace DanceLab.Core.Flow
     /// PlayerFlow.Guards или null (условия нет): строка применяется, только если её условие
     /// истинно. Позиционные параметры — в порядке Guard, To, Action.
     /// </summary>
-    public sealed record FlowEdge(string? Guard, FlowState To, string Action)
-    {
-        /// <summary>Строка-мост (T111f5d2a4): экран после действия решает действие,
-        /// сверки исхода нет. Только для инициализации, по умолчанию ложь.</summary>
-        public bool Bridge { get; init; }
-    }
+    public sealed record FlowEdge(string? Guard, FlowState To, string Action);
 
     /// <summary>
     /// Состояние и команда дают новое состояние и действие; Action — имя действия. Guard — имя

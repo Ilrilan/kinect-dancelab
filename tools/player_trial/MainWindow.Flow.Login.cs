@@ -5,9 +5,9 @@
 // первых строк блока. T111f5d2a3: те же тела зовут регистрации действий таблицы
 // (RegisterLoginFlowActions). T111f5d2e: подписки DuoPlayRequested, DuoSoloRequested,
 // DuoSlotAccepted, DuoSlotProfile, DuoSlotNewProfile и DuoJoinRequested сняты: единственные
-// подъёмы были на кнопках, те подают команды таблицы; LoginAccepted,
-// DuoConfirmRequested и DuoDeclineRequested остались (кивки,
-// покачивания, голос). T111f4 (вход вдвоём): подписка DuoAnswerRequested снята —
+// подъёмы были на кнопках, те подают команды таблицы. T111f4k2: подписки LoginAccepted,
+// DuoConfirmRequested и DuoDeclineRequested сняты: подъёмов у событий не осталось, кивки,
+// покачивания и голос идут строками таблицы шагов. T111f4 (вход вдвоём): подписка DuoAnswerRequested снята —
 // голос «да»/«нет» без места идёт командами Confirm и Cancel в строки шага Duo.
 // T111f5d2z1: подписка PlayersCountSelected снята, единственные
 // подъёмы были на кнопках «Один»/«Вдвоём» карточки записи, те объявляют команды
@@ -42,8 +42,8 @@ namespace PlayerTrial
         /// тот открывает редактор в режиме создания и показывает экран «Изменить».</summary>
         void OpenNewProfileScreen();
 
-        /// <summary>«Выбрать профиль» ряда входа (T111f5d2ze): прежняя кнопка поднимала
-        /// ProfileOpened, подписка звала OpenProfiles (MainWindow.Flow.Profiles.cs:38).</summary>
+        /// <summary>«Выбрать профиль» ряда входа (T111f5d2ze): действие строки таблицы
+        /// переходов, открывает список OpenProfiles (MainWindow.Flow.Profiles.cs).</summary>
         void OpenProfilesFromLogin();
 
         /// <summary>Действие Login.RitualRestart строки события LoginOutcome (T111f4):
@@ -83,7 +83,8 @@ namespace PlayerTrial
     {
         private void SubscribeLoginFlow()
         {
-            preGame.LoginAccepted += EnterAsCurrentProfile; // «Это я» на входе (S60, S61, T72b)
+            // подписка LoginAccepted снята (T111f4k2): подъёмов у события нет, «Это я» ведёт
+            // действие строки таблицы (Targets.LoginThisIsMe, реестр ниже)
             // Читатель шага входа (T111f4, «Механизм» п.1): линза читает вид — те же значения,
             // что ключ ряда кнопок (LoginStep, PreGameChrome.Login.cs).
             stepReaders.Register(PreGameScreen.Login, () => preGame.LoginStep());
@@ -98,6 +99,11 @@ namespace PlayerTrial
             guards.Register(PreGameGuards.RitualTimedOutKnown, step => step.Command.TargetId == RitualOutcomes.TimedOut && login.MatchKind() == "Known");
             guards.Register(PreGameGuards.RitualTimedOutSuggest, step => step.Command.TargetId == RitualOutcomes.TimedOut && login.MatchKind() == "Suggest");
             guards.Register(PreGameGuards.RitualTimedOutNone, step => step.Command.TargetId == RitualOutcomes.TimedOut && login.MatchKind() == "None");
+            // Вопрос «Играем вдвоём?» (T111f4k2): кивок и покачивание на шагах Counting и
+            // Question идут строками шагов, клетки Confirm и Cancel стоят под этим условием.
+            // Условие читает те же данные, по которым вид показывает вопрос (LoginDuoConfirmOffer,
+            // PreGameChrome.Login.cs), и ничего не меняет.
+            guards.Register(PreGameGuards.DuoConfirmOffer, step => preGame.LoginDuoConfirmOffer);
             // Условия входа вдвоём (T111f4, поправка 25.12.2026 12:10): каждое условие Duo
             // читает закрепление профиля за местом из аргумента цели и условие своего варианта
             // входа, RitualBodiesLost — исход события. Источники вариантов те же, что у общих
@@ -120,13 +126,14 @@ namespace PlayerTrial
             // на кнопках, те объявляют команды Duo.Play, Duo.Solo:, Duo.SlotAccept:,
             // Duo.SlotProfile:, Duo.SlotNewProfile: и Duo.Join; действия те же (реестр ниже).
             // Подписка DuoAnswerRequested снята (T111f4, вход вдвоём): голос «да»/«нет»
-            // без места идёт командами Confirm и Cancel в строки шага Duo (реестр ниже)
-            preGame.DuoConfirmRequested += EnterDuoMode; // «Да, вдвоём» вопроса входа (trial-duel-change, T110z1): кивок зовёт событие
-            preGame.DuoDeclineRequested += DeclineDuoConfirm; // «Нет, один» вопроса входа: отказ запоминается, вопрос скрыт (T110z1, S13); покачивание зовёт событие
+            // без места идёт командами Confirm и Cancel в строки шага Duo (реестр ниже).
+            // Подписки DuoConfirmRequested и DuoDeclineRequested сняты (T111f4k2): кивок и
+            // покачивание вопроса входа ведут клетки Confirm и Cancel шагов Counting и
+            // Question (условие DuoConfirmOffer), тела остались действиями строк (реестр ниже).
         }
 
-        /// <summary>Тело подписки LoginAccepted (T111f5d2a3): есть ритуальный профиль —
-        /// вход, иначе главное меню.</summary>
+        /// <summary>Действие Login.ThisIsMe строки таблицы переходов (T111f5d2a3; прежде —
+        /// тело подписки LoginAccepted): есть ритуальный профиль — вход, иначе главное меню.</summary>
         private void EnterAsCurrentProfile()
         {
             if (ritualMatch.Profile != null)
@@ -149,14 +156,15 @@ namespace PlayerTrial
             ShowLogin();
         }
 
-        /// <summary>Тело подписок DuoJoinRequested и DuoConfirmRequested (T111f5d2a3).</summary>
+        /// <summary>Действие Duo.Confirm строки таблицы шагов (T111f5d2a3; прежде — тело
+        /// подписок DuoJoinRequested и DuoConfirmRequested).</summary>
         private void EnterDuoMode()
         {
             SwitchLoginMode(toDuo: true);
         }
 
-        /// <summary>Тело подписки DuoDeclineRequested (T111f5d2a3): отказ запоминается,
-        /// вопрос скрыт.</summary>
+        /// <summary>Действие Duo.Decline строки таблицы шагов (T111f5d2a3; прежде — тело
+        /// подписки DuoDeclineRequested): отказ запоминается, вопрос скрыт.</summary>
         private void DeclineDuoConfirm()
         {
             duoConfirmDeclined = true;
@@ -216,7 +224,7 @@ namespace PlayerTrial
         void ILoginFlowNode.DeclineDuoConfirm() => DeclineDuoConfirm();
         void ILoginFlowNode.SetPlayersCount(int count) => SetPlayersCount(count);
         void ILoginFlowNode.OpenNewProfileScreen() => preGame.OpenNewProfileScreen(); // прежнее действие кнопок ряда (PreGameChrome.Login.cs:786, 793)
-        void ILoginFlowNode.OpenProfilesFromLogin() => OpenProfiles(); // прежнее действие кнопки «Выбрать профиль» ряда: то же, что подписка ProfileOpened (MainWindow.Flow.Profiles.cs:38)
+        void ILoginFlowNode.OpenProfilesFromLogin() => OpenProfiles(); // прежнее действие кнопки «Выбрать профиль» ряда (MainWindow.Flow.Profiles.cs)
         void ILoginFlowNode.RitualRestart() => login.RitualRestart(); // фича входа: тело прежней ветки RestartDue (T111f4)
         void ILoginFlowNode.RitualResult() => login.RitualResult(); // данные исхода уже записаны (T111f4)
         void ILoginFlowNode.RitualEnter() => login.RitualEnter(); // вход узнанного профиля (T111f4)

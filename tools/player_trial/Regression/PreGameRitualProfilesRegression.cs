@@ -99,9 +99,10 @@ namespace PlayerTrial
                 window.StepRitual(1.0 / 30.0);
             }
 
-            checks.Assert(window.LastRitualStateForChecks.Phase == RitualPhase.Done && window.preGame.HasHeadAnswer,
-                "после ритуала на входе ждёт ответ головой (S121)",
-                "phase=" + window.LastRitualStateForChecks.Phase + ", hasHeadAnswer=" + window.preGame.HasHeadAnswer);
+            checks.Assert(window.LastRitualStateForChecks.Phase == RitualPhase.Done
+                    && window.preGame.LoginStep() == "Done.Known" && window.preGame.LoginButtonByText("Это я") != null,
+                "после ритуала на входе ждёт строка шага Done.Known и кнопка «Это я» (S121, T111f4k2: кивок ведёт строка Confirm шага)",
+                "phase=" + window.LastRitualStateForChecks.Phase + ", step=" + window.preGame.LoginStep());
             var loginNodSteps = window.gestures.StepCount;
             window.DriveGestures(GestureDemo.Stance(), 30); // стойка: часы трекера идут, жеста нет
             checks.Assert(window.gestures.StepCount > loginNodSteps && !window.gestures.CursorVisible,
@@ -136,11 +137,16 @@ namespace PlayerTrial
                 "вход без совпадения зовёт создать или выбрать профиль (T110z4)",
                 "note=" + (window.preGame.LoginNoteText.Length == 0 ? "пусто" : "«" + window.preGame.LoginNoteText + "»"));
 
-            // T110z4: в «Не узнал» есть ответ головой, а ряд кнопок между тиками ритуала
-            // не перестраивается — кнопка под мышью сохраняется между нажатием и отпусканием
-            checks.Assert(window.preGame.HeadAnswer.Yes != null && window.preGame.HeadAnswer.No != null,
-                "вход без совпадения ждёт и кивок, и покачивание",
-                "yes=" + (window.preGame.HeadAnswer.Yes != null) + ", no=" + (window.preGame.HeadAnswer.No != null));
+            // T110z4, T111f4k2: в «Не узнал» кивок и покачивание ведут строки шага Done.None
+            // (Confirm «Новый профиль», Cancel «Выбрать профиль»), а ряд кнопок между тиками
+            // ритуала не перестраивается — кнопка под мышью сохраняется между нажатием и отпусканием
+            var doneNone = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Login, "Done.None")];
+            checks.Assert(
+                doneNone[new FlowKey(CommandKind.Confirm, null)][0].Action == Targets.LoginNewProfile
+                && doneNone[new FlowKey(CommandKind.Cancel, null)][0].Action == Targets.LoginPickProfile,
+                "вход без совпадения ждёт и кивок, и покачивание: строки шага Done.None ведут те же действия",
+                "confirm=" + doneNone[new FlowKey(CommandKind.Confirm, null)][0].Action
+                + ", cancel=" + doneNone[new FlowKey(CommandKind.Cancel, null)][0].Action);
             var newProfileButton = window.preGame.LoginButtonByText("Новый профиль");
             checks.Assert(newProfileButton != null, "вход без совпадения показывает «Новый профиль»",
                 "screen=" + window.preGame.CurrentScreen);

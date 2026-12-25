@@ -3,7 +3,8 @@
 // методов, свойств с телами и вложенных типов группы «Login» в partial-класс, без изменения кода.
 // T111f5d2e: кнопки входа, мест вдвоём, вопроса и ряда «Новый профиль» объявляют команды
 // таблицы (FlowDecl), своих обработчиков Click и действий жеста у них нет; кивки и
-// покачивания (HeadAnswer) и голос ведут события вида, как раньше.
+// покачивания (HeadAnswer) и голос ведут события вида, как раньше; на входе пары сняты
+// (T111f4k2): кивок и покачивание ведут строки шагов таблицы (Confirm и Cancel).
 
 using System;
 using System.Collections.Generic;
@@ -745,23 +746,12 @@ namespace PlayerTrial
 
             loginButtonsKey = key;
             loginButtons.Children.Clear();
-            HeadAnswer = (null, null); // вопроса нет, пока его не поставит ветка после ритуала (S121)
+            HeadAnswer = (null, null); // вопроса нет; на входе пары ответов сняты (T111f4k2)
             // вопрос «Играем вдвоём?» (trial-duel-change, T110z1, S1): в ряду две кнопки, других
-            // кнопок входа нет; ответ головой — те же действия (S121): кивок «Да, вдвоём»,
-            // покачивание «Нет, один»
+            // кнопок входа нет; кивок и покачивание ведут строки шагов (T111f4k2): Confirm
+            // «Да, вдвоём», Cancel «Нет, один» с условием DuoConfirmOffer
             if (LoginDuoConfirmOffer)
             {
-                void Confirm()
-                {
-                    DuoConfirmRequested?.Invoke(); // «Да, вдвоём»: вход вдвоём ведёт окно (T110z1)
-                }
-
-                void Decline()
-                {
-                    DuoDeclineRequested?.Invoke(); // «Нет, один»: вопрос закрывается (T110z1, S13)
-                }
-
-                HeadAnswer = (Confirm, Decline);
                 duoConfirmButton.Visibility = Visibility.Visible;
                 duoDeclineButton.Visibility = Visibility.Visible;
                 loginButtons.Children.Add(duoConfirmButton);
@@ -769,36 +759,23 @@ namespace PlayerTrial
                 return;
             }
 
-            void Accept()
-            {
-                LoginAccepted?.Invoke(); // «Это я» (S58, T72a)
-            }
-
-            void PickProfile()
-            {
-                ProfileOpened?.Invoke(); // «Выбрать профиль» (S67)
-            }
-
             var phase = ritualState.Phase;
             if (phase == RitualPhase.Done)
             {
                 if (known)
                 {
-                    HeadAnswer = (Accept, null); // кивок входит сразу, не дожидаясь двух секунд (S121)
                     loginButtons.Children.Add(MakeCommandButton("Это я", 180, primary: true, Targets.LoginThisIsMe));
                 }
                 else if (suggest)
                 {
-                    HeadAnswer = (Accept, PickProfile); // кивок «Это я», покачивание «Выбрать профиль» (S121)
                     loginButtons.Children.Add(MakeCommandButton("Это я", 180, primary: true, Targets.LoginThisIsMe));
                     AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
                     loginButtons.Children.Add(MakeCommandButton("Новый профиль", 200, primary: false, Targets.LoginNewProfile));
                 }
                 else
                 {
-                    // без совпадения тоже есть ответ головой (T110z4): кивок «Новый профиль»,
-                    // покачивание «Выбрать профиль» — те же действия, что у кнопок ряда
-                    HeadAnswer = (OpenNewProfileScreen, PickProfile);
+                    // без совпадения кивок и покачивание ведут строки шага Done.None
+                    // (T111f4k2): Confirm «Новый профиль», Cancel «Выбрать профиль»
                     loginButtons.Children.Add(MakeCommandButton("Новый профиль", 200, primary: true, Targets.LoginNewProfile));
                     AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
                 }
@@ -807,16 +784,12 @@ namespace PlayerTrial
             {
                 // «Повторить» больше нет (specs/player/trial-scene.md, S111, T109s): через 1,5 секунды
                 // ритуал начинается сам; «Это я» и «Выбрать профиль» остаются — выбор, кем входить,
-                // после выбора нужен пройденный ритуал (узнавание по меркам, как раньше)
+                // после выбора нужен пройденный ритуал (узнавание по меркам, как раньше);
+                // таймаут без совпадения: и кивок, и покачивание ведут строки шага
+                // TimedOut.None в «Выбрать профиль» (T111f4k2)
                 if (known || suggest)
                 {
-                    HeadAnswer = (Accept, suggest ? (Action?)PickProfile : null);
                     loginButtons.Children.Add(MakeCommandButton("Это я", 180, primary: true, Targets.LoginThisIsMe));
-                }
-                else
-                {
-                    // таймаут без совпадения: и кивок, и покачивание открывают выбор профиля (T110z4)
-                    HeadAnswer = (PickProfile, PickProfile);
                 }
 
                 AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);

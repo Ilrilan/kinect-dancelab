@@ -18,10 +18,9 @@ namespace DanceLab.Core.Flow
         private static readonly IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> ScreensRows =
             new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
         {
-            // Мосты (действие начинается с Legacy, цель — то же состояние): путь решает прежний код.
-            [S(PreGameScreen.Login)] = Row(
-                (CommandKind.Confirm, S(PreGameScreen.Login), "LegacyHeadYes"),
-                (CommandKind.Cancel, S(PreGameScreen.Login), "LegacyHeadNo")),
+            // Строка экрана Login снята (T111f4k2): мосты LegacyHeadYes и LegacyHeadNo
+            // удалены, кивок и покачивание на входе ведут строки шагов Counting и Question
+            // (PlayerFlow.PreGame.Login.cs, условие DuoConfirmOffer)
             [S(PreGameScreen.Styles)] = Row(
                 (CommandKind.Cancel, S(PreGameScreen.Menu), "ShowMenu"),
                 (CommandKind.Back, S(PreGameScreen.Menu), "HeaderBack")),

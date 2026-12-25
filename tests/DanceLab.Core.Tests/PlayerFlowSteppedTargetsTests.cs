@@ -45,7 +45,7 @@ namespace DanceLab.Core.Tests
                 {
                     foreach (var edge in cell.Value)
                     {
-                        if (edge.Bridge || edge.To.Stage != Stage.PreGame
+                        if (edge.To.Stage != Stage.PreGame
                             || edge.To.Step.Length == 0
                             || !PreGameSteps.HasDeclaredStepRows(edge.To.Screen))
                         {

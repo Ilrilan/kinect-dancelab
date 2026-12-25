@@ -50,11 +50,12 @@ namespace PlayerTrial
             // кулдаун трекера, 3 тика с головой на 10 см ниже — кивок, по 9 тиков в
             // стороны — покачивание; шаг тика 1/30 с, как у DriveGestures.
 
-            // T110aa-1 (S23): на входе вдвоём задан ответ голосом «да» и «нет»; здесь оба
-            // места готовы после прежнего шага 10, голос «нет» ничего не делает (закончены оба)
-            checks.Assert(window.preGame.HeadAnswer.Yes != null && window.preGame.HeadAnswer.No != null,
-                "на входе вдвоём задан ответ голосом: «да» и «нет»",
-                "head=" + (window.preGame.HeadAnswer.Yes != null) + "/" + (window.preGame.HeadAnswer.No != null));
+            // T110aa-1 (S23): на входе вдвоём голос «да» и «нет» идут клетками Confirm и
+            // Cancel шага Duo (T111f4k2: пары HeadAnswer нет); здесь оба места готовы после
+            // прежнего шага 10, шаг входа Duo, голос «нет» ничего не делает (закончены оба)
+            checks.Assert(window.preGame.LoginStep() == "Duo",
+                "на входе вдвоём шаг входа Duo (голос идёт клетками шага)",
+                "step=" + window.preGame.LoginStep());
             window.OnVoiceCommand(new VoiceCommand("нет", 1.0, 0.0, VoiceAction.No, null, null));
             window.shell.UpdateLayout();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Login && window.preGame.LoginDuoMode

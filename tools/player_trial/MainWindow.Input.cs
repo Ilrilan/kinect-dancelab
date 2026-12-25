@@ -494,19 +494,9 @@ namespace PlayerTrial
         /// в T111f2c — здесь не регистрируются.</summary>
         private void RegisterFlowActions()
         {
-            // мосты (принцип 11, К2): путь решает прежний код окна
-            actions.Register("LegacyHeadYes", step =>
-            {
-                if (step.Command.Source == FlowSource.Gesture
-                    && sceneSetupActive && sceneSetupStage == SceneSetupStage.AccuracyLow
-                    && !SceneSetupAccuracyLowNodAllowed())
-                {
-                    return; // в первые AccuracyLowNodDelaySec шага кивок ничего не делает (S130, T110af3b); голосовое «да» задержки не имеет и сегодня — различие живёт в мосте до T111f4
-                }
-
-                AnswerHead(true);
-            });
-            actions.Register("LegacyHeadNo", step => AnswerHead(false));
+            // мосты (принцип 11, К2): путь решает прежний код окна; мосты LegacyHeadYes и
+            // LegacyHeadNo сняты (T111f4k2): кивок и покачивание на входе ведут строки шагов
+            // Counting и Question (Confirm и Cancel с условием DuoConfirmOffer)
             actions.Register("LegacyTutorialShake", step =>
             {
                 if (tutorialOn && tutorialStep == TutorialStep.Shake)

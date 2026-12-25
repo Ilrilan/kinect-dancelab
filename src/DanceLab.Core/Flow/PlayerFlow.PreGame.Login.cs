@@ -5,9 +5,10 @@
 // событие до того, как вид узнал о финальной фазе счёта, поэтому на окончании счёта читатель
 // шага даёт Counting или NoSensor; перезапуск счёта встаёт через 1,5 секунды и приходит с шага
 // «время вышло», с вопроса или с перезаписи мерок; приветствие готово у узнанного профиля и
-// приходит с шага Done.Known (или с вопроса, если в кадре стало двое). Мосты Confirm и Cancel
-// (LegacyHeadYes и LegacyHeadNo, PlayerFlow.Screens.cs) держатся до задачи входа вдвоём: они
-// ведут вопрос и шаги без клеток Confirm/Cancel. Факты: knowledge/status/reports/facts-t111f4-login-solo.md
+// приходит с шага Done.Known (или с вопроса, если в кадре стало двое). Ответ головой на входе
+// идёт строками шагов (T111f4k2): на вопросе «Играем вдвоём?» кивок и покачивание ведут
+// клетки Confirm и Cancel шагов Counting и Question с условием DuoConfirmOffer, мосты
+// LegacyHeadYes и LegacyHeadNo строки экрана сняты. Факты: knowledge/status/reports/facts-t111f4-login-solo.md
 // (разделы 1-4).
 
 namespace DanceLab.Core.Flow
@@ -85,9 +86,16 @@ namespace DanceLab.Core.Flow
             // ведёт строкой ниже, T111f4 вход вдвоём). Список и редактор ведут целью без шага: шаг
             // определяет окно по данным читателя (поправка 08:20, FromLogin). Счёт идёт:
             // перезапуск ведёт на шаг, где счёт снова идёт (на вопросе — вопрос остаётся).
+            // Кивок и покачивание на вопросе «Играем вдвоём?» (T111f4k2): клетки Confirm и
+            // Cancel под условием DuoConfirmOffer — «да» ведёт на шаг Duo (Duo.Confirm),
+            // «нет» возвращает счёт (Duo.Decline); без вопроса строки отказаны по условию.
             AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "Counting"),
+                StepCell(CommandKind.Confirm, null, (PreGameGuards.DuoConfirmOffer, PreGameSteps.State(PreGameScreen.Login, "Duo"), Targets.DuoConfirm)),
+                StepCell(CommandKind.Cancel, null, (PreGameGuards.DuoConfirmOffer, PreGameSteps.State(PreGameScreen.Login, "Counting"), Targets.DuoDecline)),
                 StepCell(CommandKind.LoginOutcome, null, Joined(restartCounting, ritualResults, loginEnter)));
             AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "Question"),
+                StepCell(CommandKind.Confirm, null, (PreGameGuards.DuoConfirmOffer, PreGameSteps.State(PreGameScreen.Login, "Duo"), Targets.DuoConfirm)),
+                StepCell(CommandKind.Cancel, null, (PreGameGuards.DuoConfirmOffer, PreGameSteps.State(PreGameScreen.Login, "Counting"), Targets.DuoDecline)),
                 StepCell(CommandKind.LoginOutcome, null, Joined(restartQuestion, ritualResults, loginEnter)));
 
             // Без сенсора: «Выбрать профиль» — единственная кнопка ряда (PreGameChrome.Login.cs:834-837);

@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
 using PlayerTrial;
 using DanceLab.Core.Flow;
@@ -16,7 +17,8 @@ namespace DanceLab.View.Tests
     /// - на входе вдвоём пара ответов головы HeadAnswer.Yes и HeadAnswer.No не задана:
     ///   ответ места и голос без места идут строкой шага Duo через слой окна
     ///   (команды Confirm, Cancel и Press целей мест, MainWindow.VoiceAnswers.cs);
-    /// - на одиночном узнанном входе HeadAnswer.Yes по-прежнему выполняет LoginAccepted.
+    /// - на шаге Done.Known с узнанным профилем команда Confirm ведёт строкой таблицы
+    ///   с действием Login.ThisIsMe: вход выполняет тело действия окна (T111f4k2).
     /// </summary>
     public class LoginDuoAnswerTests
     {
@@ -73,29 +75,76 @@ namespace DanceLab.View.Tests
             Assert.False(hasNo, "пара ответов головы задана на входе вдвоём: ответ идёт строкой шага Duo");
         }
 
-        /// <summary>На одиночном узнанном входе «да» остаётся прежним входом: HeadAnswer.Yes
-        /// выполняет LoginAccepted (S121, T110b).</summary>
+        /// <summary>На шаге Done.Known с узнанным профилем команда Confirm ведёт строкой
+        /// таблицы с действием Login.ThisIsMe (S121, T110b; T111f4k2: события LoginAccepted
+        /// больше нет): вход выполняет тело действия EnterAsCurrentProfile, проверка через
+        /// заглушку узла потока. Условия «Вход» ложны — безусловный вариант ведёт в меню.</summary>
         [Fact]
-        public void SoloLogin_HeadAnswerYes_PerformsLoginAccepted()
+        public void SoloLogin_DoneKnown_ConfirmRow_PerformsThisIsMe()
         {
-            bool hasYes = false, accepted = false;
-            BuildLogin(chrome =>
-            {
-                chrome.LoginAccepted += () => accepted = true;
-                // узнанный вход (S121): HeadAnswer.Yes — «Это я»
-                var profile = UserProfile.Create("Аня", "#7FD3FF", DateTime.UtcNow);
-                chrome.SetRitual(
-                    new RitualState(RitualPhase.Done, 3, 1.0, null, null, false),
-                    new ProfileMatch(profile, 0.99),
-                    string.Empty);
-                chrome.HeadAnswer.Yes?.Invoke();
-            }, chrome =>
-            {
-                hasYes = chrome.HeadAnswer.Yes != null;
-            });
+            var stub = new LoginFlowNodeStub();
+            var actions = new FlowActions();
+            MainWindow.RegisterLoginFlowActions(actions, stub);
+            var machine = new FlowMachine(PlayerFlow.Table, PreGameSteps.State(PreGameScreen.Login, "Done.Known"));
+            var guards = new FlowGuards();
+            guards.Register(PreGameGuards.TutorialDue, _ => false);
+            guards.Register(PreGameGuards.SceneCheckNoScreen, _ => false);
+            guards.Register(PreGameGuards.SceneCheckWanted, _ => false);
+            var coordinator = new FlowCoordinator(machine, actions, guards, null, () => machine.State);
 
-            Assert.True(hasYes, "ответ головой не задан на узнанном одиночном входе");
-            Assert.True(accepted, "«да» одиночного входа не выполнило LoginAccepted");
+            coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Gesture));
+
+            Assert.Equal(FlowState.PreGame(PreGameScreen.Menu), machine.State);
+            Assert.True(stub.EnterAsCurrentProfileCalled, "действие Login.ThisIsMe не выполнило вход");
         }
+    }
+
+    /// <summary>Заглушка узла потока Login (T111f4k2): регистрации действий окна поверх
+    /// неё проверяют, что действие строки выполнено (вход).</summary>
+    internal sealed class LoginFlowNodeStub : ILoginFlowNode
+    {
+        public bool EnterAsCurrentProfileCalled { get; private set; }
+
+        public void EnterAsCurrentProfile() => EnterAsCurrentProfileCalled = true;
+
+        public void ShowScreen(PreGameScreen screen) { }
+
+        public void RemeasureMeasures() { }
+
+        public void EnterDuo() { }
+
+        public void EnterSolo(PlayerSide side) { }
+
+        public void AcceptDuoSlot(PlayerSide side) { }
+
+        public void OpenDuoSlotProfiles(PlayerSide side) { }
+
+        public void OpenDuoSlotNewProfile(PlayerSide side) { }
+
+        public void EnterDuoMode() { }
+
+        public void DeclineDuoConfirm() { }
+
+        public void SetPlayersCount(int count) { }
+
+        public void OpenNewProfileScreen() { }
+
+        public void OpenProfilesFromLogin() { }
+
+        public void RitualRestart() { }
+
+        public void RitualResult() { }
+
+        public void RitualEnter() { }
+
+        public void RitualRemeasured() { }
+
+        public void AskSolo(PlayerSide side) { }
+
+        public void VoiceYes() { }
+
+        public void VoiceNo() { }
+
+        public void DuoLost() { }
     }
 }

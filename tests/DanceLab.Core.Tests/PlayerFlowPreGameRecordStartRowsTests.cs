@@ -97,11 +97,6 @@ namespace DanceLab.Core.Tests
                     {
                         continue;
                     }
-
-                    foreach (var edge in stateRow.Value[key])
-                    {
-                        Assert.False(edge.Bridge, "мост не снят: " + stateRow.Key.Name + ", " + target);
-                    }
                 }
             }
         }

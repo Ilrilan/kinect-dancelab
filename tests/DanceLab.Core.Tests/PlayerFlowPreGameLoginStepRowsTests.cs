@@ -2,11 +2,13 @@
 // таблица «Вход (экран Login)», поправки 25.12.2026 08:45 и 10:10): у каждого шага своя клетка
 // события LoginOutcome с теми исходами, которые фича подаёт на этом шаге (факт на каждый шаг);
 // псевдоцель «Вход» — четыре варианта в порядке таблицы; в строке экрана Login нет Press-клеток
-// входа без вдвоём, в строке Remeasure нет Confirm и Cancel.
+// входа без вдвоём и нет клеток Confirm и Cancel (T111f4k2: ответ головой ведут строки шагов
+// Counting и Question с условием DuoConfirmOffer), в строке Remeasure нет Confirm и Cancel.
 
 namespace DanceLab.Core.Tests
 {
     using System.Collections.Generic;
+    using System.Linq;
     using DanceLab.Core.Flow;
     using Xunit;
 
@@ -181,10 +183,12 @@ namespace DanceLab.Core.Tests
             Assert.Equal(Step("Remeasure"), cell[2].To);
             Assert.Equal(Targets.LoginRitualResult, cell[2].Action);
 
-            // Своих клеток Confirm и Cancel у шага нет: мосты экрана (LegacyHeadYes и
-            // LegacyHeadNo) наследуются шагом без своей клетки, их держит FlowTests.Bridges.
-            Assert.Equal("LegacyHeadYes", Assert.Single(Edges("Remeasure", CommandKind.Confirm)).Action);
-            Assert.Equal("LegacyHeadNo", Assert.Single(Edges("Remeasure", CommandKind.Cancel)).Action);
+            // Своих клеток Confirm и Cancel у шага нет, строка экрана снята (T111f4k2):
+            // кивок и покачивание в перезаписи мерок ничего не делают
+            Assert.False(
+                PlayerFlow.Table[Step("Remeasure")].ContainsKey(new FlowKey(CommandKind.Confirm, null)));
+            Assert.False(
+                PlayerFlow.Table[Step("Remeasure")].ContainsKey(new FlowKey(CommandKind.Cancel, null)));
             Assert.Equal(
                 PreGameSteps.State(PreGameScreen.Profiles, "Remeasure"),
                 Assert.Single(Edges("Remeasure", CommandKind.Press, Targets.LoginPickProfile)).To);
@@ -194,8 +198,8 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>(9) Строка экрана Login: Press-клеток входа без вдвоём нет (Login.ThisIsMe,
-        /// Login.NewProfile, Login.PickProfile, Profile.Close), клетки вдвоём и Players.Count
-        /// остались.</summary>
+        /// Login.NewProfile, Login.PickProfile, Profile.Close) и клеток Confirm и Cancel нет
+        /// (T111f4k2: мосты сняты), клетки вдвоём и Players.Count остались.</summary>
         [Fact]
         public void ScreenRow_NoSoloPressCells_DuoCellsStay()
         {
@@ -204,10 +208,35 @@ namespace DanceLab.Core.Tests
             Assert.False(row.ContainsKey(new FlowKey(CommandKind.Press, Targets.LoginNewProfile)));
             Assert.False(row.ContainsKey(new FlowKey(CommandKind.Press, Targets.LoginPickProfile)));
             Assert.False(row.ContainsKey(new FlowKey(CommandKind.Press, Targets.ProfileClose)));
+            Assert.False(row.ContainsKey(new FlowKey(CommandKind.Confirm, null)));
+            Assert.False(row.ContainsKey(new FlowKey(CommandKind.Cancel, null)));
             Assert.True(row.ContainsKey(new FlowKey(CommandKind.Press, Targets.DuoJoin)));
             Assert.True(row.ContainsKey(new FlowKey(CommandKind.Press, Targets.DuoConfirm)));
             Assert.True(row.ContainsKey(new FlowKey(CommandKind.Press, Targets.DuoDecline)));
             Assert.True(row.ContainsKey(new FlowKey(CommandKind.Press, Targets.PlayersCountPrefix)));
+        }
+
+        /// <summary>(11) Кивок и покачивание на вопросе «Играем вдвоём?» идут строками шагов
+        /// (T111f4k2): на Counting и Question клетка Confirm ведёт на шаг Duo с действием
+        /// Duo.Confirm при условии DuoConfirmOffer, клетка Cancel — на шаг Counting с
+        /// действием Duo.Decline при том же условии; обе клетки объявлены раньше клетки
+        /// события (ключ события добавлен сборщиком последним).</summary>
+        [Fact]
+        public void CountingAndQuestion_HeadRows_DuoConfirmOfferBeforeOutcome()
+        {
+            foreach (var step in new[] { "Counting", "Question" })
+            {
+                var row = PlayerFlow.Table[Step(step)];
+                var confirm = Assert.Single(row[new FlowKey(CommandKind.Confirm, null)]);
+                Assert.Equal(PreGameGuards.DuoConfirmOffer, confirm.Guard);
+                Assert.Equal(Step("Duo"), confirm.To);
+                Assert.Equal(Targets.DuoConfirm, confirm.Action);
+                var cancel = Assert.Single(row[new FlowKey(CommandKind.Cancel, null)]);
+                Assert.Equal(PreGameGuards.DuoConfirmOffer, cancel.Guard);
+                Assert.Equal(Step("Counting"), cancel.To);
+                Assert.Equal(Targets.DuoDecline, cancel.Action);
+                Assert.Equal(new FlowKey(CommandKind.LoginOutcome, null), row.Keys.Last());
+            }
         }
 
         /// <summary>(10) Done.Suggest и Done.None: клетки события нет (событие принято на

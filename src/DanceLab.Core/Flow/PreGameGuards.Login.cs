@@ -47,5 +47,12 @@ namespace DanceLab.Core.Flow
 
         /// <summary>Тела входа вдвоём пропали из кадра (RitualOutcomes.BodiesLost в TargetId).</summary>
         public const string RitualBodiesLost = "RitualBodiesLost";
+
+        // Вопрос «Играем вдвоём?» на входе (T111f4k2): кивок и покачивание на шагах Counting
+        // и Question идут строками шагов, клетки Confirm и Cancel стоят под этим условием;
+        // окно регистрирует проверку по тому же имени (MainWindow.Flow.Login.cs).
+        /// <summary>На входе показан вопрос «Играем вдвоём?» (LoginDuoConfirmOffer вида,
+        /// PreGameChrome.Login.cs).</summary>
+        public const string DuoConfirmOffer = "DuoConfirmOffer";
     }
 }

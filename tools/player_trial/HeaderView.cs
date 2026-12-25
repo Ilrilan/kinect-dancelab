@@ -120,9 +120,9 @@ namespace PlayerTrial
             _tutorialSoundButton.Visibility = Visibility.Collapsed;
             right.Children.Add(_tutorialSoundButton);
             right.Children.Add(_profileButton);
-            // Плашка профиля с командой (T111f5d2f): мышь и жест ведёт таблицу переходов
-            // по цели Profile.Open, своего обработчика нет — иначе действие выполнилось
-            // бы дважды; подъёмы ProfileOpened остаются на кнопках входа (Login.cs).
+            // Плашка профиля с командой (T111f5d2f): выбор профиля идёт командой таблицы
+            // переходов по цели Profile.Open, своего обработчика нет — иначе действие
+            // выполнилось бы дважды (T111f4k2: события ProfileOpened больше нет).
             FlowDecl.SetKind(_profileButton, CommandKind.Press);
             FlowDecl.SetTarget(_profileButton, Targets.ProfileOpen);
             _gearButton = GameStyle.MakeRoundButton("⚙", 40);

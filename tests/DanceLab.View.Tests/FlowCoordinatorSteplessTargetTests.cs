@@ -147,32 +147,35 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(e) Догон шага: автомат был на шаге Counting, окно на шаге Question того же
-        /// экрана — в журнале строка «шаг догнан», за ней строка команды.</summary>
+        /// экрана — в журнале строка «шаг догнан», за ней строка команды. Cancel шага
+        /// стоит под условием DuoConfirmOffer (T111f4k2): условие зарегистрировано ложью
+        /// (вопроса нет), строка отказана, состояние и действие не меняются.</summary>
         [Fact]
         public void Handle_MachineOnNamedStep_WindowOnOtherStep_CatchUpLine()
         {
             var journal = SessionJournal.Start(root, string.Empty, () => 0)!;
             var from = FlowState.PreGame(PreGameScreen.Login, "Counting");
             var to = FlowState.PreGame(PreGameScreen.Login, "Question");
-            var login = FlowState.PreGame(PreGameScreen.Login);
             var window = to; // окно уже на новом шаге: событие смены данных не подано
             var machine = new FlowMachine(PlayerFlow.Table, from);
-            var actions = new FlowActions();
-            actions.Register("LegacyHeadNo", _ => window = login);
-            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => window);
+            var guards = new FlowGuards();
+            guards.Register(PreGameGuards.DuoConfirmOffer, _ => false); // вопроса нет: Cancel шага отказан по условию
+            var actions = new FlowActions(); // отказанная строка действия не зовёт
+            var coordinator = new FlowCoordinator(machine, actions, guards, journal, () => window);
 
             coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
 
-            Assert.Equal(login, machine.State);
+            Assert.Equal(to, machine.State);
             var lines = FlowLines(journal);
             Assert.Equal(2, lines.Length);
             Assert.Equal("PreGame.Login.Counting → PreGame.Login.Question; Program; шаг догнан", lines[0]);
-            Assert.Equal("PreGame.Login.Question → PreGame.Login; Cancel; Gesture", lines[1]);
+            Assert.Equal("PreGame.Login.Question → PreGame.Login.Question; Cancel; Gesture; отказано: DuoConfirmOffer", lines[1]);
             journal.Dispose();
         }
 
         /// <summary>(f) Пустой шаг автомата (строка вела целью без шага): автомат принимает
-        /// шаг окна молча, строки «шаг догнан» нет.</summary>
+        /// шаг окна молча, строки «шаг догнан» нет. Команда Cancel на шаге Question отказана
+        /// по условию DuoConfirmOffer (T111f4k2) одной строкой.</summary>
         [Fact]
         public void Handle_MachineStepless_WindowNamesStep_NoCatchUpLine()
         {
@@ -181,15 +184,17 @@ namespace DanceLab.View.Tests
             var question = FlowState.PreGame(PreGameScreen.Login, "Question");
             var window = question;
             var machine = new FlowMachine(PlayerFlow.Table, login);
-            var actions = new FlowActions();
-            actions.Register("LegacyHeadNo", _ => window = login);
-            var coordinator = new FlowCoordinator(machine, actions, new FlowGuards(), journal, () => window);
+            var guards = new FlowGuards();
+            guards.Register(PreGameGuards.DuoConfirmOffer, _ => false); // вопроса нет: Cancel шага отказан по условию
+            var actions = new FlowActions(); // отказанная строка действия не зовёт
+            var coordinator = new FlowCoordinator(machine, actions, guards, journal, () => window);
 
             coordinator.Handle(new FlowCommand(CommandKind.Cancel, null, FlowSource.Gesture));
 
+            Assert.Equal(question, machine.State);
             var lines = FlowLines(journal);
             Assert.Single(lines);
-            Assert.Equal("PreGame.Login.Question → PreGame.Login; Cancel; Gesture", lines[0]);
+            Assert.Equal("PreGame.Login.Question → PreGame.Login.Question; Cancel; Gesture; отказано: DuoConfirmOffer", lines[0]);
             Assert.DoesNotContain("шаг догнан", string.Join("\n", lines));
             journal.Dispose();
         }

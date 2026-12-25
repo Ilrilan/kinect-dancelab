@@ -58,8 +58,8 @@ namespace PlayerTrial
                 + ", left=" + window.preGame.LoginDuoLeftLine + ", right=" + window.preGame.LoginDuoRightLine);
 
             // 2 (T110z1): на входе показан вопрос «Играем вдвоём?» — заголовок и подсказка
-            // точные, кнопки «Да, вдвоём» и «Нет, один» видны, ответ «да» и «нет» задан,
-            // экран входа помещается в площадь (S16)
+            // точные, кнопки «Да, вдвоём» и «Нет, один» видны (T111f4k2: пары HeadAnswer нет,
+            // ответ на вопрос ведут строки шагов), экран входа помещается в площадь (S16)
             window.shell.UpdateLayout();
             checks.Say("шаг=вопрос heading=«" + window.preGame.LoginDuoConfirmHeading + "» note=«"
                 + window.preGame.LoginDuoConfirmNote + "» yes=" + (window.preGame.LoginDuoConfirmButton != null)
@@ -69,11 +69,9 @@ namespace PlayerTrial
                 "на входе показан вопрос «Играем вдвоём?» с заголовком и подсказкой",
                 "heading=«" + window.preGame.LoginDuoConfirmHeading + "», note=«"
                 + window.preGame.LoginDuoConfirmNote + "»");
-            checks.Assert(window.preGame.LoginDuoConfirmButton != null && window.preGame.LoginDuoDeclineButton != null
-                    && window.preGame.HeadAnswer.Yes != null && window.preGame.HeadAnswer.No != null,
-                "у вопроса видны «Да, вдвоём» и «Нет, один», ответ «да» и «нет» задан",
-                "yes=" + (window.preGame.LoginDuoConfirmButton != null) + ", no=" + (window.preGame.LoginDuoDeclineButton != null)
-                + ", head=" + (window.preGame.HeadAnswer.Yes != null) + "/" + (window.preGame.HeadAnswer.No != null));
+            checks.Assert(window.preGame.LoginDuoConfirmButton != null && window.preGame.LoginDuoDeclineButton != null,
+                "у вопроса видны «Да, вдвоём» и «Нет, один»",
+                "yes=" + (window.preGame.LoginDuoConfirmButton != null) + ", no=" + (window.preGame.LoginDuoDeclineButton != null));
             var (confirmAreaW, confirmAreaH, _) = PlayArea.Layout(window.playAreaHost.ActualWidth, window.playAreaHost.ActualHeight);
             window.shell.UpdateLayout();
             checks.Assert(window.preGame.Root.ActualWidth <= confirmAreaW + 0.5 && window.preGame.Root.ActualHeight <= confirmAreaH + 0.5,

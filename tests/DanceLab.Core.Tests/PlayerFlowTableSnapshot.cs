@@ -1,13 +1,11 @@
 // T111f4b4 (часть 1): единственное место с буквальными числами и перечнями таблицы
 // переходов (specs/player/trial-pregame-states.md): правка семейства касается только
-// его строк; общие тесты правил чисел не переписывают. Два списка, по одной строке
-// на элемент:
-// - Variants: экран до игры (сумма вариантов строки экрана и строк шагов экрана) или
-//   состояние прочих ступеней: группа, число вариантов, число ключей с несколькими
-//   вариантами;
-// - LegacyBridges: старые мосты: экран и перечень «команда:действие» строк Legacy….
-// Список мостов пути снят (T111f4k1: клетки пути входа вдвоём ведут строками с условиями).
-// Сверку снимка с настоящей таблицей ведёт PlayerFlowTableSnapshotTests.
+// его строк; общие тесты правил чисел не переписывают. Список Variants: экран до игры
+// (сумма вариантов строки экрана и строк шагов экрана) или состояние прочих ступеней:
+// группа, число вариантов, число ключей с несколькими вариантами. Перечень старых
+// мостов LegacyBridges снят (T111f4k2: строка экрана Login с мостами LegacyHeadYes и
+// LegacyHeadNo удалена, строк Legacy… в таблице нет; факт «строк Legacy нет» держит
+// FlowTests.Bridges). Сверку снимка с настоящей таблицей ведёт PlayerFlowTableSnapshotTests.
 
 namespace DanceLab.Core.Tests
 {
@@ -21,12 +19,9 @@ namespace DanceLab.Core.Tests
         /// состояние ступени Play.</summary>
         internal readonly record struct GroupVariants(string Group, int Variants, int MultiVariantKeys);
 
-        /// <summary>Старые мосты экрана: перечень «команда:действие» через точку с запятой.</summary>
-        internal readonly record struct LegacyBridgesRow(PreGameScreen Screen, string Rows);
-
         internal static readonly GroupVariants[] Variants =
         {
-            new("Login", 293, 37),
+            new("Login", 285, 37),
             new("Menu", 8, 1),
             new("Styles", 4, 0),
             new("Records", 7, 0),
@@ -65,27 +60,5 @@ namespace DanceLab.Core.Tests
             new("Final", 11, 4),
             new("Preview", 8, 2),
         };
-
-        internal static readonly LegacyBridgesRow[] LegacyBridges =
-        {
-            new(PreGameScreen.Login, "Confirm:LegacyHeadYes; Cancel:LegacyHeadNo"),
-        };
-
-        /// <summary>Старые мосты развёрнутым списком (экран, команда, действие): разбор
-        /// перечней LegacyBridges, общий для тестов правил.</summary>
-        internal static IReadOnlyList<(PreGameScreen Screen, CommandKind Kind, string Action)> LegacyRows()
-        {
-            var rows = new List<(PreGameScreen, CommandKind, string)>();
-            foreach (var line in LegacyBridges)
-            {
-                foreach (var pair in line.Rows.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
-                {
-                    var parts = pair.Trim().Split(':');
-                    rows.Add((line.Screen, (CommandKind)Enum.Parse(typeof(CommandKind), parts[0], true), parts[1]));
-                }
-            }
-
-            return rows;
-        }
     }
 }

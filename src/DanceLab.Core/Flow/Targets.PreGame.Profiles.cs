@@ -14,7 +14,7 @@ namespace DanceLab.Core.Flow
     public static partial class Targets
     {
         /// <summary>Плашка профиля шапки (имя или «Выбрать профиль») и кнопки ряда входа
-        /// «Выбрать профиль»: открывается «Кто играет» (событие ProfileOpened).</summary>
+        /// «Выбрать профиль»: открывается «Кто играет» (действие строки таблицы переходов).</summary>
         public const string ProfileOpen = "Profile.Open";
 
         /// <summary>«‹ Назад» и покачивание на «Кто играет», «Отмена» ряда входа:
