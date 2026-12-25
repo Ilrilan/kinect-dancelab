@@ -66,8 +66,6 @@ namespace PlayerTrial
         internal readonly List<ScreenAim> sceneSetupAims = new(); // internal: Regression/PreGameSceneDemos читает (К16-c)
         /// <summary>Принятые показы текущего места (S113): сбрасываются, когда решатель не сошёлся.</summary>
         internal readonly List<ScreenAim> sceneSetupPassAims = new(); // internal: Regression/PreGameSceneDemos читает (К16-c)
-        /// <summary>Круг настройки, 1..SetupMaxRounds (S113, T110af3b): круг — три места, центр, лево, право.</summary>
-        internal int sceneSetupRound = 1; // internal: читатели напрямую (T111f8mw7)
         /// <summary>Экран, действовавший в текущем месте: начальное приближение решателя (S112).</summary>
         private ScreenPlane? sceneSetupActing;
         internal readonly PreGameFlow preGameFlow; // раковина событий до игры (T111f4): фича подаёт события через эту поверхность, переходников ввода не знает
@@ -77,24 +75,24 @@ namespace PlayerTrial
         internal List<string> captureEvents => tracker.captureEvents; // internal: Regression/CaptureRunRegression (T111f8sr)
 
         // --- T111f8sv1: поверхность окна для решателя (Features/SceneSetupSolver.cs) ---
-        double? ISceneSetupSolverHost.SceneSetupDiagonal => sceneSetupDiagonal;
+        double? ISceneSetupSolverHost.SceneSetupDiagonal => sceneSetupState.SceneSetupDiagonal;
         List<ScreenAim> ISceneSetupSolverHost.SceneSetupAims => sceneSetupAims;
         List<ScreenAim> ISceneSetupSolverHost.SceneSetupPassAims => sceneSetupPassAims;
-        SceneSetupPlace ISceneSetupSolverHost.SceneSetupPlace => sceneSetupPlace;
+        SceneSetupPlace ISceneSetupSolverHost.SceneSetupPlace => sceneSetupState.Place;
         ScreenPlane? ISceneSetupSolverHost.SceneSetupActing { get => sceneSetupActing; set => sceneSetupActing = value; }
-        int ISceneSetupSolverHost.SceneSetupRound => sceneSetupRound;
-        List<(double X, double Z)> ISceneSetupSolverHost.SceneSetupCenterSamples => sceneSetupCenterSamples;
-        ScreenPlane? ISceneSetupSolverHost.SceneSetupSolved { set => sceneSetupSolved = value; }
-        double ISceneSetupSolverHost.SceneSetupLastMeanM { set => sceneSetupLastMeanM = value; }
-        double ISceneSetupSolverHost.SceneSetupCenterX { set => sceneSetupCenterX = value; }
-        double ISceneSetupSolverHost.SceneSetupCenterZ { set => sceneSetupCenterZ = value; }
+        int ISceneSetupSolverHost.SceneSetupRound => sceneSetupState.SceneSetupRound;
+        List<(double X, double Z)> ISceneSetupSolverHost.SceneSetupCenterSamples => sceneSetupState.SceneSetupCenterSamples;
+        ScreenPlane? ISceneSetupSolverHost.SceneSetupSolved { set => sceneSetupState.SceneSetupSolved = value; }
+        double ISceneSetupSolverHost.SceneSetupLastMeanM { set => sceneSetupState.SceneSetupLastMeanM = value; }
+        double ISceneSetupSolverHost.SceneSetupCenterX { set => sceneSetupState.SceneSetupCenterX = value; }
+        double ISceneSetupSolverHost.SceneSetupCenterZ { set => sceneSetupState.SceneSetupCenterZ = value; }
         SceneSettings ISceneSetupSolverHost.Scene { get => scene; set => scene = value; }
         string ISceneSetupSolverHost.SceneSetupPlaceName(SceneSetupPlace place) => SceneSetupPlaceName(place);
         (double X, double Z, double LeftX, double LeftZ)? ISceneSetupSolverHost.SceneSetupPlayerPosition() => SceneSetupPlayerPosition();
         void ISceneSetupSolverHost.Note(string kind, string details) => journal?.Note(kind, details);
         void ISceneSetupSolverHost.SayDebug(string line) => SayDebug(line);
         double ISceneSetupSolverHost.SceneCheckTolM => SceneCheckFeature.SceneCheckTolM;
-        int ISceneSetupSolverHost.SetupMaxRounds => SetupMaxRounds;
+        int ISceneSetupSolverHost.SetupMaxRounds => SceneSetupState.SetupMaxRounds;
         void ISceneSetupSolverHost.SaveScene() => SaveScene();
         void ISceneSetupSolverHost.EmitSceneSolved(string outcome) => EmitSceneSolved(outcome);
 

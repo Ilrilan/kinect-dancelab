@@ -91,7 +91,7 @@ namespace PlayerTrial
 
         InputOptions ISettingsHost.InputOptions => inputOptions;
 
-        SceneSetupShowAccept ISettingsHost.SceneSetupAccept => sceneSetupAccept;
+        SceneSetupShowAccept ISettingsHost.SceneSetupAccept => sceneSetupState.SceneSetupAccept;
 
         SceneSetupShowAccept ISettingsHost.SceneCheckAccept => sceneCheckAccept;
 

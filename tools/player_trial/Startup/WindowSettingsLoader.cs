@@ -31,7 +31,7 @@ namespace PlayerTrial
             window.gestures.Methods = window.MethodsMask(); // маска способов — из настройки при старте (S156, T156)
             window.preGame.SetConfirmMethods(window.gestures.Methods); // подсказки собираются по включённым способам (S156, T156)
             window.preGame.SetTuning(window.settingsState.Tuning); // экран настроек при старте показывает значения из файла, включатели тоже (S4, S156)
-            window.sceneSetupAccept.NeedHoldSec = window.settingsState.Tuning.HoldSec;
+            window.sceneSetupState.SceneSetupAccept.NeedHoldSec = window.settingsState.Tuning.HoldSec;
             window.sceneCheckAccept.NeedHoldSec = window.settingsState.Tuning.HoldSec;
             window.ritualState.Ritual = new RitualTracker(window.settingsState.Tuning.HoldSec);
             window.ritualState.RitualLeader = new RitualLeader(window.settingsState.Tuning.HoldSec);

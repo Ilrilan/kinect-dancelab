@@ -62,12 +62,12 @@ namespace PlayerTrial
             var targets = preGameRoot != null ? window.CollectGestureTargets(preGameRoot) : window.CollectPauseGestureTargets();
             var sceneSetupScreen = window.stage == Stage.PreGame && window.preGame.CurrentScreen == PreGameScreen.SceneSetup;
             var sceneCheckScreen = window.stage == Stage.PreGame && window.preGame.CurrentScreen == PreGameScreen.SceneCheck;
-            var pointsStep = sceneSetupScreen && window.sceneSetupStage == SceneSetupStage.Points;
+            var pointsStep = sceneSetupScreen && window.sceneSetupState.Stage == SceneSetupStage.Points;
             var cursorHidden = pointsStep || sceneCheckScreen; // курсор спрятан: шаг показов настройки (S112, T110s2) и проверка сцены (S114, T110s3)
             var screenPlane = cursorHidden
                 ? null // руку читает трекер настройки/проверки, кивок и покачивание работают
-                : sceneSetupScreen && window.sceneSetupSolved != null
-                    ? window.sceneSetupSolved // решённый экран приоритетен: точная поправка (T109t3) — только на экране полной настройки (S122: «на шагах после решённого прохода приоритетен решённый экран настройки»)
+                : sceneSetupScreen && window.sceneSetupState.SceneSetupSolved != null
+                    ? window.sceneSetupState.SceneSetupSolved // решённый экран приоритетен: точная поправка (T109t3) — только на экране полной настройки (S122: «на шагах после решённого прохода приоритетен решённый экран настройки»)
                     : window.GestureScreenPlane(); // прочие экраны до игры, включая полную настройку до решённого прохода (S122, T110ab): сохранённый экран, иначе экран по предположению, иначе демо-сцена в отладке и регрессиях
             if (screenPlane == null)
             {

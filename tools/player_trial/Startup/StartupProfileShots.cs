@@ -160,8 +160,8 @@ namespace PlayerTrial
                     var placeRightShoulder = placeStance.Find("ShoulderRight");
                     if (placeLeftShoulder != null && placeRightShoulder != null)
                     {
-                        window.sceneSetupCenterX = (placeLeftShoulder.X + placeRightShoulder.X) / 2.0;
-                        window.sceneSetupCenterZ = (placeLeftShoulder.Z + placeRightShoulder.Z) / 2.0;
+                        window.sceneSetupState.SceneSetupCenterX = (placeLeftShoulder.X + placeRightShoulder.X) / 2.0;
+                        window.sceneSetupState.SceneSetupCenterZ = (placeLeftShoulder.Z + placeRightShoulder.Z) / 2.0;
                     }
 
                     window.BeginSceneSetupPlace(SceneSetupPlace.Left);

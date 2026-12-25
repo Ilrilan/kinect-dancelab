@@ -48,12 +48,12 @@ namespace PlayerTrial
             journal?.Watch("ritual", () => DuoLoginEngaged()
                 ? "слева " + windowLoginState.DuoRitualState[0].Phase + ", справа " + windowLoginState.DuoRitualState[1].Phase
                 : ritualState.LastRitualState.Phase.ToString(), "счёт ритуала телом игрока");
-            journal?.Watch("scene-setup", () => sceneSetupActive
-                ? sceneSetupStage + ", круг " + sceneSetupRound.ToString(inv)
-                    + (sceneSetupStage == SceneSetupStage.Diagonal || sceneSetupStage == SceneSetupStage.Ready
+            journal?.Watch("scene-setup", () => sceneSetupState.SceneSetupActive
+                ? sceneSetupState.Stage + ", круг " + sceneSetupState.SceneSetupRound.ToString(inv)
+                    + (sceneSetupState.Stage == SceneSetupStage.Diagonal || sceneSetupState.Stage == SceneSetupStage.Ready
                         ? string.Empty // круг и место ещё не начались (T110af3b)
-                        : ", место " + SceneSetupPlaceName(sceneSetupPlace))
-                    + ", точка " + (sceneSetupPoint + 1).ToString(inv)
+                        : ", место " + SceneSetupPlaceName(sceneSetupState.Place))
+                    + ", точка " + (sceneSetupState.SceneSetupPoint + 1).ToString(inv)
                 : "нет", "часы: настройка сцены");
             journal?.Watch("scene-check", () => sceneCheckFeature.sceneCheckActive
                 ? "точка " + (sceneCheckFeature.sceneCheckIndex + 1).ToString(inv)

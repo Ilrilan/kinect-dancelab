@@ -57,7 +57,7 @@ namespace PlayerTrial
                 "целей=" + window.CollectGestureTargets(window.preGame.GestureRoot!).Count.ToString(inv));
             checks.Assert(window.preGame.HeaderText == "Настройка сцены", "заголовок экрана — «Настройка сцены»",
                 "header=" + window.preGame.HeaderText);
-            checks.Assert(window.preGame.SceneSetupHintText == MainWindow.SceneSetupHintDiagonal,
+            checks.Assert(window.preGame.SceneSetupHintText == SceneSetupTexts.SceneSetupHintDiagonal,
                 "шаг диагонали показывает подсказку",
                 "hint=" + (window.preGame.SceneSetupHintText.Length == 0 ? "пусто" : "«" + window.preGame.SceneSetupHintText + "»"));
             checks.Assert(window.preGame.SelectedSetupDiagonalStep == 50.0,
@@ -70,10 +70,10 @@ namespace PlayerTrial
             window.DriveGestures(GestureDemo.Shake(-0.10), 9);
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.SceneSetup
                     && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Diagonal
-                    && window.sceneSetupActive,
+                    && window.sceneSetupState.SceneSetupActive,
                 "покачивание на шаге диагонали не выходит из настройки",
                 "screen=" + window.preGame.CurrentScreen + ", step=" + window.preGame.SetupStep
-                + ", active=" + window.sceneSetupActive);
+                + ", active=" + window.sceneSetupState.SceneSetupActive);
             var setupStep65 = MainWindow.FindButtonByText(window.preGame.Root, "65");
             checks.Assert(setupStep65 != null, "кнопка ступени «65» найдена", "screen=" + window.preGame.CurrentScreen);
             setupStep65!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -86,7 +86,7 @@ namespace PlayerTrial
             checks.Assert(setupNext != null, "кнопка «Дальше ›» шага диагонали найдена", "screen=" + window.preGame.CurrentScreen);
             setupNext!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             checks.Assert(window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready
-                    && window.preGame.SceneSetupHintText == MainWindow.SceneSetupHintReady,
+                    && window.preGame.SceneSetupHintText == SceneSetupTexts.SceneSetupHintReady,
                 "«Дальше ›» открывает шаг готовности",
                 "hint=" + window.preGame.SceneSetupHintText);
             window.shell.UpdateLayout(); // подсчёт после раскладки: полоса построена, цели на месте (T110y3f)
@@ -138,10 +138,10 @@ namespace PlayerTrial
             window.DriveGestures(GestureDemo.Shake(-0.10), 9);
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.SceneSetup
                     && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Points
-                    && window.sceneSetupActive,
+                    && window.sceneSetupState.SceneSetupActive,
                 "покачивание на шаге показов не выходит из настройки",
                 "screen=" + window.preGame.CurrentScreen + ", step=" + window.preGame.SetupStep
-                + ", active=" + window.sceneSetupActive);
+                + ", active=" + window.sceneSetupState.SceneSetupActive);
         }
     }
 }

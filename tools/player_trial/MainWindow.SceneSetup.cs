@@ -22,7 +22,7 @@ namespace PlayerTrial
         /// пересылок. Правило приёма показов — поле окна (инициализатор зовёт константу окна),
         /// фича проверки передаётся для записи сцены (ISceneCheckActions).</summary>
         private SceneSetupFeature sceneSetupFeature => _sceneSetupFeature ??= new SceneSetupFeature(
-            this, preGame, journal, sceneSetupAccept, sceneCheckFeature, preGameFlow);
+            this, preGame, journal, sceneSetupState.SceneSetupAccept, sceneCheckFeature, preGameFlow);
 
         // --- Явная реализация ISceneSetupHost: члены окна вне области, которые зовёт перенесённый
         // код, и оставшиеся в окне поля области (шаблон выноса фичи, шаг 3). ---
@@ -35,34 +35,34 @@ namespace PlayerTrial
         SceneSettings ISceneSetupHost.Scene { get => scene; set => scene = value; }
         Grid ISceneSetupHost.Shell => shell;
         ReconstructedPose? ISceneSetupHost.GestureDemoPose { get => gestureDemoPose; set => gestureDemoPose = value; }
-        bool ISceneSetupHost.SceneSetupActive { get => sceneSetupActive; set => sceneSetupActive = value; }
-        SceneSetupStage ISceneSetupHost.SceneSetupStage { get => sceneSetupStage; set => sceneSetupStage = value; }
-        double? ISceneSetupHost.SceneSetupDiagonal { get => sceneSetupDiagonal; set => sceneSetupDiagonal = value; }
+        bool ISceneSetupHost.SceneSetupActive { get => sceneSetupState.SceneSetupActive; set => sceneSetupState.SceneSetupActive = value; }
+        SceneSetupStage ISceneSetupHost.SceneSetupStage { get => sceneSetupState.Stage; set => sceneSetupState.Stage = value; }
+        double? ISceneSetupHost.SceneSetupDiagonal { get => sceneSetupState.SceneSetupDiagonal; set => sceneSetupState.SceneSetupDiagonal = value; }
         List<ScreenAim> ISceneSetupHost.SceneSetupAims => sceneSetupAims;
         List<ScreenAim> ISceneSetupHost.SceneSetupPassAims => sceneSetupPassAims;
-        int ISceneSetupHost.SceneSetupRound { get => sceneSetupRound; set => sceneSetupRound = value; }
-        SceneSetupPlace ISceneSetupHost.SceneSetupPlace { get => sceneSetupPlace; set => sceneSetupPlace = value; }
-        int ISceneSetupHost.SceneSetupPoint { get => sceneSetupPoint; set => sceneSetupPoint = value; }
+        int ISceneSetupHost.SceneSetupRound { get => sceneSetupState.SceneSetupRound; set => sceneSetupState.SceneSetupRound = value; }
+        SceneSetupPlace ISceneSetupHost.SceneSetupPlace { get => sceneSetupState.Place; set => sceneSetupState.Place = value; }
+        int ISceneSetupHost.SceneSetupPoint { get => sceneSetupState.SceneSetupPoint; set => sceneSetupState.SceneSetupPoint = value; }
         ScreenPlane? ISceneSetupHost.SceneSetupActing { get => sceneSetupActing; set => sceneSetupActing = value; }
-        ScreenPlane? ISceneSetupHost.SceneSetupSolved { get => sceneSetupSolved; set => sceneSetupSolved = value; }
-        double ISceneSetupHost.SceneSetupLastMeanM { get => sceneSetupLastMeanM; set => sceneSetupLastMeanM = value; }
+        ScreenPlane? ISceneSetupHost.SceneSetupSolved { get => sceneSetupState.SceneSetupSolved; set => sceneSetupState.SceneSetupSolved = value; }
+        double ISceneSetupHost.SceneSetupLastMeanM { get => sceneSetupState.SceneSetupLastMeanM; set => sceneSetupState.SceneSetupLastMeanM = value; }
         double ISceneSetupHost.SceneSetupLastDeviationM => sceneSetupLastDeviationM; // пишет решатель, фича читает (T111f4d, часть b2)
-        double ISceneSetupHost.SceneSetupCenterX { get => sceneSetupCenterX; set => sceneSetupCenterX = value; }
-        double ISceneSetupHost.SceneSetupCenterZ { get => sceneSetupCenterZ; set => sceneSetupCenterZ = value; }
-        List<(double X, double Z)> ISceneSetupHost.SceneSetupCenterSamples => sceneSetupCenterSamples;
-        bool ISceneSetupHost.SceneSetupZoneAsked { get => sceneSetupZoneAsked; set => sceneSetupZoneAsked = value; }
-        double ISceneSetupHost.SceneSetupAccuracyLowOpenedAt { get => sceneSetupAccuracyLowOpenedAt; set => sceneSetupAccuracyLowOpenedAt = value; }
-        double ISceneSetupHost.SceneSetupPauseUntil { get => sceneSetupPauseUntil; set => sceneSetupPauseUntil = value; }
-        double ISceneSetupHost.SceneSetupClock { get => sceneSetupClock; set => sceneSetupClock = value; }
-        (double U, double V)[] ISceneSetupHost.SceneSetupTargets => SceneSetupTargets;
-        double ISceneSetupHost.SetupPlaceSettleSec => SetupPlaceSettleSec;
-        int ISceneSetupHost.SetupMaxRounds => SetupMaxRounds;
-        double ISceneSetupHost.AccuracyLowNodDelaySec => AccuracyLowNodDelaySec;
-        double ISceneSetupHost.SceneSetupDoneSec => SceneSetupDoneSec;
-        double ISceneSetupHost.SceneSetupPauseSec => SceneSetupPauseSec;
-        string ISceneSetupHost.SceneSetupHintDiagonal => SceneSetupHintDiagonal;
-        string ISceneSetupHost.SceneSetupHintReady => SceneSetupHintReady;
-        string ISceneSetupHost.SceneSetupHintRetry => SceneSetupHintRetry;
+        double ISceneSetupHost.SceneSetupCenterX { get => sceneSetupState.SceneSetupCenterX; set => sceneSetupState.SceneSetupCenterX = value; }
+        double ISceneSetupHost.SceneSetupCenterZ { get => sceneSetupState.SceneSetupCenterZ; set => sceneSetupState.SceneSetupCenterZ = value; }
+        List<(double X, double Z)> ISceneSetupHost.SceneSetupCenterSamples => sceneSetupState.SceneSetupCenterSamples;
+        bool ISceneSetupHost.SceneSetupZoneAsked { get => sceneSetupState.SceneSetupZoneAsked; set => sceneSetupState.SceneSetupZoneAsked = value; }
+        double ISceneSetupHost.SceneSetupAccuracyLowOpenedAt { get => sceneSetupState.SceneSetupAccuracyLowOpenedAt; set => sceneSetupState.SceneSetupAccuracyLowOpenedAt = value; }
+        double ISceneSetupHost.SceneSetupPauseUntil { get => sceneSetupState.SceneSetupPauseUntil; set => sceneSetupState.SceneSetupPauseUntil = value; }
+        double ISceneSetupHost.SceneSetupClock { get => sceneSetupState.SceneSetupClock; set => sceneSetupState.SceneSetupClock = value; }
+        (double U, double V)[] ISceneSetupHost.SceneSetupTargets => SceneSetupState.Targets;
+        double ISceneSetupHost.SetupPlaceSettleSec => SceneSetupState.SetupPlaceSettleSec;
+        int ISceneSetupHost.SetupMaxRounds => SceneSetupState.SetupMaxRounds;
+        double ISceneSetupHost.AccuracyLowNodDelaySec => SceneSetupState.AccuracyLowNodDelaySec;
+        double ISceneSetupHost.SceneSetupDoneSec => SceneSetupState.SceneSetupDoneSec;
+        double ISceneSetupHost.SceneSetupPauseSec => SceneSetupState.SceneSetupPauseSec;
+        string ISceneSetupHost.SceneSetupHintDiagonal => SceneSetupTexts.SceneSetupHintDiagonal;
+        string ISceneSetupHost.SceneSetupHintReady => SceneSetupTexts.SceneSetupHintReady;
+        string ISceneSetupHost.SceneSetupHintRetry => SceneSetupTexts.SceneSetupHintRetry;
 
         // --- Пересылки области настройки сцены (шаблон, шаг 5): тела — в SceneSetupFeature;
         // пересылка снимается, когда вызывающая область сама становится фичей. ---

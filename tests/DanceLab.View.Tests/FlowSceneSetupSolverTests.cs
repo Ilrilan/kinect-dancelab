@@ -64,14 +64,13 @@ namespace DanceLab.View.Tests
             DemoProfilesInto(preGame);
             preGame.Show(PreGameScreen.SceneSetup);
             preGame.SetSceneSetupStep((PreGameChrome.SceneSetupStep)Enum.Parse(typeof(PreGameChrome.SceneSetupStep), step));
-            var stageField = typeof(MainWindow).GetField("sceneSetupStage", Private)!;
-            stageField.SetValue(window, Enum.Parse(stageField.FieldType, step));
-            typeof(MainWindow).GetField("sceneSetupActive", Private)!.SetValue(window, true);
+            window.sceneSetupState.Stage = (SceneSetupStage)Enum.Parse(typeof(SceneSetupStage), step);
+            window.sceneSetupState.SceneSetupActive = true;
         }
 
         private static string StageOf(MainWindow window)
         {
-            return typeof(MainWindow).GetField("sceneSetupStage", Private)!.GetValue(window)!.ToString()!;
+            return window.sceneSetupState.Stage!.ToString()!;
         }
 
         private static object? FieldOf(MainWindow window, string name)
@@ -140,8 +139,8 @@ namespace DanceLab.View.Tests
                     var window = WindowInGame(out var preGame);
                     var journal = AttachJournal(window);
                     SetupAt(window, preGame, "Points");
-                    SetField(window, "sceneSetupClock", 7.0);
-                    SetField(window, "sceneSetupPauseUntil", -1.0);
+                    window.sceneSetupState.SceneSetupClock = 7.0;
+                    window.sceneSetupState.SceneSetupPauseUntil = -1.0;
 
                     window.preGameFlow.Emit(CommandKind.SceneSolved, outcome); // решатель подал исход
 
@@ -149,7 +148,7 @@ namespace DanceLab.View.Tests
                     Assert.Equal(PreGameScreen.SceneSetup, preGame.CurrentScreen);
                     if (outcome == SceneSetupFeature.SolvedSecondRound)
                     {
-                        Assert.Equal(11.0, (double)FieldOf(window, "sceneSetupPauseUntil")!); // 7 + SceneSetupPauseSec
+                        Assert.Equal(11.0, window.sceneSetupState.SceneSetupPauseUntil); // 7 + SceneSetupPauseSec
                     }
 
                     Assert.DoesNotContain(ParseAll(journal.Path), l => l.Details.Contains("окно осталось"));
@@ -167,13 +166,13 @@ namespace DanceLab.View.Tests
             {
                 var window = WindowInGame(out var preGame);
                 SetupAt(window, preGame, "Points");
-                SetField(window, "sceneSetupClock", 7.0);
-                SetField(window, "sceneSetupPauseUntil", -1.0);
+                window.sceneSetupState.SceneSetupClock = 7.0;
+                window.sceneSetupState.SceneSetupPauseUntil = -1.0;
 
                 window.preGameFlow.Emit(CommandKind.SceneSolved, "NoSuchOutcome");
 
                 Assert.Equal("Points", StageOf(window));
-                Assert.Equal(-1.0, (double)FieldOf(window, "sceneSetupPauseUntil")!);
+                Assert.Equal(-1.0, window.sceneSetupState.SceneSetupPauseUntil);
             });
         }
 

@@ -58,59 +58,59 @@ namespace PlayerTrial
             var setupShiftPx = 0.20 / GestureDemo.Scene.WidthM * window.shell.ActualWidth;
             var setupSoftShiftPx = 0.14 / GestureDemo.Scene.WidthM * window.shell.ActualWidth;
             var roundOneMeanM = double.NaN; // среднее после первого круга — в деталях assert'ов
-            for (var pass = 0; pass < MainWindow.SetupMaxRounds * 3; pass++) // шесть мест: первый круг ±0,14, второй точно
+            for (var pass = 0; pass < SceneSetupState.SetupMaxRounds * 3; pass++) // шесть мест: первый круг ±0,14, второй точно
             {
                 SetupPlaceWait();
                 SetupDrivePass(
                     pass < 3 ? setupSoftShiftPx : 0.0,
-                    window.SceneSetupDemoShiftM(window.sceneSetupPlace));
+                    window.SceneSetupDemoShiftM(window.sceneSetupState.Place));
                 if (pass == 2)
                 {
-                    roundOneMeanM = window.sceneSetupLastMeanM;
+                    roundOneMeanM = window.sceneSetupState.SceneSetupLastMeanM;
                     // сразу после показов права первого круга — шаг показов с «Поправка
                     // внесена…» и активной паузой (S113, как в шаге 7)
-                    checks.Assert(window.sceneSetupActive && window.sceneSetupStage == SceneSetupStage.Points
-                            && window.sceneSetupPauseUntil > 0.0
+                    checks.Assert(window.sceneSetupState.SceneSetupActive && window.sceneSetupState.Stage == SceneSetupStage.Points
+                            && window.sceneSetupState.SceneSetupPauseUntil > 0.0
                             && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Points
                             && window.preGame.SceneSetupResultText.StartsWith("Поправка внесена", StringComparison.Ordinal),
                         "неточный первый круг: после права строка «Поправка внесена…» на шаге показов, пауза",
-                        "active=" + window.sceneSetupActive + ", stage=" + window.sceneSetupStage
+                        "active=" + window.sceneSetupState.SceneSetupActive + ", stage=" + window.sceneSetupState.Stage
                         + ", result=«" + window.preGame.SceneSetupResultText + "»"
                         + ", среднее=" + roundOneMeanM.ToString("0.0000", inv) + " м");
-                    for (var ticks = 0; ticks < 120 && window.sceneSetupPauseUntil > 0.0; ticks++)
+                    for (var ticks = 0; ticks < 120 && window.sceneSetupState.SceneSetupPauseUntil > 0.0; ticks++)
                     {
                         window.StepSceneSetup(1.0 / 30.0); // пауза SceneSetupPauseSec 4 с — 120 тиков
                     }
 
-                    checks.Assert(window.sceneSetupStage == SceneSetupStage.Place
-                            && window.sceneSetupRound == 2 && window.sceneSetupPlace == SceneSetupPlace.Center
-                            && window.preGame.SceneSetupPlaceTitleText == MainWindow.SceneSetupPlaceTitleCenter,
+                    checks.Assert(window.sceneSetupState.Stage == SceneSetupStage.Place
+                            && window.sceneSetupState.SceneSetupRound == 2 && window.sceneSetupState.Place == SceneSetupPlace.Center
+                            && window.preGame.SceneSetupPlaceTitleText == SceneSetupTexts.SceneSetupPlaceTitleCenter,
                         "неточный первый круг: после паузы второй круг с «Вернитесь в центр»",
-                        "stage=" + window.sceneSetupStage + ", круг=" + window.sceneSetupRound.ToString(inv)
-                        + ", место=" + window.sceneSetupPlace
+                        "stage=" + window.sceneSetupState.Stage + ", круг=" + window.sceneSetupState.SceneSetupRound.ToString(inv)
+                        + ", место=" + window.sceneSetupState.Place
                         + ", заголовок=«" + window.preGame.SceneSetupPlaceTitleText + "»"
                         + ", среднее=" + roundOneMeanM.ToString("0.0000", inv) + " м");
                     continue;
                 }
 
-                for (var ticks = 0; ticks < 120 && window.sceneSetupPauseUntil > 0.0; ticks++)
+                for (var ticks = 0; ticks < 120 && window.sceneSetupState.SceneSetupPauseUntil > 0.0; ticks++)
                 {
                     window.StepSceneSetup(1.0 / 30.0); // пауза SceneSetupPauseSec 4 с — 120 тиков
                 }
             }
 
-            checks.Assert(window.sceneSetupStage == SceneSetupStage.Done
+            checks.Assert(window.sceneSetupState.Stage == SceneSetupStage.Done
                     && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Done
                     && window.preGame.SceneSetupHintText == "Сцена настроена",
                 "первый круг неточный, второй точный: «Сцена настроена» со второго круга (S113)",
-                "stage=" + window.sceneSetupStage + ", hint=«" + window.preGame.SceneSetupHintText + "»"
+                "stage=" + window.sceneSetupState.Stage + ", hint=«" + window.preGame.SceneSetupHintText + "»"
                 + ", result=«" + window.preGame.SceneSetupResultText + "»"
                 + ", среднее первого круга=" + roundOneMeanM.ToString("0.0000", inv)
-                + " м, среднее второго круга=" + window.sceneSetupLastMeanM.ToString("0.0000", inv) + " м");
+                + " м, среднее второго круга=" + window.sceneSetupState.SceneSetupLastMeanM.ToString("0.0000", inv) + " м");
             window.preGame.SceneSetupDoneButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            checks.Assert(!window.sceneSetupActive && window.preGame.CurrentScreen == PreGameScreen.Menu,
+            checks.Assert(!window.sceneSetupState.SceneSetupActive && window.preGame.CurrentScreen == PreGameScreen.Menu,
                 "после «Готов» точного второго круга открыто главное меню",
-                "screen=" + window.preGame.CurrentScreen + ", active=" + window.sceneSetupActive);
+                "screen=" + window.preGame.CurrentScreen + ", active=" + window.sceneSetupState.SceneSetupActive);
             var mixedSavedScene = SceneStore.Load(window.settingsState.ScenePath).Current;
             var mixedCenterError = mixedSavedScene.Screen == null ? double.MaxValue : Math.Sqrt(
                 Math.Pow(mixedSavedScene.Screen.Center.X - demoCenter.X, 2)
@@ -132,36 +132,36 @@ namespace PlayerTrial
             // внесена…» на шаге показов и пауза SceneSetupPauseSec, затем второй круг
             // с «Вернитесь в центр»; после права второго — шаг «Точность низка»
             SetupEnterPoints();
-            for (var pass = 0; pass < MainWindow.SetupMaxRounds * 3; pass++) // шесть мест двух кругов
+            for (var pass = 0; pass < SceneSetupState.SetupMaxRounds * 3; pass++) // шесть мест двух кругов
             {
                 SetupPlaceWait();
-                SetupDrivePass(setupShiftPx, window.SceneSetupDemoShiftM(window.sceneSetupPlace));
+                SetupDrivePass(setupShiftPx, window.SceneSetupDemoShiftM(window.sceneSetupState.Place));
                 if (pass == 2)
                 {
-                    checks.Assert(window.sceneSetupActive && window.sceneSetupStage == SceneSetupStage.Points
-                            && window.sceneSetupPauseUntil > 0.0
+                    checks.Assert(window.sceneSetupState.SceneSetupActive && window.sceneSetupState.Stage == SceneSetupStage.Points
+                            && window.sceneSetupState.SceneSetupPauseUntil > 0.0
                             && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Points
                             && window.preGame.SceneSetupResultText.StartsWith("Поправка внесена", StringComparison.Ordinal)
                             && window.preGame.SceneSetupResultText.Contains("Пройдите круг ещё раз: центр, влево, вправо"),
                         "после права первого круга строка «Поправка внесена…» на шаге показов, пауза",
-                        "active=" + window.sceneSetupActive + ", stage=" + window.sceneSetupStage
+                        "active=" + window.sceneSetupState.SceneSetupActive + ", stage=" + window.sceneSetupState.Stage
                         + ", result=«" + window.preGame.SceneSetupResultText + "»");
-                    for (var ticks = 0; ticks < 120 && window.sceneSetupPauseUntil > 0.0; ticks++)
+                    for (var ticks = 0; ticks < 120 && window.sceneSetupState.SceneSetupPauseUntil > 0.0; ticks++)
                     {
                         window.StepSceneSetup(1.0 / 30.0); // пауза SceneSetupPauseSec 4 с — 120 тиков
                     }
 
-                    checks.Assert(window.sceneSetupStage == SceneSetupStage.Place
-                            && window.sceneSetupRound == 2 && window.sceneSetupPlace == SceneSetupPlace.Center
-                            && window.preGame.SceneSetupPlaceTitleText == MainWindow.SceneSetupPlaceTitleCenter,
+                    checks.Assert(window.sceneSetupState.Stage == SceneSetupStage.Place
+                            && window.sceneSetupState.SceneSetupRound == 2 && window.sceneSetupState.Place == SceneSetupPlace.Center
+                            && window.preGame.SceneSetupPlaceTitleText == SceneSetupTexts.SceneSetupPlaceTitleCenter,
                         "после паузы второй круг начинается шагом места «Вернитесь в центр»",
-                        "stage=" + window.sceneSetupStage + ", круг=" + window.sceneSetupRound.ToString(inv)
-                        + ", место=" + window.sceneSetupPlace
+                        "stage=" + window.sceneSetupState.Stage + ", круг=" + window.sceneSetupState.SceneSetupRound.ToString(inv)
+                        + ", место=" + window.sceneSetupState.Place
                         + ", заголовок=«" + window.preGame.SceneSetupPlaceTitleText + "»");
                     continue;
                 }
 
-                for (var ticks = 0; ticks < 120 && window.sceneSetupPauseUntil > 0.0; ticks++)
+                for (var ticks = 0; ticks < 120 && window.sceneSetupState.SceneSetupPauseUntil > 0.0; ticks++)
                 {
                     window.StepSceneSetup(1.0 / 30.0); // пауза SceneSetupPauseSec 4 с — 120 тиков
                 }
@@ -171,7 +171,7 @@ namespace PlayerTrial
             // и покачивание ведут строки таблицы шага AccuracyLow — Confirm и Cancel (T111f4fx1)
             var confirmRows = window.machine.Rows(new FlowCommand(CommandKind.Confirm, null, default)).Count;
             var cancelRows = window.machine.Rows(new FlowCommand(CommandKind.Cancel, null, default)).Count;
-            checks.Assert(window.sceneSetupStage == SceneSetupStage.AccuracyLow
+            checks.Assert(window.sceneSetupState.Stage == SceneSetupStage.AccuracyLow
                     && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.AccuracyLow
                     && window.preGame.SceneSetupResultText.StartsWith("Точность низка", StringComparison.Ordinal)
                     && confirmRows > 0 && cancelRows > 0
@@ -179,7 +179,7 @@ namespace PlayerTrial
                     && MainWindow.FindTextBlockByText(window.preGame.Root, "Покачивание головой — сохранить как есть") != null
                     && MainWindow.FindTextBlockByText(window.preGame.Root, "Можно голосом: „да“ или „нет“") != null,
                 "после шести мест двух кругов открыт шаг «Точность низка» с тремя строками инструкции",
-                "stage=" + window.sceneSetupStage + ", result=«" + window.preGame.SceneSetupResultText + "»"
+                "stage=" + window.sceneSetupState.Stage + ", result=«" + window.preGame.SceneSetupResultText + "»"
                 + ", confirm=" + confirmRows.ToString(inv) + ", cancel=" + cancelRows.ToString(inv));
             window.shell.UpdateLayout();
             ui.AssertScreenFits("полная настройка: точность низка");
@@ -196,10 +196,10 @@ namespace PlayerTrial
 
             window.DriveGestures(GestureDemo.Stance(), 26);
             window.DriveGestures(GestureDemo.Nod(-0.10), 15);
-            checks.Assert(window.sceneSetupStage == SceneSetupStage.AccuracyLow
+            checks.Assert(window.sceneSetupState.Stage == SceneSetupStage.AccuracyLow
                     && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.AccuracyLow,
                 "кивок без кнопки в первые 1,5 с «Точность низка» ничего не делает",
-                "stage=" + window.sceneSetupStage + ", step=" + window.preGame.SetupStep);
+                "stage=" + window.sceneSetupState.Stage + ", step=" + window.preGame.SetupStep);
             for (var ticks = 0; ticks < 36; ticks++)
             {
                 window.StepSceneSetup(1.0 / 30.0); // ещё 1,2 с: суммарно 2,2 с после открытия
@@ -208,7 +208,7 @@ namespace PlayerTrial
             window.DriveGestures(GestureDemo.Stance(), 26);
             window.DriveGestures(GestureDemo.Nod(-0.10), 15);
             checks.Assert(window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready
-                    && window.preGame.SceneSetupHintText == MainWindow.SceneSetupHintReady,
+                    && window.preGame.SceneSetupHintText == SceneSetupTexts.SceneSetupHintReady,
                 "кивок после задержки выполняет «Повторить настройку»: шаг готовности",
                 "step=" + window.preGame.SetupStep + ", hint=«" + window.preGame.SceneSetupHintText + "»");
 

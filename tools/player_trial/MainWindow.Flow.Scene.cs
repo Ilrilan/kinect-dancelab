@@ -137,7 +137,7 @@ namespace PlayerTrial
             // покачивание идут командами Confirm и Cancel, кнопки полосы — Press, их ведут
             // строки шагов; события сняты вместе с парами ответов и подъёмами.
             // Читатель шага (T111f4, «Механизм» п.1): линза читает стадию настройки.
-            stepReaders.Register(PreGameScreen.SceneSetup, () => sceneSetupStage.ToString());
+            stepReaders.Register(PreGameScreen.SceneSetup, () => sceneSetupState.Stage.ToString());
         }
 
         /// <summary>Тело подписки SceneParamsRequested (T111f5d2a3): таблица строится по
@@ -152,7 +152,7 @@ namespace PlayerTrial
         /// или кнопка «Готов» шага итога (S126, T110ac).</summary>
         private void FinishSceneSetupAtDone()
         {
-            if (sceneSetupActive && sceneSetupStage == SceneSetupStage.Done)
+            if (sceneSetupState.SceneSetupActive && sceneSetupState.Stage == SceneSetupStage.Done)
             {
                 FinishSceneSetup();
             }

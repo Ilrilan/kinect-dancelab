@@ -66,14 +66,13 @@ namespace DanceLab.View.Tests
             DemoProfilesInto(preGame);
             preGame.Show(PreGameScreen.SceneSetup);
             preGame.SetSceneSetupStep((PreGameChrome.SceneSetupStep)Enum.Parse(typeof(PreGameChrome.SceneSetupStep), step));
-            var stageField = typeof(MainWindow).GetField("sceneSetupStage", Private)!;
-            stageField.SetValue(window, Enum.Parse(stageField.FieldType, step));
-            typeof(MainWindow).GetField("sceneSetupActive", Private)!.SetValue(window, true);
+            window.sceneSetupState.Stage = (SceneSetupStage)Enum.Parse(typeof(SceneSetupStage), step);
+            window.sceneSetupState.SceneSetupActive = true;
         }
 
         private static string StageOf(MainWindow window)
         {
-            return typeof(MainWindow).GetField("sceneSetupStage", Private)!.GetValue(window)!.ToString()!;
+            return window.sceneSetupState.Stage!.ToString()!;
         }
 
         private static object? FieldOf(MainWindow window, string name)
@@ -150,15 +149,15 @@ namespace DanceLab.View.Tests
                 Assert.True(guards.IsRegistered(PreGameGuards.SceneSetupPauseOver));
                 var feature = FeatureOf(window);
                 SetupAt(window, preGame, "Points");
-                SetField(window, "sceneSetupPauseUntil", -1.0); // пауза не назначена
-                SetField(window, "sceneSetupClock", 5.0);
+                window.sceneSetupState.SceneSetupPauseUntil = -1.0; // пауза не назначена
+                window.sceneSetupState.SceneSetupClock = 5.0;
 
                 Assert.False(feature.SceneSetupPauseOver(), "без назначенной паузы условие ложно");
 
-                SetField(window, "sceneSetupPauseUntil", 10.0); // пауза идёт
+                window.sceneSetupState.SceneSetupPauseUntil = 10.0; // пауза идёт
                 Assert.False(feature.SceneSetupPauseOver(), "во время паузы условие ложно");
 
-                SetField(window, "sceneSetupClock", 10.0); // часы дошли до конца паузы
+                window.sceneSetupState.SceneSetupClock = 10.0; // часы дошли до конца паузы
                 Assert.True(feature.SceneSetupPauseOver(), "после конца паузы условие истинно");
             });
         }
@@ -193,15 +192,15 @@ namespace DanceLab.View.Tests
                 var window = WindowInGame(out var preGame);
                 var journal = AttachJournal(window);
                 SetupAt(window, preGame, "Points");
-                SetField(window, "sceneSetupRound", 1);
-                SetField(window, "sceneSetupPauseUntil", 1.0);
-                SetField(window, "sceneSetupClock", 1.5);
+                window.sceneSetupState.SceneSetupRound = 1;
+                window.sceneSetupState.SceneSetupPauseUntil = 1.0;
+                window.sceneSetupState.SceneSetupClock = 1.5;
 
                 window.preGameFlow.Emit(CommandKind.Elapsed, null);
 
                 Assert.Equal("Place", StageOf(window));
-                Assert.Equal(2, (int)FieldOf(window, "sceneSetupRound")!); // второй круг
-                Assert.Equal(-1.0, (double)FieldOf(window, "sceneSetupPauseUntil")!);
+                Assert.Equal(2, window.sceneSetupState.SceneSetupRound); // второй круг
+                Assert.Equal(-1.0, window.sceneSetupState.SceneSetupPauseUntil);
                 Assert.Equal(PreGameScreen.SceneSetup, preGame.CurrentScreen);
                 Assert.DoesNotContain(ParseAll(journal.Path), l => l.Details.Contains("окно осталось"));
                 journal.Dispose();
@@ -236,15 +235,15 @@ namespace DanceLab.View.Tests
             {
                 var window = WindowInGame(out var preGame);
                 SetupAt(window, preGame, "Points");
-                SetField(window, "sceneSetupRound", 1);
-                SetField(window, "sceneSetupPauseUntil", 10.0);
-                SetField(window, "sceneSetupClock", 1.0);
+                window.sceneSetupState.SceneSetupRound = 1;
+                window.sceneSetupState.SceneSetupPauseUntil = 10.0;
+                window.sceneSetupState.SceneSetupClock = 1.0;
 
                 FeatureOf(window).StartSecondRound();
 
                 Assert.Equal("Points", StageOf(window));
-                Assert.Equal(1, (int)FieldOf(window, "sceneSetupRound")!);
-                Assert.Equal(10.0, (double)FieldOf(window, "sceneSetupPauseUntil")!);
+                Assert.Equal(1, window.sceneSetupState.SceneSetupRound);
+                Assert.Equal(10.0, window.sceneSetupState.SceneSetupPauseUntil);
                 Assert.Equal(PreGameScreen.SceneSetup, preGame.CurrentScreen);
             });
         }

@@ -29,31 +29,28 @@ namespace DanceLab.View.Tests
             {
                 var window = CreateWindowInGame(out var preGame, out var coordinator, out _);
                 preGame.Show(PreGameScreen.SceneSetup);
-                var type = typeof(MainWindow);
-                const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
-                type.GetField("sceneSetupActive", Private)!.SetValue(window, true);
-                var stageField = type.GetField("sceneSetupStage", Private)!;
-                stageField.SetValue(window, Enum.Parse(stageField.FieldType, "AccuracyLow"));
-                type.GetField("sceneSetupClock", Private)!.SetValue(window, 0.0);
-                type.GetField("sceneSetupAccuracyLowOpenedAt", Private)!.SetValue(window, 0.0);
+                window.sceneSetupState.SceneSetupActive = true;
+                window.sceneSetupState.Stage = (SceneSetupStage)Enum.Parse(typeof(SceneSetupStage), "AccuracyLow");
+                window.sceneSetupState.SceneSetupClock = 0.0;
+                window.sceneSetupState.SceneSetupAccuracyLowOpenedAt = 0.0;
                 var journal = AttachJournal(coordinator);
 
                 coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Gesture));
-                Assert.Equal("AccuracyLow", type.GetField("sceneSetupStage", Private)!.GetValue(window)!.ToString());
+                Assert.Equal("AccuracyLow", window.sceneSetupState.Stage!.ToString());
                 var lines = ParseAll(journal.Path);
                 Assert.Contains(
                     "отказано: AccuracyLowNodAllowed",
                     lines[lines.Length - 1].Details); // новая строка отказа в журнале (T111f4d)
 
-                type.GetField("sceneSetupClock", Private)!.SetValue(window, 2.0); // задержка истекла
+                window.sceneSetupState.SceneSetupClock = 2.0; // задержка истекла
                 coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Gesture));
-                Assert.Equal("Ready", type.GetField("sceneSetupStage", Private)!.GetValue(window)!.ToString());
+                Assert.Equal("Ready", window.sceneSetupState.Stage!.ToString());
 
-                stageField.SetValue(window, Enum.Parse(stageField.FieldType, "AccuracyLow")); // шаг открыт заново
-                type.GetField("sceneSetupClock", Private)!.SetValue(window, 0.0);
-                type.GetField("sceneSetupAccuracyLowOpenedAt", Private)!.SetValue(window, 0.0);
+                window.sceneSetupState.Stage = (SceneSetupStage)Enum.Parse(typeof(SceneSetupStage), "AccuracyLow"); // шаг открыт заново
+                window.sceneSetupState.SceneSetupClock = 0.0;
+                window.sceneSetupState.SceneSetupAccuracyLowOpenedAt = 0.0;
                 coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Voice));
-                Assert.Equal("Ready", type.GetField("sceneSetupStage", Private)!.GetValue(window)!.ToString());
+                Assert.Equal("Ready", window.sceneSetupState.Stage!.ToString());
                 journal.Dispose();
             });
         }

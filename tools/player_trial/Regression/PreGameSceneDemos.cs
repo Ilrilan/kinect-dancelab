@@ -79,11 +79,11 @@ namespace PlayerTrial
         public void SetupDrivePass(double offsetXpx, double shiftXM)
         {
             window.shell.UpdateLayout();
-            for (var i = 0; i < MainWindow.SceneSetupTargets.Length
-                && window.sceneSetupStage == SceneSetupStage.Points && window.sceneSetupPoint < MainWindow.SceneSetupTargets.Length; i++)
+            for (var i = 0; i < SceneSetupState.Targets.Length
+                && window.sceneSetupState.Stage == SceneSetupStage.Points && window.sceneSetupState.SceneSetupPoint < SceneSetupState.Targets.Length; i++)
             {
-                var pointBefore = window.sceneSetupPoint;
-                var (targetU, targetV) = MainWindow.SceneSetupTargets[pointBefore];
+                var pointBefore = window.sceneSetupState.SceneSetupPoint;
+                var (targetU, targetV) = SceneSetupState.Targets[pointBefore];
                 var aimsBefore = window.sceneSetupAims.Count;
                 var pointOffsetPx = pointBefore % 2 == 0 ? offsetXpx : -offsetXpx; // точки 1, 3, 5 — со сдвигом, 2, 4 — в другую сторону
                 window.gestureDemoPose = GestureDemo.PointAt(
@@ -100,8 +100,8 @@ namespace PlayerTrial
                 window.StepSceneSetup(1.0 / 30.0); // рука убрана: Still падает, следующий показ ждёт сдвига
                 checks.Assert(window.sceneSetupAims.Count == aimsBefore + 1,
                     "точка " + (pointBefore + 1).ToString(inv) + " из 5, круг "
-                        + window.sceneSetupRound.ToString(inv) + ", место «"
-                        + window.SceneSetupPlaceName(window.sceneSetupPlace) + "» принята по точке остановки",
+                        + window.sceneSetupState.SceneSetupRound.ToString(inv) + ", место «"
+                        + window.SceneSetupPlaceName(window.sceneSetupState.Place) + "» принята по точке остановки",
                     "показов места=" + window.sceneSetupPassAims.Count.ToString(inv)
                     + ", всего=" + window.sceneSetupAims.Count.ToString(inv));
             }
@@ -112,23 +112,23 @@ namespace PlayerTrial
         // поза остаётся: показы места идут тем же сдвинутым человеком.
         public void SetupPlaceWait()
         {
-            if (window.sceneSetupStage != SceneSetupStage.Place)
+            if (window.sceneSetupState.Stage != SceneSetupStage.Place)
             {
                 return;
             }
 
             window.gestureDemoPose = GestureDemo.PointAt(
                 window.shell.ActualWidth / 2.0, window.shell.ActualHeight / 2.0,
-                window.shell.ActualWidth, window.shell.ActualHeight, window.SceneSetupDemoShiftM(window.sceneSetupPlace));
-            for (var ticks = 0; ticks < 33 && window.sceneSetupStage == SceneSetupStage.Place; ticks++)
+                window.shell.ActualWidth, window.shell.ActualHeight, window.SceneSetupDemoShiftM(window.sceneSetupState.Place));
+            for (var ticks = 0; ticks < 33 && window.sceneSetupState.Stage == SceneSetupStage.Place; ticks++)
             {
                 window.StepSceneSetup(1.0 / 30.0);
             }
 
-            checks.Assert(window.sceneSetupStage == SceneSetupStage.Points,
-                "место «" + window.SceneSetupPlaceName(window.sceneSetupPlace) + "», круг "
-                    + window.sceneSetupRound.ToString(inv) + ": секунда в зоне открыла показы",
-                "stage=" + window.sceneSetupStage);
+            checks.Assert(window.sceneSetupState.Stage == SceneSetupStage.Points,
+                "место «" + window.SceneSetupPlaceName(window.sceneSetupState.Place) + "», круг "
+                    + window.sceneSetupState.SceneSetupRound.ToString(inv) + ": секунда в зоне открыла показы",
+                "stage=" + window.sceneSetupState.Stage);
         }
 
         // Вход в шаг показов повторного захода: диагональ — текущая ступень сцены,
@@ -153,18 +153,18 @@ namespace PlayerTrial
         public void SetupReachAccuracyLow(double setupShiftPx)
         {
             SetupEnterPoints();
-            for (var pass = 0; pass < MainWindow.SetupMaxRounds * 3; pass++) // шесть мест двух кругов
+            for (var pass = 0; pass < SceneSetupState.SetupMaxRounds * 3; pass++) // шесть мест двух кругов
             {
                 SetupPlaceWait();
-                SetupDrivePass(setupShiftPx, window.SceneSetupDemoShiftM(window.sceneSetupPlace));
-                for (var ticks = 0; ticks < 120 && window.sceneSetupPauseUntil > 0.0; ticks++)
+                SetupDrivePass(setupShiftPx, window.SceneSetupDemoShiftM(window.sceneSetupState.Place));
+                for (var ticks = 0; ticks < 120 && window.sceneSetupState.SceneSetupPauseUntil > 0.0; ticks++)
                 {
                     window.StepSceneSetup(1.0 / 30.0);
                 }
             }
 
-            checks.Assert(window.sceneSetupStage == SceneSetupStage.AccuracyLow,
-                "снова у шага «Точность низка»", "stage=" + window.sceneSetupStage);
+            checks.Assert(window.sceneSetupState.Stage == SceneSetupStage.AccuracyLow,
+                "снова у шага «Точность низка»", "stage=" + window.sceneSetupState.Stage);
         }
     }
 }

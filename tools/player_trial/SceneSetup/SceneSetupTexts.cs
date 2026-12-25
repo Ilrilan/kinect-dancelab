@@ -32,6 +32,14 @@ namespace PlayerTrial
 
         public const string SceneSetupZoneReturnLeft = "Вернитесь на шаг влево";
 
+        /// <summary>Подсказки шагов полной настройки (specs/player/trial-labels.md, «Экраны сцены»; S112, T110s2).</summary>
+        public const string SceneSetupHintDiagonal = "Выберите диагональ телевизора";
+
+        public const string SceneSetupHintReady =
+            "Встаньте на своё место, лицом к телевизору. Показы делаются три раза: отсюда, затем на шаг влево и на шаг вправо.";
+
+        public const string SceneSetupHintRetry = "Не получилось, покажите на точки ещё раз";
+
         /// <summary>Имя места круга для строк и журнала (T110af3b): центр, лево, право.</summary>
         public static string PlaceName(SceneSetupPlace place)
         {

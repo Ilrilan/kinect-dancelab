@@ -52,7 +52,7 @@ namespace PlayerTrial
                 // направлена на подсвеченную первую точку (центр игрового поля — та же
                 // система координат, что у курсора жеста), потом часы жестов стоят
                 window.shell.UpdateLayout();
-                var (setupU, setupV) = MainWindow.SceneSetupTargets[0];
+                var (setupU, setupV) = SceneSetupState.Targets[0];
                 window.DriveGestures(window.GesturePointAt(
                     setupU * window.shell.ActualWidth, (1.0 - setupV) * window.shell.ActualHeight), 9);
                 window.gesturesFrozen = true;

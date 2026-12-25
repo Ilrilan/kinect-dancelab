@@ -43,33 +43,32 @@ namespace DanceLab.View.Tests
             DemoProfilesInto(preGame);
             preGame.Show(PreGameScreen.SceneSetup);
             preGame.SetSceneSetupStep((PreGameChrome.SceneSetupStep)Enum.Parse(typeof(PreGameChrome.SceneSetupStep), step));
-            typeof(MainWindow).GetField(stageField ?? "sceneSetupStage", Private)!
-                .SetValue(window, Enum.Parse(TypeOfStage(window), stageField == null ? step : stageField));
-            typeof(MainWindow).GetField("sceneSetupActive", Private)!.SetValue(window, true);
+            window.sceneSetupState.Stage = (SceneSetupStage)Enum.Parse(TypeOfStage(window), stageField == null ? step : stageField);
+            window.sceneSetupState.SceneSetupActive = true;
         }
 
         private static Type TypeOfStage(MainWindow window)
         {
-            return typeof(MainWindow).GetField("sceneSetupStage", Private)!.FieldType;
+            return typeof(SceneSetupStage);
         }
 
         private static string StageOf(MainWindow window)
         {
-            return typeof(MainWindow).GetField("sceneSetupStage", Private)!.GetValue(window)!.ToString()!;
+            return window.sceneSetupState.Stage!.ToString()!;
         }
 
         /// <summary>Шаг AccuracyLow открыт полторы секунды назад (для условия кивка).</summary>
         private static void AccuracyLowJustOpened(MainWindow window)
         {
-            typeof(MainWindow).GetField("sceneSetupClock", Private)!.SetValue(window, 0.0);
-            typeof(MainWindow).GetField("sceneSetupAccuracyLowOpenedAt", Private)!.SetValue(window, 0.0);
+            window.sceneSetupState.SceneSetupClock = 0.0;
+            window.sceneSetupState.SceneSetupAccuracyLowOpenedAt = 0.0;
         }
 
         /// <summary>Задержка кивка на шаге AccuracyLow истекла: часы шага идут дальше.</summary>
         private static void AccuracyLowDelayPassed(MainWindow window)
         {
             AccuracyLowJustOpened(window);
-            typeof(MainWindow).GetField("sceneSetupClock", Private)!.SetValue(window, 2.0);
+            window.sceneSetupState.SceneSetupClock = 2.0;
         }
 
         /// <summary>(1) Читатель шага зарегистрирован в SubscribeSceneSetupFlow и даёт
@@ -131,7 +130,7 @@ namespace DanceLab.View.Tests
                     PreGameGuards.AccuracyLowNodAllowed);
 
                 Assert.False(guards.Pass(step), "жест в первые полторы секунды шага не разрешён");
-                typeof(MainWindow).GetField("sceneSetupClock", Private)!.SetValue(window, 1.5);
+                window.sceneSetupState.SceneSetupClock = 1.5;
                 Assert.True(guards.Pass(step), "после задержки кивок разрешён");
 
                 var voice = new FlowStep(
@@ -206,9 +205,8 @@ namespace DanceLab.View.Tests
         /// не делает (S113). Путь записи сцены в тестовом хосте пуст — файл не пишется.</summary>
         private static void SolvedScreenInto(MainWindow window)
         {
-            typeof(MainWindow).GetField("sceneSetupSolved", Private)!.SetValue(
-                window, new ScreenPlane(new Vec3(0.0, 1.1, -2.0), 180.0, 0.0, 1.8, 1.0));
-            typeof(MainWindow).GetField("sceneSetupLastMeanM", Private)!.SetValue(window, 0.03);
+            window.sceneSetupState.SceneSetupSolved = new ScreenPlane(new Vec3(0.0, 1.1, -2.0), 180.0, 0.0, 1.8, 1.0);
+            window.sceneSetupState.SceneSetupLastMeanM = 0.03;
         }
     }
 }

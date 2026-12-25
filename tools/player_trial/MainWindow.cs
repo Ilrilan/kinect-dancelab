@@ -123,6 +123,7 @@ namespace PlayerTrial
         internal readonly WindowSettingsState settingsState = new WindowSettingsState(); // internal: читатели держателя (T111f8mw6)
         internal readonly WindowRitualState ritualState = new WindowRitualState(); // internal: читатели держателя (T111f8mw8)
         internal readonly WindowLoginState windowLoginState = new WindowLoginState(); // internal: читатели держателя (T111f8mw8)
+        internal readonly SceneSetupState sceneSetupState = new SceneSetupState(); // internal: читатели держателя (T111f8mw9)
         // обработчики событий носителей (T111f8ce1): тела уехали в Features/CarrierEvents.cs,
         // поверхность ICarrierEventsHost окна ведёт переходник Features/CarrierWindowHost.cs (T111f8mw4)
         internal readonly CarrierEvents carrierEvents = null!; // internal: WindowChromeSetup (T111f8mw3)
@@ -211,92 +212,10 @@ namespace PlayerTrial
         /// <summary>Приём показа быстрой проверки (S114, T110s3): тот же счётчик удержаний, что
         /// в полной настройке (SceneSetupShowAccept, T110s2) — время удержания из настроек,
         /// сброс при дрейфе больше 3 градусов. Порог задаёт конструктор из настройки (T110ae2).</summary>
-        internal readonly SceneSetupShowAccept sceneCheckAccept = new(TuningSettings.DefaultHoldSec, SceneSetupHoldDriftDeg); // internal: WindowSettingsLoader (T111f8mw3)
+        internal readonly SceneSetupShowAccept sceneCheckAccept = new(TuningSettings.DefaultHoldSec, SceneSetupState.SceneSetupHoldDriftDeg); // internal: WindowSettingsLoader (T111f8mw3)
 
         // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T110s2): диагональ,
         // итеративная калибровка по пяти точкам на экране: круги показов из трёх мест, поправки, предел кругов (T110af3b). ---
-
-        /// <summary>Точки калибровки в долях игрового поля в порядке показа (S112, T110s2):
-        /// центр, левая верхняя, правая верхняя, правая нижняя, левая нижняя; отступ 0,15 на глаз.</summary>
-        internal static readonly (double U, double V)[] SceneSetupTargets = // internal: Regression/PreGameSceneDemos (К16-c)
-        {
-            (0.5, 0.5), (0.15, 0.85), (0.85, 0.85), (0.85, 0.15), (0.15, 0.15)
-        };
-
-        /// <summary>Сдвиг направления точки остановки за удержание больше этого — удержание
-        /// начинается заново, градусы (S112, на глаз). Порог удержания показа — время
-        /// удержания из настроек (specs/player/trial-settings.md, S1, T110ae2); прежняя
-        /// константа SceneSetupRayHoldSec удалена.</summary>
-        private const double SceneSetupHoldDriftDeg = 3.0;
-
-        /// <summary>Сколько секунд игрок непрерывно стоит в зоне места, чтобы начались показы
-        /// (S128, на глаз; T110af3b).</summary>
-        private const double SetupPlaceSettleSec = 1.0;
-
-        /// <summary>Сколько кругов настройки отводится; дальше — «Точность низка» (S113, на глаз; T110af3b).</summary>
-        internal const int SetupMaxRounds = 2; // internal: Regression/PreGameSceneDemos (К16-c)
-
-        /// <summary>Задержка кива без выбранной кнопки на шаге «Точность низка» (S130, на глаз):
-        /// сразу после показа игрок ещё двигается (T110af3b).</summary>
-        private const double AccuracyLowNodDelaySec = 1.5;
-
-        /// <summary>Сколько секунд держится строка «Поправка внесена…» перед вторым кругом (S113, на глаз).</summary>
-        private const double SceneSetupPauseSec = 4.0;
-
-        /// <summary>Сколько секунд шаг итога настройки ждёт кивок или кнопку «Готов»,
-        /// потом меню открывается само (S126, T110ac).</summary>
-        private const double SceneSetupDoneSec = 4.0;
-
-        /// <summary>Полная настройка идёт (S112, T109t2).</summary>
-        internal bool sceneSetupActive; // internal: читатели напрямую (T111f8mw7)
-
-        internal SceneSetupStage sceneSetupStage = SceneSetupStage.Diagonal; // internal: WindowGestureTick (T111f8in3)
-
-        /// <summary>Диагональ выбранного шага полной настройки, дюймы; до «Дальше ›» — null.</summary>
-        private double? sceneSetupDiagonal;
-
-        /// <summary>Место круга, показы которого идут или в зону которого игра требует сместиться
-        /// (S113, S128, T110af3b).</summary>
-        internal SceneSetupPlace sceneSetupPlace = SceneSetupPlace.Center; // internal: читатели напрямую (T111f8mw7)
-
-        /// <summary>Номер подсвеченной точки места, 0..4 (S112).</summary>
-        internal int sceneSetupPoint; // internal: читатели напрямую (T111f8mw7)
-
-        /// <summary>Экран прошлого решения: действует после поправки (S113).</summary>
-        internal ScreenPlane? sceneSetupSolved; // internal: WindowGestureTick (T111f8in3)
-
-        /// <summary>Среднее смещение показов прошлого сошедшегося места, м (S113).</summary>
-        internal double sceneSetupLastMeanM = double.NaN; // internal: читатели напрямую (T111f8mw7)
-
-        /// <summary>Центр настройки (S128, T110af3b): X и Z середины плеч игрока, среднее по
-        /// принятым показам центра первого круга; не определён — NaN.</summary>
-        internal double sceneSetupCenterX = double.NaN; // internal: StartupProfileShots (T111f8st2)
-
-        /// <summary>Z центра настройки (S128, T110af3b); не определён — NaN.</summary>
-        internal double sceneSetupCenterZ = double.NaN; // internal: StartupProfileShots (T111f8st2)
-
-        /// <summary>Середины плеч кадров принятых показов центра первого круга (S128, T110af3b):
-        /// по пяти пробам после показов считается центр; показы места сброшены — пробы тоже.</summary>
-        private readonly List<(double X, double Z)> sceneSetupCenterSamples = new();
-
-        /// <summary>Строка состояния шага показов зовёт вернуться в зону (S128, T110af3b):
-        /// игрок вернулся — строка снова «Точка N из 5».</summary>
-        internal bool sceneSetupZoneAsked; // internal: читатели напрямую (T111f8mw7)
-
-        /// <summary>Момент открытия шага «Точность низка» на часах настройки (S130, T110af3b):
-        /// от него ведётся задержка кива без выбранной кнопки; шага нет — NaN.</summary>
-        private double sceneSetupAccuracyLowOpenedAt = double.NaN;
-
-        /// <summary>До каких часов настройки держится строка результата перед вторым кругом;
-        /// паузы нет — −1 (S113).</summary>
-        internal double sceneSetupPauseUntil = -1.0; // internal: читатели напрямую (T111f8mw7)
-
-        /// <summary>Часы полной настройки для трекера луча и удержаний, секунды.</summary>
-        private double sceneSetupClock;
-
-        /// <summary>Правило приёма показа (S112, T110s2): удержание при остановке, дрейф, сдвиг
-        /// руки; порог из настройки задаёт конструктор (T110ae2).</summary>
-        internal readonly SceneSetupShowAccept sceneSetupAccept = new(TuningSettings.DefaultHoldSec, SceneSetupHoldDriftDeg); // internal: WindowSettingsLoader (T111f8mw3)
 
         /// <summary>Выключатель «плоскости нет вовсе» для отладки и регрессии (T109u, T110d): временно прячет и демо-подмену сцены.</summary>
         internal bool gestureSceneSuppressed; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
@@ -488,24 +407,6 @@ namespace PlayerTrial
         }
 
         // --- Полная настройка сцены (specs/player/trial-scene.md, S112, S113, T110s2). ---
-
-        /// <summary>Подсказки шагов полной настройки (specs/player/trial-labels.md, «Экраны сцены»; S112, T110s2).</summary>
-        internal const string SceneSetupHintDiagonal = "Выберите диагональ телевизора"; // internal: Regression/PreGameSceneSetup*Regression (К16-g)
-
-        internal const string SceneSetupHintReady = // internal: Regression/PreGameSceneSetup*Regression (К16-g)
-            "Встаньте на своё место, лицом к телевизору. Показы делаются три раза: отсюда, затем на шаг влево и на шаг вправо.";
-
-        private const string SceneSetupHintRetry = "Не получилось, покажите на точки ещё раз";
-
-        /// <summary>Тексты шага места (S128, T110af3b): заголовки подсказки, строка «Стойте
-        /// на месте» в зоне и строка состояния возврата в зону на шаге показов; значения — в SceneSetupTexts (T111f8aj).</summary>
-        internal const string SceneSetupPlaceTitleLeft = SceneSetupTexts.SceneSetupPlaceTitleLeft; // internal: Regression/PreGameSceneSetup*Regression (К16-g)
-
-        internal const string SceneSetupPlaceTitleRight = SceneSetupTexts.SceneSetupPlaceTitleRight; // internal: Regression/PreGameSceneSetup*Regression (К16-g)
-
-        internal const string SceneSetupPlaceTitleCenter = SceneSetupTexts.SceneSetupPlaceTitleCenter; // internal: Regression/PreGameSceneSetupAccuracyRegression (К16-g)
-
-        internal const string SceneSetupZoneReturnLeft = SceneSetupTexts.SceneSetupZoneReturnLeft; // internal: Regression/PreGameSceneSetup*Regression (К16-g)
 
         // --- Диагностика «Сначала» (T106h): только в режиме регрессии (--regress ...), в обычной
         // игре окно ничего не печатает. Строки копятся в буфер, регрессия сливает их в свой лог. ---

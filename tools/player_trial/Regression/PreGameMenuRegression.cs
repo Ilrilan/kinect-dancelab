@@ -111,7 +111,7 @@ namespace PlayerTrial
                 "screen=" + window.preGame.CurrentScreen);
             tuneSetReady!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var tuneAimsBefore = window.sceneSetupAims.Count;
-            var (tuneU, tuneV) = MainWindow.SceneSetupTargets[0];
+            var (tuneU, tuneV) = SceneSetupState.Targets[0];
             var tuneX = tuneU * window.shell.ActualWidth;
             var tuneY = (1.0 - tuneV) * window.shell.ActualHeight;
             window.gestureDemoPose = GestureDemo.PointAt(tuneX, tuneY, window.shell.ActualWidth, window.shell.ActualHeight);
