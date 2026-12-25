@@ -84,7 +84,7 @@ namespace DanceLab.Core.Flow
                 PressCell(Targets.LoginPickProfile, S(PreGameScreen.Profiles), Targets.LoginPickProfile));
 
             // Счёт окончен, профиль узнан: кивок и «Это я»; приветствие готово и приходит
-            // событием RitualGreet с этого шага.
+            // с этого шага событием приветствия (исход RitualGreet в TargetId).
             AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "Done.Known"),
                 StepCell(CommandKind.Confirm, null, thisIsMe),
                 StepCell(CommandKind.Press, Targets.LoginThisIsMe, thisIsMe),

@@ -101,7 +101,7 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(4) Девять условий исхода счёта зарегистрированы в реестре условий окна.</summary>
+        /// <summary>(4) Восемь условий исхода счёта зарегистрированы в реестре условий окна.</summary>
         [Fact]
         public void OutcomeGuards_Registered()
         {
@@ -111,7 +111,7 @@ namespace DanceLab.View.Tests
                 var guards = (FlowGuards)typeof(MainWindow).GetField("guards", Private)!.GetValue(window)!;
                 foreach (var name in new[]
                 {
-                    PreGameGuards.RitualRestart, PreGameGuards.RitualGreet, PreGameGuards.RitualRemeasured,
+                    PreGameGuards.RitualRestart, PreGameGuards.RitualRemeasured,
                     PreGameGuards.RitualDoneKnown, PreGameGuards.RitualDoneSuggest, PreGameGuards.RitualDoneNone,
                     PreGameGuards.RitualTimedOutKnown, PreGameGuards.RitualTimedOutSuggest, PreGameGuards.RitualTimedOutNone,
                 })

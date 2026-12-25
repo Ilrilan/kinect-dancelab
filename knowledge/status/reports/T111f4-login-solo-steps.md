@@ -94,6 +94,35 @@
 - состояния шагов входа в GestureTargetsTree.Login.cs не добавлялись: каталог заполняется по образцу соседних задач при кормлении каталога, не потребовалось фактами;
 - свойство RemeasureProfileIdForChecks окна в тесте читателя шага не использовалось: шаг Remeasure даёт поле remeasureMode вида PreGameChrome, свойство окна осталось нетронутым.
 
-Прогресс: строки PlayerFlow.PreGame.Login.cs переписаны по таблице поправки 10:10 (клетка события своя у каждого шага, Remeasure без Confirm/Cancel, комментарии по факту); снимок поправлен по сообщению теста (Login 192/0 стало 219/13, мосты Login.ThisIsMe и Profile.Close сняты); новый тест PlayerFlowPreGameLoginStepRowsTests.cs (10 фактов); переведены PlayerFlowPreGameLoginRowsTests (клетки на шагах) и PlayerFlowPreGameProfilesRowsTests (Profile.Close со строки экрана снят). Первый прогон после правок упал на сборке тестов (неполные кортежи ExpectedCells, xUnit2013) — поправлено, перегон идёт.
+Прогресс: строки PlayerFlow.PreGame.Login.cs переписаны по таблице поправки 10:10 (клетка события своя у каждого шага, Remeasure без Confirm/Cancel, комментарии по факту); снимок поправлен по сообщению теста (Login 192/0 стало 219/13, мосты Login.ThisIsMe и Profile.Close сняты); новый тест PlayerFlowPreGameLoginStepRowsTests.cs (10 фактов); переведены PlayerFlowPreGameLoginRowsTests (клетки на шагах) и PlayerFlowPreGameProfilesRowsTests (Profile.Close со строки экрана снят). Первый прогон после правок упал на сборке тестов (неполные кортежи ExpectedCells, xUnit2013): поправлено, перегон идёт.
 
-Прогресс 2: ядро зелёное целиком на фильтрах — Snapshot 2/2, Login 59/59. Окно: новый FlowLoginSoloStepsTests.cs (5 фактов: читатель Counting/NoSensor/Done.*/Remeasure, 9 условий, Coverage на Counting и NoSensor); FlowPreGameActionsTests.Login.cs дополнен (4 цели в регистрациях + вызовы узла); тесты фичи чинились на сборке (конструктор LoginFeature получил обязательный flow, три места) + новый LoginFeatureTests.Match.cs (MatchKind и пороги LoginMatch); переведён голосовой тест VoiceYes_OnLoginProfileMatch (исход — меню после входа, событие LoginAccepted поднимает кнопка вида). Фильтр Login вида: 90/90. Идёт полная проверка copy_check.
+Прогресс 2: ядро зелёное целиком на фильтрах: Snapshot 2/2, Login 59/59. Окно: новый FlowLoginSoloStepsTests.cs (5 фактов: читатель Counting/NoSensor/Done.*/Remeasure, 9 условий, Coverage на Counting и NoSensor); FlowPreGameActionsTests.Login.cs дополнен (4 цели в регистрациях + вызовы узла); тесты фичи чинились на сборке (конструктор LoginFeature получил обязательный flow, три места) + новый LoginFeatureTests.Match.cs (MatchKind и пороги LoginMatch); переведён голосовой тест VoiceYes_OnLoginProfileMatch (исход: меню после входа, событие LoginAccepted поднимает кнопка вида). Фильтр Login вида: 90/90. Идёт полная проверка copy_check.
+
+## Снятие условия RitualGreet
+
+Удалено и правки:
+- src/DanceLab.Core/Flow/PreGameGuards.Login.cs: константа RitualGreet удалена вместе с её summary (осталось восемь условий). Шапка файла число условий не называет, поэтому не менялась.
+- tools/player_trial/MainWindow.Flow.Login.cs: удалена строка guards.Register(PreGameGuards.RitualGreet, ...). Комментарий над блоком перечень условий не ведёт, не менялся.
+- tests/DanceLab.View.Tests/FlowLoginSoloStepsTests.cs: RitualGreet убран из перечня факта (4), его summary переписан на «Восемь условий исхода счёта зарегистрированы в реестре условий окна».
+- src/DanceLab.Core/Flow/PlayerFlow.PreGame.Login.cs: комментарий у строки Done.Known переписан: «с этого шага событием приветствия (исход RitualGreet в TargetId)». Код строк таблицы не менялся.
+- RitualOutcomes.cs не менялся: там имя исхода события (константа Greet = "RitualGreet").
+- grep -rn RitualGreet src tools tests --include=*.cs после правок: два вхождения, оба ожидаемые (константа исхода в RitualOutcomes.cs и переписанный комментарий).
+
+Точечные прогоны (copy_test.sh, строки Passed!):
+- tc1 core PlayTable: Passed! Failed: 0, Passed: 16, Total: 16 (падавший факт Guards_NamedByStageB проходит).
+- tc2 core Snapshot: Passed! Failed: 0, Passed: 2, Total: 2; числа снимка не изменились, файл снимка не трогал.
+- tc3 core Login: Passed! Failed: 0, Passed: 59, Total: 59.
+- tc4 view Login: Passed! Failed: 0, Passed: 90, Total: 90.
+
+Полная проверка copy_check.sh i1 T111f4loginsolo2 (журналы .pm/out/T111f4loginsolo2_test.out и _build.out):
+- Passed! - Failed: 0, Passed: 1075, Skipped: 2, Total: 1077 - DanceLab.Core.Tests.dll (net48)
+- Passed! - Failed: 0, Passed: 93, Skipped: 0, Total: 93 - DanceLab.Capture.Tests.dll (net48)
+- Passed! - Failed: 0, Passed: 22, Skipped: 1, Total: 23 - DanceLab.Voice.Tests.dll (net48)
+- Passed! - Failed: 0, Passed: 1708, Skipped: 0, Total: 1708 - DanceLab.View.Tests.dll (net48)
+- Сборка: 0 Warning(s), 0 Error(s).
+
+Подтверждено: условие RitualGreet снято во всех названных брифом местах; итоги полной проверки совпадают с ожиданием брифа: Core 1077 всего (2 пропуска), View 1708, Capture 93, Voice 23 всего (1 пропуск), отказов 0, сборка без ошибок и предупреждений.
+
+Неверно или неточно: бриф называет журнал полной проверки <метка>_one.out, фактически проверка пишет сборку в T111f4loginsolo2_build.out и тесты в T111f4loginsolo2_test.out; файл _one.out не создавался. Числа прочитаны из строк Passed! и итога сборки в этих журналах.
+
+Пропущено: ничего; спеки, git и личные данные владельца не трогались, таблица строк не менялась.

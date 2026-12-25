@@ -73,7 +73,6 @@ namespace PlayerTrial
             // в TargetId (RitualOutcomes), совпадение профиля фича считает по данным
             // (MatchKind); образец: SceneSolved* в MainWindow.Flow.Scene.cs.
             guards.Register(PreGameGuards.RitualRestart, step => step.Command.TargetId == RitualOutcomes.Restart);
-            guards.Register(PreGameGuards.RitualGreet, step => step.Command.TargetId == RitualOutcomes.Greet);
             guards.Register(PreGameGuards.RitualRemeasured, step => step.Command.TargetId == RitualOutcomes.Remeasured);
             guards.Register(PreGameGuards.RitualDoneKnown, step => step.Command.TargetId == RitualOutcomes.Done && login.MatchKind() == "Known");
             guards.Register(PreGameGuards.RitualDoneSuggest, step => step.Command.TargetId == RitualOutcomes.Done && login.MatchKind() == "Suggest");

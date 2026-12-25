@@ -12,9 +12,6 @@ namespace DanceLab.Core.Flow
         /// <summary>Исход события — перезапуск счёта (RitualOutcomes.Restart).</summary>
         public const string RitualRestart = "RitualRestart";
 
-        /// <summary>Исход события — приветствие готово (RitualOutcomes.Greet).</summary>
-        public const string RitualGreet = "RitualGreet";
-
         /// <summary>Исход события — перезапись мерок окончена (RitualOutcomes.Remeasured).</summary>
         public const string RitualRemeasured = "RitualRemeasured";
 
