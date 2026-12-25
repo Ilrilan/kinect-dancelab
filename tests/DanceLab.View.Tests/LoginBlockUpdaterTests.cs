@@ -66,7 +66,7 @@ namespace DanceLab.View.Tests
             BuildLogin(chrome =>
                 chrome.SetRitual(TimedOut(), new ProfileMatch(null, 0.0), string.Empty), chrome =>
             {
-                Assert.NotNull(LoginScreenProbe.ButtonByText(chrome,"Выбрать профиль"));
+                Assert.NotNull(LoginScreenProbe.ButtonByText(chrome, "Выбрать профиль"));
             });
         }
 
@@ -78,9 +78,9 @@ namespace DanceLab.View.Tests
             BuildLogin(chrome =>
                 chrome.SetRitual(TimedOut(), new ProfileMatch(null, 0.0), string.Empty), chrome =>
             {
-                var first = LoginScreenProbe.ButtonByText(chrome,"Выбрать профиль");
+                var first = LoginScreenProbe.ButtonByText(chrome, "Выбрать профиль");
                 chrome.UpdateLoginState(); // повторная перестройка с тем же состоянием
-                var second = LoginScreenProbe.ButtonByText(chrome,"Выбрать профиль");
+                var second = LoginScreenProbe.ButtonByText(chrome, "Выбрать профиль");
                 Assert.NotNull(first);
                 Assert.Same(first, second);
             });
@@ -98,7 +98,7 @@ namespace DanceLab.View.Tests
             }, chrome =>
             {
                 Assert.Equal("Перезапись мерок", chrome.loginHeading.Text);
-                Assert.NotNull(LoginScreenProbe.ButtonByText(chrome,"Отмена"));
+                Assert.NotNull(LoginScreenProbe.ButtonByText(chrome, "Отмена"));
             });
         }
     }

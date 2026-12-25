@@ -100,7 +100,7 @@ namespace PlayerTrial
             }
 
             checks.Assert(window.LastRitualStateForChecks.Phase == RitualPhase.Done
-                    && window.preGame.LoginStep() == "Done.Known" && LoginScreenProbe.ButtonByText(window.preGame,"Это я") != null,
+                    && window.preGame.LoginStep() == "Done.Known" && LoginScreenProbe.ButtonByText(window.preGame, "Это я") != null,
                 "после ритуала на входе ждёт строка шага Done.Known и кнопка «Это я» (S121, T111f4k2: кивок ведёт строка Confirm шага)",
                 "phase=" + window.LastRitualStateForChecks.Phase + ", step=" + window.preGame.LoginStep());
             var loginNodSteps = window.gestures.StepCount;
@@ -147,14 +147,14 @@ namespace PlayerTrial
                 "вход без совпадения ждёт и кивок, и покачивание: строки шага Done.None ведут те же действия",
                 "confirm=" + doneNone[new FlowKey(CommandKind.Confirm, null)][0].Action
                 + ", cancel=" + doneNone[new FlowKey(CommandKind.Cancel, null)][0].Action);
-            var newProfileButton = LoginScreenProbe.ButtonByText(window.preGame,"Новый профиль");
+            var newProfileButton = LoginScreenProbe.ButtonByText(window.preGame, "Новый профиль");
             checks.Assert(newProfileButton != null, "вход без совпадения показывает «Новый профиль»",
                 "screen=" + window.preGame.CurrentScreen);
             window.StepRitual(1.0 / 30.0);
             window.StepRitual(1.0 / 30.0);
-            checks.Assert(ReferenceEquals(LoginScreenProbe.ButtonByText(window.preGame,"Новый профиль"), newProfileButton),
+            checks.Assert(ReferenceEquals(LoginScreenProbe.ButtonByText(window.preGame, "Новый профиль"), newProfileButton),
                 "кнопка ряда входа не перестраивается между тиками ритуала",
-                "та же ссылка=" + ReferenceEquals(LoginScreenProbe.ButtonByText(window.preGame,"Новый профиль"), newProfileButton));
+                "та же ссылка=" + ReferenceEquals(LoginScreenProbe.ButtonByText(window.preGame, "Новый профиль"), newProfileButton));
 
             // голос в «Не узнал» (T110z4): «да» — создание профиля, «нет» — выбор из списка,
             // тот же путь OnVoiceCommand, что на экранах-вопросах (S121)

@@ -51,9 +51,9 @@ namespace DanceLab.View.Tests
             BuildLogin(1265.0, 715.0, FeedSuggest, (chrome, root) =>
             {
                 state = LoginScreenProbe.StateBounds(chrome);
-                itIsMe = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome,"Это я"));
-                pick = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome,"Выбрать профиль"));
-                newProfile = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome,"Новый профиль"));
+                itIsMe = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome, "Это я"));
+                pick = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome, "Выбрать профиль"));
+                newProfile = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome, "Новый профиль"));
                 output.WriteLine($"state {state}, itIsMe {itIsMe}, pick {pick}, newProfile {newProfile}");
             });
 
@@ -80,9 +80,9 @@ namespace DanceLab.View.Tests
             BuildLogin(1920.0, 1080.0, FeedSuggest, (chrome, root) =>
             {
                 state = LoginScreenProbe.StateBounds(chrome);
-                itIsMe = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome,"Это я"));
-                pick = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome,"Выбрать профиль"));
-                newProfile = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome,"Новый профиль"));
+                itIsMe = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome, "Это я"));
+                pick = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome, "Выбрать профиль"));
+                newProfile = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome, "Новый профиль"));
                 output.WriteLine($"state {state}, itIsMe {itIsMe}, pick {pick}, newProfile {newProfile}");
             });
 

@@ -33,6 +33,6 @@ namespace PlayerTrial
         /// <summary>Строки диагностики рестарта; читает и очищает регрессия музыки.</summary>
         public List<string> DiagLines { get; } = new List<string>();
 
-        public StopwatchLike FallbackClock { get; } = new StopwatchLike(); // internal: Regression/MusicShortWavRegression.cs (T111f8sr)
+        public StopwatchLike FallbackClock { get; } = new StopwatchLike();
     }
 }

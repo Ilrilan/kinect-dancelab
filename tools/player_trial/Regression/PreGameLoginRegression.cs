@@ -215,9 +215,9 @@ namespace PlayerTrial
             window.preGame.SetRitual(savedState, new ProfileMatch(savedMatch.Profile, suggestSimilarity), string.Empty);
             window.shell.UpdateLayout(); // раскладка ряда, как в соседних шагах проверки
             var state = LoginScreenProbe.StateBounds(window.preGame);
-            var itIsMe = LoginButtonBounds(LoginScreenProbe.ButtonByText(window.preGame,"Это я"));
-            var pick = LoginButtonBounds(LoginScreenProbe.ButtonByText(window.preGame,"Выбрать профиль"));
-            var newProfile = LoginButtonBounds(LoginScreenProbe.ButtonByText(window.preGame,"Новый профиль"));
+            var itIsMe = LoginButtonBounds(LoginScreenProbe.ButtonByText(window.preGame, "Это я"));
+            var pick = LoginButtonBounds(LoginScreenProbe.ButtonByText(window.preGame, "Выбрать профиль"));
+            var newProfile = LoginButtonBounds(LoginScreenProbe.ButtonByText(window.preGame, "Новый профиль"));
             window.preGame.SetRitual(savedState, savedMatch, string.Empty); // ряд как до шага
             checks.Assert(!state.IsEmpty && !itIsMe.IsEmpty && !pick.IsEmpty && !newProfile.IsEmpty,
                 "в «Это вы?» ряд из трёх кнопок построен",

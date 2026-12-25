@@ -66,7 +66,7 @@ namespace PlayerTrial
 
             // T110aa-2 (S19): кивок правого места с предложением подтверждает «Это я»
             DuoCount(DuoDemoMatchKind.RightSuggest, step);
-            checks.Assert(LoginScreenProbe.DuoSideButton(window.preGame,1, "Это я") != null && window.preGame.LoginDuoPlayButton == null,
+            checks.Assert(LoginScreenProbe.DuoSideButton(window.preGame, 1, "Это я") != null && window.preGame.LoginDuoPlayButton == null,
                 "правое место с предложением до кивка: «Это я» есть, «Играть вдвоём» нет",
                 "right=" + window.preGame.LoginDuoRightLine + ", play=" + (window.preGame.LoginDuoPlayButton != null));
             DuoNod(1);

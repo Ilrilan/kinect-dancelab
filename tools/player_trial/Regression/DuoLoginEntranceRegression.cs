@@ -50,14 +50,14 @@ namespace PlayerTrial
             checks.Assert(window.preGame.LoginDuoRightLine.StartsWith("Справа:", StringComparison.Ordinal),
                 "на входе видна строка «Справа:»", "right=" + window.preGame.LoginDuoRightLine);
             checks.Assert(window.preGame.LoginDuoPlayButton == null
-                    && LoginScreenProbe.DuoSideButton(window.preGame,0, "Войти одному") == null
-                    && LoginScreenProbe.DuoSideButton(window.preGame,1, "Войти одному") == null
-                    && LoginScreenProbe.DuoSideButton(window.preGame,0, "Это я") == null
-                    && LoginScreenProbe.DuoSideButton(window.preGame,1, "Это я") == null
-                    && LoginScreenProbe.DuoSideButton(window.preGame,0, "Выбрать профиль") == null
-                    && LoginScreenProbe.DuoSideButton(window.preGame,1, "Выбрать профиль") == null
-                    && LoginScreenProbe.DuoSideButton(window.preGame,0, "Новый профиль") == null
-                    && LoginScreenProbe.DuoSideButton(window.preGame,1, "Новый профиль") == null,
+                    && LoginScreenProbe.DuoSideButton(window.preGame, 0, "Войти одному") == null
+                    && LoginScreenProbe.DuoSideButton(window.preGame, 1, "Войти одному") == null
+                    && LoginScreenProbe.DuoSideButton(window.preGame, 0, "Это я") == null
+                    && LoginScreenProbe.DuoSideButton(window.preGame, 1, "Это я") == null
+                    && LoginScreenProbe.DuoSideButton(window.preGame, 0, "Выбрать профиль") == null
+                    && LoginScreenProbe.DuoSideButton(window.preGame, 1, "Выбрать профиль") == null
+                    && LoginScreenProbe.DuoSideButton(window.preGame, 0, "Новый профиль") == null
+                    && LoginScreenProbe.DuoSideButton(window.preGame, 1, "Новый профиль") == null,
                 "до конца счёта у строк мест кнопок нет",
                 "left=" + window.preGame.LoginDuoLeftLine + ", right=" + window.preGame.LoginDuoRightLine);
             var frameBounds = LoginScreenProbe.DuoSceneFrameBounds(window.preGame);

@@ -79,12 +79,12 @@ namespace DanceLab.View.Tests
             BuildLogin(chrome =>
             {
                 chrome.SetRitual(DoneNoMatch(), new ProfileMatch(null, 0.0), string.Empty);
-                first = LoginScreenProbe.ButtonByText(chrome,"Новый профиль");
+                first = LoginScreenProbe.ButtonByText(chrome, "Новый профиль");
                 firstSeen = first != null;
                 chrome.SetRitual(DoneNoMatch(), new ProfileMatch(null, 0.0), string.Empty);
             }, chrome =>
             {
-                sameReference = ReferenceEquals(first, LoginScreenProbe.ButtonByText(chrome,"Новый профиль"));
+                sameReference = ReferenceEquals(first, LoginScreenProbe.ButtonByText(chrome, "Новый профиль"));
             });
 
             Assert.True(firstSeen, "в «Не узнал» нет кнопки «Новый профиль»");
@@ -101,15 +101,15 @@ namespace DanceLab.View.Tests
             BuildLogin(chrome =>
             {
                 chrome.SetRitual(DoneNoMatch(), new ProfileMatch(null, 0.0), string.Empty);
-                before = LoginScreenProbe.ButtonByText(chrome,"Новый профиль");
+                before = LoginScreenProbe.ButtonByText(chrome, "Новый профиль");
                 var demo = DemoProfiles.Build(withDemo: true, demoCurrent: true).Profiles
                     .First(p => p.Name == "Демо");
                 var suggestSimilarity = (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0;
                 chrome.SetRitual(DoneNoMatch(), new ProfileMatch(demo, suggestSimilarity), string.Empty);
             }, chrome =>
             {
-                referenceChanged = !ReferenceEquals(before, LoginScreenProbe.ButtonByText(chrome,"Новый профиль"));
-                itIsMe = LoginScreenProbe.ButtonByText(chrome,"Это я") != null;
+                referenceChanged = !ReferenceEquals(before, LoginScreenProbe.ButtonByText(chrome, "Новый профиль"));
+                itIsMe = LoginScreenProbe.ButtonByText(chrome, "Это я") != null;
             });
 
             Assert.NotNull(before);
@@ -172,15 +172,15 @@ namespace DanceLab.View.Tests
             {
                 chrome.SetRitual(DoneNoMatch(), new ProfileMatch(null, 0.0), string.Empty);
                 chrome.SetDuoConfirmOffer(true);
-                questionShown = LoginScreenProbe.ButtonByText(chrome,"Да, вдвоём") != null
-                    && LoginScreenProbe.ButtonByText(chrome,"Нет, один") != null
-                    && LoginScreenProbe.ButtonByText(chrome,"Новый профиль") == null;
+                questionShown = LoginScreenProbe.ButtonByText(chrome, "Да, вдвоём") != null
+                    && LoginScreenProbe.ButtonByText(chrome, "Нет, один") != null
+                    && LoginScreenProbe.ButtonByText(chrome, "Новый профиль") == null;
                 chrome.SetDuoConfirmOffer(false);
             }, chrome =>
             {
                 offerOff = !chrome.LoginDuoConfirmOffer && chrome.LoginDuoConfirmButton == null;
-                soloBack = LoginScreenProbe.ButtonByText(chrome,"Новый профиль") != null
-                    && LoginScreenProbe.ButtonByText(chrome,"Да, вдвоём") == null;
+                soloBack = LoginScreenProbe.ButtonByText(chrome, "Новый профиль") != null
+                    && LoginScreenProbe.ButtonByText(chrome, "Да, вдвоём") == null;
             });
 
             Assert.True(questionShown, "вопрос не перестроил ряд: кнопки вопроса не появились");

@@ -115,11 +115,11 @@ namespace PlayerTrial
             checks.Assert(window.preGame.LoginDuoRightLine.StartsWith("Справа: выберите профиль", StringComparison.Ordinal),
                 "правый без совпадения: строка начинается с «Справа: выберите профиль»",
                 "right=" + window.preGame.LoginDuoRightLine);
-            checks.Assert(LoginScreenProbe.DuoSideButton(window.preGame,1, "Выбрать профиль") != null
-                    && LoginScreenProbe.DuoSideButton(window.preGame,1, "Новый профиль") != null,
+            checks.Assert(LoginScreenProbe.DuoSideButton(window.preGame, 1, "Выбрать профиль") != null
+                    && LoginScreenProbe.DuoSideButton(window.preGame, 1, "Новый профиль") != null,
                 "у правого места есть «Выбрать профиль» и «Новый профиль»",
                 "right=" + window.preGame.LoginDuoRightLine);
-            checks.Assert(LoginScreenProbe.DuoSideButton(window.preGame,0, "Войти одному") != null,
+            checks.Assert(LoginScreenProbe.DuoSideButton(window.preGame, 0, "Войти одному") != null,
                 "у левого места есть «Войти одному»", "left=" + window.preGame.LoginDuoLeftLine);
             checks.Assert(window.preGame.LoginDuoPlayButton == null,
                 "«Играть вдвоём» без профиля правого места нет",
@@ -128,7 +128,7 @@ namespace PlayerTrial
             // 8: «Новый профиль» правого: «Отмена» карточки возвращает на вход вдвоём без
             // изменений (T107c3), повторное открытие и «Сохранить» — профиль в списке
             // хранилища, текущим не стал, место получает профиль, «Играть вдвоём» появилась (T107c2)
-            LoginScreenProbe.DuoSideButton(window.preGame,1, "Новый профиль")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            LoginScreenProbe.DuoSideButton(window.preGame, 1, "Новый профиль")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.shell.UpdateLayout();
             checks.Say("шаг=новый-профиля screen=" + window.preGame.CurrentScreen);
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.ProfileEdit,
@@ -143,7 +143,7 @@ namespace PlayerTrial
                 "«Отмена» карточки создания вернула на вход вдвоём без изменений",
                 "screen=" + window.preGame.CurrentScreen + ", duoMode=" + window.preGame.LoginDuoMode
                 + ", right=" + window.preGame.LoginDuoRightLine + " (до: " + rightLineBeforeCard + ")");
-            LoginScreenProbe.DuoSideButton(window.preGame,1, "Новый профиль")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            LoginScreenProbe.DuoSideButton(window.preGame, 1, "Новый профиль")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.shell.UpdateLayout();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.ProfileEdit,
                 "повторное «Новый профиль» снова открыло «Изменить»", "screen=" + window.preGame.CurrentScreen);
@@ -184,7 +184,7 @@ namespace PlayerTrial
             checks.Assert(window.preGame.LoginDuoRightLine.StartsWith("Справа: похоже, вы", StringComparison.Ordinal),
                 "правый с предложением: строка начинается с «Справа: похоже, вы»",
                 "right=" + window.preGame.LoginDuoRightLine);
-            var me = LoginScreenProbe.DuoSideButton(window.preGame,1, "Это я");
+            var me = LoginScreenProbe.DuoSideButton(window.preGame, 1, "Это я");
             checks.Assert(me != null, "у правого места есть «Это я»", "right=" + window.preGame.LoginDuoRightLine);
             checks.Assert(window.preGame.LoginDuoPlayButton == null,
                 "до «Это я» кнопки «Играть вдвоём» нет", "right=" + window.preGame.LoginDuoRightLine);
@@ -205,7 +205,7 @@ namespace PlayerTrial
             }
 
             window.shell.UpdateLayout();
-            LoginScreenProbe.DuoSideButton(window.preGame,1, "Выбрать профиль")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            LoginScreenProbe.DuoSideButton(window.preGame, 1, "Выбрать профиль")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.shell.UpdateLayout();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Profiles,
                 "«Выбрать профиль» правого открыл «Кто играет»", "screen=" + window.preGame.CurrentScreen);
@@ -220,7 +220,7 @@ namespace PlayerTrial
                 "«Назад» с экрана профилей вернул на вход вдвоём с сохранёнными строками",
                 "screen=" + window.preGame.CurrentScreen + ", duoMode=" + window.preGame.LoginDuoMode
                 + ", right=" + window.preGame.LoginDuoRightLine + " (до: " + rightLineBefore + ")");
-            LoginScreenProbe.DuoSideButton(window.preGame,1, "Выбрать профиль")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            LoginScreenProbe.DuoSideButton(window.preGame, 1, "Выбрать профиль")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.SelectProfile(window.profiles.Profiles.First(p => p.Name == "Гость").Id); // как клик «Выбрать» (образец — pregame)
             window.shell.UpdateLayout();
             checks.Say("шаг=выбран-гость right=" + window.preGame.LoginDuoRightLine
