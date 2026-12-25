@@ -1,4 +1,4 @@
-// Точка входа пробного плеера: диспетчер режимов запуска по ключам и запуск окна.
+// Точка входа игры: диспетчер режимов запуска по ключам и запуск окна.
 // Консольные режимы разнесены по классам: JournalPrint, SceneCheck, StopPoseScan, StillScan
 // (шаг T111f8sg3), ScanLaunch, StatsLaunch, AdvisorCheck (T111f8sg6, шаг дробления Program.cs).
 using System;

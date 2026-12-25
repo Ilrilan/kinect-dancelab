@@ -1,4 +1,4 @@
-// Экранные состояния снимков пробного плеера: единый перечень T110y3g и валидация --game-state.
+// Экранные состояния снимков игры: единый перечень T110y3g и валидация --game-state.
 // Вынесено из tools/player/Options.cs слово в слово (T111f8sg6, шаг дробления
 // Options.cs); Options.PreGameShotStates остался алиасом для MainWindow.Startup.cs.
 using System;

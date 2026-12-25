@@ -18,7 +18,7 @@ namespace DanceLab.Player
         // правый край уходил за экран, низ оказывался под панелью задач
         internal static void ApplyWindowChrome(MainWindow window)
         {
-            window.Title = "DanceLab: пробный плеер (" + window.opts.Seq + ")";
+            window.Title = "DanceLab: игрок (" + window.opts.Seq + ")";
             var workArea = SystemParameters.WorkArea; // DIPs, без панели задач
             window.Width = Math.Min(1320, workArea.Width);
             window.Height = Math.Min(780, workArea.Height);

@@ -1,4 +1,4 @@
-// Параметры командной строки пробного плеера: свойства ключей и копия для тура --tour-set.
+// Параметры командной строки игры: свойства ключей и копия для тура --tour-set.
 // Вынесено из tools/player/Program.cs слово в слово (T111f8sg3, шаг дробления
 // Program.cs); разбор ключей вынесен в OptionsParser, перечни состояний снимков и валидация
 // --game-state в ShotStates, списки чисел тура в DoubleList (T111f8sg6, шаг дробления
@@ -7,7 +7,7 @@ using System.Collections.Generic;
 
 namespace DanceLab.Player
 {
-    /// <summary>Параметры командной строки пробного плеера (specs/player/player.md Contract).</summary>
+    /// <summary>Параметры командной строки игры (specs/player/player.md Contract).</summary>
     internal sealed class Options
     {
         public const string DefaultSeq = "gLO_sBM_cAll_d14_mLO5_ch02";

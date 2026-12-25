@@ -30,7 +30,7 @@ using DuoSlotButtons = DanceLab.Player.PreGameChrome.DuoSlotButtons;
 namespace DanceLab.Player
 {
     /// <summary>
-    /// Окно пробного плеера (specs/player/player.md): слева видео эталонного танцора со звуком (MediaElement,
+    /// Окно игры (specs/player/player.md): слева видео эталонного танцора со звуком (MediaElement,
     /// часы пробы = Position), справа 3D-сцена двух призраков с HUD. Кольцо кнопок камер (S13) меняет ракурс
     /// видео и камеры сцены призраков одной кнопкой (S19). Управление: Space пауза/плей (пауза — режим
     /// подгонки позы, S22: эталон застыл, живая подсветка и мгновенный процент позы), R рестарт с нуля.
