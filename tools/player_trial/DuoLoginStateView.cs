@@ -91,8 +91,8 @@ namespace PlayerTrial
             SetDuoSilhouette(chrome.loginDuoCenter, leader);
             SetDuoSilhouette(chrome.loginDuoLeft, left);
             SetDuoSilhouette(chrome.loginDuoRight, right);
-            chrome.leaderCount = count;
-            chrome.leaderCaption = caption;
+            chrome.loginRitualState.LeaderCount = count;
+            chrome.loginRitualState.LeaderCaption = caption;
             if (chrome.CurrentScreen == PreGameScreen.Login)
             {
                 chrome.UpdateLogin();
@@ -158,11 +158,11 @@ namespace PlayerTrial
         {
             chrome.loginHeading.Text = duoHeading;
             chrome.loginNote.Text = duoNote;
-            var showDigit = chrome.leaderCount > 0 && !duoPlayVisible;
+            var showDigit = chrome.loginRitualState.LeaderCount > 0 && !duoPlayVisible;
             chrome.loginDigit.Text = showDigit
-                ? chrome.leaderCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                ? chrome.loginRitualState.LeaderCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : string.Empty;
-            chrome.loginDigitCaption.Text = showDigit ? chrome.leaderCaption : string.Empty;
+            chrome.loginDigitCaption.Text = showDigit ? chrome.loginRitualState.LeaderCaption : string.Empty;
             chrome.loginProgress.Visibility = Visibility.Collapsed;
             chrome.loginButtons.Visibility = Visibility.Collapsed;
             chrome.loginDuoPanel.Visibility = Visibility.Visible;

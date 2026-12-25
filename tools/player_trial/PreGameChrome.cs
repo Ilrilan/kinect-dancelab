@@ -217,7 +217,7 @@ namespace PlayerTrial
 
         /// <summary>Экран входа (S58, S63, T72a): слева сцена с призраком-руководителем, справа блок состояния;
         /// занимает всё окно, шапки на входе нет.</summary>
-        private readonly Grid loginScreen = new Grid { Visibility = Visibility.Collapsed };
+        internal readonly Grid loginScreen = new Grid { Visibility = Visibility.Collapsed }; // internal: LoginScenePanels (T111f8lg2)
 
         /// <summary>Заголовок экрана в центре шапки (S142): между «‹ Назад» и плашкой профиля. Переходник к подвиду (T111f8pg2).</summary>
         private TextBlock breadcrumbs => headerView.Breadcrumbs;
@@ -262,9 +262,9 @@ namespace PlayerTrial
 
         /// <summary>Подписи панелей входа «Эталон»/«Вы» (S122, T110g2): высоту подписи снимает
         /// UpdateLoginPanelSizes для расчёта высоты холстов; прячутся вместе с панелью во входе вдвоём.</summary>
-        private TextBlock loginLeaderLabel => loginScenesView.LeaderLabel;
+        internal TextBlock loginLeaderLabel => loginScenesView.LeaderLabel; // internal: LoginScenePanels (T111f8lg2)
 
-        private TextBlock loginUserLabel => loginScenesView.UserLabel;
+        internal TextBlock loginUserLabel => loginScenesView.UserLabel; // internal: LoginScenePanels (T111f8lg2)
 
         /// <summary>Блок состояния входа (S122, T110g2): заголовок, счёт, кнопки и панель входа
         /// вдвоём; в средней колонке, правее сцены входа вдвоём.</summary>
@@ -300,10 +300,10 @@ namespace PlayerTrial
 
         /// <summary>«Да, вдвоём» вопроса — постоянная кнопка: ряд входа перестраивается каждым
         /// тиком ритуала, клик ведёт событие один раз (trial-duel-change, T110z1).</summary>
-        private Button duoConfirmButton => loginDuoPanelView.DuoConfirmButton;
+        internal Button duoConfirmButton => loginDuoPanelView.DuoConfirmButton; // internal: LoginBlockUpdater (T111f8lg2)
 
         /// <summary>«Нет, один» вопроса — постоянная кнопка, как duoConfirmButton (trial-duel-change, T110z1).</summary>
-        private Button duoDeclineButton => loginDuoPanelView.DuoDeclineButton;
+        internal Button duoDeclineButton => loginDuoPanelView.DuoDeclineButton; // internal: LoginBlockUpdater (T111f8lg2)
 
         /// <summary>Карточка создания профиля открыта для места входа вдвоём (trial-duel, раздел 4,
         /// T107c3): «Отмена» карточки ведёт на вход вдвоём, экран возврата решает окно.</summary>
@@ -331,7 +331,7 @@ namespace PlayerTrial
         internal List<FrameworkElement> cardsRowElements => band.CardsRowElements; // internal: ProfileScreens (T111f8pr5)
 
         /// <summary>Имя профиля перезаписи для заголовка входа (S67); пусто, если профиль не найден.</summary>
-        private string remeasureName = string.Empty;
+        internal string remeasureName = string.Empty; // internal: LoginBlockUpdater (T111f8lg2)
 
         /// <summary>«Назад» с карточки записи (S66, T69).</summary>
         public event Action? LibraryRequested;

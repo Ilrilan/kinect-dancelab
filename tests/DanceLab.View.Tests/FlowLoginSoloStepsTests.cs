@@ -35,11 +35,19 @@ namespace DanceLab.View.Tests
             return window;
         }
 
-        /// <summary>Поле вида по имени (состояние счёта и совпадения живёт в полях
-        /// PreGameChrome, LoginStep читает их напрямую).</summary>
+        /// <summary>Поле или свойство вида по имени (T111f8lg2): состояние счёта и совпадения
+        /// живёт в LoginRitualState, у класса остались свойства-переходники с прежними именами;
+        /// остальные имена — поля класса.</summary>
         private static void Set(PreGameChrome preGame, string name, object value)
         {
-            typeof(PreGameChrome).GetField(name, Private)!.SetValue(preGame, value);
+            var field = typeof(PreGameChrome).GetField(name, Private);
+            if (field != null)
+            {
+                field.SetValue(preGame, value);
+                return;
+            }
+
+            typeof(PreGameChrome).GetProperty(name, Private)!.SetValue(preGame, value);
         }
 
         private static void UpdateLoginState(PreGameChrome preGame)

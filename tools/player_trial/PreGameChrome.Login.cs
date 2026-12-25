@@ -215,114 +215,22 @@ namespace PlayerTrial
         /// <summary>Холст панели входа (S122, T110g): настройки прежней сцены 420 на 520
         /// (S63, T72a) — без пола, сетки, подписей и стрелки направления; вид задаёт
         /// SetRitualScene; фигура человека рисуется у корня эталона (S123).</summary>
-        private static GhostCanvas MakeLoginSceneCanvas()
-        {
-            var canvas = new GhostCanvas
-            {
-                Width = 420,
-                Height = 520,
-                ShowLabels = false,
-                ShowFloor = false,
-                ShowDirectionArrow = false,
-                CameraYawRad = 0,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(24),
-                UserAtReferenceRoot = true,
-            };
-            canvas.SetLengths(GhostLengths.FromLeg(0.85));
-            canvas.SetGroundShift(0);
-            return canvas;
-        }
+        private static GhostCanvas MakeLoginSceneCanvas() => LoginScenePanels.MakeLoginSceneCanvas();
         /// <summary>Холст панели «Вы» со спокойным текстом «Встаньте перед сенсором» поверх
         /// (S122, T110g): текст виден, только когда кадра игрока нет; видимость ведёт SetRitualScene.</summary>
-        private Grid BuildLoginUserSceneHost()
-        {
-            var host = new Grid();
-            host.Children.Add(loginUserScene);
-            loginStandText = GameStyle.MakeText("Встаньте перед сенсором", 15, GameStyle.Solid(GameStyle.DimColor));
-            loginStandText.HorizontalAlignment = HorizontalAlignment.Center;
-            loginStandText.VerticalAlignment = VerticalAlignment.Center;
-            loginStandText.TextWrapping = TextWrapping.Wrap;
-            loginStandText.TextAlignment = TextAlignment.Center;
-            loginStandText.Margin = new Thickness(24);
-            loginStandText.IsHitTestVisible = false; // текст поверх холста, целей жеста не даёт (S74)
-            host.Children.Add(loginStandText);
-            return host;
-        }
+        private Grid BuildLoginUserSceneHost() => LoginScenePanels.BuildLoginUserSceneHost(this);
         /// <summary>Панель входа (S122, T110g): подпись «Эталон»/«Вы» шрифтом заголовков блока
         /// входа над рамкой; панель по центру колонки. Подпись отдаётся наружу (T110g2):
         /// высоту подписи снимает UpdateLoginPanelSizes.</summary>
         private static StackPanel MakeLoginScenePanel(string caption, Border frame, out TextBlock label)
-        {
-            label = GameStyle.MakeText(caption, 24, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            label.HorizontalAlignment = HorizontalAlignment.Center;
-            label.Margin = new Thickness(0, 0, 0, 6);
-            var panel = new StackPanel
-            {
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            panel.Children.Add(label);
-            panel.Children.Add(frame);
-            return panel;
-        }
+            => LoginScenePanels.MakeLoginScenePanel(caption, frame, out label);
         /// <summary>Ширина и высота панелей входа (S122, T110g, T110g2): обе панели равны друг другу
         /// и вписываются с блоком состояния не уже 440 в ширину входа; шире 420 панели не растут.
         /// Высота холстов — не больше 520 и не больше высоты строк 2-6 экрана входа (83 из 100 долей)
         /// за вычетом подписи с её отступом 6, полей холста 24 сверху и снизу, рамки 1 и полей рамки
         /// 12 сверху и снизу, чтобы подписи и обе рамки были видны целиком. Вход ещё не размечен —
         /// панели остаются 420 на 520.</summary>
-        private void UpdateLoginPanelSizes()
-        {
-            var total = loginScreen.ActualWidth;
-            var totalHeight = loginScreen.ActualHeight;
-            if (total <= 0 || totalHeight <= 0)
-            {
-                return;
-            }
-
-            const double panelChrome = (2 * 24) + 2 + (2 * 12); // поля холста 24, рамка 1, поля рамки 12
-            const double stateChrome = 2 * 24; // поля блока состояния
-            const double stateMinWidth = 440; // блок состояния не уже (S122, T110g)
-            var width = Math.Floor(Math.Min(420.0,
-                Math.Max(0.0, total - (stateMinWidth + stateChrome) - (2 * panelChrome)) / 2.0));
-            loginLeaderScene.Width = width;
-            loginUserScene.Width = width;
-
-            // высота холстов (T110g2, S122): подписи и рамки панелей целиком в высоте строк 2-6
-            const double rowsShare = 83.0 / 100.0; // строки 2-6 входа: 83 из 100 долей высоты
-            const double panelHeightChrome = 6 + (2 * 24) + 2 + (2 * 12); // отступ подписи 6, поля холста 24, рамка 1, поля рамки 12
-            var labelHeight = Math.Max(loginLeaderLabel.ActualHeight, loginUserLabel.ActualHeight);
-            if (labelHeight <= 0)
-            {
-                labelHeight = 32; // подпись 24 пт до первой разметки: оценка высоты строки
-            }
-
-            var height = Math.Floor(Math.Min(520.0,
-                Math.Max(0.0, (totalHeight * rowsShare) - labelHeight - panelHeightChrome)));
-            loginLeaderScene.Height = height;
-            loginUserScene.Height = height;
-            if (ritualLeader != null)
-            {
-                ApplyLoginSceneView(); // ось корня по центру новой ширины (S122, T110g)
-            }
-        }
-        /// <summary>Статичный вид обеих панелей входа (S122, T110g): одинаковый масштаб, линия пола
-        /// и ось корня по центру холста — фигуры обеих панелей одного размера и одной высоты над полом.
-        /// Масштаб и пол считаются по фактической высоте холста, а не от прежней сцены 520 (T110g2).</summary>
-        private void ApplyLoginSceneView()
-        {
-            var sceneHeight = loginLeaderScene.Height;
-            if (double.IsNaN(sceneHeight) || sceneHeight <= 0)
-            {
-                sceneHeight = 520; // до разметки: прежняя сцена 420 на 520 (S63, T72a)
-            }
-
-            var centerX = loginUserScene.Width / 2.0;
-            loginLeaderScene.SetStaticView((sceneHeight * 0.84) / 1.9, sceneHeight * 0.92, centerX);
-            loginUserScene.SetStaticView((sceneHeight * 0.84) / 1.9, sceneHeight * 0.92, centerX);
-        }
+        private void UpdateLoginPanelSizes() => LoginScenePanels.UpdateLoginPanelSizes(this);
         /// <summary>
         /// Сцена входа (specs/player/trial-pre-game.md, S63, T72a, S122, T110g): призрак-руководитель
         /// в панели «Эталон», силуэт человека в панели «Вы», счёт руководителя. Руководитель подаётся
@@ -333,32 +241,10 @@ namespace PlayerTrial
         /// перед сенсором».
         /// </summary>
         public void SetRitualScene(CanonicalFrame leader, CanonicalFrame? user, int count, string caption)
-        {
-            loginLeaderScene.SetReference(leader);
-            loginLeaderScene.SetUser(null, null); // в панели «Эталон» игрока нет (S122, T110g)
-            loginUserScene.SetReference(leader); // невидимый эталон: цель камеры, ReferenceOpacity 0
-            loginUserScene.SetUser(user, null);
-            ritualLeader = leader;
-            ApplyLoginSceneView();
-            loginStandText.Visibility = user == null ? Visibility.Visible : Visibility.Collapsed;
-            leaderCount = count;
-            leaderCaption = caption;
-            if (CurrentScreen == PreGameScreen.Login)
-            {
-                UpdateLogin();
-            }
-        }
+            => loginRitualState.SetRitualScene(leader, user, count, caption);
         /// <summary>Состояние ритуала и совпадение с профилями: обновляет блок состояния входа (S63, T72a).</summary>
         public void SetRitual(RitualState state, ProfileMatch match, string hint)
-        {
-            ritualState = state;
-            ritualMatch = match;
-            ritualHint = hint;
-            if (CurrentScreen == PreGameScreen.Login)
-            {
-                UpdateLogin();
-            }
-        }
+            => loginRitualState.SetRitual(state, match, hint);
         /// <summary>Вход вдвоём включён или выключен (trial-duel, раздел 4, T107c): сцена и блок
         /// состояния переключаются; при выключении строки мест очищаются. Повторный вызов с тем же
         /// значением ничего не меняет.</summary>
@@ -417,269 +303,26 @@ namespace PlayerTrial
         /// (T107c2; T111f5d2e): ряд мест вдвоём и ряд входа; мышь и жест ведёт таблица,
         /// своего обработчика нет.</summary>
         internal Button MakeCommandButton(string text, double width, bool primary, string target) // internal: DuoLoginStateView (T111f8lg1)
-        {
-            var button = primary ? GameStyle.MakePrimaryButton(text, width) : GameStyle.MakeSecondaryButton(text, width);
-            button.Margin = new Thickness(0, 0, 12, 0);
-            FlowDecl.SetKind(button, CommandKind.Press);
-            FlowDecl.SetTarget(button, target);
-            return button;
-        }
-        /// <summary>Готовая кнопка ряда входа с командой таблицы (T111f5d2ze): промежуток 12
-        /// (S63, T72a) и объявление команды средствами FlowDecl, как MakeCommandButton;
-        /// своего обработчика Click и действия жеста у кнопки нет — мышь и жест ведёт таблица.</summary>
-        private void AddCommandLoginButton(Button button, string target)
-        {
-            button.Margin = new Thickness(0, 0, 12, 0);
-            FlowDecl.SetKind(button, CommandKind.Press);
-            FlowDecl.SetTarget(button, target);
-            loginButtons.Children.Add(button);
-        }
+            => loginBlockUpdater.MakeCommandButton(text, width, primary, target);
         /// <summary>Полоса прогресса места входа вдвоём — как полоса одиночного входа (T107c).</summary>
         private Border MakeDuoBar() => DuoLoginStateView.MakeDuoBar();
         /// <summary>Обновляет блок состояния входа (S63, T72a): заголовок, пояснение, цифру счёта,
         /// полосу прогресса и кнопки по состоянию ритуала, совпадению и режиму перезаписи.</summary>
         internal void UpdateLoginState() // internal: DuoLoginStateView (T111f8lg1)
-        {
-            // вопрос «Играем вдвоём?» (trial-duel-change, T110z1, S1): показан вместо блока
-            // состояния — цифра счёта, полоса прогресса и подсказка окна не рисуются; в режиме
-            // перезаписи мерок вопроса нет
-            if (LoginDuoConfirmOffer)
-            {
-                loginDuoPanel.Visibility = Visibility.Collapsed;
-                loginProgress.Visibility = Visibility.Collapsed;
-                loginButtons.Visibility = Visibility.Visible;
-                loginHeading.Text = "В кадре двое. Играем вдвоём?";
-                loginNote.Text = "Кивните — да, покачайте головой — нет. Поодиношке — пусть второй выйдет из кадра";
-                loginDigit.Text = string.Empty;
-                loginDigitCaption.Text = string.Empty;
-                if (loginProgress.Child is Border confirmFill)
-                {
-                    confirmFill.Width = 0;
-                }
-
-                RebuildLoginButtons(false, false);
-                return;
-            }
-
-            // блок входа вдвоём виден только в режиме duo (его ведёт UpdateLoginDuo)
-            loginDuoPanel.Visibility = Visibility.Collapsed;
-            loginProgress.Visibility = Visibility.Visible;
-            loginButtons.Visibility = Visibility.Visible;
-            var phase = ritualState.Phase;
-            var profile = ritualMatch.Profile;
-            // итог ритуала: Done (мерки «в стороны») или TimedOut с мерками стойки (S63); в перезаписи узнавания нет
-            // вычисление совпадения одно на фичу и вид (T111f4): те же пороги читает MatchKind фичи
-            var (final, known, suggest) = LoginFeature.LoginMatch(ritualState, ritualMatch, remeasureMode);
-
-            // заголовок (S63, T72a; specs/player/trial-labels.md, раздел 5): в перезаписи имя режима;
-            // после ритуала приветствие, вопрос или «Похоже, вы здесь впервые»; при таймауте
-            // успокаивающая строка; иначе подсказка окна, а при пустой — приглашение к ритуалу
-            if (remeasureMode)
-            {
-                loginHeading.Text = remeasureName.Length > 0 ? "Перезапись мерок: " + remeasureName : "Перезапись мерок";
-            }
-            else if (known)
-            {
-                loginHeading.Text = "Привет, " + profile!.Name;
-            }
-            else if (suggest)
-            {
-                loginHeading.Text = "Это вы, " + profile!.Name + "?";
-            }
-            else if (phase == RitualPhase.Done)
-            {
-                loginHeading.Text = "Похоже, вы здесь впервые";
-            }
-            else if (phase == RitualPhase.TimedOut)
-            {
-                loginHeading.Text = "Не получилось, повторим";
-            }
-            else
-            {
-                // без сенсора причина названа заголовком
-                loginHeading.Text = ritualHint.Length > 0
-                    ? ritualHint
-                    : sensorRunning ? "Встаньте перед сенсором и повторяйте за призраком" : "Сенсор не подключён";
-            }
-
-            // пояснение (S63; specs/player/trial-labels.md, раздел 5): числа сходства на экране нет
-            // (оно в журнале окна); до финала ритуала и в перезаписи — по сенсору (без сенсора —
-            // как смотреть треки и как получить оценку); после финала узнавание и «Это вы, Имя?» —
-            // пусто, полный ритуал без совпадения зовёт создать или выбрать профиль, иначе ветка
-            // таймаута (final гарантирует Done или TimedOut)
-            if (!final)
-            {
-                loginNote.Text = sensorRunning
-                    ? string.Empty
-                    : "Выберите профиль, чтобы смотреть треки без оценки. Для оценки подключите сенсор и запустите окно заново";
-            }
-            else if (phase == RitualPhase.TimedOut)
-            {
-                // таймаут (specs/player/trial-scene.md, S111, T109s): ритуал перезапустится сам через
-                // 1,5 секунды, подсказка зовёт встать в кадр и повторить — и при узнавании по стойке тоже;
-                // кнопки «Повторить» больше нет
-                loginNote.Text = ritualHint.Length > 0 ? ritualHint : "Встаньте в кадр и повторите";
-            }
-            else if (known)
-            {
-                loginNote.Text = string.Empty; // вход выполнится сам через две секунды (S60); кивок входит сразу (S121)
-            }
-            else if (suggest)
-            {
-                // ответ головой (S121, T110b; specs/player/trial-labels.md, «Ответ головой…»):
-                // слот один — подсказка одной строкой, перенос ведёт ширина
-                loginNote.Text = "Кивните: это я. Покачайте головой: другой профиль";
-            }
-            else if (phase == RitualPhase.Done)
-            {
-                // вторая строка — ответ головой этого состояния (T110z4): кивок «Новый профиль»,
-                // покачивание «Выбрать профиль», те же действия, что у кнопок ряда
-                loginNote.Text = "Создайте профиль или выберите из списка"
-                    + "\nКивните — новый профиль, покачайте головой — выбрать из списка";
-            }
-            else
-            {
-                loginNote.Text = "Повторите движение за призраком или выберите профиль из списка";
-            }
-
-            // цифра счёта (S63, T72a): счёт руководителя виден, пока ритуал не завершён и не сорван
-            var showDigit = leaderCount > 0 && phase != RitualPhase.Done && phase != RitualPhase.TimedOut;
-            loginDigit.Text = showDigit
-                ? leaderCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                : string.Empty;
-            loginDigitCaption.Text = showDigit ? leaderCaption : string.Empty;
-
-            // полоса прогресса человека (S63, T72a): заполнение слева шириной Progress01 * 320
-            if (loginProgress.Child is Border fill)
-            {
-                fill.Width = Math.Max(0.0, Math.Min(1.0, ritualState.Progress01)) * 320;
-            }
-
-            RebuildLoginButtons(known, suggest);
-        }
-        /// <summary>Ряд кнопок входа с промежутком 12 по состоянию (S63, T72a);
-        /// в режиме перезаписи мерок добавляется «Отмена».</summary>
-        private void RebuildLoginButtons(bool known, bool suggest)
-        {
-            // ключ состояния ряда (T110z4): тот же — выходим, не трогая ряд, иначе
-            // SetRitual каждым тиком заменял бы кнопку под мышью новой и клик не завершался
-            var key = $"{ritualState.Phase}|{known}|{suggest}|{sensorRunning}|{duoLoginView.JoinOffer}|{LoginDuoConfirmOffer}|{remeasureMode}";
-            if (key == loginButtonsKey)
-            {
-                return;
-            }
-
-            loginButtonsKey = key;
-            loginButtons.Children.Clear();
-            // вопрос «Играем вдвоём?» (trial-duel-change, T110z1, S1): в ряду две кнопки, других
-            // кнопок входа нет; кивок и покачивание ведут строки шагов (T111f4k2): Confirm
-            // «Да, вдвоём», Cancel «Нет, один» с условием DuoConfirmOffer
-            if (LoginDuoConfirmOffer)
-            {
-                duoConfirmButton.Visibility = Visibility.Visible;
-                duoDeclineButton.Visibility = Visibility.Visible;
-                loginButtons.Children.Add(duoConfirmButton);
-                loginButtons.Children.Add(duoDeclineButton);
-                return;
-            }
-
-            var phase = ritualState.Phase;
-            if (phase == RitualPhase.Done)
-            {
-                if (known)
-                {
-                    loginButtons.Children.Add(MakeCommandButton("Это я", 180, primary: true, Targets.LoginThisIsMe));
-                }
-                else if (suggest)
-                {
-                    loginButtons.Children.Add(MakeCommandButton("Это я", 180, primary: true, Targets.LoginThisIsMe));
-                    AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
-                    loginButtons.Children.Add(MakeCommandButton("Новый профиль", 200, primary: false, Targets.LoginNewProfile));
-                }
-                else
-                {
-                    // без совпадения кивок и покачивание ведут строки шага Done.None
-                    // (T111f4k2): Confirm «Новый профиль», Cancel «Выбрать профиль»
-                    loginButtons.Children.Add(MakeCommandButton("Новый профиль", 200, primary: true, Targets.LoginNewProfile));
-                    AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
-                }
-            }
-            else if (phase == RitualPhase.TimedOut)
-            {
-                // «Повторить» больше нет (specs/player/trial-scene.md, S111, T109s): через 1,5 секунды
-                // ритуал начинается сам; «Это я» и «Выбрать профиль» остаются — выбор, кем входить,
-                // после выбора нужен пройденный ритуал (узнавание по меркам, как раньше);
-                // таймаут без совпадения: и кивок, и покачивание ведут строки шага
-                // TimedOut.None в «Выбрать профиль» (T111f4k2)
-                if (known || suggest)
-                {
-                    loginButtons.Children.Add(MakeCommandButton("Это я", 180, primary: true, Targets.LoginThisIsMe));
-                }
-
-                AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
-            }
-            else if (!sensorRunning)
-            {
-                AddCommandLoginButton(GameStyle.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
-            }
-
-            // «Войти вдвоём» (trial-duel, раздел 4, T107c2): счёт одного окончен, в кадре два
-            // человека и больше — режим входа не меняется, кнопка ведёт на вход вдвоём с начала;
-            // команда Duo.Join ведёт таблица (T111f5d2e)
-            if (duoLoginView.JoinOffer && !remeasureMode)
-            {
-                loginButtons.Children.Add(MakeCommandButton("Войти вдвоём", 200, primary: false, Targets.DuoJoin));
-            }
-
-            if (remeasureMode)
-            {
-                // команда таблицы (T111f5d2z1): клетка Press Profile.Close шага Remeasure
-                // (PlayerFlow.PreGame.Login.cs), действие то же CloseProfiles
-                AddCommandLoginButton(GameStyle.MakeSecondaryButton("Отмена", 180), Targets.ProfileClose);
-            }
-        }
+            => loginBlockUpdater.UpdateLoginState();
         /// <summary>Шаг экрана входа для читателя шага окна (T111f4, specs/player/trial-pregame-states.md,
         /// «Шаги экранов», таблица «Вход (экран Login)»): те же значения, что ключ ряда кнопок
         /// (RebuildLoginButtons): перезапись мерок — Remeasure, вопрос вдвоём — Question, вход
         /// вдвоём — Duo, иначе фаза счёта с совпадением (Done.*, TimedOut.*), без сенсора —
         /// NoSensor, счёт — Counting.</summary>
-        internal string LoginStep()
-        {
-            if (remeasureMode)
-            {
-                return "Remeasure"; // режим перезаписи (S67)
-            }
-
-            if (LoginDuoConfirmOffer)
-            {
-                return "Question"; // вопрос «Играем вдвоём?» (trial-duel-change, T110z1)
-            }
-
-            if (LoginDuoMode)
-            {
-                return "Duo"; // вход вдвоём (trial-duel, раздел 4, T107c2)
-            }
-
-            var (_, known, suggest) = LoginFeature.LoginMatch(ritualState, ritualMatch, remeasureMode);
-            if (ritualState.Phase == RitualPhase.Done)
-            {
-                return known ? "Done.Known" : suggest ? "Done.Suggest" : "Done.None";
-            }
-
-            if (ritualState.Phase == RitualPhase.TimedOut)
-            {
-                return known ? "TimedOut.Known" : suggest ? "TimedOut.Suggest" : "TimedOut.None";
-            }
-
-            return !sensorRunning ? "NoSensor" : "Counting";
-        }
+        internal string LoginStep() => loginRitualState.LoginStep;
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
         /// <summary>Сенсор запущен из последнего SetSensor: доступна кнопка «Перезаписать мерки» (S67, T71).</summary>
         internal bool sensorRunning; // internal: ProfileScreens (T111f8pr5)
         /// <summary>Сцены входа (S122, T110g): холст панели «Эталон» и холст панели «Вы», оба одним
         /// статичным видом; в панели «Вы» эталон невидим (ReferenceOpacity 0) и задаёт камеру.</summary>
-        private GhostCanvas loginLeaderScene => loginScenesView.LeaderScene;
-        private readonly GhostCanvas loginUserScene;
+        internal GhostCanvas loginLeaderScene => loginScenesView.LeaderScene; // internal: LoginScenePanels, LoginRitualState (T111f8lg2)
+        internal readonly GhostCanvas loginUserScene; // internal: LoginScenePanels, LoginRitualState (T111f8lg2)
         /// <summary>Заголовок блока состояния входа (S63, T72a).</summary>
         internal TextBlock loginHeading => loginStateBlockView.Heading; // internal: DuoLoginStateView (T111f8lg1)
         /// <summary>Строка пояснения под заголовком входа (S63, T72a).</summary>
@@ -691,14 +334,16 @@ namespace PlayerTrial
         internal WrapPanel loginButtons => loginStateBlockView.Buttons; // internal: DuoLoginStateView (T111f8lg1)
         /// <summary>Ключ состояния ряда кнопок входа (T110z4): ряд перестраивается только при смене
         /// состояния, иначе кнопка под мышью заменяется новой между нажатием и отпусканием и клик
-        /// не завершается. Show сбрасывает ключ при показе экрана входа.</summary>
-        private string? loginButtonsKey;
+        /// не завершается. Show сбрасывает ключ при показе экрана входа. Живёт в LoginBlockUpdater
+        /// (T111f8lg2); свойство-переходник с прежним именем.</summary>
+        private string? loginButtonsKey
+        {
+            get => loginBlockUpdater.ButtonsKey;
+            set => loginBlockUpdater.ButtonsKey = value;
+        }
         /// <summary>Спокойный текст «Встаньте перед сенсором» поверх холста панели «Вы» (S122, T110g):
         /// виден, только когда кадра игрока нет; строится в BuildLoginUserSceneHost.</summary>
-        private TextBlock loginStandText = null!;
-        /// <summary>Руководитель последнего SetRitualScene (S122, T110g): после смены ширины панелей
-        /// статичный вид переигрывается, если руководитель уже подан.</summary>
-        private CanonicalFrame? ritualLeader;
+        internal TextBlock loginStandText = null!; // internal: LoginScenePanels, LoginRitualState (T111f8lg2)
         internal TextBlock duoLeftLine => loginDuoPanelView.DuoLeftLine; // internal: DuoLoginStateView (T111f8lg1)
         internal TextBlock duoRightLine => loginDuoPanelView.DuoRightLine; // internal: DuoLoginStateView (T111f8lg1)
         /// <summary>Состояние входа вдвоём и его показ (T111f8lg1): ленивый вид, состояние группы
@@ -713,17 +358,35 @@ namespace PlayerTrial
         /// двое и больше, счёт одного не окончен; вход вдвоём только после явного «да». В режиме
         /// перезаписи мерок и в режиме вдвоём вопрос не рисуется.</summary>
         private bool loginDuoConfirmOffer;
-        /// <summary>Состояние ритуала из последнего SetRitual (S63, T72a).</summary>
-        private RitualState ritualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
-        /// <summary>Совпадение мерок с профилями из последнего SetRitual (S63, T72a).</summary>
-        private ProfileMatch ritualMatch = new ProfileMatch(null, 0.0);
-        /// <summary>Подсказка окна из последнего SetRitual: показывается вместо приглашения (S63, T72a).</summary>
-        private string ritualHint = string.Empty;
-        /// <summary>Счёт руководителя из последнего SetRitualScene (S63, T72a).</summary>
-        internal int leaderCount; // internal: DuoLoginStateView (T111f8lg1)
-        /// <summary>Подпись счёта руководителя из последнего SetRitualScene (S63, T72a).</summary>
-        internal string leaderCaption = string.Empty; // internal: DuoLoginStateView (T111f8lg1)
+        /// <summary>Состояние ритуала одиночного входа (T111f8lg2): ленивый тип, состояние группы
+        /// живёт в нём, элементы класса и операции приходят через chrome. (образец
+        /// DuoLoginStateView, T111f8lg1).</summary>
+        private LoginRitualState? loginRitualStateField;
+        /// <summary>Состояние ритуала одиночного входа: пишут его же методы, читают панель
+        /// сцены входа, блок состояния и переходники части; свойство внутреннее — его будут
+        /// читать типы следующих шагов этой части.</summary>
+        internal LoginRitualState loginRitualState => loginRitualStateField ??= new LoginRitualState(this);
+        /// <summary>Показ блока состояния одиночного входа (T111f8lg2): ленивый тип, состояние
+        /// группы (ключ ряда кнопок) живёт в нём, элементы класса и операции приходят через chrome.</summary>
+        private LoginBlockUpdater? loginBlockUpdaterField;
+        /// <summary>Показ блока состояния одиночного входа: его зовут диспетчер входа, вопрос
+        /// на одиночном входе и вид входа вдвоём.</summary>
+        internal LoginBlockUpdater loginBlockUpdater => loginBlockUpdaterField ??= new LoginBlockUpdater(this);
+        /// <summary>Состояние ритуала: живёт в LoginRitualState (T111f8lg2); свойство-переходник
+        /// с прежним именем поля — его пишут по имени тесты шага окна (FlowLoginSoloStepsTests).</summary>
+        private RitualState ritualState
+        {
+            get => loginRitualState.RitualState;
+            set => loginRitualState.RitualState = value;
+        }
+        /// <summary>Совпадение мерок с профилями: живёт в LoginRitualState (T111f8lg2); свойство-переходник
+        /// с прежним именем поля — его пишут по имени тесты шага окна (FlowLoginSoloStepsTests).</summary>
+        private ProfileMatch ritualMatch
+        {
+            get => loginRitualState.RitualMatch;
+            set => loginRitualState.RitualMatch = value;
+        }
         /// <summary>Режим перезаписи мерок: вход открыт с экрана профиля (S67, T72a).</summary>
-        private bool remeasureMode;
+        internal bool remeasureMode; // internal: LoginRitualState, LoginBlockUpdater (T111f8lg2)
     }
 }
