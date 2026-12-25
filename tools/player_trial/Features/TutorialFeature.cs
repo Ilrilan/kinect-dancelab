@@ -2,6 +2,9 @@
 // раздел «Фичи», шаблон выноса фичи): состояние и методы области переехали из MainWindow.Tutorial.cs
 // слово в слово (принцип 11). Окно и вид общаются с фичей через две узкие поверхности:
 // ITutorialView — показ (реализует PreGameChrome), ITutorialHost — члены окна вне области.
+// Дробление на сущности (T111f8sl19): план шагов — TutorialStepPlan, кадр человека —
+// TutorialUserFrameSource, ход шага по тикам — TutorialStepTicker, зачёт нажатия учебной
+// кнопки — TutorialActivationRule.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -107,6 +110,8 @@ namespace PlayerTrial
         private readonly ISettingsActions settings;              // маска способов — владелец SettingsFeature
         private readonly ISceneCheckActions sceneCheck;          // открытие проверки — владелец SceneCheckFeature
         private readonly IPreGameFlow flow;                      // раковина событий до игры: шаги ведут событиями (T111f4f, часть b)
+        private readonly TutorialUserFrameSource tutorialUserFrames; // кадр человека обучения (S81): вынесен, T111f8sl19
+        private readonly TutorialStepTicker tutorialTicker;          // ход шага обучения по тикам: вынесен, T111f8sl19
 
         /// <summary>Фича профилей: resolving в момент вызова, не в конструкторе (T111f5b3).</summary>
         private IProfilesActions Profiles => profilesFactory();
@@ -125,16 +130,13 @@ namespace PlayerTrial
         private void SaveProfiles() => Profiles.SaveProfiles();
         private void OpenSceneCheckAfterLogin() => sceneCheck.OpenSceneCheckAfterLogin();
 
-        // состояние области (перенесено из MainWindow.cs; tutorialStopTracker передан через конструктор)
+        // состояние области (перенесено из MainWindow.cs; tutorialStopTracker передан через конструктор;
+        // часы шага — в TutorialStepTicker, T111f8sl19)
         internal bool tutorialOn;                               // обучение идёт (открыто потоком, а не снимком)
         internal TutorialStep tutorialStep = TutorialStep.Point;
         internal IReadOnlyList<TutorialStep> tutorialPlan = GestureLeader.TutorialPlan(ConfirmMethods.All); // план шагов по включателям (S157), строится в OpenTutorial
-        private double tutorialT;                              // часы наставника внутри шага, секунды
-        private double tutorialPointSec;                       // шаг наведения: курсор показан непрерывно столько
         internal bool tutorialFrozen;                           // часы наставника стоят (снимки состояний)
-        private DateTime tutorialLastTickUtc = DateTime.MinValue;
         private readonly TutorialSpeaker tutorialSpeaker = new TutorialSpeaker();
-        private double tutorialStopWallSec;                    // реальное время шага остановки, секунды
         internal CanonicalFrame? tutorialDemoFrame;            // кадр вместо сенсора на шаге остановки (регрессия подаёт его)
 
         /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2) и
@@ -156,6 +158,9 @@ namespace PlayerTrial
             this.sceneCheck = sceneCheck;
             this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
             gestures.Activated += OnTutorialMethodActivated;
+            tutorialUserFrames = new TutorialUserFrameSource(host);
+            tutorialTicker = new TutorialStepTicker(host, preGame, gestures, journal, tutorialStopTracker,
+                tutorialSpeaker, flow, TutorialUserFrame, ShowTutorialStep, RestoreMethodsMask);
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы
@@ -173,13 +178,7 @@ namespace PlayerTrial
 
 
         /// <summary>Реальное время между тиками обучения, не больше 0.1 секунды (S80).</summary>
-        internal double TutorialDt()
-        {
-            var now = DateTime.UtcNow;
-            var dt = tutorialLastTickUtc == DateTime.MinValue ? 0.0 : (now - tutorialLastTickUtc).TotalSeconds;
-            tutorialLastTickUtc = now;
-            return Math.Max(0.0, Math.Min(0.1, dt));
-        }
+        internal double TutorialDt() => tutorialTicker.Dt();
 
 
         /// <summary>Обучение жестам с первого шага (S80, T78): кнопка шапки открывает его с любого экрана до трека.
@@ -208,10 +207,8 @@ namespace PlayerTrial
         internal void StartTutorialStep(TutorialStep step)
         {
             tutorialStep = step;
-            tutorialT = 0.0;
-            tutorialPointSec = 0.0;
+            tutorialTicker.ResetStep(); // часы шага с нуля: наставник, счёт наведения и остановки (S80, S81)
             tutorialStopTracker.Reset(); // счёт позы остановки начинается заново (S137, T109ze)
-            tutorialStopWallSec = 0.0;
             gestures.Reset(); // на каждом шаге курсор и выбор начинаются заново (S80)
             var stepMask = StepMethodsMask(step); // работает только показываемый способ (S157, T157)
             gestures.Methods = stepMask;
@@ -231,21 +228,7 @@ namespace PlayerTrial
         /// не сужают — наведение засчитывается любым включённым нажатием (удержание в том
         /// числе), остановка ведётся позой, маске не подвластной. Шаг показываемого способа
         /// оставляет включённым только его: нажатие другим способом не возникает.</summary>
-        internal ConfirmMethods StepMethodsMask(TutorialStep step)
-        {
-            var mask = MethodsMask(); // включатели из настройки (S156), как окно раздаёт их при старте
-            if (step == TutorialStep.Point || step == TutorialStep.Stop)
-            {
-                return mask;
-            }
-
-            mask.Nod = step == TutorialStep.Nod;
-            mask.Shake = step == TutorialStep.Shake;
-            mask.SideArm = step == TutorialStep.SideArm;
-            mask.Foot = step == TutorialStep.Foot;
-            mask.CursorHold = step == TutorialStep.Hold;
-            return mask;
-        }
+        internal ConfirmMethods StepMethodsMask(TutorialStep step) => TutorialStepPlan.MaskForStep(MethodsMask(), step);
 
 
         /// <summary>Маска способов — обратно к настройкам (S157, T157): тем же методом, которым
@@ -262,84 +245,25 @@ namespace PlayerTrial
         /// остановки, S137, T109ze), силуэт человека и сдвиг головы наставника (S81).</summary>
         private void ShowTutorialStep()
         {
-            var shift = GestureLeader.HeadShift(tutorialStep, tutorialT);
+            var shift = GestureLeader.HeadShift(tutorialStep, tutorialTicker.T);
             var leader = tutorialStep == TutorialStep.Stop
                 ? StopPoseDemo.Pose() // наставник стоит в позе остановки (S137, T109ze)
-                : GestureLeader.PoseAt(tutorialStep, tutorialT);
-            preGame.ShowTutorial(tutorialStep, leader, TutorialUserFrame(), shift.XM, shift.YM, tutorialT);
+                : GestureLeader.PoseAt(tutorialStep, tutorialTicker.T);
+            preGame.ShowTutorial(tutorialStep, leader, TutorialUserFrame(), shift.XM, shift.YM, tutorialTicker.T);
         }
 
 
         /// <summary>Силуэт человека в сцене обучения (S81): кадр ближайшего человека сессии; нет человека или сессии: null.</summary>
-        private CanonicalFrame? TutorialUserFrame()
-        {
-            if (tutorialDemoFrame != null)
-            {
-                return tutorialDemoFrame; // регрессия шага остановки подаёт StopPoseDemo.Pose() (T109ze)
-            }
-
-            var pose = NearestPoseForGestures();
-            if (pose == null)
-            {
-                return null;
-            }
-
-            try
-            {
-                return Canonicalizer.ToCanonical(pose, null, 0.85, floorYm);
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
+        private CanonicalFrame? TutorialUserFrame() => tutorialUserFrames.Get(tutorialDemoFrame);
 
 
-        /// <summary>Один шаг обучения: часы наставника, показ, зачёт шага наведения (S80, S81).</summary>
+        /// <summary>Один шаг обучения: часы наставника, показ, зачёт шага наведения (S80, S81).
+        /// Ход шага — TutorialStepTicker; выход из обучения вне его экрана снимает флаг (S80).</summary>
         internal void StepTutorial(double dt)
         {
-            if (!tutorialOn)
+            if (tutorialTicker.Step(dt, tutorialOn, tutorialFrozen, tutorialStep))
             {
-                return;
-            }
-
-            // уход из обучения иначе, чем по шагам или «Пропустить»: обучение не отмечается (S80)
-            if (uiMode != UiMode.Game || stage != Stage.PreGame || preGame.CurrentScreen != PreGameScreen.Tutorial)
-            {
-                tutorialOn = false;
-                tutorialSpeaker.Stop();
-                RestoreMethodsMask(); // обрыв, в том числе «назад»: маска — к настройкам (S157, T157)
-                return;
-            }
-
-            if (tutorialFrozen)
-            {
-                return;
-            }
-
-            tutorialT += dt;
-            ShowTutorialStep();
-            if (tutorialStep == TutorialStep.Point)
-            {
-                // наведение засчитывается, когда курсор показан непрерывно время удержания
-                // из настроек (S80, specs/player/trial-settings.md, T110ae2)
-                tutorialPointSec = gestures.CursorVisible ? tutorialPointSec + dt : 0.0;
-                if (tutorialPointSec >= tuning.HoldSec)
-                {
-                    flow.Emit(CommandKind.Elapsed, null); // выдержка наведения истекла: шаг ведёт строка таблицы (T111f4f, часть b)
-                }
-            }
-            else if (tutorialStep == TutorialStep.Stop)
-            {
-                // «Остановка танца» (S137, T109ze): трекер позы с HoldSec из настройки
-                // ведёт счёт по реальному времени на кадре игрока; сработал — шаг засчитан
-                tutorialStopWallSec += dt;
-                if (tutorialStopTracker.Update(tutorialStopWallSec, tutorialT, TutorialUserFrame())
-                    == StopPoseState.Fired)
-                {
-                    journal?.Reason("обучение пройдено"); // последний шаг засчитан, завершение не от ввода (T110ad4)
-                    flow.Emit(CommandKind.StopPoseFired, null); // поза остановки сработала: шаг ведёт строка таблицы (T111f4f, часть b)
-                }
+                tutorialOn = false; // уход из обучения иначе, чем по шагам или «Пропустить»: обучение не отмечается (S80)
             }
         }
 
@@ -347,22 +271,7 @@ namespace PlayerTrial
         /// <summary>Следующий включённый шаг плана после текущего (T111f4f, часть b): условие
         /// строки шага выбирает цель события шага; текущего нет в плане или после него
         /// включённых шагов нет — покачивание (Shake), как у безусловного варианта строки.</summary>
-        internal TutorialStep NextPlannedTutorialStep()
-        {
-            var index = -1;
-            for (var i = 0; i < tutorialPlan.Count; i++)
-            {
-                if (tutorialPlan[i] == tutorialStep)
-                {
-                    index = i;
-                    break;
-                }
-            }
-
-            return index < 0 || index + 1 >= tutorialPlan.Count
-                ? TutorialStep.Shake
-                : tutorialPlan[index + 1];
-        }
+        internal TutorialStep NextPlannedTutorialStep() => TutorialStepPlan.NextAfter(tutorialPlan, tutorialStep);
 
 
         /// <summary>Шаг засчитан вводом (S80, S157): фича подаёт событие, шаг ведёт строка
@@ -375,33 +284,15 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Засчёт шагов «да» новых способов (S157, T157): рука наведена на учебную
-        /// кнопку, показываемый способ нажал её. Шаг кивка считает окно (S82, OnGestureActivated),
-        /// шаг наведения — счёт курсора (StepTutorial); шаги второй руки, ноги и удержания —
-        /// фича: маска шага оставляет один способ, и нажать кнопку может только он. Источник
-        /// нажатия сверяется с шагом: обработчик окна на том же событии уже перевёл шаг кивка —
-        /// без сверки его нажатие засчиталось бы фичей второй раз (уже на новом шаге).</summary>
+        /// <summary>Нажатия учебной кнопки (S157, T157): сверку источника нажатия с шагом
+        /// ведёт TutorialActivationRule, зачёт — StepDone.</summary>
         private void OnTutorialMethodActivated(FrameworkElement element)
         {
-            var source = tutorialStep switch
+            if (TutorialActivationRule.Counts(element, tutorialStep, tutorialOn, gestures.LastConfirmSource,
+                preGame.TutorialPracticeButton))
             {
-                TutorialStep.SideArm => "side-arm",
-                TutorialStep.Foot => "foot",
-                TutorialStep.Hold => "hold",
-                _ => string.Empty, // шаги кивка и наведения считает не фича (S82, StepTutorial)
-            };
-
-            if (!tutorialOn || source == string.Empty || gestures.LastConfirmSource != source)
-            {
-                return;
+                StepDone();
             }
-
-            if (!ReferenceEquals(element, preGame.TutorialPracticeButton))
-            {
-                return;
-            }
-
-            StepDone();
         }
 
 
