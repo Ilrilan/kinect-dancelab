@@ -188,18 +188,17 @@
 
 | Шаг | Команда | Условие | Цель | Действие |
 |---|---|---|---|---|
-| Profiles.Plain | Back, Cancel, Press Profile.Close | ProfilesReturnLogin | Login | Profiles.Close |
-| Profiles.Plain | Back, Cancel, Press Profile.Close | ProfilesReturn<Экран> (по одному условию на каждый экран вне поддерева профилей) | тот экран | Profiles.Close |
-| Profiles.Plain | Press Profile.New | | ProfileEdit.NewFromList | Profiles.New |
-| Profiles.Plain | Press Profile.Card:<id> | | Profile.Plain | Profiles.Open |
-| Profiles.FromLogin | Back, Cancel, Press Profile.Close | | Login | Profiles.Close |
-| Profiles.FromLogin | Press Profile.New | | ProfileEdit.NewFromList | Profiles.New |
-| Profiles.FromLogin | Press Profile.Card:<id> | | Profile.Plain | Profiles.Open |
-| Profiles.DuoSlot | Back, Cancel, Press Profile.Close | | Login | Profiles.Close |
-| Profiles.DuoSlot | Press Profile.New | | ProfileEdit.NewFromList | Profiles.New |
-| Profiles.DuoSlot | Press Profile.Card:<id> | | Profile.DuoSlot | Profiles.Open |
-| Profiles.Remeasure | Back, Cancel, Press Profile.Close | | Profile.Plain | Profiles.Close |
-| Profiles.Remeasure | Press Profile.Card:<id> | | Profile.Plain | Profiles.Open |
+| Profiles.Plain | Back, Cancel, Press Profile.Close | ProfilesReturn<Экран> (по одному условию на каждый экран вне поддерева профилей, кроме Login) | тот экран | Profile.Close |
+| Profiles.Plain | Press Profile.New | | ProfileEdit.NewFromList | Profile.New |
+| Profiles.Plain | Press Profile.Card:<id> | | Profile.Plain | Profile.Card:<id> |
+| Profiles.FromLogin | Back, Cancel, Press Profile.Close | | Login | Profile.Close |
+| Profiles.FromLogin | Press Profile.New | | ProfileEdit.NewFromList | Profile.New |
+| Profiles.FromLogin | Press Profile.Card:<id> | | Profile.Plain | Profile.Card:<id> |
+| Profiles.DuoSlot | Back, Cancel, Press Profile.Close | | Login | Profile.Close |
+| Profiles.DuoSlot | Press Profile.New | | ProfileEdit.NewFromList | Profile.New |
+| Profiles.DuoSlot | Press Profile.Card:<id> | | Profile.DuoSlot | Profile.Card:<id> |
+| Profiles.Remeasure | Back, Cancel, Press Profile.Close | | Profile.Plain | Profile.Close |
+| Profiles.Remeasure | Press Profile.Card:<id> | | Profile.Plain | Profile.Card:<id> |
 | Profile.Plain | Press Profile.Select:<id> | TutorialDue, иначе | Tutorial, Menu | Profiles.Select |
 | Profile.DuoSlot | Press Profile.Select:<id> | | Login.Duo | Profiles.SelectForPlace |
 | Profile (оба шага) | Cancel | | Profiles (тот же шаг списка, откуда открыты) | ProfileBack |
@@ -219,6 +218,8 @@
 | ProfileEdit (все шаги) | Press Ritual.RemeasureMeasures | | Login.Remeasure | Login.Remeasure |
 
 Создание профиля быструю проверку сцены не открывает (как сегодня: `CreateProfile` зовёт `ApplyProfiles` без `OpenSceneCheckAfterLogin`). Условие `ProfilesReturn<Экран>` читает адрес возврата списка (`ProfileReturnScreen`); адрес остаётся данным вида, автомат стека возврата не ведёт.
+
+Поправка таблицы 25.12.2026 (07:58, перед задачей списка профилей): имена действий списка приведены к правилу имени цели (`Targets.PreGame.Profiles.cs`): имя действия строки равно ключу цели, у карточки это её ключ с двоеточием. Условия `ProfilesReturnLogin` нет: адрес возврата Login читатель даёт шагом FromLogin, безусловная строка которого ведёт на Login. Читатель шага Profiles читает флаги фичи профилей в порядке, одинаковом с закрытием списка (`ProfilesFeature.CloseProfiles`): идентификатор перезаписи мерок даёт Remeasure, иначе выбираемое место даёт DuoSlot, иначе адрес возврата Login даёт FromLogin, иначе Plain. Строка экрана Profiles с мостами Cancel и Back снимается: закрытие списка объявлено на шагах, действие `Profile.Close` уже зарегистрировано и зовёт тот же `CloseProfiles`.
 
 Поправка таблицы 25.12.2026 по сверке с кодом до задачи (решение ведущего по умолчанию, показано владельцу; факты: `knowledge/status/reports/facts-t111f4-profiles-rows.md`): «Новый профиль» списка с любого шага списка открывает редактор с возвратом в список (шаг NewFromList); создание профиля для места вдвоём открывается строкой экрана входа (задача j), в списке такой клетки нет; карточка списка открывает профиль, в том числе при перезаписи мерок (шаг профиля по данным читателя); кнопка перезаписи мерок стоит на редакторе, а не на карточке профиля; отмена редактора, открытого из списка, возвращает в список на шаг по данным читателя. Клетка перезаписи мерок на ProfileEdit сегодня объявлена в файле строк семейства входа: задача семейства профилей переносит её объявление в файл строк профилей, действие остаётся за входом. «Выбрать» на карточке профиля ведёт двумя вариантами, как «Сохранить»: `ApplyProfiles` без открытия быстрой проверки, обучение назначено → Tutorial, иначе Menu (прежняя запись «Вход» обещала проверку сцены, которой на этом пути нет).
 
@@ -270,7 +271,7 @@
 | TimedOut.None | Confirm, Cancel, Press Login.PickProfile | | Profiles.FromLogin | Profiles.Open |
 | Done и TimedOut (шесть шагов) | Press Duo.Join | | Login.Duo | Login.DuoYes |
 | Remeasure | Press Login.PickProfile | | Profiles.Remeasure | Profiles.Open |
-| Remeasure | Press Profile.Close | | Profile.Plain | Profiles.Close |
+| Remeasure | Press Profile.Close | | Profile.Plain | Profile.Close |
 | Remeasure | LoginOutcome | RitualRemeasured | Profile.Plain | Login.RemeasureDone |
 | Login.Duo | Press Duo.SlotAccept:<место> | | Login.Duo | Duo.AcceptSuggested |
 | Login.Duo | Press Duo.SlotProfile:<место> | | Profiles.DuoSlot | Duo.ChooseProfile |
@@ -302,11 +303,11 @@
 | `CameraSecondRowOpen` | ряд второго ракурса открыт (тот же признак вида, что читает читатель шага экрана Camera) |
 | `SceneParamsNoScene`, `SceneParamsHeightBand` | сцены нет; полоса параметров сцены показывает ступени высоты (данные вида, тот же источник, что у читателя шага экрана SceneParams) |
 | `RitualRestart`, `RitualDone<Совпадение>`, `RitualTimedOut<Совпадение>`, `RitualGreet`, `RitualRemeasured`, `RitualBodiesLost` | исход счёта из `TargetId` события и совпадение профиля по порогам узнавания |
-| `ProfilesReturnLogin`, `ProfilesReturn<Экран>` | адрес возврата списка профилей |
+| `ProfilesReturn<Экран>` | адрес возврата списка профилей: экран вне поддерева профилей, кроме Login |
 
 ## Действия
 
-Действия названы по эффекту и зовут существующие методы: фич (`SceneSetupFeature`, `SceneCheckFeature`, `TutorialFeature`, `ProfilesFeature`, `LoginFeature`, `RecordCardFeature`) и вида (`PreGameChrome`), а также методы окна, где их зовут сегодняшние регистрации. Действие `Tutorial.Step` получает шаг-цель из строки. Действия `Profiles.Close`, `ProfileEdit.Cancel` и `HeaderBack` зовут тот же `GoBack` окна, что сегодня. Действия входа (`Login.Enter`, `Duo.EnterSolo`, `Duo.Enter`) после `ApplyProfiles` и `Show(Menu)` зовут `OpenSceneCheckAfterLogin`, как сегодня.
+Действия названы по эффекту и зовут существующие методы: фич (`SceneSetupFeature`, `SceneCheckFeature`, `TutorialFeature`, `ProfilesFeature`, `LoginFeature`, `RecordCardFeature`) и вида (`PreGameChrome`), а также методы окна, где их зовут сегодняшние регистрации. Действие `Tutorial.Step` получает шаг-цель из строки. Действия `Profile.Close`, `ProfileEdit.Cancel` и `HeaderBack` ведут на экран, откуда открыты, тем же путём, что сегодня. Действия входа (`Login.Enter`, `Duo.EnterSolo`, `Duo.Enter`) после `ApplyProfiles` и `Show(Menu)` зовут `OpenSceneCheckAfterLogin`, как сегодня.
 
 ## Требования к задачам и брифам
 
@@ -314,7 +315,7 @@
 2. Ветвь по данным, сводимым к шагу, снимается строкой с условием; условие и действие читают один именованный предикат. Ветвь по данным, не сводимым к шагу (профиля нет, носитель не открыт), остаётся в теле.
 3. Решатель настройки подаёт `SceneSolved` с исходом в `TargetId` и не зовёт начала шагов сам; тики часов подают `Elapsed`; каждый писатель данных шага подаёт событие в том же методе.
 4. Детекторы в задачах: тест окна перечисляет все достижимые шаги читателей и требует строки для видимых команд; читатель шага заявляет `PreGameSteps.Has(экран, шаг)`; в новых файлах `MainWindow.Flow.<семейство>.cs` нет обращений к закрытым полям вида и фич.
-5. Регистрации действий и условий семьи кладутся в файл семьи `MainWindow.Flow.<семейство>.cs` (правило «регистрации в MainWindow.Input.cs» на этот этап читается так); файл `MainWindow.Input.cs` правят только задачи a, b и k. Читатели шага семья регистрирует в своих методах подписок того же файла, условия в `Register<семейство>FlowGuards` (крюки заводит задача b). Регистрации общих действий экранов до игры и мостов `Legacy…` остаются в `MainWindow.Input.cs`, и семья их не трогает: если её строки перестали называть такое действие, регистрация остаётся, а задачу k снимает осиротевшие регистрации и добавляет проверку «каждое зарегистрированное действие до игры названо таблицей».
+5. Регистрации действий и условий семьи кладутся в файл семьи `MainWindow.Flow.<семейство>.cs` (правило «регистрации в MainWindow.Input.cs» на этот этап читается так); файл `MainWindow.Input.cs` правят только задачи a, b и k. Читатели шага семья регистрирует в своих методах подписок того же файла, условия в `Register<семейство>FlowGuards` (крюки заводит задача b). Условие, читающее один готовый признак вида или фичи, можно зарегистрировать лямбдой рядом с читателем шага в том же файле, без нового члена интерфейса узла и заглушки (так зарегистрировано `CameraSecondRowOpen`, T111f4). Регистрации общих действий экранов до игры и мостов `Legacy…` остаются в `MainWindow.Input.cs`, и семья их не трогает: если её строки перестали называть такое действие, регистрация остаётся, а задачу k снимает осиротевшие регистрации и добавляет проверку «каждое зарегистрированное действие до игры названо таблицей».
 6. Задачи входа делят файлы: задача i раньше задачи j; j режется на две части, если исполнитель не укладывается в бюджет.
 7. Условия исхода счёта опираются на одну чистую функцию ядра (исход и совпадение лежат в `TargetId` и данных), условия остаются тонкими обёртками. Семейство `ProfilesReturn<Экран>` регистрируется одним циклом по перечислению `PreGameScreen`.
 8. Старт программы: восстановление состояния при запуске (`ApplyStartup` в `tools/player_trial/MainWindow.Startup.cs`) остаётся инициализацией, строки таблицы управляют командами игрока, событиями шагов и голосом. Исключение установлено ведущим 25.12.2026 по умолчанию и показано владельцу (разведка `knowledge/status/reports/facts-t111f4-table-bypasses.md`, раздел 6).
