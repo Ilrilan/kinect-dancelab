@@ -2,7 +2,8 @@
 // Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
 // методов, свойств с телами и вложенных типов группы «Navigation» в partial-класс, без изменения кода.
 // Чистые таблицы вынесены в отдельные типы (T111f8sl4): BandFrameScreens, BackRoutes,
-// ScreenTitles, BackButtonLabels.
+// ScreenTitles, BackButtonLabels. Сущности вынесены (T111f8sl27): ElementMover,
+// ScreenPanelsVisibility, ScreenRebuilds, NoButtonPlacement.
 
 using System;
 using System.Collections.Generic;
@@ -29,18 +30,49 @@ namespace PlayerTrial
     /// </summary>
     internal sealed partial class PreGameChrome
     {
-        /// <summary>Перенос элемента в новую панель (S112, T110s2): WPF не переносит сам —
-        /// Add на занятого родителя бросает исключение; элемент уже там — ничего не делает.</summary>
+        /// <summary>Перенос элемента в новую панель (S112, T110s2): логика в ElementMover.Move
+        /// (T111f8sl27); обвязка осталась — MoveTo зовут части класса (SceneSetup).</summary>
         private static void MoveTo(FrameworkElement element, Panel target)
         {
-            if (ReferenceEquals(element.Parent, target))
-            {
-                return;
-            }
-
-            (element.Parent as Panel)?.Children.Remove(element);
-            target.Children.Add(element);
+            ElementMover.Move(element, target);
         }
+        /// <summary>Показ и скрытие фиксированных панелей по экрану (S140): набор панелей
+        /// экранов до трека, ScreenPanelsVisibility (T111f8sl27); тип без состояния, строится
+        /// на вызов, элементы берутся с мест.</summary>
+        private ScreenPanelsVisibility PanelsVisibility => new ScreenPanelsVisibility(
+            loginScreen, measuresScreen, statusHint, tutorialMentorPanel, sceneCheckScreen,
+            sceneSetupScreen, scene3dScreen, sceneParamsTable, sceneSetupPointsLayer, sceneSetupTopStrip);
+        /// <summary>Перестройки по экрану (S140): перечень Rebuild-вызовов одной смены экрана,
+        /// ScreenRebuilds (T111f8sl27); таблица строится лениво — инициализатор поля не может
+        /// звать методы экземпляра.</summary>
+        private ScreenRebuilds? screenRebuilds;
+
+        /// <summary>Таблица «экран — перестройка»: перестройки — закрытые методы класса.</summary>
+        private ScreenRebuilds ScreenRebuildsTable => screenRebuilds ??= new ScreenRebuilds(new Dictionary<PreGameScreen, Action>
+        {
+            [PreGameScreen.Menu] = RebuildMenu,
+            [PreGameScreen.Styles] = RebuildStyles,
+            [PreGameScreen.Records] = RebuildRecords,
+            [PreGameScreen.Record] = RebuildRecord, // карточка записи двумя рядами целей (S145, T109lc)
+            [PreGameScreen.Camera] = RebuildCamera, // экран положений ракурса (S146, T109lc)
+            [PreGameScreen.Views] = RebuildViews, // экран «Ракурсы эталона» (S146, T109zc2)
+            [PreGameScreen.Profiles] = RebuildProfiles, // «Кто играет» (S147, T109ld)
+            [PreGameScreen.Profile] = RebuildProfile,
+            [PreGameScreen.ProfileEdit] = RebuildProfileEdit,
+            [PreGameScreen.ProfileColours] = RebuildProfileColours,
+            [PreGameScreen.ProfileDelete] = RebuildProfileDelete,
+            [PreGameScreen.History] = RebuildHistory,
+            [PreGameScreen.NextUp] = RebuildNextUp,
+            [PreGameScreen.Measures] = RebuildMeasures,
+            [PreGameScreen.SceneCheck] = RebuildSceneCheck, // быстрая проверка в сетке жестов (S114, T109t4)
+            [PreGameScreen.SceneParams] = RebuildSceneParams, // параметры сцены (S117, T109t1)
+            [PreGameScreen.SceneSetup] = RebuildSceneSetup, // полная настройка сцены (S112, T109t2)
+            [PreGameScreen.Scene3d] = RebuildScene3d, // 3D сцена (S118, T109t2)
+            [PreGameScreen.Settings] = RebuildSettings, // настройки (specs/player/trial-settings.md, S2, T110ae3)
+            [PreGameScreen.Tutorial] = RebuildTutorial, // обучение в сетке жестов (раскладка «Обучение», T109ze)
+            [PreGameScreen.PreviewOffer] = RebuildPreviewOffer, // предложение показа (S106, T109o2)
+            [PreGameScreen.PreviewDone] = RebuildPreviewDone, // «Показ закончен» (S106, T109o2)
+        });
         /// <summary>Текст шапки (заголовок экрана) — для проверок регрессии (S142, T96).</summary>
         public string HeaderText => breadcrumbs.Text;
         /// <summary>Открывает последнюю страницу листания карточек (T98, раздел 12): состояние
@@ -121,18 +153,7 @@ namespace PlayerTrial
                 nextUpPage = 0;
             }
 
-            loginScreen.Visibility = screen == PreGameScreen.Login ? Visibility.Visible : Visibility.Collapsed;
-            measuresScreen.Visibility = screen == PreGameScreen.Measures ? Visibility.Visible : Visibility.Collapsed;
-            statusHint.Visibility = Visibility.Visible; // подсказка видна и на «Изменить» (правка T110y2f)
-            tutorialMentorPanel.Visibility = screen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
-            sceneCheckScreen.Visibility = screen == PreGameScreen.SceneCheck ? Visibility.Visible : Visibility.Collapsed;
-            sceneSetupScreen.Visibility = screen == PreGameScreen.SceneSetup ? Visibility.Visible : Visibility.Collapsed;
-            scene3dScreen.Visibility = screen == PreGameScreen.Scene3d ? Visibility.Visible : Visibility.Collapsed;
-            sceneParamsTable.Visibility = screen == PreGameScreen.SceneParams ? Visibility.Visible : Visibility.Collapsed;
-            sceneSetupPointsLayer.Visibility = screen == PreGameScreen.SceneSetup
-                && sceneSetupStep == SceneSetupStep.Points ? Visibility.Visible : Visibility.Hidden;
-            sceneSetupTopStrip.Visibility = screen == PreGameScreen.SceneSetup
-                && sceneSetupStep == SceneSetupStep.Points ? Visibility.Visible : Visibility.Hidden;
+            PanelsVisibility.Show(screen, sceneSetupStep); // показ и скрытие панелей экранов (S140, T111f8sl27)
             if (screen == PreGameScreen.Profile
                 && selectedProfileId == null && profileState.CurrentId != null)
             {
@@ -150,77 +171,7 @@ namespace PlayerTrial
             settingsMinusButton = null;
             settingsPlusButton = null;
 
-            switch (screen)
-            {
-                case PreGameScreen.Menu:
-                    RebuildMenu();
-                    break;
-                case PreGameScreen.Styles:
-                    RebuildStyles();
-                    break;
-                case PreGameScreen.Records:
-                    RebuildRecords();
-                    break;
-                case PreGameScreen.Record:
-                    RebuildRecord(); // карточка записи двумя рядами целей (S145, T109lc)
-                    break;
-                case PreGameScreen.Camera:
-                    RebuildCamera(); // экран положений ракурса (S146, T109lc)
-                    break;
-                case PreGameScreen.Views:
-                    RebuildViews(); // экран «Ракурсы эталона» (S146, T109zc2)
-                    break;
-                case PreGameScreen.Profiles:
-                    RebuildProfiles(); // «Кто играет» (S147, T109ld)
-                    break;
-                case PreGameScreen.Profile:
-                    RebuildProfile();
-                    break;
-                case PreGameScreen.ProfileEdit:
-                    RebuildProfileEdit();
-                    break;
-                case PreGameScreen.ProfileColours:
-                    RebuildProfileColours();
-                    break;
-                case PreGameScreen.ProfileDelete:
-                    RebuildProfileDelete();
-                    break;
-                case PreGameScreen.History:
-                    RebuildHistory();
-                    break;
-                case PreGameScreen.NextUp:
-                    RebuildNextUp();
-                    break;
-                case PreGameScreen.Measures:
-                    RebuildMeasures();
-                    break;
-                case PreGameScreen.SceneCheck:
-                    RebuildSceneCheck(); // быстрая проверка в сетке жестов (S114, T109t4)
-                    break;
-                case PreGameScreen.SceneParams:
-                    RebuildSceneParams(); // параметры сцены (S117, T109t1)
-                    break;
-                case PreGameScreen.SceneSetup:
-                    RebuildSceneSetup(); // полная настройка сцены (S112, T109t2)
-                    break;
-                case PreGameScreen.Scene3d:
-                    RebuildScene3d(); // 3D сцена (S118, T109t2)
-                    break;
-                case PreGameScreen.Settings:
-                    RebuildSettings(); // настройки (specs/player/trial-settings.md, S2, T110ae3)
-                    break;
-                case PreGameScreen.Tutorial:
-                    RebuildTutorial(); // обучение в сетке жестов (раскладка «Обучение», T109ze)
-                    break;
-                case PreGameScreen.PreviewOffer:
-                    RebuildPreviewOffer(); // предложение показа (S106, T109o2)
-                    break;
-                case PreGameScreen.PreviewDone:
-                    RebuildPreviewDone(); // «Показ закончен» (S106, T109o2)
-                    break;
-                default:
-                    break; // вход и заглушка: панелей перестройка не требует
-            }
+            ScreenRebuildsTable.Run(screen); // перестройка экрана по таблице ScreenRebuilds (T111f8sl27)
 
             if (screen == PreGameScreen.Record || screen == PreGameScreen.Camera)
             {
@@ -361,21 +312,9 @@ namespace PlayerTrial
             // команда Cancel ведёт таблица (PointerInput и жесты нажимают наведённую цель)
             if (noButton.Parent == null)
             {
-                noButton.HorizontalAlignment = HorizontalAlignment.Left;
-                noButton.VerticalAlignment = VerticalAlignment.Top;
-                noButton.Margin = new Thickness(8, 4, 0, 0);
-                noButton.Content = GameStyle.MakeText("Нет", 15, GameStyle.Solid(GameStyle.TextColor));
-                FlowDecl.SetKind(noButton, CommandKind.Cancel);
-                noButton.SizeChanged += (s, e) => UpdatePlateOffsets(); // «‹ Назад» уходит правее (T109lb2)
-                // доводка отступа «‹ Назад» в правой группе: промежуточные кнопки меняют
-                // ширину после разметки, SizeChanged от смены отступа не приходит (S155)
-                if (!backLayoutHooked)
-                {
-                    backLayoutHooked = true;
-                    backButton.LayoutUpdated += (s, e) => UpdatePlateOffsets();
-                }
-
-                header.Children.Add(noButton);
+                // первичная укладка кнопки «Нет» в NoButtonPlacement (T111f8sl27): разметка,
+                // содержание, команда Cancel и привязки пересчёта отступов плашек
+                NoButtonPlacement.PlaceOnce(noButton, backButton, header, ref backLayoutHooked, UpdatePlateOffsets);
             }
 
             noButton.Visibility = NoButtonShown(CurrentScreen) ? Visibility.Visible : Visibility.Collapsed;
