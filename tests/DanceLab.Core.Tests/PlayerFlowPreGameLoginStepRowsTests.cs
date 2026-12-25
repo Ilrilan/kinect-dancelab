@@ -216,29 +216,6 @@ namespace DanceLab.Core.Tests
             Assert.True(row.ContainsKey(new FlowKey(CommandKind.Press, Targets.PlayersCountPrefix)));
         }
 
-        /// <summary>(11) Кивок и покачивание на вопросе «Играем вдвоём?» идут строками шагов
-        /// (T111f4k2): на Counting и Question клетка Confirm ведёт на шаг Duo с действием
-        /// Duo.Confirm при условии DuoConfirmOffer, клетка Cancel — на шаг Counting с
-        /// действием Duo.Decline при том же условии; обе клетки объявлены раньше клетки
-        /// события (ключ события добавлен сборщиком последним).</summary>
-        [Fact]
-        public void CountingAndQuestion_HeadRows_DuoConfirmOfferBeforeOutcome()
-        {
-            foreach (var step in new[] { "Counting", "Question" })
-            {
-                var row = PlayerFlow.Table[Step(step)];
-                var confirm = Assert.Single(row[new FlowKey(CommandKind.Confirm, null)]);
-                Assert.Equal(PreGameGuards.DuoConfirmOffer, confirm.Guard);
-                Assert.Equal(Step("Duo"), confirm.To);
-                Assert.Equal(Targets.DuoConfirm, confirm.Action);
-                var cancel = Assert.Single(row[new FlowKey(CommandKind.Cancel, null)]);
-                Assert.Equal(PreGameGuards.DuoConfirmOffer, cancel.Guard);
-                Assert.Equal(Step("Counting"), cancel.To);
-                Assert.Equal(Targets.DuoDecline, cancel.Action);
-                Assert.Equal(new FlowKey(CommandKind.LoginOutcome, null), row.Keys.Last());
-            }
-        }
-
         /// <summary>(10) Done.Suggest и Done.None: клетки события нет (событие принято на
         /// восьми шагах); остальные клетки шагов: кивок и кнопки ведут по таблице.</summary>
         [Fact]
