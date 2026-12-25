@@ -89,27 +89,25 @@ namespace PlayerTrial
         /// <summary>Строка состояния (подсказки окна, «Считалка»).</summary>
         private readonly TextBlock statusHint = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
 
+        /// <summary>Подвид макета быстрой проверки сцены (T111f8pg1): построение перенесено
+        /// в SceneCheckMockView, здесь поле подвида и переходники с прежними именами.</summary>
+        private readonly SceneCheckMockView sceneCheckMockView = null!;
+
         /// <summary>Макет экрана телевизора 16:9 с подсвеченной точкой (S114, T109s): наибольший
-        /// прямоугольник 16:9 области колонок 1-4 от ряда 1 до ряда 2 (T109t4).</summary>
+        /// прямоугольник 16:9 области колонок 1-4 от ряда 1 до ряда 2 (T109t4). Остаётся полем
+        /// класса и приходит подвиду параметром: читается аргументом при создании подвида,
+        /// когда поле подвида ещё не присвоено (T111f8pg1).</summary>
         private Canvas sceneCheckView = new Canvas();
 
-        /// <summary>Рамка макета проверки: акцентная линия 2 пикселя, чтобы макет читался на
-        /// тёмном фоне (T109t4).</summary>
-        private Border sceneCheckFrame = new Border();
+        /// <summary>Рамка макета проверки: акцентная линия 2 пикселя (T109t4): переходник к подвиду (T111f8pg1).</summary>
+        private Border sceneCheckFrame => sceneCheckMockView.Frame;
 
-        /// <summary>Подсвеченная точка на макете экрана: круг 24 пикселя акцентного цвета (S114).</summary>
-        private Ellipse sceneCheckPoint = new Ellipse();
+        /// <summary>Подсвеченная точка на макете экрана (S114): переходник к подвиду (T111f8pg1).</summary>
+        private Ellipse sceneCheckPoint => sceneCheckMockView.Point;
 
         /// <summary>Кольцо заполнения удержания вокруг подсвеченной точки проверки (S114, T110s3):
-        /// контур будущего кольца (наружный диаметр вдвое больше кружка, 48 пикселей), как на
-        /// шаге показов полной настройки (T110s2).</summary>
-        private readonly Ellipse sceneCheckRingTrack = new Ellipse
-        {
-            Width = 48,
-            Height = 48,
-            StrokeThickness = 6,
-            Visibility = Visibility.Hidden,
-        };
+        /// контур будущего кольца: переходник к подвиду (T111f8pg1).</summary>
+        private Ellipse sceneCheckRingTrack => sceneCheckMockView.RingTrack;
 
         /// <summary>Ступени диагонали ряда 2 (S117, T109t1). Бриф ведущего проекта называет пять
         /// ступеней 43/50/55/65/75 в четырёх колонках и «Сохранить» в пятой: шесть целей ряда не
@@ -428,61 +426,48 @@ namespace PlayerTrial
         /// закрывается, вход остаётся одиночным; отказ запоминает окно.</summary>
         public event Action? DuoDeclineRequested;
 
-        /// <summary>Панель наставника экрана обучения (S80-S82, T78; раскладка trial-layout-gesture,
-        /// «Обучение», T109ze): стоит в корневой сетке слева (колонки 1-2, от ряда 1 до ряда 2),
-        /// цели жеста не даёт; сцену 420x520 масштабирует в панель целиком.</summary>
-        private readonly Border tutorialMentorPanel = new Border { Visibility = Visibility.Collapsed };
+        /// <summary>Подвид экрана обучения (T111f8pg1): построение перенесено в TutorialView,
+        /// здесь поле подвида и переходники с прежними именами.</summary>
+        private readonly TutorialView tutorialView = null!;
 
-        /// <summary>Масштаб сцены наставника в панели обучения (T109ze): сцена остаётся 420x520,
-        /// целым масштабом вписывается в панель, чтобы курсор и поза не расходились.</summary>
-        private readonly ScaleTransform tutorialStageScale = new ScaleTransform();
+        /// <summary>Панель наставника экрана обучения (S80-S82, T78): переходник к подвиду (T111f8pg1).</summary>
+        private Border tutorialMentorPanel => tutorialView.MentorPanel;
 
-        /// <summary>Слой учебного курсора над сценой (S81): кольцо и пунктир от центра.</summary>
-        private readonly Canvas tutorialCursorLayer = new Canvas
-        {
-            Width = 420,
-            Height = 520,
-            IsHitTestVisible = false,
-        };
+        /// <summary>Масштаб сцены наставника в панели обучения (T109ze): переходник к подвиду (T111f8pg1).</summary>
+        private ScaleTransform tutorialStageScale => tutorialView.StageScale;
 
-        private readonly Ellipse tutorialCursorRing = new Ellipse
-        {
-            Width = 24,
-            Height = 24,
-            StrokeThickness = 2,
-            Stroke = GameStyle.Solid(GameStyle.AccentColor),
-        };
+        /// <summary>Слой учебного курсора над сценой (S81): переходник к подвиду (T111f8pg1).</summary>
+        private Canvas tutorialCursorLayer => tutorialView.CursorLayer;
 
-        private readonly Line tutorialCursorLine = new Line
-        {
-            StrokeThickness = 2,
-            Stroke = new SolidColorBrush(Color.FromArgb(0x99, 0x7F, 0xD3, 0xFF)), // акцент 60 процентов: линия видна на тёмной сцене
-            StrokeDashArray = new DoubleCollection { 4.0, 4.0 },
-        };
+        /// <summary>Кольцо учебного курсора (S81): переходник к подвиду (T111f8pg1).</summary>
+        private Ellipse tutorialCursorRing => tutorialView.CursorRing;
 
-        private readonly TextBlock tutorialCaption = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
+        /// <summary>Пунктир учебного курсора (S81): переходник к подвиду (T111f8pg1).</summary>
+        private Line tutorialCursorLine => tutorialView.CursorLine;
 
-        /// <summary>Ряд точек шагов обучения: точки по плану перестраивает BuildTutorialDots.</summary>
+        /// <summary>Пояснение шага обучения (T110y3e): переходник к подвиду (T111f8pg1).</summary>
+        private TextBlock tutorialCaption => tutorialView.Caption;
+
+        /// <summary>Ряд точек шагов обучения: точки по плану перестраивает BuildTutorialDots.
+        /// Остаётся полем класса и приходит подвиду параметром: делегат BuildTutorialDots
+        /// зовёт панель ещё во время конструктора подвида, когда поле подвида не присвоено
+        /// (T111f8pg1).</summary>
         private readonly StackPanel tutorialDotsPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 32, 0, 0) };
 
-        /// <summary>Подпись оставшихся шагов обучения (S157, T157): «Осталось шагов: N», N —
-        /// число шагов после текущего по плану; текст ведёт RebuildTutorialPanel.</summary>
-        private readonly TextBlock tutorialStepsLeft = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.DimColor));
+        /// <summary>Подпись оставшихся шагов обучения (S157, T157): переходник к подвиду (T111f8pg1).</summary>
+        private TextBlock tutorialStepsLeft => tutorialView.StepsLeft;
 
         /// <summary>Промежуток панель наставника → колонка текста шага, доля H (T110y3e):
         /// числа шага кивка из снимка tutorial-nod не меняются (586 − 478 ≈ 108 px при 713).</summary>
         private const double TutorialColumnGapFrac = 0.15;
 
-        /// <summary>Счёт времени шага «Остановка танца» (S137, T109ze): «Держите N,N секунды»
-        /// под сценой наставника; виден только на этом шаге. Число — время удержания из
-        /// настроек, окно подаёт его SetTutorialHoldText (specs/player/trial-settings.md,
-        /// S1, T110ae2, T110ae4); начальный текст — из умолчания.</summary>
-        private readonly TextBlock tutorialHoldText = GameStyle.MakeText(
-            "Держите " + TuningSettings.HoldWords(TuningSettings.DefaultHoldSec), 20, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
+        /// <summary>Счёт времени шага «Остановка танца» (S137, T109ze): переходник к подвиду (T111f8pg1).</summary>
+        private TextBlock tutorialHoldText => tutorialView.HoldText;
 
         private readonly Button tutorialSoundButton = GameStyle.MakeRoundButton("🔊", 40);
 
-        private Button? tutorialSkipButton;
+        /// <summary>Кнопка «Пропустить» обучения: переходник к подвиду (T111f8pg1).</summary>
+        private Button? tutorialSkipButton => tutorialView.SkipButton;
 
         /// <summary>Кнопка микрофона в шапке (specs/player/trial-voice-menu.md, S86, S90, T82): голос включается и выключается.</summary>
         private readonly Button voiceButton = GameStyle.MakeRoundButton("🎤", 40);
@@ -1019,115 +1004,14 @@ namespace PlayerTrial
             Grid.SetRowSpan(loginState, 4);
             loginScreen.Children.Add(loginState);
 
-            // экран обучения жестам (specs/player/trial-gesture-menu.md, S80-S82, T78; раскладка
-            // specs/player/trial-layout-gesture.md, «Обучение», T109ze): та же сетка и шапка, что у
-            // прочих экранов (текст шага и кнопки в рядах ставит RebuildTutorial), наставник с
-            // призраком — в панели сцены слева (колонки 1-2, от ряда 1 до ряда 2). Сцена остаётся
-            // 420x520 и вписывается в панель целым масштабом: учебный курсор и поза наставника
-            // остаются согласованными (высота кисти 151, центр 210, взмах 90 — в системе сцены)
-            tutorialScene = new GhostCanvas
-            {
-                Width = 420,
-                Height = 520,
-                ShowLabels = false,
-                ShowFloor = false,
-                ShowDirectionArrow = false,
-                CameraYawRad = 0,
-                UserAtReferenceRoot = true, // фигура ученика у корня эталона (S123, T110g)
-            };
-            tutorialScene.SetLengths(GhostLengths.FromLeg(0.85));
-            tutorialScene.SetGroundShift(0);
-            var tutorialStage = new Grid
-            {
-                Width = 420,
-                Height = 520,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                RenderTransform = tutorialStageScale,
-                RenderTransformOrigin = new Point(0.5, 0.5),
-            };
-            tutorialStage.Children.Add(tutorialScene);
-            tutorialCursorLayer.Children.Add(tutorialCursorLine);
-            tutorialCursorLayer.Children.Add(tutorialCursorRing);
-            tutorialStage.Children.Add(tutorialCursorLayer);
-            tutorialHoldText.HorizontalAlignment = HorizontalAlignment.Center;
-            tutorialHoldText.VerticalAlignment = VerticalAlignment.Bottom;
-            tutorialHoldText.Margin = new Thickness(0, 0, 0, 14);
-            tutorialHoldText.Visibility = Visibility.Collapsed; // показывается только на шаге Stop (S137, T109ze)
-            var tutorialMentorHost = new Grid();
-            tutorialMentorHost.Children.Add(tutorialStage);
-            tutorialMentorHost.Children.Add(tutorialHoldText);
-            tutorialMentorPanel.BorderBrush = GameStyle.Solid(GameStyle.PanelBorder);
-            tutorialMentorPanel.BorderThickness = new Thickness(1);
-            tutorialMentorPanel.CornerRadius = new CornerRadius(14);
-            tutorialMentorPanel.Margin = new Thickness(0, 12, 12, 12); // левый край по колонке 1 ряда и ширину ведёт UpdateGridMetrics (T110y3g)
-            tutorialMentorPanel.HorizontalAlignment = HorizontalAlignment.Left;
-            tutorialMentorPanel.VerticalAlignment = VerticalAlignment.Stretch;
-            tutorialMentorPanel.Child = tutorialMentorHost;
-            Grid.SetRow(tutorialMentorPanel, 2); // от ряда 1 до ряда 2: строки 2-4 корневой сетки
-            Grid.SetRowSpan(tutorialMentorPanel, 3);
-            root.Children.Add(tutorialMentorPanel);
+            // экран обучения жестам и колонка текста шага (T111f8pg1): построение уехало в
+            // подвид TutorialView; точки шагов строит делегат BuildTutorialDots
+            tutorialView = new TutorialView(root, tutorialInfoPanel, tutorialTitle, tutorialDotsPanel, BuildTutorialDots);
 
-            // колонка текста шага (раскладка «Обучение», T109ze): заголовок, подсказка, точки шагов;
-            // в ряд 1 (колонки 3-5) ставит RebuildTutorial
-            tutorialInfoPanel.Children.Add(tutorialTitle);
-            tutorialCaption.TextWrapping = TextWrapping.Wrap;
-            tutorialCaption.Margin = new Thickness(0, 16, 24, 0);
-            tutorialInfoPanel.Children.Add(tutorialCaption);
-
-            tutorialInfoPanel.Children.Add(tutorialDotsPanel);
-            BuildTutorialDots(); // точки по умолчанию — полный план (S157); по плану фичи перестраивает ShowTutorialPlan
-            tutorialStepsLeft.Margin = new Thickness(0, 8, 0, 0);
-            tutorialInfoPanel.Children.Add(tutorialStepsLeft);
-
-            // кнопки ряда 2 (раскладка «Обучение», T109ze): «Пропустить» в колонке 4, учебная
-            // кнопка «Нажмите жестом» в колонке 5; обе размером в ячейку, как цели сетки
-            var skip = TargetButtons.MakeTargetButton("Пропустить");
-            FlowDecl.SetKind(skip, CommandKind.Press); // команда Tutorial.Skip ведёт таблицу (T111f5d2e)
-            FlowDecl.SetTarget(skip, Targets.TutorialSkip);
-            tutorialSkipButton = skip;
-            var practice = TargetButtons.MakeTargetButton("Нажмите жестом");
-            tutorialPracticeButton = practice;
-            practice.Visibility = Visibility.Collapsed; // до первой перестройки панели шага
-
-            // экран быстрой проверки сцены (specs/player/trial-scene.md, S114, T109s; сетка
-            // жестов T109t4): макет телевизора 16:9 занимает колонки 1-4 от ряда 1 до ряда 2
-            // (наибольший прямоугольник 16:9 области), рамка акцентная 2 пикселя; тексты
-            // колонки 5 ряда 1 и «Позже» колонки 5 ряда 2 строит RebuildSceneCheck
-            sceneCheckScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(25, GridUnitType.Star) });
-            sceneCheckScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10, GridUnitType.Star) });
-            sceneCheckScreen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(25, GridUnitType.Star) });
-            for (var i = 0; i < 5; i++)
-            {
-                sceneCheckScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                if (i < 4)
-                {
-                    sceneCheckScreen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
-                }
-            }
-
-            sceneCheckView.Background = GameStyle.Solid(GameStyle.TrackColor);
-            sceneCheckPoint.Width = 24; // круг 24 пикселя акцентного цвета (S114)
-            sceneCheckPoint.Height = 24;
-            sceneCheckPoint.Fill = GameStyle.Solid(GameStyle.AccentColor);
-            sceneCheckRingTrack.Stroke = GameStyle.Solid(GameStyle.PanelBorder); // кольцо удержания (T110s3)
-            sceneCheckRing.Stroke = GameStyle.Solid(GameStyle.AccentColor);
-            sceneCheckRingTrack.Visibility = Visibility.Visible; // пустое кольцо — контур вокруг точки
-            sceneCheckView.Children.Add(sceneCheckRingTrack);
-            sceneCheckView.Children.Add(sceneCheckRing);
-            sceneCheckView.Children.Add(sceneCheckPoint);
-            sceneCheckFrame = new Border
-            {
-                BorderBrush = GameStyle.Solid(GameStyle.AccentColor),
-                BorderThickness = new Thickness(2),
-                CornerRadius = new CornerRadius(4),
-                Child = sceneCheckView,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
+            // экран быстрой проверки сцены (T111f8pg1): построение макета уехало в подвид
+            // SceneCheckMockView; подписка размера макета остаётся в классе
+            sceneCheckMockView = new SceneCheckMockView(sceneCheckScreen, sceneCheckView, sceneCheckRing, sceneCheckViewHost);
             sceneCheckViewHost.SizeChanged += (s, e) => UpdateSceneCheckMockSize();
-            sceneCheckViewHost.Children.Add(sceneCheckFrame);
-            sceneCheckScreen.Children.Add(sceneCheckViewHost);
             // в рамке с полосой экран проверки стоит в поле содержания — слева три слота под
             // макет, справа два слота под тексты; колонки и пересадку ведёт RebuildSceneCheck
             // (T110y3b)

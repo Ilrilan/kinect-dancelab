@@ -214,8 +214,9 @@ namespace PlayerTrial
         }
 
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
-        /// <summary>Сцена обучения (S81): призрак-наставник и силуэт человека, как на входе.</summary>
-        private readonly GhostCanvas tutorialScene;
+        /// <summary>Сцена обучения (S81): призрак-наставник и силуэт человека, как на входе.
+        /// Переходник к подвиду TutorialView (T111f8pg1).</summary>
+        private GhostCanvas tutorialScene => tutorialView.Scene;
         /// <summary>Текущий шаг обучения: панель шага перестраивается только при смене шага; null: панель ещё не построена.</summary>
         private TutorialStep? tutorialStep;
         /// <summary>План шагов обучения (S157, T157): подаёт фича методом ShowTutorialPlan —
@@ -232,6 +233,7 @@ namespace PlayerTrial
         /// <summary>Точки шагов (S80; S157, T157 — по плану): пройденные, текущая, будущие;
         /// число точек — числу шагов плана (BuildTutorialDots).</summary>
         private readonly List<Ellipse> tutorialDots = new List<Ellipse>();
-        private Button? tutorialPracticeButton;
+        /// <summary>Переходник к подвиду TutorialView (T111f8pg1).</summary>
+        private Button? tutorialPracticeButton => tutorialView.PracticeButton;
     }
 }
