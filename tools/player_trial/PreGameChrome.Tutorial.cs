@@ -196,13 +196,13 @@ namespace PlayerTrial
         }
         /// <summary>Колонка текста шага обучения (T110y3e): размещение ведёт TutorialColumnPlacer;
         /// метод читают PreGameChrome.cs и RebuildTutorial.</summary>
-        private void PlaceTutorialColumn()
+        internal void PlaceTutorialColumn() // internal: ChromeGridMetrics (T111f8pg6)
         {
             Column.Place();
         }
         /// <summary>Геометрия панели наставника обучения (T110y3g): формула ведёт
         /// TutorialColumnPlacer; метод читает PreGameChrome.cs.</summary>
-        private (double Left, double Width) MentorPanelGeometry(double width, double height)
+        internal (double Left, double Width) MentorPanelGeometry(double width, double height) // internal: ChromeGridMetrics (T111f8pg6)
         {
             return Column.MentorPanelGeometry(width, height);
         }

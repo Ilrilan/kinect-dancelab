@@ -110,7 +110,7 @@ namespace PlayerTrial
         /// колонок 1-4 от ряда 1 до ряда 2; рамка акцентная 2 пикселя, точка пересчитывается.
         /// Разметка вынесена в SceneCheckMockLayout (T111f8sl31); зовут PreGameChrome.cs
         /// (SizeChanged хоста, стр. 1128, и построение экрана, стр. 1311).</summary>
-        private void UpdateSceneCheckMockSize() => MockLayout.ApplyMockSize(
+        internal void UpdateSceneCheckMockSize() => MockLayout.ApplyMockSize( // internal: ChromeGridMetrics (T111f8pg6)
             sceneCheckPointU, sceneCheckPointV, sceneCheckRingProgress);
         /// <summary>Экран быстрой проверки в сетке жестов (S114, T109t4): колонка 5 ряда 1 —
         /// «Покажите рукой на точки и держите, пока не заполнится кольцо» (0,03 высоты площади,
@@ -197,14 +197,14 @@ namespace PlayerTrial
         /// <summary>Экран быстрой проверки сцены (specs/player/trial-scene.md, S114, T109s;
         /// сетка жестов T109t4): макет телевизора 16:9 на колонках 1-4 от ряда 1 до ряда 2,
         /// тексты и «Позже» в колонке 5; шапка общая.</summary>
-        private readonly Grid sceneCheckScreen = new Grid { Visibility = Visibility.Collapsed };
+        internal readonly Grid sceneCheckScreen = new Grid { Visibility = Visibility.Collapsed }; // internal: ChromeGridMetrics (T111f8pg6)
         /// <summary>Счётчик точек быстрой проверки: «1 из 3»; вне проверки пусто.</summary>
-        private TextBlock sceneCheckCounter = new TextBlock();
+        internal TextBlock sceneCheckCounter = new TextBlock(); // internal: ChromeGridMetrics (T111f8pg6)
         /// <summary>Строка результата быстрой проверки: средняя ошибка и вердикт.</summary>
-        private TextBlock sceneCheckResult = new TextBlock();
+        internal TextBlock sceneCheckResult = new TextBlock(); // internal: ChromeGridMetrics (T111f8pg6)
         /// <summary>Подсказка «Покажите рукой на точки и держите, пока не заполнится кольцо»
         /// в колонке 5 ряда 1 (T109t4; полный текст — T110s3).</summary>
-        private TextBlock sceneCheckHint = new TextBlock();
+        internal TextBlock sceneCheckHint = new TextBlock(); // internal: ChromeGridMetrics (T111f8pg6)
         /// <summary>Область макета проверки: колонки 1-4 от ряда 1 до ряда 2; размер макета
         /// ведёт UpdateSceneCheckMockSize.</summary>
         private Grid sceneCheckViewHost = new Grid();

@@ -148,7 +148,7 @@ namespace PlayerTrial
         /// specs/player/trial-layout-gesture.md): раскладку ведёт HeaderPlateOffsets
         /// (T111f8sl12). Голос, выключенный в настройках, скрывается в том же проходе
         /// разметки: проход идёт после расстановки видимости шапки (SetBreadcrumbs).</summary>
-        private void UpdatePlateOffsets()
+        internal void UpdatePlateOffsets() // internal: ChromeGridMetrics (T111f8pg6)
         {
             if (root.ActualHeight <= 0 || headerGearButton == null)
             {

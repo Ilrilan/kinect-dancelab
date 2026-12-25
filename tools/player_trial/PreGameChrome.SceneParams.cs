@@ -61,7 +61,7 @@ namespace PlayerTrial
         /// Проверка сцены: слоты 1-3 под макет, 4-5 под тексты; параметры сцены: блоки по два
         /// слота. Зовут RebuildSceneCheck, RebuildSceneParams и UpdateGridMetrics; расчёт
         /// даёт SceneFieldColumns (T111f8sl28).</summary>
-        private void ApplySceneFieldColumns(Grid grid, int firstLeft)
+        internal void ApplySceneFieldColumns(Grid grid, int firstLeft) // internal: ChromeGridMetrics (T111f8pg6)
         {
             SceneFieldColumns.Apply(grid, root.ActualWidth, LayoutHeight, firstLeft);
         }
@@ -293,7 +293,7 @@ namespace PlayerTrial
         /// уменьшается, но не ниже 0,02 высоты площади, а тексты не обрезаются. Ширину блока
         /// даёт Measure без ограничения по ширине; вызывается при постройке таблицы и при
         /// смене размера площади.</summary>
-        private void FitSceneParamsFonts()
+        internal void FitSceneParamsFonts() // internal: ChromeGridMetrics (T111f8pg6)
         {
             var available = SceneParamsBlockWidth();
             if (double.IsNaN(available))
@@ -308,7 +308,7 @@ namespace PlayerTrial
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
         /// <summary>Таблица «Параметров сцены» (specs/player/trial-scene.md, S117, T109t1):
         /// в ряду 1 двумя блоками по семь строк (T109t4), целей жеста в таблице нет.</summary>
-        private readonly Grid sceneParamsTable = new Grid { Visibility = Visibility.Collapsed };
+        internal readonly Grid sceneParamsTable = new Grid { Visibility = Visibility.Collapsed }; // internal: ChromeGridMetrics (T111f8pg6)
         /// <summary>Сцена из последнего SetScene (S110, T109t1): значения таблицы; её ведёт окно.</summary>
         private SceneSettings sceneData = SceneSettings.Empty;
         /// <summary>Кнопки ступеней диагонали показанного экрана; перестраивает RebuildSceneParams.</summary>
@@ -325,6 +325,6 @@ namespace PlayerTrial
         /// проверок регрессии; сцены нет — «Сцена не настроена».</summary>
         private string sceneParamsText = string.Empty;
         /// <summary>Шрифт таблицы «Параметров сцены» (T109t4): 0,023 высоты площади.</summary>
-        private double sceneParamsFontPx = 14.0;
+        internal double sceneParamsFontPx = 14.0; // internal: ChromeGridMetrics (T111f8pg6)
     }
 }

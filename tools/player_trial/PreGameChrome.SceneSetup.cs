@@ -253,7 +253,7 @@ namespace PlayerTrial
             selectedSetupDiagonal = step;
             ApplySetupDiagonalHighlight(step);
         }
-        private void UpdateSceneSetupMetrics() => sceneSetupMarks.UpdateSceneSetupMetrics();
+        internal void UpdateSceneSetupMetrics() => sceneSetupMarks.UpdateSceneSetupMetrics(); // internal: ChromeGridMetrics (T111f8pg6)
         private void ApplySceneSetupDots() => sceneSetupMarks.ApplySceneSetupDots();
         private void ApplySceneSetupPoint() => sceneSetupMarks.ApplySceneSetupPoint();
         private void ApplySceneSetupRing() => sceneSetupMarks.ApplySceneSetupRing();

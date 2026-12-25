@@ -62,7 +62,7 @@ namespace PlayerTrial
         /// 733/33/8/164/62 (шапка с полем содержания, строка подсказки, зазор, полоса,
         /// нижнее поле), «Считалка» specs/player/trial-layout-gesture.md; прежняя сетка
         /// «ряд 1 / ряд 2» удалена (T110y3c).</summary>
-        private readonly RootGrid root = new RootGrid { Background = GameStyle.StageBrush() };
+        internal readonly RootGrid root = new RootGrid { Background = GameStyle.StageBrush() }; // internal: ChromeGridMetrics (T111f8pg6)
 
         /// <summary>Поле содержания новой рамки (T110y1, «Считалка»: 0,154-0,733 H): превью,
         /// карточки, таблицы. Экран рамки кладёт содержание сам.</summary>
@@ -75,12 +75,12 @@ namespace PlayerTrial
 
         /// <summary>Полоса кнопок новой рамки (T110y1, «Считалка»: 0,774-0,938 H): кнопки по
         /// StripMath.Slots (подвид `BandFrame`, T111f8l); партиалы вида читают её напрямую.</summary>
-        private Grid bandPanel => band.BandPanel;
+        internal Grid bandPanel => band.BandPanel; // internal: ChromeGridMetrics (T111f8pg6)
 
         /// <summary>Рамка с полосой (T110y1) показана: истина на экранах с жестами, ложь на
         /// входе — там пустая строка подсказки остаётся пустой (T110y1b); ведёт UseBandFrame
         /// (подвид `BandFrame`, T111f8l).</summary>
-        private bool bandFrame => band.IsBandFrame;
+        internal bool bandFrame => band.IsBandFrame; // internal: ChromeGridMetrics (T111f8pg6)
 
         /// <summary>Шапка (S142): «‹ Назад», заголовок, голос, звук обучения, плашка профиля,
         /// кнопка отладки. Высоту ведёт рамка (0,154 H, T110y1).</summary>
@@ -168,7 +168,7 @@ namespace PlayerTrial
 
         /// <summary>Холст аксонометрии 3D сцены (S118, T109t2); сцену ставит RebuildScene3d,
         /// живых людей подаёт окно на тиках.</summary>
-        private readonly SceneCanvas scene3dCanvas = new SceneCanvas("3D сцена");
+        internal readonly SceneCanvas scene3dCanvas = new SceneCanvas("3D сцена"); // internal: ChromeGridMetrics (T111f8pg6)
 
         /// <summary>Подвид экрана 3D сцены (T111f8pg3): построение подписи перенесено
         /// в Scene3dView; экран и холст остаются полями класса и приходят параметрами.</summary>
@@ -180,17 +180,17 @@ namespace PlayerTrial
 
         /// <summary>Шрифт подсказки проверки (T109t4): 0,03 высоты площади;
         /// ведёт UpdateGridMetrics.</summary>
-        private double sceneCheckHintPx = 24.0;
+        internal double sceneCheckHintPx = 24.0; // internal: ChromeGridMetrics (T111f8pg6)
 
         /// <summary>Шрифт счётчика и результата быстрой проверки (T109t4): 0,023 высоты площади.</summary>
-        private double sceneCheckInfoPx = 18.0;
+        internal double sceneCheckInfoPx = 18.0; // internal: ChromeGridMetrics (T111f8pg6)
 
         /// <summary>Шрифт «Сцена не настроена» на параметрах сцены (T109t4): 0,028 высоты площади.</summary>
-        private double sceneParamsEmptyPx = 20.0;
+        internal double sceneParamsEmptyPx = 20.0; // internal: ChromeGridMetrics (T111f8pg6)
 
         /// <summary>Текст «Сцена не настроена» на параметрах сцены; обновляет шрифт
         /// UpdateGridMetrics (T109t4); экрана нет — null.</summary>
-        private TextBlock? sceneParamsEmptyText;
+        internal TextBlock? sceneParamsEmptyText; // internal: ChromeGridMetrics (T111f8pg6)
 
         /// <summary>Заголовок неоткрытой более заглушки (панель убрана, T110y3c); держат
         /// хлебные крошки значения Stub.</summary>
@@ -201,7 +201,7 @@ namespace PlayerTrial
         private readonly HeaderView headerView = null!;
 
         /// <summary>«‹ Назад» шапки (S142): плашка с текстом уровня; на входе и в главном меню скрыта. Переходник к подвиду (T111f8pg2).</summary>
-        private Button backButton => headerView.BackButton;
+        internal Button backButton => headerView.BackButton; // internal: ChromeGridMetrics (T111f8pg6)
 
         /// <summary>Экран карточки записи (S145, T109lc): цели стоят рядами содержания,
         /// сведения читает строка состояния; отдельной панели больше нет.</summary>
@@ -223,7 +223,7 @@ namespace PlayerTrial
         private TextBlock breadcrumbs => headerView.Breadcrumbs;
 
         /// <summary>Плашка профиля в шапке; содержимое строит SetProfiles (S64). Переходник к подвиду (T111f8pg2).</summary>
-        private Button profileButton => headerView.ProfileButton;
+        internal Button profileButton => headerView.ProfileButton; // internal: ChromeGridMetrics (T111f8pg6)
 
         /// <summary>Правый ряд шапки: голос, звук обучения, плашка профиля, отладка; отступ
         /// от правого края ведёт UpdatePlateOffsets (T109lb2). Переходник к подвиду (T111f8pg2).</summary>
@@ -371,10 +371,10 @@ namespace PlayerTrial
         private readonly TutorialView tutorialView = null!;
 
         /// <summary>Панель наставника экрана обучения (S80-S82, T78): переходник к подвиду (T111f8pg1).</summary>
-        private Border tutorialMentorPanel => tutorialView.MentorPanel;
+        internal Border tutorialMentorPanel => tutorialView.MentorPanel; // internal: ChromeGridMetrics (T111f8pg6)
 
         /// <summary>Масштаб сцены наставника в панели обучения (T109ze): переходник к подвиду (T111f8pg1).</summary>
-        private ScaleTransform tutorialStageScale => tutorialView.StageScale;
+        internal ScaleTransform tutorialStageScale => tutorialView.StageScale; // internal: ChromeGridMetrics (T111f8pg6)
 
         /// <summary>Слой учебного курсора над сценой (S81): переходник к подвиду (T111f8pg1).</summary>
         private Canvas tutorialCursorLayer => tutorialView.CursorLayer;
@@ -634,88 +634,8 @@ namespace PlayerTrial
         /// <summary>Размеры по окну: плашки шапки не ниже 0,05 H (растут, если содержимое
         /// выше, T109lm), шрифты экранов сцены и входа; в рамке строки, шапка и полоса
         /// ведутся ApplyBandFrameMetrics. Сдвиг плашек от краёв ведёт UpdatePlateOffsets
-        /// (T109lb2).</summary>
-        private void UpdateGridMetrics()
-        {
-            var area = band.FrameAreaSize(); // от площади: ActualHeight корня может остаться прежним (T110y3d)
-            var height = area.Height;
-            var width = area.Width;
-            if (height <= 0 || width <= 0)
-            {
-                return; // окно ещё не разметлено
-            }
-
-            var plateHeight = 0.05 * height;
-            backButton.MinHeight = plateHeight;
-            profileButton.MinHeight = plateHeight;
-            UpdatePlateOffsets();
-            if (bandFrame)
-            {
-                band.ApplyBandFrameMetrics(); // строки рамки, шапка 0,154 H, полоса и индикатор (T110y1)
-            }
-
-            // подсказка входа стоит под заголовками блока с промежутком не меньше 0,012 высоты
-            // площади («Экраны сцены в сетке», 19.12.2026; T109lm)
-            loginNote.Margin = new Thickness(0, 0.012 * height, 0, 0);
-            // экраны сцены в рамке с полосой (T110y3b): колонки макета проверки и блоков
-            // таблицы параметров стоят по слотам ряда содержания StripMath.Row(5)
-            ApplySceneFieldColumns(sceneCheckScreen, 3);
-            ApplySceneFieldColumns(sceneParamsTable, 2);
-            // экраны сцены в сетке (T109t4): зазоры таблицы параметров и макета проверки,
-            // шрифты текстов, подсказка вращения 3D сцены и размеры полной настройки
-            sceneCheckHintPx = 0.03 * height;
-            sceneCheckInfoPx = 0.023 * height;
-            sceneParamsFontPx = 0.023 * height;
-            sceneParamsEmptyPx = 0.028 * height;
-            UpdateSceneCheckMockSize();
-            scene3dCanvas.HintFontSize = 0.02 * height;
-            // подписи рисунка 3D сцены («Телевизор N″», «Сенсор») — 0,02 высоты площади
-            // («Размеры шрифтов», 19.12.2026: 11 пикселей мелко для телевизора)
-            scene3dCanvas.LabelFontSize = 0.02 * height;
-            // экран «Ракурс»: направление положения (вторая строка подписи) — 0,025 высоты
-            // площади, номер остаётся («Размеры шрифтов», 19.12.2026); полоса положений
-            // стоит в bandPanel (T110y2)
-            CameraRowsBuilder.ApplyDirectionFonts(bandPanel, bandPanel, 0.025 * height);
-            // блок входа: заголовок («Привет, …») 0,04 высоты площади, подсказка
-            // «Встаньте в кадр и повторите» 0,028 («Размеры шрифтов», 19.12.2026)
-            loginHeading.FontSize = 0.04 * height;
-            loginNote.FontSize = 0.028 * height;
-            UpdateSceneSetupMetrics();
-            // панель наставника обучения (раскладка «Обучение», T109ze; рамка редакции 3,
-            // T110y3a: панель в поле содержания): два слота ряда содержания (T110y3i), высота —
-            // фактическая панель (поле содержания 0,579 H с полосой), в старой рамке 0,60
-            // высоты; сцена 420x520 вписывается в панель целым масштабом, поля рамки 12 и
-            // линия 1 учтены
-            var (mentorLeft, mentorWidth) = MentorPanelGeometry(width, height);
-            tutorialMentorPanel.Width = mentorWidth;
-            // левый край панели — левый край первого слота ряда содержания без листания
-            // (T110y3g): пересчёт при смене размера окна вместе с остальной геометрией; правое
-            // и вертикальное поля — 12
-            tutorialMentorPanel.Margin = new Thickness(mentorLeft, 12, 12, 12);
-            PlaceTutorialColumn(); // колонка текста шага справа от панели (T110y3e)
-            var innerW = Math.Max(1.0, mentorWidth - 26.0);
-            var panelHeight = tutorialMentorPanel.ActualHeight > 0 ? tutorialMentorPanel.ActualHeight : 0.60 * height;
-            var innerH = Math.Max(1.0, panelHeight - 26.0);
-            var stageScale = Math.Min(innerW / 420.0, innerH / 520.0);
-            tutorialStageScale.ScaleX = stageScale;
-            tutorialStageScale.ScaleY = stageScale;
-            // экраны сцены строят тексты от размеров окна: шрифты показанного экрана
-            // обновляются на месте — текст и выбор ступени не сбрасываются (T109t4)
-            if (CurrentScreen == PreGameScreen.SceneParams)
-            {
-                FitSceneParamsFonts(); // базовый шрифт и подбор по ширине блока (S140, T109t5b)
-                if (sceneParamsEmptyText != null)
-                {
-                    sceneParamsEmptyText.FontSize = sceneParamsEmptyPx;
-                }
-            }
-            else if (CurrentScreen == PreGameScreen.SceneCheck)
-            {
-                sceneCheckHint.FontSize = sceneCheckHintPx;
-                sceneCheckCounter.FontSize = sceneCheckInfoPx;
-                sceneCheckResult.FontSize = sceneCheckInfoPx;
-            }
-        }
+        /// (T109lb2). Тело в ChromeGridMetrics (T111f8pg6).</summary>
+        private void UpdateGridMetrics() => ChromeGridMetrics.Update(this);
 
         /// <summary>Строка состояния профильных экранов (S147, T109ld): сводка игрока, вопрос
         /// удаления, совет модели; на «Изменить» строку занимает поле имени. Текст строит
@@ -730,20 +650,8 @@ namespace PlayerTrial
         /// высота поля (значения ставит ApplyBandFrameMetrics); до первой разметки — доли
         /// рамки 0,733 − 0,579 = 0,154 H. Чтение позиций дерева здесь не годится: смену
         /// размера окна SizeChanged ловит посреди прохода разметки, когда поле ещё стоит
-        /// по старым строкам.</summary>
-        private double ContentFieldTop()
-        {
-            var height = LayoutHeight;
-            if (root.ActualHeight > 0 && root.RowDefinitions.Count > 0
-                && root.RowDefinitions[0].Height.IsAbsolute)
-            {
-                var row0 = root.RowDefinitions[0].Height.Value;
-                var panelHeight = double.IsNaN(contentPanel.Height) ? row0 : contentPanel.Height;
-                return Math.Max(0.0, row0 - panelHeight);
-            }
-
-            return 0.154 * height;
-        }
+        /// по старым строкам. Тело в ChromeGridMetrics (T111f8pg6).</summary>
+        private double ContentFieldTop() => ChromeGridMetrics.ContentFieldTop(this);
 
     }
 
