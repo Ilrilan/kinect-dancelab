@@ -39,7 +39,7 @@ namespace PlayerTrial
         // Чужие фичи — узкие поверхности (правило 9, T111f5b3): профили — лениво через Func,
         // фичи профилей и входа зовут друг друга в ответ. ---
         private LoginFeature? _login;
-        private LoginFeature login => _login ??= new LoginFeature(this, preGame, journal, () => Profiles, sceneCheckFeature);
+        private LoginFeature login => _login ??= new LoginFeature(this, preGame, journal, () => Profiles, sceneCheckFeature, preGameFlow); // раковина событий передана фиче (T111f4)
 
         // --- ILoginHost: явная реализация окна (шаблон выноса, пункт 3; члены окна остаются на месте) ---
         Stage ILoginHost.Stage { get => stage; set => stage = value; }

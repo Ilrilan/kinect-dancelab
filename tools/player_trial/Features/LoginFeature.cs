@@ -37,6 +37,7 @@ namespace PlayerTrial
         private readonly ILoginHost host;
         private readonly Func<IProfilesActions> profilesFactory; // лениво: профили зовут вход в ответ (T111f5b3)
         private readonly ISceneCheckActions sceneCheck; // открытие проверки и калибровка — владелец SceneCheckFeature
+        private readonly IPreGameFlow flow; // раковина событий до игры: исходы счёта подают события (T111f4)
 
         /// <summary>Фича профилей: resolving в момент вызова, не в конструкторе (T111f5b3).</summary>
         private IProfilesActions Profiles => profilesFactory();
@@ -49,15 +50,17 @@ namespace PlayerTrial
         // --- Состояние области (перенесено из MainWindow.cs, слово в слово) ---
         private readonly LoginRitual ritualCount = new LoginRitual(); // счёт «три счёта» (T111f8k)
         private readonly DuoLogin duoLogin = new DuoLogin(); // вход вдвоём: места, счёт, ответы мест (T111f8k)
+        private SceneInfo? ritualFrameScene; // кадр сцены шага-исхода: калибровку в перезаписи делает действие строки (T111f4)
 
         public LoginFeature(ILoginHost host, ILoginView preGame, SessionJournal? journal,
-            Func<IProfilesActions> profiles, ISceneCheckActions sceneCheck)
+            Func<IProfilesActions> profiles, ISceneCheckActions sceneCheck, IPreGameFlow flow)
         {
             this.host = host;
             this.preGame = preGame;
             this.journal = journal;
             this.profilesFactory = profiles;
             this.sceneCheck = sceneCheck;
+            this.flow = flow;
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы
@@ -374,8 +377,8 @@ namespace PlayerTrial
                 ritualMeasures = step.State.Measures;
                 if (step.Outcome == LoginRitualOutcome.RemeasureFinished)
                 {
-                    CalibrateSceneFromRitual(frameScene); // ритуал калибрует сцену и в перезаписи мерок (S111)
-                    FinishRemeasure();
+                    ritualFrameScene = frameScene; // кадр для калибровки в действии строки (T111f4)
+                    flow.Emit(CommandKind.LoginOutcome, RitualOutcomes.Remeasured); // перезапись мерок окончена: путь решает строка шага Remeasure (T111f4)
                     return;
                 }
 
@@ -388,26 +391,81 @@ namespace PlayerTrial
                 ritualMatch = step.Match;
                 saySink?.Invoke(DuoLoginText.SimilarityLine(string.Empty, ritualMatch));
                 journal?.Note("event", DuoLoginText.RecognitionLine("соло", ritualMatch)); // решение узнавания (T110ad2, контракт «Явные причины»)
+                flow.Emit(CommandKind.LoginOutcome, step.State.Phase == RitualPhase.Done ? RitualOutcomes.Done : RitualOutcomes.TimedOut); // исход счёта: путь решает строка шага (T111f4)
+                return;
             }
             else if (step.Outcome == LoginRitualOutcome.GreetReady)
             {
-                journal?.Reason("часы: приветствие"); // вход выполняется сам по истечении GreetHoldSec (T110ad4)
-                EnterAs(ritualMatch.Profile!, ritualMeasures); // профиль узнан в счёте (GreetReady) — не null
+                journal?.Reason("часы: приветствие"); // вход выполняется сам по истечении GreetHoldSec (T110ad4); причина пишется до события (T111f4)
+                flow.Emit(CommandKind.LoginOutcome, RitualOutcomes.Greet); // приветствие готово: строка шага зовёт Login.Enter (T111f4)
                 return;
             }
             else if (step.Outcome == LoginRitualOutcome.RestartDue)
             {
-                ritual.Reset();
-                ritualFinished = false;
-                ritualMeasures = null;
-                ritualMatch = new ProfileMatch(null, 0.0);
-                ritualFacingRad = double.NaN;
-                ritualRootPos = null;
-                leaderT = 0;
-                lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
+                flow.Emit(CommandKind.LoginOutcome, RitualOutcomes.Restart); // перезапуск счёта: строка шага зовёт Login.RitualRestart (T111f4)
+                return;
             }
 
             preGame.SetRitual(lastRitualState, ritualMatch, step.Hint);
+        }
+
+        // --- Действия строк события исхода счёта (T111f4, вход без вдвоём): тела — прежние
+        // ветки StepRitual слово в слово; данные исхода фича пишет до события, строки шагов
+        // зовут эти методы через действия таблицы (specs/player/trial-pregame-states.md,
+        // «Вход (экран Login)», поправка 25.12.2026 08:45). ---
+
+        /// <summary>Действие Login.RitualRestart строки события LoginOutcome: перезапуск
+        /// счёта — то, что делала ветка RestartDue (S63).</summary>
+        internal void RitualRestart()
+        {
+            ritual.Reset();
+            ritualFinished = false;
+            ritualMeasures = null;
+            ritualMatch = new ProfileMatch(null, 0.0);
+            ritualFacingRad = double.NaN;
+            ritualRootPos = null;
+            leaderT = 0;
+            lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
+        }
+
+        /// <summary>Действие Login.RitualResult строк события LoginOutcome: пусто — данные
+        /// исхода (мерки, совпадение, журнал, калибровка сцены) фича записала до события.</summary>
+        internal void RitualResult()
+        {
+        }
+
+        /// <summary>Действие Login.Enter строк события LoginOutcome: вход узнанного профиля —
+        /// то, что делала ветка GreetReady (S60, S61).</summary>
+        internal void RitualEnter()
+        {
+            EnterAs(ritualMatch.Profile!, ritualMeasures); // профиль узнан в счёте (GreetReady) — не null
+        }
+
+        /// <summary>Действие Login.RemeasureDone строки события LoginOutcome шага Remeasure:
+        /// то, что делала ветка RemeasureFinished после записи данных (S67, S111).</summary>
+        internal void RitualRemeasured()
+        {
+            CalibrateSceneFromRitual(ritualFrameScene); // ритуал калибрует сцену и в перезаписи мерок (S111)
+            FinishRemeasure();
+        }
+
+        /// <summary>Совпадение профиля после счёта: Known, Suggest или None — те же пороги,
+        /// что решают ряд кнопок входа (PreGameChrome.Login.cs, UpdateLoginState); условия
+        /// строк события LoginOutcome читают его по данным (T111f4).</summary>
+        internal string MatchKind()
+        {
+            var (_, known, suggest) = LoginMatch(lastRitualState, ritualMatch, remeasureProfileId != null);
+            return known ? "Known" : suggest ? "Suggest" : "None";
+        }
+
+        /// <summary>Вычисление совпадения профиля после счёта — одно на фичу и вид (T111f4):
+        /// вид зовёт с полями ряда входа (UpdateLoginState), фича — с данными окна.</summary>
+        internal static (bool Final, bool Known, bool Suggest) LoginMatch(RitualState state, ProfileMatch match, bool remeasureMode)
+        {
+            var final = !remeasureMode && (state.Phase == RitualPhase.Done || state.Phase == RitualPhase.TimedOut);
+            var known = final && match.Profile != null && match.Similarity >= ProfileMatcher.KnownAt;
+            var suggest = final && match.Profile != null && match.Similarity >= ProfileMatcher.SuggestAt;
+            return (final, known, suggest);
         }
 
         /// <summary>

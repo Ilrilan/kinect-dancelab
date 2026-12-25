@@ -43,6 +43,22 @@ namespace PlayerTrial
         /// <summary>«Выбрать профиль» ряда входа (T111f5d2ze): прежняя кнопка поднимала
         /// ProfileOpened, подписка звала OpenProfiles (MainWindow.Flow.Profiles.cs:38).</summary>
         void OpenProfilesFromLogin();
+
+        /// <summary>Действие Login.RitualRestart строки события LoginOutcome (T111f4):
+        /// перезапуск счёта входа.</summary>
+        void RitualRestart();
+
+        /// <summary>Действие Login.RitualResult строк события LoginOutcome (T111f4): данные
+        /// исхода фича записала до события, тело пустое.</summary>
+        void RitualResult();
+
+        /// <summary>Действие Login.Enter строк события LoginOutcome (T111f4): вход узнанного
+        /// профиля после приветствия.</summary>
+        void RitualEnter();
+
+        /// <summary>Действие Login.RemeasureDone строки события LoginOutcome шага Remeasure
+        /// (T111f4): конец перезаписи мерок.</summary>
+        void RitualRemeasured();
     }
 
     internal sealed partial class MainWindow : ILoginFlowNode
@@ -50,6 +66,21 @@ namespace PlayerTrial
         private void SubscribeLoginFlow()
         {
             preGame.LoginAccepted += EnterAsCurrentProfile; // «Это я» на входе (S60, S61, T72b)
+            // Читатель шага входа (T111f4, «Механизм» п.1): линза читает вид — те же значения,
+            // что ключ ряда кнопок (LoginStep, PreGameChrome.Login.cs).
+            stepReaders.Register(PreGameScreen.Login, () => preGame.LoginStep());
+            // Условия исхода счёта (T111f4, правило связки): событие LoginOutcome несёт исход
+            // в TargetId (RitualOutcomes), совпадение профиля фича считает по данным
+            // (MatchKind); образец: SceneSolved* в MainWindow.Flow.Scene.cs.
+            guards.Register(PreGameGuards.RitualRestart, step => step.Command.TargetId == RitualOutcomes.Restart);
+            guards.Register(PreGameGuards.RitualGreet, step => step.Command.TargetId == RitualOutcomes.Greet);
+            guards.Register(PreGameGuards.RitualRemeasured, step => step.Command.TargetId == RitualOutcomes.Remeasured);
+            guards.Register(PreGameGuards.RitualDoneKnown, step => step.Command.TargetId == RitualOutcomes.Done && login.MatchKind() == "Known");
+            guards.Register(PreGameGuards.RitualDoneSuggest, step => step.Command.TargetId == RitualOutcomes.Done && login.MatchKind() == "Suggest");
+            guards.Register(PreGameGuards.RitualDoneNone, step => step.Command.TargetId == RitualOutcomes.Done && login.MatchKind() == "None");
+            guards.Register(PreGameGuards.RitualTimedOutKnown, step => step.Command.TargetId == RitualOutcomes.TimedOut && login.MatchKind() == "Known");
+            guards.Register(PreGameGuards.RitualTimedOutSuggest, step => step.Command.TargetId == RitualOutcomes.TimedOut && login.MatchKind() == "Suggest");
+            guards.Register(PreGameGuards.RitualTimedOutNone, step => step.Command.TargetId == RitualOutcomes.TimedOut && login.MatchKind() == "None");
         }
 
         private void SubscribeLoginDuoFlow()
@@ -131,6 +162,10 @@ namespace PlayerTrial
             actions.Register(Targets.DuoDecline, step => node.DeclineDuoConfirm());
             actions.Register(Targets.PlayersCountPrefix, step => node.SetPlayersCount(Targets.Number(step)));
             actions.Register(Targets.LoginPickProfile, step => node.OpenProfilesFromLogin()); // вид звал OpenProfiles: выбор профиля с входа (MainWindow.Flow.Profiles.cs:38)
+            actions.Register(Targets.LoginRitualRestart, step => node.RitualRestart()); // событие исхода счёта: перезапуск счёта (T111f4)
+            actions.Register(Targets.LoginRitualResult, step => node.RitualResult()); // событие исхода счёта: данные уже записаны (T111f4)
+            actions.Register(Targets.LoginEnter, step => node.RitualEnter()); // событие исхода счёта: приветствие, вход (T111f4)
+            actions.Register(Targets.LoginRemeasureDone, step => node.RitualRemeasured()); // событие исхода счёта шага Remeasure: конец перезаписи (T111f4)
         }
 
         // Явные реализации узла семейства Login (T111f5d2a3): переход к методам окна.
@@ -147,5 +182,9 @@ namespace PlayerTrial
         void ILoginFlowNode.SetPlayersCount(int count) => SetPlayersCount(count);
         void ILoginFlowNode.OpenNewProfileScreen() => preGame.OpenNewProfileScreen(); // прежнее действие кнопок ряда (PreGameChrome.Login.cs:786, 793)
         void ILoginFlowNode.OpenProfilesFromLogin() => OpenProfiles(); // прежнее действие кнопки «Выбрать профиль» ряда: то же, что подписка ProfileOpened (MainWindow.Flow.Profiles.cs:38)
+        void ILoginFlowNode.RitualRestart() => login.RitualRestart(); // фича входа: тело прежней ветки RestartDue (T111f4)
+        void ILoginFlowNode.RitualResult() => login.RitualResult(); // данные исхода уже записаны (T111f4)
+        void ILoginFlowNode.RitualEnter() => login.RitualEnter(); // вход узнанного профиля (T111f4)
+        void ILoginFlowNode.RitualRemeasured() => login.RitualRemeasured(); // конец перезаписи мерок (T111f4)
     }
 }

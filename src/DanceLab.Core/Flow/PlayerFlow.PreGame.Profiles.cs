@@ -23,9 +23,10 @@ namespace DanceLab.Core.Flow
             {
                 // Profile.Open: плашка профиля шапки показана на всех экранах до игры
                 // (раздел 1 фактов), один безусловный Show в OpenProfiles — «Кто играет».
+                // T111f4 (вход без вдвоём): мост Profile.Close переехал со строки экрана
+                // входа на строку шага Remeasure (PlayerFlow.PreGame.Login.cs).
                 [S(PreGameScreen.Login)] = PressRow(
-                    PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen),
-                    BridgeCell(Targets.ProfileClose, PreGameScreen.Login, Targets.ProfileClose)), // мост пути: CloseProfiles, путь решает подписка
+                    PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
                 [S(PreGameScreen.Menu)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
                 [S(PreGameScreen.Styles)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),
                 [S(PreGameScreen.Records)] = PressRow(PressCell(Targets.ProfileOpen, S(PreGameScreen.Profiles), Targets.ProfileOpen)),

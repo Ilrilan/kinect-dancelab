@@ -25,6 +25,22 @@ namespace DanceLab.Core.Flow
         /// <summary>«Выбрать профиль» ряда входа (событие ProfileOpened).</summary>
         public const string LoginPickProfile = "Login.PickProfile";
 
+        /// <summary>Действие строки события LoginOutcome «перезапуск счёта» (T111f4, вход
+        /// без вдвоём; specs/player/trial-pregame-states.md, поправка 25.12.2026 08:45).</summary>
+        public const string LoginRitualRestart = "Login.RitualRestart";
+
+        /// <summary>Действие строк события LoginOutcome «счёт окончен» и «счёт не окончен
+        /// по времени» (T111f4): данные исхода фича пишет до события.</summary>
+        public const string LoginRitualResult = "Login.RitualResult";
+
+        /// <summary>Действие строк события LoginOutcome «приветствие» (T111f4): вход
+        /// узнанного профиля.</summary>
+        public const string LoginEnter = "Login.Enter";
+
+        /// <summary>Действие строки события LoginOutcome шага Remeasure (T111f4): конец
+        /// перезаписи мерок.</summary>
+        public const string LoginRemeasureDone = "Login.RemeasureDone";
+
         /// <summary>«Перезаписать мерки» экрана профиля (событие RitualRequested).</summary>
         public const string RemeasureMeasures = "Ritual.RemeasureMeasures";
 

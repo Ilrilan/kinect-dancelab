@@ -650,9 +650,8 @@ namespace PlayerTrial
             var phase = ritualState.Phase;
             var profile = ritualMatch.Profile;
             // итог ритуала: Done (мерки «в стороны») или TimedOut с мерками стойки (S63); в перезаписи узнавания нет
-            var final = !remeasureMode && (phase == RitualPhase.Done || phase == RitualPhase.TimedOut);
-            var known = final && profile != null && ritualMatch.Similarity >= ProfileMatcher.KnownAt;
-            var suggest = final && profile != null && ritualMatch.Similarity >= ProfileMatcher.SuggestAt;
+            // вычисление совпадения одно на фичу и вид (T111f4): те же пороги читает MatchKind фичи
+            var (final, known, suggest) = LoginFeature.LoginMatch(ritualState, ritualMatch, remeasureMode);
 
             // заголовок (S63, T72a; specs/player/trial-labels.md, раздел 5): в перезаписи имя режима;
             // после ритуала приветствие, вопрос или «Похоже, вы здесь впервые»; при таймауте
@@ -848,6 +847,41 @@ namespace PlayerTrial
             {
                 AddLoginButton(GameStyle.MakeSecondaryButton("Отмена", 180), () => ProfileClosed?.Invoke());
             }
+        }
+        /// <summary>Шаг экрана входа для читателя шага окна (T111f4, specs/player/trial-pregame-states.md,
+        /// «Шаги экранов», таблица «Вход (экран Login)»): те же значения, что ключ ряда кнопок
+        /// (RebuildLoginButtons): перезапись мерок — Remeasure, вопрос вдвоём — Question, вход
+        /// вдвоём — Duo, иначе фаза счёта с совпадением (Done.*, TimedOut.*), без сенсора —
+        /// NoSensor, счёт — Counting.</summary>
+        internal string LoginStep()
+        {
+            if (remeasureMode)
+            {
+                return "Remeasure"; // режим перезаписи (S67)
+            }
+
+            if (LoginDuoConfirmOffer)
+            {
+                return "Question"; // вопрос «Играем вдвоём?» (trial-duel-change, T110z1)
+            }
+
+            if (LoginDuoMode)
+            {
+                return "Duo"; // вход вдвоём (trial-duel, раздел 4, T107c2)
+            }
+
+            var (_, known, suggest) = LoginFeature.LoginMatch(ritualState, ritualMatch, remeasureMode);
+            if (ritualState.Phase == RitualPhase.Done)
+            {
+                return known ? "Done.Known" : suggest ? "Done.Suggest" : "Done.None";
+            }
+
+            if (ritualState.Phase == RitualPhase.TimedOut)
+            {
+                return known ? "TimedOut.Known" : suggest ? "TimedOut.Suggest" : "TimedOut.None";
+            }
+
+            return !sensorRunning ? "NoSensor" : "Counting";
         }
         /// <summary>Кнопка в ряд кнопок входа с промежутком 12 (S63, T72a).</summary>
         private void AddLoginButton(Button button, Action onClick)

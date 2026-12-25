@@ -22,5 +22,9 @@ namespace DanceLab.View.Tests
         public void SetPlayersCount(int count) => Note("SetPlayersCount:" + count);
         public void OpenNewProfileScreen() => Note("OpenNewProfileScreen"); // T111f5d2e: «Новый профиль» ряда входа зовёт метод вида
         public void OpenProfilesFromLogin() => Note("OpenProfilesFromLogin"); // T111f5d2ze: «Выбрать профиль» ряда входа
+        public void RitualRestart() => Note("RitualRestart"); // T111f4: событие исхода счёта — перезапуск счёта
+        public void RitualResult() => Note("RitualResult"); // T111f4: данные исхода уже записаны
+        public void RitualEnter() => Note("RitualEnter"); // T111f4: вход узнанного профиля
+        public void RitualRemeasured() => Note("RitualRemeasured"); // T111f4: конец перезаписи мерок
     }
 }
