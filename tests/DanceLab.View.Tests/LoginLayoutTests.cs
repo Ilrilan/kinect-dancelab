@@ -27,10 +27,6 @@ namespace DanceLab.View.Tests
     /// </summary>
     public class LoginLayoutTests
     {
-        /// <summary>Размеры окна тестов (окно по умолчанию 1320 на 780, «Считалка»).</summary>
-        private const double RootWidth = 1320.0;
-        private const double RootHeight = 780.0;
-
         private readonly ITestOutputHelper output;
 
         public LoginLayoutTests(ITestOutputHelper output)
@@ -39,37 +35,13 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Строит экран входа без окна: корень окна 1320 на 780, обёртка игровой площади
-        /// (PlayArea.Layout, как окно и LayoutFitsTests), в площади chrome.Root; два прохода
-        /// разметки — на первом SizeChanged входа задаёт ширины панелей. Замер (measure) выполняется
-        /// в том же STA-потоке: свойства WPF чужого потока читать нельзя.</summary>
+        /// (PlayArea.Layout, как окно и LayoutFitsTests), в площади chrome.Root; подача до показа
+        /// экрана, два прохода разметки — на первом SizeChanged входа задаёт ширины панелей.
+        /// Замер (measure) выполняется в том же STA-потоке: свойства WPF чужого потока читать
+        /// нельзя. Тонкая обёртка над общим LoginBuild.Build.</summary>
         private static void BuildLogin(Action<PreGameChrome>? feed, Action<PreGameChrome, Grid> measure)
         {
-            StaRunner.Run(() =>
-            {
-                var chrome = new PreGameChrome();
-                var chromeRoot = (Grid)chrome.Root;
-                var (areaWidth, areaHeight, top) = PlayArea.Layout(RootWidth, RootHeight);
-                var window = new Grid { Width = RootWidth, Height = RootHeight };
-                var area = new Grid();
-                window.Children.Add(area);
-                area.Children.Add(chrome.Root);
-                area.Width = areaWidth;
-                area.Height = areaHeight;
-                area.VerticalAlignment = VerticalAlignment.Top; // сдвиг сверху, полосы поровну
-                area.Margin = new Thickness(0, top, 0, 0);
-                feed?.Invoke(chrome);
-                chrome.Show(PreGameScreen.Login);
-                Arrange(window, RootWidth, RootHeight);
-                Arrange(window, RootWidth, RootHeight); // второй проход: ширины панелей от SizeChanged
-                measure(chrome, chromeRoot);
-            });
-        }
-
-        private static void Arrange(Grid root, double width, double height)
-        {
-            root.Measure(new Size(width, height));
-            root.Arrange(new Rect(0, 0, width, height));
-            root.UpdateLayout();
+            LoginBuild.Build(feed, measure, feedBeforeShow: true);
         }
 
         /// <summary>TextBlock с точным текстом в поддереве; текста нет — null.</summary>

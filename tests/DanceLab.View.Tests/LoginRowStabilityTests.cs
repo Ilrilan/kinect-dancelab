@@ -26,10 +26,6 @@ namespace DanceLab.View.Tests
     /// </summary>
     public class LoginRowStabilityTests
     {
-        /// <summary>Размеры окна тестов (окно по умолчанию 1320 на 780, «Считалка»).</summary>
-        private const double RootWidth = 1320.0;
-        private const double RootHeight = 780.0;
-
         /// <summary>Состояние «Не узнал»: ритуал завершён без совпадения с профилями (T110z4).</summary>
         private static RitualState DoneNoMatch()
         {
@@ -39,34 +35,11 @@ namespace DanceLab.View.Tests
         /// <summary>Строит экран входа без окна: корень окна 1320 на 780, обёртка игровой площади
         /// (PlayArea.Layout, как окно и LoginDuoConfirmTests), в площади chrome.Root; экран показан
         /// до подачи, два прохода разметки — второй после смен подачи. Замер выполняется в том же
-        /// STA-потоке: свойства WPF чужого потока читать нельзя.</summary>
+        /// STA-потоке: свойства WPF чужого потока читать нельзя. Тонкая обёртка над общим
+        /// LoginBuild.Build.</summary>
         private static void BuildLogin(Action<PreGameChrome> feed, Action<PreGameChrome> measure)
         {
-            StaRunner.Run(() =>
-            {
-                var chrome = new PreGameChrome();
-                var (areaWidth, areaHeight, top) = PlayArea.Layout(RootWidth, RootHeight);
-                var window = new Grid { Width = RootWidth, Height = RootHeight };
-                var area = new Grid();
-                window.Children.Add(area);
-                area.Children.Add(chrome.Root);
-                area.Width = areaWidth;
-                area.Height = areaHeight;
-                area.VerticalAlignment = VerticalAlignment.Top; // сдвиг сверху, полосы поровну
-                area.Margin = new Thickness(0, top, 0, 0);
-                chrome.Show(PreGameScreen.Login);
-                feed(chrome);
-                Arrange(window, RootWidth, RootHeight);
-                Arrange(window, RootWidth, RootHeight); // второй проход: ширины панелей от SizeChanged
-                measure(chrome);
-            });
-        }
-
-        private static void Arrange(Grid root, double width, double height)
-        {
-            root.Measure(new Size(width, height));
-            root.Arrange(new Rect(0, 0, width, height));
-            root.UpdateLayout();
+            LoginBuild.Build(feed, measure);
         }
 
         /// <summary>Две подачи SetRitual с одним состоянием не перестраивают ряд (T110z4): кнопка

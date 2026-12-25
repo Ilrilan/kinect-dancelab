@@ -21,7 +21,7 @@ namespace DanceLab.View.Tests
         {
             Rect screen = Rect.Empty, leaderLabel = Rect.Empty, leaderFrame = Rect.Empty;
             Rect userLabel = Rect.Empty, userFrame = Rect.Empty;
-            BuildLogin(1320.0, 780.0, _ => { }, (chrome, _) =>
+            LoginBuild.Build(1320.0, 780.0, _ => { }, (chrome, _) =>
             {
                 screen = LoginScreenProbe.ScreenBounds(chrome);
                 leaderLabel = LoginScreenProbe.LeaderLabelBounds(chrome);
@@ -52,7 +52,7 @@ namespace DanceLab.View.Tests
             Rect screen = Rect.Empty, leaderLabel = Rect.Empty, leaderFrame = Rect.Empty;
             Rect userLabel = Rect.Empty, userFrame = Rect.Empty;
             double canvasHeight = -1;
-            BuildLogin(1265.0, 715.0, _ => { }, (chrome, _) =>
+            LoginBuild.Build(1265.0, 715.0, _ => { }, (chrome, _) =>
             {
                 screen = LoginScreenProbe.ScreenBounds(chrome);
                 leaderLabel = LoginScreenProbe.LeaderLabelBounds(chrome);
@@ -82,7 +82,7 @@ namespace DanceLab.View.Tests
         public void SoloLogin_LargeWindow_CanvasHeightIs520()
         {
             double leaderHeight = -1, userHeight = -1;
-            BuildLogin(1920.0, 1080.0, chrome =>
+            LoginBuild.Build(1920.0, 1080.0, chrome =>
                 chrome.SetRitualScene(new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), null, 0, string.Empty), (chrome, _) =>
             {
                 leaderHeight = LoginScreenProbe.LeaderScene(chrome).ActualHeight;

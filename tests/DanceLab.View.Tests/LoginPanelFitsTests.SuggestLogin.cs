@@ -48,7 +48,7 @@ namespace DanceLab.View.Tests
         public void SuggestLogin_LowArea_RowWrapsInsideStateBlock()
         {
             Rect state = Rect.Empty, itIsMe = Rect.Empty, pick = Rect.Empty, newProfile = Rect.Empty;
-            BuildLogin(1265.0, 715.0, FeedSuggest, (chrome, root) =>
+            LoginBuild.Build(1265.0, 715.0, FeedSuggest, (chrome, root) =>
             {
                 state = LoginScreenProbe.StateBounds(chrome);
                 itIsMe = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome, "Это я"));
@@ -77,7 +77,7 @@ namespace DanceLab.View.Tests
         public void SuggestLogin_LargeWindow_SingleRowInsideStateBlock()
         {
             Rect state = Rect.Empty, itIsMe = Rect.Empty, pick = Rect.Empty, newProfile = Rect.Empty;
-            BuildLogin(1920.0, 1080.0, FeedSuggest, (chrome, root) =>
+            LoginBuild.Build(1920.0, 1080.0, FeedSuggest, (chrome, root) =>
             {
                 state = LoginScreenProbe.StateBounds(chrome);
                 itIsMe = ButtonBounds(root, LoginScreenProbe.ButtonByText(chrome, "Это я"));

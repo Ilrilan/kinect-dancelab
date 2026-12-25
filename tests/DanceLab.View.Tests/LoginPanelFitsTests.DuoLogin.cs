@@ -40,7 +40,7 @@ namespace DanceLab.View.Tests
         public void DuoLogin_StateBlockRightOfSceneFrame()
         {
             Rect stateBounds = Rect.Empty, frameBounds = Rect.Empty;
-            BuildLogin(1320.0, 780.0, chrome => chrome.SetLoginDuo(true), (chrome, _) =>
+            LoginBuild.Build(1320.0, 780.0, chrome => chrome.SetLoginDuo(true), (chrome, _) =>
             {
                 stateBounds = LoginScreenProbe.StateBounds(chrome);
                 frameBounds = LoginScreenProbe.DuoSceneFrameBounds(chrome);

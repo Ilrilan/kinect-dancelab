@@ -68,7 +68,7 @@ namespace DanceLab.View.Tests
             bool duoMode = false;
             Button? confirm = null, decline = null;
             var visibleQuestionButtons = -1;
-            BuildLogin(chrome =>
+            LoginBuild.Build(chrome =>
             {
                 chrome.SetDuoConfirmOffer(true); // вопрос показан на одиночном входе
                 chrome.SetLoginDuo(true); // вход переключён вдвоём: вопрос не рисуется (T110z1)

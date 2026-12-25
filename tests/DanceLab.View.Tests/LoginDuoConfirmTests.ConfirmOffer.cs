@@ -53,7 +53,7 @@ namespace DanceLab.View.Tests
             string heading = string.Empty, note = string.Empty, confirmText = string.Empty, declineText = string.Empty;
             int rowButtons = -1;
             bool digitHidden = true, captionHidden = true;
-            BuildLogin(chrome =>
+            LoginBuild.Build(chrome =>
             {
                 chrome.SetRitualScene(new RitualLeader(TuningSettings.DefaultHoldSec).PoseAt(0), null, 3, "Три"); // счёт 3: цифра и подпись
                 chrome.SetRitual(new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false),
@@ -93,7 +93,7 @@ namespace DanceLab.View.Tests
             bool offer = true;
             Button? confirm = null, decline = null;
             bool questionButtonsInTree = true;
-            BuildLogin(chrome =>
+            LoginBuild.Build(chrome =>
             {
                 chrome.SetDuoConfirmOffer(true);
                 chrome.SetDuoConfirmOffer(false);
