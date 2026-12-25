@@ -29,7 +29,7 @@ namespace PlayerTrial
             this.window = window;
         }
 
-        public string Tr() => window.TrackForChecks == null ? "null" : "загружен";
+        public string Tr() => window.track == null ? "null" : "загружен";
 
         /// <summary>Общий помощник регрессий (S106, T109o2, T109lk): у профиля запуска истории записи
         /// нет — первый «Старт» карточки открывает предложение показа вместо попытки. Помощник
@@ -94,7 +94,7 @@ namespace PlayerTrial
         /// <summary>Связка (номер типа) записи по Seq из каталога; записи нет — прочерк (T96).</summary>
         public string EntryTypeNo(string seq)
         {
-            return window.CatalogForChecks.FirstOrDefault(e => e.Seq == seq)?.TypeNo ?? "—";
+            return window.catalog.FirstOrDefault(e => e.Seq == seq)?.TypeNo ?? "—";
         }
 
         // клик по карточке библиотеки тем же событием мыши (T96; T111f5d2i): своего

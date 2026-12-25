@@ -44,7 +44,7 @@ namespace PlayerTrial
             this.inv = inv;
         }
 
-        public string Tr() => window.TrackForChecks == null ? "null" : "загружен";
+        public string Tr() => window.track == null ? "null" : "загружен";
 
         // границы элемента внутри площади (T110g2): экраны до трека стоят в площади, у корня
         // chrome размеры площади; допуск 0,5 — как у проверок рамки входа вдвоём
@@ -149,7 +149,7 @@ namespace PlayerTrial
             checks.Assert(danceNow != null, "кнопка «Сразу танцевать» найдена («" + step + "»)",
                 "кнопка=" + (danceNow != null));
             danceNow!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            checks.Say("шаг=" + step + " предложение-показа: «Сразу танцевать», stage=" + window.StageForChecks);
+            checks.Say("шаг=" + step + " предложение-показа: «Сразу танцевать», stage=" + window.stage);
             return true;
         }
 

@@ -162,7 +162,7 @@ namespace PlayerTrial
         {
             foreach (var (cam, videoPath) in camFiles)
             {
-                window.currentCamera = cam;
+                window.viewsFeature.CurrentCamera = cam;
                 window.ghost.CameraYawRad = MainWindow.YawRad(cam);
                 window.Checks.SetMediaOk(false);
                 window.media.Source = new Uri(videoPath);

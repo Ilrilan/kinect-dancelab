@@ -41,11 +41,11 @@ namespace PlayerTrial
             window.preGame.Show(PreGameScreen.Profile);
             var anyaBefore = window.profiles.Profiles.First(p => p.Name == "Аня");
             var versionsBefore = anyaBefore.Versions.Count;
-            window.RemeasureProfileIdForChecks = anyaBefore.Id; // как «Перезаписать мерки» (команда Ritual.RemeasureMeasures)
+            window.Profiles.remeasureProfileId = anyaBefore.Id; // как «Перезаписать мерки» (команда Ritual.RemeasureMeasures)
             window.ShowLogin();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Login, "перезапись мерок открывает экран входа",
                 "screen=" + window.preGame.CurrentScreen);
-            window.RitualDemoForChecks = true;
+            window.ritualDemo = true;
             for (var spent = 0.0; spent < window.RitualDemoLimitSec && window.preGame.CurrentScreen == PreGameScreen.Login; spent += 1.0 / 30.0)
             {
                 window.StepRitual(1.0 / 30.0);
@@ -59,10 +59,10 @@ namespace PlayerTrial
             checks.Assert(window.profiles.Current != null && window.profiles.Current.Name == "Тест", "перезапись не меняет текущий профиль",
                 "current=" + (window.profiles.Current != null ? window.profiles.Current.Name : "null"));
 
-            window.RemeasureProfileIdForChecks = anyaAfter.Id;
+            window.Profiles.remeasureProfileId = anyaAfter.Id;
             window.ShowLogin();
             window.CloseProfiles(); // «Отмена» на входе
-            checks.Assert(window.RemeasureProfileIdForChecks == null && window.preGame.CurrentScreen == PreGameScreen.Profile,
+            checks.Assert(window.Profiles.remeasureProfileId == null && window.preGame.CurrentScreen == PreGameScreen.Profile,
                 "отмена перезаписи возвращает на экран профиля", "screen=" + window.preGame.CurrentScreen);
             checks.Assert(window.profiles.Profiles.First(p => p.Name == "Аня").Versions.Count == versionsBefore + 1,
                 "отмена перезаписи не пишет мерок",
@@ -70,7 +70,7 @@ namespace PlayerTrial
             window.CloseProfiles(); // «Назад»
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu,
                 "после перезаписи «Назад» возвращает туда, откуда открыты профили", "screen=" + window.preGame.CurrentScreen);
-            window.RitualDemoForChecks = false;
+            window.ritualDemo = false;
 
             // 1f-фокус: клавиатурный фокус-гард на экране «Изменить» (specs/player/trial-layout-gesture.md,
             // S147, T109ld; specs/player/trial-pre-game.md, S100): при фокусе в поле имени буквы

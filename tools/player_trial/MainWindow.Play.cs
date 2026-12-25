@@ -73,9 +73,9 @@ namespace PlayerTrial
         /// призрак и видео-трансформы до первого показа; фича — устройства и поверхности.</summary>
         private AttemptFeature CreateAttemptFeature()
         {
-            game.UseAttemptElements(hud, countdownText, playButton, finalCard, final.FinalTitle, final.FinalTotal,
+            game.UseAttemptElements(debugPanel.Hud, debugPanel.CountdownText, debugPanel.PlayButton, final.FinalCard, final.FinalTitle, final.FinalTotal,
                 final.FinalStats, final.FinalSoloStack, final.FinalDuoGrid, final.FinalDuoNames, final.FinalDuoTitles, final.FinalDuoBigs,
-                final.FinalDuoStats, final.FinalDuoDuration, ghost, zoomSlider, videoPanel, videoZoom, videoPan);
+                final.FinalDuoStats, final.FinalDuoDuration, ghost, debugPanel.ZoomSlider, videoPanel, videoZoom, videoPan);
             return new AttemptFeature(this, game, journal, restartState, carrierState, media, media2, speedMedia, follower,
                 playerPicker, attemptSoloBody, attemptDuoPlayers, stopPoseTrackers, settingsState.StopPoseParams,
                 countdownTimer, () => recordCard, () => mediaFeature, () => historyFeature,
@@ -233,7 +233,7 @@ namespace PlayerTrial
         CanonicalTrack? IAttemptHost.Track => track;
         IAttemptClock IAttemptHost.MusicTailClock => attemptMusicTailClock;
         IAttemptClock IAttemptHost.FallbackClock => attemptFallbackClock;
-        int IAttemptHost.CountdownIndex => countdownBox.SelectedIndex;
+        int IAttemptHost.CountdownIndex => debugPanel.CountdownBox.SelectedIndex;
         TrialParams IAttemptHost.TrialParams => settingsState.TrialParams;
         IAttemptDemoInput IAttemptHost.DemoInput => this; // суррогаты регрессий: окно реализует IAttemptDemoInput поверх своих нынешних свойств (T111f8sl37)
         CanonicalFrame? IAttemptDemoInput.StopPoseDemoFrame => stopPoseDemoFrame;

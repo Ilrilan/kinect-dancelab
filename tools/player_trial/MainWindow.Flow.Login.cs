@@ -142,7 +142,7 @@ namespace PlayerTrial
             }
             else
             {
-                remeasureProfileId = null;
+                Profiles.remeasureProfileId = null;
                 preGame.Show(PreGameScreen.Menu); // после входа открывается главное меню (S140)
             }
         }
@@ -152,7 +152,7 @@ namespace PlayerTrial
         /// (editingProfileId).</summary>
         private void RemeasureMeasures(string? id)
         {
-            remeasureProfileId = id;
+            Profiles.remeasureProfileId = id;
             ShowLogin();
         }
 

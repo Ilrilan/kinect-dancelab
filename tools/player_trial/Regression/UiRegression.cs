@@ -97,7 +97,7 @@ namespace PlayerTrial
             // срабатывание вместе
             async Task StopPoseRunwayAsync(string label, double targetSec)
             {
-                speedSlider.Value = 1.0;
+                debugPanel.SpeedSlider.Value = 1.0;
                 media.Position = TimeSpan.FromSeconds(targetSec);
                 var rewound = await WaitFor(() => ClockSeconds() <= targetSec + 0.3, TimeSpan.FromSeconds(3));
                 Assert(rewound, "носитель на " + targetSec.ToString("0.00", inv) + " с перед " + label,
@@ -208,11 +208,11 @@ namespace PlayerTrial
                 await Task.Delay(300);
                 Say("шаг=F4-отладка uiMode=" + settingsState.UiMode + " pos=" + Pos() + "s paused=" + paused);
                 Assert(settingsState.UiMode == UiMode.Debug, "F4 возвращает отладку", "uiMode=" + settingsState.UiMode);
-                Assert(bars.Visibility == Visibility.Visible, "панели отладки показаны", "bars=" + bars.Visibility);
+                Assert(debugPanel.Bars.Visibility == Visibility.Visible, "панели отладки показаны", "bars=" + debugPanel.Bars.Visibility);
                 Assert(game.Top.Visibility == Visibility.Collapsed, "полоса HUD сверху скрыта", "Top=" + game.Top.Visibility);
                 Assert(game.Bottom.Visibility == Visibility.Collapsed, "полоса HUD снизу скрыта", "Bottom=" + game.Bottom.Visibility);
                 Assert(game.Overlay.Visibility == Visibility.Collapsed, "слой оверлеев скрыт", "Overlay=" + game.Overlay.Visibility);
-                Assert(angleRing.Parent == controls,
+                Assert(angleRing.Parent == debugPanel.Controls,
                     "кольцо камер в панели управления отладки (T109le: из игры не уходит)",
                     "parent=" + (angleRing.Parent?.GetType().Name ?? "null"));
                 Assert(hudPlate.Visibility == Visibility.Visible, "HUD отладки показан", "hudPlate=" + hudPlate.Visibility);
@@ -224,7 +224,7 @@ namespace PlayerTrial
                 Say("шаг=отладка-1с pos=" + Pos() + "s speedFactor=" + speedFactor.ToString("0.0", inv));
                 Assert(media.Position.TotalSeconds > p1, "видео идёт дальше после возврата", "pos=" + Pos() + "s, p1=" + p1.ToString("0.000", inv));
                 Assert(speedFactor == 1.5, "скорость 1.5 сохранена в отладке", "speedFactor=" + speedFactor.ToString("0.0", inv));
-                Assert(Math.Round(zoomSlider.Value, 1) == 2.0, "«Кадр» 2.0 сохранён в отладке", "zoom=" + Math.Round(zoomSlider.Value, 1).ToString("0.0", inv));
+                Assert(Math.Round(debugPanel.ZoomSlider.Value, 1) == 2.0, "«Кадр» 2.0 сохранён в отладке", "zoom=" + Math.Round(debugPanel.ZoomSlider.Value, 1).ToString("0.0", inv));
             }
             catch (Exception ex)
             {

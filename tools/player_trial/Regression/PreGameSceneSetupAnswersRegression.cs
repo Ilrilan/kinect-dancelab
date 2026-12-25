@@ -54,21 +54,21 @@ namespace PlayerTrial
             window.DriveGestures(GestureDemo.Stance(), 26);
             window.DriveGestures(GestureDemo.Shake(0.10), 9);
             window.DriveGestures(GestureDemo.Shake(-0.10), 9);
-            checks.Assert(window.SceneSetupStageForChecks == SceneSetupStage.Done
+            checks.Assert(window.sceneSetupStage == SceneSetupStage.Done
                     && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Done
                     && window.preGame.SceneSetupHintText == "Сцена сохранена как есть"
-                    && !double.IsNaN(window.SceneForChecks.CheckErrorM),
+                    && !double.IsNaN(window.scene.CheckErrorM),
                 "покачивание на «Точность низка» сохраняет сцену как есть",
-                "stage=" + window.SceneSetupStageForChecks + ", hint=«" + window.preGame.SceneSetupHintText + "»"
-                + ", checkErrorM=" + window.SceneForChecks.CheckErrorM.ToString("0.0000", inv) + " м");
-            var keptAsIsScene = SceneStore.Load(window.ScenePathForChecks).Current;
-            var keptAsIsDiff = Math.Abs(keptAsIsScene.CheckErrorM - window.SceneSetupLastMeanMForChecks);
+                "stage=" + window.sceneSetupStage + ", hint=«" + window.preGame.SceneSetupHintText + "»"
+                + ", checkErrorM=" + window.scene.CheckErrorM.ToString("0.0000", inv) + " м");
+            var keptAsIsScene = SceneStore.Load(window.settingsState.ScenePath).Current;
+            var keptAsIsDiff = Math.Abs(keptAsIsScene.CheckErrorM - window.sceneSetupLastMeanM);
             checks.Assert(keptAsIsScene.Screen != null && !double.IsNaN(keptAsIsScene.CheckErrorM)
                     && keptAsIsDiff < 0.005,
                 "«Сохранить как есть» пишет в файл последний экран и последнее среднее смещение",
                 "экран=" + (keptAsIsScene.Screen != null)
                 + ", checkErrorM=" + keptAsIsScene.CheckErrorM.ToString("0.0000", inv)
-                + " м, среднее=" + window.SceneSetupLastMeanMForChecks.ToString("0.0000", inv)
+                + " м, среднее=" + window.sceneSetupLastMeanM.ToString("0.0000", inv)
                 + " м, разница=" + keptAsIsDiff.ToString("0.0000", inv) + " м");
 
             // (9b) вторая рука без выбранной кнопки на «Точность низка» (S152, T110af3b,
@@ -87,10 +87,10 @@ namespace PlayerTrial
 
             window.DriveGestures(GestureDemo.WithSideArm(
                 window.GesturePointAt(window.shell.ActualWidth / 2.0, window.shell.ActualHeight / 2.0), 90.0), 20);
-            checks.Assert(window.SceneSetupStageForChecks == SceneSetupStage.AccuracyLow
+            checks.Assert(window.sceneSetupStage == SceneSetupStage.AccuracyLow
                     && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.AccuracyLow,
                 "вторая рука без кнопки в первые 1,5 с «Точность низка» ничего не делает (S152, T110ah2b)",
-                "stage=" + window.SceneSetupStageForChecks + ", step=" + window.preGame.SetupStep);
+                "stage=" + window.sceneSetupStage + ", step=" + window.preGame.SetupStep);
             for (var ticks = 0; ticks < 36; ticks++)
             {
                 window.StepSceneSetup(1.0 / 30.0); // ещё 1,2 с: суммарно 2,2 с после открытия
@@ -113,16 +113,16 @@ namespace PlayerTrial
                 SetupReachAccuracyLow();
                 var net = MainWindow.ReadWavPcm16(accuracyNetFixture);
                 window.voice.FeedFixture(net, net.Length); // команда придёт в поток окна через очередь диспетчера
-                var kept = await MainWindow.WaitFor(() => window.SceneSetupStageForChecks == SceneSetupStage.Done,
+                var kept = await MainWindow.WaitFor(() => window.sceneSetupStage == SceneSetupStage.Done,
                     TimeSpan.FromSeconds(3));
                 checks.Assert(kept && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Done
                         && window.preGame.SceneSetupHintText == "Сцена сохранена как есть",
                     "голос «нет» на «Точность низка» сохраняет сцену как есть",
-                    "stage=" + window.SceneSetupStageForChecks + ", hint=«" + window.preGame.SceneSetupHintText + "»");
+                    "stage=" + window.sceneSetupStage + ", hint=«" + window.preGame.SceneSetupHintText + "»");
                 window.preGame.SceneSetupDoneButton?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu && !window.SceneSetupActiveForChecks,
+                checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu && !window.sceneSetupActive,
                     "после голоса «нет» кнопка «Готов» открывает главное меню (S126, T110ac)",
-                    "screen=" + window.preGame.CurrentScreen + ", active=" + window.SceneSetupActiveForChecks);
+                    "screen=" + window.preGame.CurrentScreen + ", active=" + window.sceneSetupActive);
             }
             else
             {
@@ -140,14 +140,14 @@ namespace PlayerTrial
                 window.voice.FeedFixture(da, da.Length); // команда придёт в поток окна через очередь диспетчера
                 var voiceRestart = await MainWindow.WaitFor(
                     () => window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready, TimeSpan.FromSeconds(3));
-                checks.Assert(voiceRestart && window.SceneSetupStageForChecks == SceneSetupStage.Ready
+                checks.Assert(voiceRestart && window.sceneSetupStage == SceneSetupStage.Ready
                         && window.preGame.SceneSetupHintText == MainWindow.SceneSetupHintReady,
                     "голос «да» на «Точность низка» повторяет настройку: шаг готовности",
-                    "stage=" + window.SceneSetupStageForChecks + ", hint=«" + window.preGame.SceneSetupHintText + "»");
+                    "stage=" + window.sceneSetupStage + ", hint=«" + window.preGame.SceneSetupHintText + "»");
                 window.preGame.GoBack(); // выход с настройки без сохранения
-                checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu && !window.SceneSetupActiveForChecks,
+                checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu && !window.sceneSetupActive,
                     "после голоса «да» выход с настройки ведёт в главное меню",
-                    "screen=" + window.preGame.CurrentScreen + ", active=" + window.SceneSetupActiveForChecks);
+                    "screen=" + window.preGame.CurrentScreen + ", active=" + window.sceneSetupActive);
             }
             else
             {
@@ -171,7 +171,7 @@ namespace PlayerTrial
                 // tri(t) = 4·|frac(t/T + 0,25) − 0,5| − 1: значения от −1 до 1, ход линейный,
                 // скорость по модулю постоянная (T = 0,6 с)
                 var moveTri = 4.0 * Math.Abs(moveT / 0.6 + 0.25 - Math.Floor(moveT / 0.6 + 0.25)) - 1.0;
-                window.GestureDemoPoseForChecks = GestureDemo.PointAt(
+                window.gestureDemoPose = GestureDemo.PointAt(
                     moveX + (250.0 * moveTri), moveY,
                     window.shell.ActualWidth, window.shell.ActualHeight);
                 window.StepSceneSetup(1.0 / 30.0);
@@ -180,7 +180,7 @@ namespace PlayerTrial
             checks.Assert(window.sceneSetupAims.Count == 0,
                 "показ не принят, пока рука двигалась",
                 "показов=" + window.sceneSetupAims.Count.ToString(inv));
-            window.GestureDemoPoseForChecks = GestureDemo.PointAt(moveX, moveY, window.shell.ActualWidth, window.shell.ActualHeight);
+            window.gestureDemoPose = GestureDemo.PointAt(moveX, moveY, window.shell.ActualWidth, window.shell.ActualHeight);
             var moveAims = window.sceneSetupAims.Count;
             var ticksToAccept = 0;
             for (var ticks = 0; ticks < 200 && window.sceneSetupAims.Count == moveAims; ticks++)
@@ -189,13 +189,13 @@ namespace PlayerTrial
                 window.StepSceneSetup(1.0 / 30.0);
             }
 
-            window.GestureDemoPoseForChecks = null;
-            checks.Assert(window.sceneSetupAims.Count == moveAims + 1 && ticksToAccept >= (int)(window.TuningForChecks.HoldSec * 30),
+            window.gestureDemoPose = null;
+            checks.Assert(window.sceneSetupAims.Count == moveAims + 1 && ticksToAccept >= (int)(window.settingsState.Tuning.HoldSec * 30),
                 "после остановки показ принят не раньше времени удержания из настроек",
                 "показов=" + window.sceneSetupAims.Count.ToString(inv)
                 + ", тиков до приёма=" + ticksToAccept.ToString(inv));
             window.preGame.GoBack();
-            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu && !window.SceneSetupActiveForChecks,
+            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu && !window.sceneSetupActive,
                 "выход с настройки после проверки приёма ведёт в главное меню",
                 "screen=" + window.preGame.CurrentScreen);
 
@@ -210,9 +210,9 @@ namespace PlayerTrial
                 "на шаге повтора показа целей четыре: шапка с «Нет» и «Повторить показ» (T110y3b, S155)",
                 "целей=" + window.CollectGestureTargets(window.preGame.GestureRoot!).Count.ToString(inv));
             window.preGame.GoBack();
-            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu && !window.SceneSetupActiveForChecks,
+            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu && !window.sceneSetupActive,
                 "выход с шага повтора ведёт в главное меню",
-                "screen=" + window.preGame.CurrentScreen + ", active=" + window.SceneSetupActiveForChecks);
+                "screen=" + window.preGame.CurrentScreen + ", active=" + window.sceneSetupActive);
 
             // голос «да» на шаге готовности полной настройки (S84, S87, S121, T110c):
             // фикстура «да» без микрофона нажимает «Готов» — открывается шаг показов
@@ -239,9 +239,9 @@ namespace PlayerTrial
                     + ", счётчик=" + window.preGame.SceneSetupCounterText
                     + ", круг=" + window.preGame.SceneSetupPassLineText);
                 window.preGame.GoBack();
-                checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu && !window.SceneSetupActiveForChecks,
+                checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu && !window.sceneSetupActive,
                     "после голоса «да» выход с настройки ведёт в главное меню",
-                    "screen=" + window.preGame.CurrentScreen + ", active=" + window.SceneSetupActiveForChecks);
+                    "screen=" + window.preGame.CurrentScreen + ", active=" + window.sceneSetupActive);
             }
             else
             {

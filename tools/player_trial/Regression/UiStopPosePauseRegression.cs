@@ -50,7 +50,7 @@ namespace PlayerTrial
                 + ", paused=" + window.paused);
             window.stopPoseDemoFrame = StopPoseDemo.Pose();
             var poseScreensFired = await MainWindow.WaitFor(() => window.paused && window.stopPoseRollback, TimeSpan.FromSeconds(10));
-            window.speedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
+            window.debugPanel.SpeedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
             checks.Assert(poseScreensFired, "поза остановки при открытом экране ставит паузу с откатом",
                 "paused=" + window.paused + ", откат=" + window.stopPoseRollback);
             checks.Assert(!window.game.PauseCameraOpen && !window.game.PauseViewsOpen,
@@ -110,10 +110,10 @@ namespace PlayerTrial
             await StopPoseRunwayAsync("позой остановки", 0.0);
             window.stopPoseDemoFrame = StopPoseDemo.Pose();
             var stopFired = await MainWindow.WaitFor(() => window.paused && window.stopPoseRollback, TimeSpan.FromSeconds(10));
-            window.speedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
+            window.debugPanel.SpeedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
             checks.Assert(stopFired, "поза остановки через HoldSec ставит паузу с откатом",
                 "paused=" + window.paused + ", откат=" + window.stopPoseRollback
-                + ", начало=" + window.stopPoseStartClock.ToString("0.000", inv));
+                + ", начало=" + window.attemptFeature.StopPoseStartClock.ToString("0.000", inv));
             checks.Assert(window.pauseMenuOpen && window.game.PauseMenuRoot.Visibility == Visibility.Visible,
                 "меню паузы открыто", "pauseMenuOpen=" + window.pauseMenuOpen
                 + ", Root=" + window.game.PauseMenuRoot.Visibility);
@@ -132,9 +132,9 @@ namespace PlayerTrial
                 && MainWindow.FindButtonByText(window.game.PauseMenuRoot!, "К трекам") != null,
                 "кнопки меню паузы: Продолжить, Сначала, Ракурс, К трекам",
                 "тексты сверены по словарю (trial-labels.md)");
-            checks.Assert(Math.Abs(window.stopPoseStartClock - stopClock0) <= 0.5,
+            checks.Assert(Math.Abs(window.attemptFeature.StopPoseStartClock - stopClock0) <= 0.5,
                 "отметка отката — часы трека на начало позы",
-                "начало=" + window.stopPoseStartClock.ToString("0.000", inv) + ", старт=" + stopClock0.ToString("0.000", inv));
+                "начало=" + window.attemptFeature.StopPoseStartClock.ToString("0.000", inv) + ", старт=" + stopClock0.ToString("0.000", inv));
 
             // T109le: «Ракурс» меню паузы на паузе открывает экран положений (S148): планшет
             // меню спрятан, цели жеста — только кнопки экрана; «нет» закрывает экран в меню

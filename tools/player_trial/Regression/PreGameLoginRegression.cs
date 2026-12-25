@@ -42,29 +42,29 @@ namespace PlayerTrial
         {
             // 1: старт на экранах до трека без записи
             await Task.Delay(1000);
-            checks.Say("шаг=старт stage=" + window.StageForChecks + " track=" + ui.Tr() + " cardSeq=" + (window.CardSeqForChecks.Length == 0 ? "пусто" : window.CardSeqForChecks));
-            checks.Assert(window.StageForChecks == Stage.PreGame, "старт на ступени PreGame", "stage=" + window.StageForChecks);
+            checks.Say("шаг=старт stage=" + window.stage + " track=" + ui.Tr() + " cardSeq=" + (window.cardSeq.Length == 0 ? "пусто" : window.cardSeq));
+            checks.Assert(window.stage == Stage.PreGame, "старт на ступени PreGame", "stage=" + window.stage);
             checks.Assert(window.preGame.Root.Visibility == Visibility.Visible, "экраны до трека видны", "Root=" + window.preGame.Root.Visibility);
-            checks.Assert(window.playRoot.Visibility == Visibility.Collapsed, "игровой экран скрыт", "playRoot=" + window.playRoot.Visibility);
-            checks.Assert(window.TrackForChecks == null, "запись не загружена", "track=" + ui.Tr());
+            checks.Assert(window.hudShell.PlayRoot.Visibility == Visibility.Collapsed, "игровой экран скрыт", "playRoot=" + window.hudShell.PlayRoot.Visibility);
+            checks.Assert(window.track == null, "запись не загружена", "track=" + ui.Tr());
 
             // 1b-0: тик окна ведёт ритуал (S58): на экране входа записи нет, один OnTick продвигает часы ритуала
-            window.RitualDemoForChecks = true;
-            window.RitualLastTickUtcForChecks = DateTime.UtcNow.AddMilliseconds(-40.0);
+            window.ritualDemo = true;
+            window.ritualLastTickUtc = DateTime.UtcNow.AddMilliseconds(-40.0);
             window.OnTick();
-            checks.Assert(window.RitualTForChecks > 0.03, "тик окна ведёт ритуал на экране входа без записи",
-                "ritualT=" + window.RitualTForChecks.ToString("0.000", inv));
+            checks.Assert(window.ritualT > 0.03, "тик окна ведёт ритуал на экране входа без записи",
+                "ritualT=" + window.ritualT.ToString("0.000", inv));
 
             // 1b-1: человека нет — призрак стоит и не считает (S59, S63): две секунды без человека
-            window.RitualDemoForChecks = false;
+            window.ritualDemo = false;
             window.ShowLogin();
             for (var spent = 0.0; spent < 2.0; spent += 1.0 / 30.0)
             {
                 window.StepRitual(1.0 / 30.0);
             }
 
-            checks.Assert(window.LastRitualStateForChecks.Phase == RitualPhase.Waiting && window.LeaderTForChecks == 0.0, "без человека призрак не считает",
-                "phase=" + window.LastRitualStateForChecks.Phase + ", leaderT=" + window.LeaderTForChecks.ToString("0.00", inv));
+            checks.Assert(window.lastRitualState.Phase == RitualPhase.Waiting && window.leaderT == 0.0, "без человека призрак не считает",
+                "phase=" + window.lastRitualState.Phase + ", leaderT=" + window.leaderT.ToString("0.00", inv));
 
             // 1b-1-проверка: панели «Эталон» и «Вы» целиком в площади (T110g2)
             ui.AssertLoginPanelsInArea();
@@ -72,34 +72,34 @@ namespace PlayerTrial
             // 1b: демо проходит ритуал и узнаётся (S59-S63): прогон до Done шагом 1/30 с без
             // задержек, граница от констант ритуала (T110v); счёт призрака начинается с
             // появлением человека: выход из стойки на секунде часов призрака
-            window.RitualDemoForChecks = true;
+            window.ritualDemo = true;
             window.ShowLogin();
             var leftSettleAt = -1.0;
             for (var spent = 0.0; spent < window.RitualDemoLimitSec; spent += 1.0 / 30.0)
             {
                 window.StepRitual(1.0 / 30.0);
-                if (leftSettleAt < 0 && window.LastRitualStateForChecks.Phase == RitualPhase.ArmsOut)
+                if (leftSettleAt < 0 && window.lastRitualState.Phase == RitualPhase.ArmsOut)
                 {
-                    leftSettleAt = window.LeaderTForChecks;
+                    leftSettleAt = window.leaderT;
                 }
 
-                if (window.LastRitualStateForChecks.Phase == RitualPhase.Done)
+                if (window.lastRitualState.Phase == RitualPhase.Done)
                 {
                     break; // дальше часы ведёт блок приветствия (1c)
                 }
             }
 
-            checks.Say("шаг=ритуал phase=" + window.LastRitualStateForChecks.Phase + " count=" + window.LastRitualStateForChecks.Count
-                + " match=" + (window.RitualMatchForChecks.Profile != null ? window.RitualMatchForChecks.Profile.Name : "null")
-                + " similarity=" + window.RitualMatchForChecks.Similarity.ToString("0.000", inv)
+            checks.Say("шаг=ритуал phase=" + window.lastRitualState.Phase + " count=" + window.lastRitualState.Count
+                + " match=" + (window.ritualMatch.Profile != null ? window.ritualMatch.Profile.Name : "null")
+                + " similarity=" + window.ritualMatch.Similarity.ToString("0.000", inv)
                 + " versions=" + (window.profiles.Current != null ? window.profiles.Current.Versions.Count.ToString(inv) : "нет")
                 + " leaderT-стойка=" + leftSettleAt.ToString("0.00", inv));
-            checks.Assert(window.LastRitualStateForChecks.Phase == RitualPhase.Done, "демо проходит ритуал до Done", "phase=" + window.LastRitualStateForChecks.Phase);
-            checks.Assert(window.LastRitualStateForChecks.Count == 3, "ритуал считает три счёта", "count=" + window.LastRitualStateForChecks.Count);
-            checks.Assert(window.RitualMatchForChecks.Profile != null && window.RitualMatchForChecks.Profile.Name == "Демо",
-                "узнан профиль «Демо»", "match=" + (window.RitualMatchForChecks.Profile != null ? window.RitualMatchForChecks.Profile.Name : "null"));
-            checks.Assert(window.RitualMatchForChecks.Similarity >= ProfileMatcher.KnownAt, "сходство не ниже порога узнавания",
-                "similarity=" + window.RitualMatchForChecks.Similarity.ToString("0.000", inv) + ", KnownAt=" + ProfileMatcher.KnownAt.ToString("0.00", inv));
+            checks.Assert(window.lastRitualState.Phase == RitualPhase.Done, "демо проходит ритуал до Done", "phase=" + window.lastRitualState.Phase);
+            checks.Assert(window.lastRitualState.Count == 3, "ритуал считает три счёта", "count=" + window.lastRitualState.Count);
+            checks.Assert(window.ritualMatch.Profile != null && window.ritualMatch.Profile.Name == "Демо",
+                "узнан профиль «Демо»", "match=" + (window.ritualMatch.Profile != null ? window.ritualMatch.Profile.Name : "null"));
+            checks.Assert(window.ritualMatch.Similarity >= ProfileMatcher.KnownAt, "сходство не ниже порога узнавания",
+                "similarity=" + window.ritualMatch.Similarity.ToString("0.000", inv) + ", KnownAt=" + ProfileMatcher.KnownAt.ToString("0.00", inv));
             checks.Assert(leftSettleAt >= 0.9 && leftSettleAt <= 1.1, "счёт призрака начинается с появлением человека",
                 "leaderT на выходе из стойки=" + leftSettleAt.ToString("0.00", inv));
 
@@ -122,14 +122,14 @@ namespace PlayerTrial
                 "current=" + (window.profiles.Current != null ? window.profiles.Current.Name : "null"));
             checks.Assert(window.profiles.Current != null && window.profiles.Current.Versions.Count == 2, "мерки дописаны версией (versions=2)",
                 "versions=" + (window.profiles.Current != null ? window.profiles.Current.Versions.Count.ToString(inv) : "нет"));
-            checks.Assert(File.Exists(window.profilesPath), "хранилище сохранено во временный файл", "path=" + window.profilesPath);
-            window.RitualDemoForChecks = false;
+            checks.Assert(File.Exists(window.Profiles.profilesPath), "хранилище сохранено во временный файл", "path=" + window.Profiles.profilesPath);
+            window.ritualDemo = false;
 
             // 1c-сцена (specs/player/trial-scene.md, S111, T109s): ритуал сохранил направление и
             // точку игрока в файл сцены этого запуска (в регрессии data/preview/scene-demo.json);
             // в демо-позе корень (0; 0,95; 0), корпус лицом +Z — азимут 0; пола в демо-кадре нет
-            var savedScene = SceneStore.Load(window.ScenePathForChecks).Current;
-            checks.Assert(File.Exists(window.ScenePathForChecks), "файл сцены сохранён после ритуала", "path=" + window.ScenePathForChecks);
+            var savedScene = SceneStore.Load(window.settingsState.ScenePath).Current;
+            checks.Assert(File.Exists(window.settingsState.ScenePath), "файл сцены сохранён после ритуала", "path=" + window.settingsState.ScenePath);
             checks.Assert(!double.IsNaN(savedScene.FacingDeg) && Math.Abs(savedScene.FacingDeg) < 1.0,
                 "ритуал сохранил направление корпуса в сцене",
                 "facingDeg=" + savedScene.FacingDeg.ToString("0.0", inv));
@@ -209,8 +209,8 @@ namespace PlayerTrial
         /// в состояние до шага, чтобы вход по приветствию шёл как прежде.</summary>
         private void CheckLoginSuggestRowInArea()
         {
-            var savedState = window.LastRitualStateForChecks;
-            var savedMatch = window.RitualMatchForChecks;
+            var savedState = window.lastRitualState;
+            var savedMatch = window.ritualMatch;
             var suggestSimilarity = (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0;
             window.preGame.SetRitual(savedState, new ProfileMatch(savedMatch.Profile, suggestSimilarity), string.Empty);
             window.shell.UpdateLayout(); // раскладка ряда, как в соседних шагах проверки

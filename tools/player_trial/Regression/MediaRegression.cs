@@ -78,7 +78,7 @@ namespace PlayerTrial
 
                 // два ракурса эталона (specs/player/trial-reference-views.md, S131, T109zb): при
                 // --views 2 загружены оба носителя, через 2 с расхождение позиций не больше 0,1 с
-                if (viewCount == 2)
+                if (viewsFeature.ViewCount == 2)
                 {
                     Assert(secondViewPanel.Visibility == Visibility.Visible,
                         "панель второго вида показана при --views 2", "панель=" + secondViewPanel.Visibility);
@@ -128,7 +128,7 @@ namespace PlayerTrial
                     // скорости на лету — тот же путь, что в шаге «скорость 2.0» выше
                     SendKey(Key.R);
                     await Task.Delay(300);
-                    speedSlider.Value = 0.5;
+                    debugPanel.SpeedSlider.Value = 0.5;
                     var appliedM = await WaitFor(() => carrierState.SpeedSoundFile == v05Media && carrierState.SpeedSoundOpened, TimeSpan.FromSeconds(5));
                     Say("шаг=ступень0.5 файл=" + (carrierState.SpeedSoundFile ?? "нет") + " muted=" + media.IsMuted
                         + " отказ=" + (carrierState.SpeedSoundFailMessage ?? "нет"));
@@ -154,7 +154,7 @@ namespace PlayerTrial
                     Assert(driftM <= 0.1, "ступень 0.5: второй следует за временем трека",
                         "расхождение v и t/0.5=" + driftM.ToString("0.000", inv) + "s (допуск 0.1)");
 
-                    speedSlider.Value = 1.0;
+                    debugPanel.SpeedSlider.Value = 1.0;
                     await Task.Delay(300);
                     Say("шаг=ступень1 speedSound=" + (carrierState.SpeedSoundFile ?? "нет") + " muted=" + media.IsMuted);
                     Assert(carrierState.SpeedSoundFile == null && speedMedia.Source == null, "ступень 1: второй закрыт",
@@ -165,7 +165,7 @@ namespace PlayerTrial
 
                 // один ракурс (specs/player/trial-reference-views.md, S136, T109zb): панель скрыта,
                 // второй носитель закрыт и больше не ведётся; основной вид не меняется (S135)
-                if (viewCount == 2)
+                if (viewsFeature.ViewCount == 2)
                 {
                     SetViewCount(1);
                     await Task.Delay(300);

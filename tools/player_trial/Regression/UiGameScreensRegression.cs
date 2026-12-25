@@ -44,17 +44,17 @@ namespace PlayerTrial
         public async Task Run()
         {
             // F4 включает игру (по реальному пути обработки окна)
-            var cam = window.currentCamera;
+            var cam = window.viewsFeature.CurrentCamera;
             var p0 = window.media.Position.TotalSeconds;
             window.SendKey(Key.F4);
             await Task.Delay(300);
             checks.Say("шаг=F4-игра uiMode=" + window.settingsState.UiMode + " pos=" + window.Pos() + "s paused=" + window.paused);
             checks.Assert(window.settingsState.UiMode == UiMode.Game, "F4 включает игру", "uiMode=" + window.settingsState.UiMode);
-            checks.Assert(window.bars.Visibility == Visibility.Collapsed, "панели отладки скрыты", "bars=" + window.bars.Visibility);
+            checks.Assert(window.debugPanel.Bars.Visibility == Visibility.Collapsed, "панели отладки скрыты", "bars=" + window.debugPanel.Bars.Visibility);
             checks.Assert(window.game.Top.Visibility == Visibility.Visible, "полоса HUD сверху показана", "Top=" + window.game.Top.Visibility);
             checks.Assert(window.game.Bottom.Visibility == Visibility.Visible, "полоса HUD снизу показана", "Bottom=" + window.game.Bottom.Visibility);
             checks.Assert(window.game.Overlay.Visibility == Visibility.Visible, "слой оверлеев показан", "Overlay=" + window.game.Overlay.Visibility);
-            checks.Assert(window.angleRing.Parent == window.controls,
+            checks.Assert(window.angleRing.Parent == window.debugPanel.Controls,
                 "кольцо камер осталось в панели отладки (T109le: в игре — экраны крупных кнопок)",
                 "parent=" + (window.angleRing.Parent?.GetType().Name ?? "null"));
 
@@ -78,7 +78,7 @@ namespace PlayerTrial
             // T109le/T109le3: «◉» нижней полосы во время танца ставит паузу с меню и открывает
             // экран положений тем же путём, что «Ракурс» меню паузы (S103) — крупные кнопки вместо
             // прежнего кольца (S148); при открытом экране цели жеста — только его кнопки
-            var camBeforeScreens = window.currentCamera;
+            var camBeforeScreens = window.viewsFeature.CurrentCamera;
             ((Button)window.game.CameraButtonElement).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // тот же путь, что клик мышью
             window.shell.UpdateLayout();
             checks.Assert(window.paused && window.pauseMenuOpen && window.game.PauseCameraOpen && !window.game.PauseViewsOpen
@@ -109,9 +109,9 @@ namespace PlayerTrial
             checks.Assert(!window.game.PauseCameraOpen && !window.game.PauseViewsOpen,
                 "выбор положения закрыл экран положений",
                 "camera=" + window.game.PauseCameraOpen + ", views=" + window.game.PauseViewsOpen);
-            checks.Assert(window.currentCamera == "c" + pickNumber.ToString("00", inv),
+            checks.Assert(window.viewsFeature.CurrentCamera == "c" + pickNumber.ToString("00", inv),
                 "выбор положения сменил ракурс тем же путём, что кнопка ракурса",
-                "cam=" + (window.currentCamera ?? "null") + ", было=" + camBefore);
+                "cam=" + (window.viewsFeature.CurrentCamera ?? "null") + ", было=" + camBefore);
             window.SwitchAngle(camBefore); // прежний ракурс для шагов ниже (позиция сохраняется)
             await Task.Delay(300);
 
@@ -139,7 +139,7 @@ namespace PlayerTrial
                 "«Ракурсы ›» открыл экран «Ракурсы эталона»",
                 "views=" + window.game.PauseViewsOpen + ", camera=" + window.game.PauseCameraOpen);
             var viewsTargets = window.CollectPauseGestureTargets();
-            var expectedViewsButtons = (window.viewCount == 2 ? 3 : 2) + 1; // «Второй ›» только при двух ракурсах (S146); плюс «Нет» шапки (S155)
+            var expectedViewsButtons = (window.viewsFeature.ViewCount == 2 ? 3 : 2) + 1; // «Второй ›» только при двух ракурсах (S146); плюс «Нет» шапки (S155)
             checks.Assert(viewsTargets.Count == expectedViewsButtons
                     && MainWindow.FindButtonByText(window.game.PauseViewsRoot!, "Один ракурс") != null
                     && MainWindow.FindButtonByText(window.game.PauseViewsRoot!, "Два ракурса") != null,
@@ -150,16 +150,16 @@ namespace PlayerTrial
             // выбор числа ракурсов применяется сразу: панель второго вида показывается или
             // прячется (S130, S134); настройка сохраняется — этот путь проверяет раздел голоса
             // ниже, здесь экран и возврат
-            var viewsBefore = window.viewCount;
+            var viewsBefore = window.viewsFeature.ViewCount;
             var flipViewsButton = MainWindow.FindButtonByText(window.game.PauseViewsRoot!, viewsBefore == 2 ? "Один ракурс" : "Два ракурса");
             flipViewsButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Task.Delay(300);
-            checks.Assert(window.viewCount != viewsBefore
-                    && window.secondViewPanel.Visibility == (window.viewCount == 2 ? Visibility.Visible : Visibility.Collapsed),
+            checks.Assert(window.viewsFeature.ViewCount != viewsBefore
+                    && window.secondViewPanel.Visibility == (window.viewsFeature.ViewCount == 2 ? Visibility.Visible : Visibility.Collapsed),
                 "число ракурсов с экрана «Ракурсы эталона» применяется сразу",
-                "viewCount=" + window.viewCount.ToString(inv) + ", было=" + viewsBefore.ToString(inv)
+                "viewCount=" + window.viewsFeature.ViewCount.ToString(inv) + ", было=" + viewsBefore.ToString(inv)
                 + ", панель=" + window.secondViewPanel.Visibility);
-            if (window.viewCount == 2)
+            if (window.viewsFeature.ViewCount == 2)
             {
                 var openedFlip2 = await MainWindow.WaitFor(() => window.carrierState.Media2Ok, TimeSpan.FromSeconds(15));
                 checks.Assert(openedFlip2, "второй носитель открылся после «Два ракурса»", "media2Ok=" + window.carrierState.Media2Ok);
@@ -168,8 +168,8 @@ namespace PlayerTrial
             var restoreViewsButton = MainWindow.FindButtonByText(window.game.PauseViewsRoot!, viewsBefore == 2 ? "Два ракурса" : "Один ракурс");
             restoreViewsButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Task.Delay(300);
-            checks.Assert(window.viewCount == viewsBefore, "число видов возвращено к исходному",
-                "viewCount=" + window.viewCount.ToString(inv) + ", было=" + viewsBefore.ToString(inv));
+            checks.Assert(window.viewsFeature.ViewCount == viewsBefore, "число видов возвращено к исходному",
+                "viewCount=" + window.viewsFeature.ViewCount.ToString(inv) + ", было=" + viewsBefore.ToString(inv));
             if (viewsBefore == 2)
             {
                 var openedRestore2 = await MainWindow.WaitFor(() => window.carrierState.Media2Ok, TimeSpan.FromSeconds(15));
@@ -223,9 +223,9 @@ namespace PlayerTrial
             checks.Say("шаг=игра-1.2с delta=" + delta0.ToString("0.000", inv) + "s speedFactor=" + window.speedFactor.ToString("0.0", inv));
             checks.Assert(delta0 >= 0.5 && delta0 <= 5.0, "видео прошло дальше за 1.2 с", "delta=" + delta0.ToString("0.000", inv) + "s");
             checks.Assert(window.speedFactor == 1.5, "скорость 1.5 сохранена в игре", "speedFactor=" + window.speedFactor.ToString("0.0", inv));
-            checks.Assert(Math.Round(window.zoomSlider.Value, 1) == 2.0, "«Кадр» 2.0 сохранён в игре", "zoom=" + Math.Round(window.zoomSlider.Value, 1).ToString("0.0", inv));
+            checks.Assert(Math.Round(window.debugPanel.ZoomSlider.Value, 1) == 2.0, "«Кадр» 2.0 сохранён в игре", "zoom=" + Math.Round(window.debugPanel.ZoomSlider.Value, 1).ToString("0.0", inv));
             checks.Assert(window.media.SpeedRatio == 1.5, "SpeedRatio=1.5 в игре", "SpeedRatio=" + window.media.SpeedRatio.ToString("0.000", inv));
-            checks.Assert(window.currentCamera == cam, "ракурс сохранён", "cam=" + (window.currentCamera ?? "null") + ", было " + (cam ?? "null"));
+            checks.Assert(window.viewsFeature.CurrentCamera == cam, "ракурс сохранён", "cam=" + (window.viewsFeature.CurrentCamera ?? "null") + ", было " + (cam ?? "null"));
 
             // снимок игрового оформления
             window.SavePng(MainWindow.RepoPath("data/preview/trial-regress-ui.png"));

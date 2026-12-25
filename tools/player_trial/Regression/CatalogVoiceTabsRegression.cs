@@ -50,7 +50,7 @@ namespace PlayerTrial
                 var pcm = MainWindow.ReadWavPcm16(linkFixture);
                 window.voice.FeedFixture(pcm, pcm.Length); // команда придёт в поток окна через очередь диспетчера
                 cardOpened11 = await MainWindow.WaitFor(() =>
-                    window.preGame.CurrentScreen == PreGameScreen.Record && ui.EntryTypeNo(window.CardSeqForChecks) == "3",
+                    window.preGame.CurrentScreen == PreGameScreen.Record && ui.EntryTypeNo(window.cardSeq) == "3",
                     TimeSpan.FromSeconds(3));
             }
 
@@ -72,12 +72,12 @@ namespace PlayerTrial
                     TimeSpan.FromSeconds(3));
             }
 
-            checks.Say("шаг=голос cardOpened=" + cardOpened11 + " cardSeq=" + window.CardSeqForChecks
+            checks.Say("шаг=голос cardOpened=" + cardOpened11 + " cardSeq=" + window.cardSeq
                 + " базовые=" + switchedBasic11 + " продвинутые=" + switchedAdvanced11
                 + " model=" + window.voice.ModelPresent);
             checks.Assert(cardOpened11 && switchedBasic11 && switchedAdvanced11,
                 "голос: «связка три» открывает карточку, «базовые»/«продвинутые» переключают вкладку",
-                "cardOpened=" + cardOpened11 + ", cardSeq=" + window.CardSeqForChecks
+                "cardOpened=" + cardOpened11 + ", cardSeq=" + window.cardSeq
                 + ", базовые=" + switchedBasic11 + ", продвинутые=" + switchedAdvanced11);
 
             // 12: вкладка «Полные» (T98, раздел 12; S144): карточки танцев с названиями, пять

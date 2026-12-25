@@ -99,18 +99,18 @@ namespace PlayerTrial
         UiMode IUiModeSwitchHost.UiMode { get => window.settingsState.UiMode; set => window.settingsState.UiMode = value; }
         InputOptions IUiModeSwitchHost.InputOptions => window.inputOptions;
         Options IUiModeSwitchHost.Opts => window.opts;
-        string? IUiModeSwitchHost.CurrentCamera => window.currentCamera;
+        string? IUiModeSwitchHost.CurrentCamera => window.viewsFeature.CurrentCamera;
         double IUiModeSwitchHost.SpeedFactor => window.speedFactor;
-        double IUiModeSwitchHost.ZoomValue => window.zoomSlider.Value;
+        double IUiModeSwitchHost.ZoomValue => window.debugPanel.ZoomSlider.Value;
         bool IUiModeSwitchHost.ModeScene => window.mode == MainWindow.AppMode.Scene;
-        ComboBox IUiModeSwitchHost.ModeBox => window.modeBox;
-        StackPanel IUiModeSwitchHost.Bars => window.bars;
+        ComboBox IUiModeSwitchHost.ModeBox => window.debugPanel.ModeBox;
+        StackPanel IUiModeSwitchHost.Bars => window.debugPanel.Bars;
         Border IUiModeSwitchHost.HudPlate => window.hudPlate;
         FrameworkElement IUiModeSwitchHost.PreGameRoot => window.preGame.Root;
-        DockPanel IUiModeSwitchHost.PlayRoot => window.playRoot;
+        DockPanel IUiModeSwitchHost.PlayRoot => window.hudShell.PlayRoot;
         GameChrome IUiModeSwitchHost.Chrome => window.game;
         Grid IUiModeSwitchHost.Views => window.views;
-        Grid IUiModeSwitchHost.DuoViews => window.duoViews;
+        Grid IUiModeSwitchHost.DuoViews => window.duoScreen.DuoViews;
         Grid IUiModeSwitchHost.VideoPanel => window.videoPanel;
         Grid IUiModeSwitchHost.GhostPanel => window.ghostPanel;
         GhostCanvas IUiModeSwitchHost.Ghost => window.ghost;

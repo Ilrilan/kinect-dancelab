@@ -69,9 +69,9 @@ namespace DanceLab.View.Tests
                 OpenProfilesFrom(preGame, PreGameScreen.Login);
                 Assert.Equal("FromLogin", window.stepReaders.Read(PreGameScreen.Profiles));
 
-                window.RemeasureProfileIdForChecks = "p1";
+                window.Profiles.remeasureProfileId = "p1";
                 Assert.Equal("Remeasure", window.stepReaders.Read(PreGameScreen.Profiles));
-                window.RemeasureProfileIdForChecks = null;
+                window.Profiles.remeasureProfileId = null;
 
                 SetDuoSlotChoosing(window, 0);
                 Assert.Equal("DuoSlot", window.stepReaders.Read(PreGameScreen.Profiles));
@@ -123,10 +123,10 @@ namespace DanceLab.View.Tests
                     window, PreGameScreen.Profiles, "DuoSlot", CommandKind.Cancel, CommandKind.Back);
                 SetDuoSlotChoosing(window, null);
 
-                window.RemeasureProfileIdForChecks = "p1";
+                window.Profiles.remeasureProfileId = "p1";
                 PreGameStepRowsCoverage.Check(
                     window, PreGameScreen.Profiles, "Remeasure", CommandKind.Cancel, CommandKind.Back);
-                window.RemeasureProfileIdForChecks = null;
+                window.Profiles.remeasureProfileId = null;
             });
         }
 

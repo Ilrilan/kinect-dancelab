@@ -41,7 +41,7 @@ namespace PlayerTrial
             // 1c-назад (S112, T109t2): «‹ Назад» полной настройки ведёт в главное меню
             // без сохранения — файл сцены и число версий не меняются; показ за 20 тиков
             // (0,67 с — меньше остановки 0,3 с и удержания 3 с, S125) не принимается
-            var sceneBeforeBack = SceneStore.Load(window.ScenePathForChecks);
+            var sceneBeforeBack = SceneStore.Load(window.settingsState.ScenePath);
             window.StartSceneSetup();
             var backNext = MainWindow.FindButtonByText(window.preGame.Root, "Дальше ›");
             checks.Assert(backNext != null, "«Дальше ›» повторного входа найдена", "screen=" + window.preGame.CurrentScreen);
@@ -49,19 +49,19 @@ namespace PlayerTrial
             var backReady = MainWindow.FindButtonByText(window.preGame.Root, "Готов");
             checks.Assert(backReady != null, "«Готов» повторного входа найдена", "screen=" + window.preGame.CurrentScreen);
             backReady!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            window.GestureDemoPoseForChecks = window.GesturePointAt(window.shell.ActualWidth * 0.1, window.shell.ActualHeight * 0.1);
+            window.gestureDemoPose = window.GesturePointAt(window.shell.ActualWidth * 0.1, window.shell.ActualHeight * 0.1);
             for (var ticks = 0; ticks < 20; ticks++)
             {
                 window.StepSceneSetup(1.0 / 30.0);
             }
 
-            window.GestureDemoPoseForChecks = null;
+            window.gestureDemoPose = null;
             checks.Assert(window.sceneSetupAims.Count == 0, "показ без удержания (рука движется время больше удержания из настроек) не принят",
                 "показов=" + window.sceneSetupAims.Count.ToString(inv));
             window.preGame.GoBack();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu,
                 "«‹ Назад» полной настройки ведёт в главное меню", "screen=" + window.preGame.CurrentScreen);
-            var sceneAfterBack = SceneStore.Load(window.ScenePathForChecks);
+            var sceneAfterBack = SceneStore.Load(window.settingsState.ScenePath);
             checks.Assert(sceneAfterBack.Versions.Count == sceneBeforeBack.Versions.Count
                     && Math.Abs(sceneAfterBack.Current.DiagonalIn - sceneBeforeBack.Current.DiagonalIn) < 1e-9,
                 "«‹ Назад» полной настройки не пишет сцену",
@@ -77,7 +77,7 @@ namespace PlayerTrial
             var noPlaneNext = MainWindow.FindButtonByText(window.preGame.Root, "Дальше ›");
             checks.Assert(noPlaneNext != null, "«Дальше ›» шага диагонали найдена для проверки без плоскости",
                 "screen=" + window.preGame.CurrentScreen);
-            window.GestureSceneSuppressedForChecks = true;
+            window.gestureSceneSuppressed = true;
             window.gestures.Reset();
             var noPlaneSteps = window.gestures.StepCount;
             var noPlaneAim = window.GestureAimAt(noPlaneNext!);
@@ -86,7 +86,7 @@ namespace PlayerTrial
                 "полная настройка без плоскости: курсор не показывается",
                 "StepCount+" + (window.gestures.StepCount - noPlaneSteps).ToString(inv)
                 + ", курсор=" + window.gestures.CursorVisible);
-            window.GestureSceneSuppressedForChecks = false;
+            window.gestureSceneSuppressed = false;
             window.preGame.GoBack();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu,
                 "выход с настройки после проверки без плоскости ведёт в главное меню",
@@ -154,7 +154,7 @@ namespace PlayerTrial
             checks.Assert(window.preGame.Scene3dCaptionVisibility == Visibility.Visible,
                 "без сцены подпись «Сцена не настроена» видна",
                 "caption=" + window.preGame.Scene3dCaptionVisibility);
-            window.preGame.SetScene(window.SceneForChecks = SceneStore.Load(window.ScenePathForChecks).Current);
+            window.preGame.SetScene(window.scene = SceneStore.Load(window.settingsState.ScenePath).Current);
             window.preGame.Show(PreGameScreen.Menu); // продолжение регрессии — из главного меню
         }
     }

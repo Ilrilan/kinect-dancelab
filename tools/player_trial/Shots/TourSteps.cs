@@ -111,7 +111,7 @@ namespace PlayerTrial
         {
             var inv = CultureInfo.InvariantCulture;
 
-            window.zoomSlider.Value = z;
+            window.debugPanel.ZoomSlider.Value = z;
 
             // прогон сглаживания: свежий следящий кадр, сброс кадра сцены, тики от t−3 с до t
             window.follower = new FrameFollower(window.camTracks);

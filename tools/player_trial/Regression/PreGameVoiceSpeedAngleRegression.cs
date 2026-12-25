@@ -47,7 +47,7 @@ namespace PlayerTrial
             // Нет модели или фикстур: шаг пропущен; карточку открывает сценарий (S145, T109lc)
             if (window.preGame.CurrentScreen != PreGameScreen.Record)
             {
-                window.OpenRecord(window.OptsForChecks.Seq);
+                window.OpenRecord(window.opts.Seq);
                 window.shell.UpdateLayout();
             }
 
@@ -201,13 +201,13 @@ namespace PlayerTrial
                         "screen=" + window.preGame.CurrentScreen);
                     viewStart!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     ui.HandlePreviewOffer("старт-ракурс"); // первый «Старт» запуска открывает предложение показа (S106, T109o2)
-                    var viewOpened = await MainWindow.WaitFor(() => window.MediaOkForChecks && window.VideoOkForChecks, TimeSpan.FromSeconds(6));
-                    checks.Assert(viewOpened && window.StageForChecks == Stage.Play, "«Старт» с карточки открывает игру после выбора ракурса",
-                        "opened=" + viewOpened + ", stage=" + window.StageForChecks);
-                    checks.Say("шаг=старт-ракурс camera=" + window.currentCamera
+                    var viewOpened = await MainWindow.WaitFor(() => window.carrierState.MediaOk && window.carrierState.VideoOk, TimeSpan.FromSeconds(6));
+                    checks.Assert(viewOpened && window.stage == Stage.Play, "«Старт» с карточки открывает игру после выбора ракурса",
+                        "opened=" + viewOpened + ", stage=" + window.stage);
+                    checks.Say("шаг=старт-ракурс camera=" + window.viewsFeature.CurrentCamera
                         + " файл=" + Path.GetFileName(window.carrierState.CurrentVideoFile ?? string.Empty)
                         + " подпись=" + ((TextBlock)window.game.CameraTextElement).Text);
-                    checks.Assert(window.currentCamera == "c01", "открыта камера положения 1", "camera=" + (window.currentCamera ?? "нет"));
+                    checks.Assert(window.viewsFeature.CurrentCamera == "c01", "открыта камера положения 1", "camera=" + (window.viewsFeature.CurrentCamera ?? "нет"));
                     checks.Assert(((TextBlock)window.game.CameraTextElement).Text == "Ракурс 1",
                         "подпись ракурса на игровом экране — положение 1",
                         "текст=" + ((TextBlock)window.game.CameraTextElement).Text);
@@ -215,7 +215,7 @@ namespace PlayerTrial
                         "открыт файл видео камеры 1", "файл=" + Path.GetFileName(window.carrierState.CurrentVideoFile ?? "нет"));
 
                     window.BackToLibrary();
-                    window.OpenRecord(window.OptsForChecks.Seq);
+                    window.OpenRecord(window.opts.Seq);
                     checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Record && CardStatus().Contains("Ракурс 1"),
                         "повторная карточка записи помнит выбранное положение",
                         "screen=" + window.preGame.CurrentScreen + ", текст=" + CardStatus());

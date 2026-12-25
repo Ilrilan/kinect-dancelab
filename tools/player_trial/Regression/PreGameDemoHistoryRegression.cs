@@ -55,8 +55,8 @@ namespace PlayerTrial
                     window.opts = window.opts.WithSeq("gLO_sBM_cAll_d13_mLO2_ch01"); // базовая связка 2 есть в наборе регрессии
                     window.attemptOpen = true;
                     window.lastScore = new TrialScore(0.75, 0.66, 2, 0.8, 0.0);
-                    window.coverageSum = 24.0;
-                    window.coverageCount = 30;
+                    window.soloBody.CoverageSum = 24.0;
+                    window.soloBody.CoverageCount = 30;
                     window.AppendAttempt(done: true, sec: 60.0);
                     window.opts = window.opts.WithSeq(savedSeq9);
                     checks.Assert(TrialHistory.Load(historyPath).Count == 3 && window.history.Count == 3,
@@ -99,8 +99,8 @@ namespace PlayerTrial
                     // файл истории не трогает
                     var historyBytes9 = File.ReadAllBytes(historyPath);
                     var historyModified9 = File.GetLastWriteTimeUtc(historyPath);
-                    window.demoHistory = true;
-                    window.historyOwner = string.Empty; // смена признака — список перечитывается
+                    window.historyFeature.demoHistory = true;
+                    window.historyFeature.historyOwner = string.Empty; // смена признака — список перечитывается
                     window.EnsureHistory();
                     checks.Assert(window.history.Count >= 20, "демонстрационная история построена", "попыток=" + window.history.Count);
                     var demoHasBr = false;
@@ -213,8 +213,8 @@ namespace PlayerTrial
                         "экран=" + window.preGame.CurrentScreen + ", cardSeq=" + window.cardSeq + ", вариант=" + firstPickSeq);
                     window.preGame.Show(PreGameScreen.NextUp); // назад к вариантам
 
-                    window.demoHistory = false;
-                    window.historyOwner = string.Empty;
+                    window.historyFeature.demoHistory = false;
+                    window.historyFeature.historyOwner = string.Empty;
                     window.EnsureHistory();
                     checks.Assert(window.history.Count == 3, "после снимка история снова читается из файла",
                         "строк=" + window.history.Count);

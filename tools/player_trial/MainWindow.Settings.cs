@@ -67,7 +67,7 @@ namespace PlayerTrial
 
         Brush ISettingsHost.Text => Text;
 
-        Grid ISettingsHost.PlayAreaHost => playAreaHost;
+        Grid ISettingsHost.PlayAreaHost => hudShell.PlayAreaHost;
 
         Grid ISettingsHost.PlayArea => hudShell.PlayArea;
 

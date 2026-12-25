@@ -71,19 +71,19 @@ namespace PlayerTrial
             checks.Say("шаг=без-видео-ракурс1 yaw=" + window.ghost.CameraYawRad.ToString("0.000", inv)
                 + " подпись=" + ((TextBlock)window.game.CameraTextElement).Text
                 + " source=" + (window.media.Source == sourceBefore8).ToString(inv)
-                + " музыка=" + (window.CurrentMusicFileForChecks == musicFileBefore8).ToString(inv)
+                + " музыка=" + (window.carrierState.CurrentMusicFile == musicFileBefore8).ToString(inv)
                 + " videoPanel=" + window.videoPanel.Visibility);
             checks.Assert(window.ghost.CameraYawRad == MainWindow.YawRad("c01")
                 && ((TextBlock)window.game.CameraTextElement).Text == "Ракурс 1"
                 && window.videoPanel.Visibility == Visibility.Collapsed
                 && window.media.Source == sourceBefore8
-                && window.CurrentMusicFileForChecks == musicFileBefore8,
+                && window.carrierState.CurrentMusicFile == musicFileBefore8,
                 "выбор положения 1 поворачивает сцену, подпись «Ракурс 1», видео по-прежнему скрыто, источник и путь музыки не изменились",
                 "yaw=" + window.ghost.CameraYawRad.ToString("0.000", inv) + " против " + MainWindow.YawRad("c01").ToString("0.000", inv)
                 + ", текст=" + ((TextBlock)window.game.CameraTextElement).Text
                 + ", videoPanel=" + window.videoPanel.Visibility
                 + ", source=" + (window.media.Source == sourceBefore8).ToString(inv)
-                + ", музыка=" + (window.CurrentMusicFileForChecks == musicFileBefore8).ToString(inv));
+                + ", музыка=" + (window.carrierState.CurrentMusicFile == musicFileBefore8).ToString(inv));
 
             // 9: запись с видео (танцор 15) через листание исполнений (S145, T109lg): карточка
             // двумя рядами кнопок, строка состояния называет запись и сложность, «Ракурс ›»
@@ -103,30 +103,30 @@ namespace PlayerTrial
             await Task.Delay(200);
             window.shell.UpdateLayout();
             var cardWithVideo = window.preGame.CurrentScreen == PreGameScreen.Record
-                && window.CardSeqForChecks == "gLO_sFM_cAll_d15_mLO1_ch16"
+                && window.cardSeq == "gLO_sFM_cAll_d15_mLO1_ch16"
                 && window.preGame.RecordStatusText.Contains("Связка 1")
                 && window.preGame.RecordStatusText.Contains("Сложность")
                 && window.preGame.RecordStatusText.Contains("Танцор 15")
                 && MainWindow.FindButtonByText(window.preGame.Root, "1×") != null
                 && MainWindow.FindButtonByText(window.preGame.Root, "Ракурс ›") != null
                 && MainWindow.FindButtonByText(window.preGame.Root, "Старт") != null;
-            checks.Say("шаг=с-видео-карточка cardSeq=" + window.CardSeqForChecks + " состояние=" + window.preGame.RecordStatusText
+            checks.Say("шаг=с-видео-карточка cardSeq=" + window.cardSeq + " состояние=" + window.preGame.RecordStatusText
                 + " карточка=" + cardWithVideo.ToString(inv));
             MainWindow.FindButtonByText(window.preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var offerShown9 = ui.DismissPreviewOffer(); // первый «Старт» записи без строк истории открывает предложение показа (S106, T109o2)
-            var opened15 = await MainWindow.WaitFor(() => window.MediaOkForChecks && window.VideoOkForChecks, TimeSpan.FromSeconds(6));
+            var opened15 = await MainWindow.WaitFor(() => window.carrierState.MediaOk && window.carrierState.VideoOk, TimeSpan.FromSeconds(6));
             window.shell.UpdateLayout();
             checks.Say("шаг=с-видео предложение=" + offerShown9.ToString(inv)
-                + " opened=" + opened15 + " mediaOk=" + window.MediaOkForChecks + " videoOk=" + window.VideoOkForChecks
-                + " cardSeq=" + window.CardSeqForChecks + " videoPanel=" + window.videoPanel.Visibility + "@" + Grid.GetColumn(window.videoPanel)
+                + " opened=" + opened15 + " mediaOk=" + window.carrierState.MediaOk + " videoOk=" + window.carrierState.VideoOk
+                + " cardSeq=" + window.cardSeq + " videoPanel=" + window.videoPanel.Visibility + "@" + Grid.GetColumn(window.videoPanel)
                 + " ghost=" + Grid.GetColumn(window.ghostPanel) + " кнопка=" + window.game.CameraButtonElement.Visibility);
-            checks.Assert(cardWithVideo && opened15 && window.CardSeqForChecks == "gLO_sFM_cAll_d15_mLO1_ch16" && window.StageForChecks == Stage.Play
+            checks.Assert(cardWithVideo && opened15 && window.cardSeq == "gLO_sFM_cAll_d15_mLO1_ch16" && window.stage == Stage.Play
                 && Grid.GetColumn(window.videoPanel) == 0 && window.videoPanel.Visibility == Visibility.Visible
                 && Grid.GetColumn(window.ghostPanel) == 1 && window.ghostPanel.Visibility == Visibility.Visible
                 && window.game.CameraButtonElement.Visibility == Visibility.Visible
                 && window.game.CameraTextElement.Visibility == Visibility.Visible,
                 "запись с видео с карточки по S145 (два ряда кнопок, строка состояния называет запись и сложность, «Ракурс ›» на месте): файл нужной камеры подставлен, панель видео и ракурсы видны",
-                "карточка=" + cardWithVideo.ToString(inv) + ", opened=" + opened15 + ", cardSeq=" + window.CardSeqForChecks
+                "карточка=" + cardWithVideo.ToString(inv) + ", opened=" + opened15 + ", cardSeq=" + window.cardSeq
                 + ", videoPanel=" + window.videoPanel.Visibility + "@" + Grid.GetColumn(window.videoPanel)
                 + ", ghost=" + Grid.GetColumn(window.ghostPanel) + ", кнопка=" + window.game.CameraButtonElement.Visibility
                 + ", текст=" + window.game.CameraTextElement.Visibility);

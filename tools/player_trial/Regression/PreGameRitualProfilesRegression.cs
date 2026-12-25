@@ -42,19 +42,19 @@ namespace PlayerTrial
         public void Run()
         {
             // 1d: человек стоит и не поднимает руки: таймаут, узнавание по стойке (S63)
-            window.RitualDemoForChecks = true;
-            window.RitualDemoStandForChecks = true;
+            window.ritualDemo = true;
+            window.ritualDemoStand = true;
             window.ShowLogin();
-            for (var spent = 0.0; spent < MainWindow.RitualTimeoutLimitSec && window.LastRitualStateForChecks.Phase != RitualPhase.TimedOut; spent += 1.0 / 30.0)
+            for (var spent = 0.0; spent < MainWindow.RitualTimeoutLimitSec && window.lastRitualState.Phase != RitualPhase.TimedOut; spent += 1.0 / 30.0)
             {
                 window.StepRitual(1.0 / 30.0);
             }
 
-            checks.Assert(window.LastRitualStateForChecks.Phase == RitualPhase.TimedOut, "стояние без движения кончается таймаутом",
-                "phase=" + window.LastRitualStateForChecks.Phase);
-            checks.Assert(window.RitualMatchForChecks.Profile != null && window.RitualMatchForChecks.Profile.Name == "Демо", "после таймаута человек узнаётся по стойке",
-                "match=" + (window.RitualMatchForChecks.Profile != null ? window.RitualMatchForChecks.Profile.Name : "null")
-                + ", similarity=" + window.RitualMatchForChecks.Similarity.ToString("0.000", inv));
+            checks.Assert(window.lastRitualState.Phase == RitualPhase.TimedOut, "стояние без движения кончается таймаутом",
+                "phase=" + window.lastRitualState.Phase);
+            checks.Assert(window.ritualMatch.Profile != null && window.ritualMatch.Profile.Name == "Демо", "после таймаута человек узнаётся по стойке",
+                "match=" + (window.ritualMatch.Profile != null ? window.ritualMatch.Profile.Name : "null")
+                + ", similarity=" + window.ritualMatch.Similarity.ToString("0.000", inv));
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Login, "после таймаута окно ждёт человека на входе",
                 "screen=" + window.preGame.CurrentScreen);
 
@@ -69,40 +69,40 @@ namespace PlayerTrial
                 "после таймаута подсказка «Встаньте в кадр и повторите»",
                 "note=" + (window.preGame.LoginNoteText.Length == 0 ? "пусто" : "«" + window.preGame.LoginNoteText + "»"));
             var restarted = false;
-            for (var spent = 0.0; spent < 2.0 && window.LastRitualStateForChecks.Phase == RitualPhase.TimedOut; spent += 1.0 / 30.0)
+            for (var spent = 0.0; spent < 2.0 && window.lastRitualState.Phase == RitualPhase.TimedOut; spent += 1.0 / 30.0)
             {
                 window.StepRitual(1.0 / 30.0);
-                if (window.LastRitualStateForChecks.Phase == RitualPhase.Waiting)
+                if (window.lastRitualState.Phase == RitualPhase.Waiting)
                 {
                     restarted = true;
                 }
             }
 
-            checks.Assert(restarted && window.LastRitualStateForChecks.Phase == RitualPhase.Waiting,
+            checks.Assert(restarted && window.lastRitualState.Phase == RitualPhase.Waiting,
                 "таймаут перезапускает ритуал сам за 1,5 секунды",
-                "phase=" + window.LastRitualStateForChecks.Phase + ", restarted=" + restarted);
+                "phase=" + window.lastRitualState.Phase + ", restarted=" + restarted);
 
             // 1d-жесты: на входе жесты не читаются (trial-gesture-menu S72, T76): Step не вызывается
             var gestureSteps = window.gestures.StepCount;
             window.DriveGestures(window.GesturePointAt(window.shell.ActualWidth / 2.0, window.shell.ActualHeight / 2.0), 5);
             checks.Assert(window.gestures.StepCount == gestureSteps && !window.gestures.CursorVisible, "на входе жесты не читаются",
                 "StepCount+" + (window.gestures.StepCount - gestureSteps).ToString(inv) + ", cursor=" + window.gestures.CursorVisible);
-            window.RitualDemoStandForChecks = false;
+            window.ritualDemoStand = false;
 
             // 1d-кивок (S121, T110b): на входе после ритуала кивок без курсора выполняет
             // «Это я»: целей и плоскости на входе нет, Step идёт с пустым списком целей,
             // ответ головой решает окно
-            window.RitualDemoForChecks = true;
+            window.ritualDemo = true;
             window.ShowLogin();
-            for (var spent = 0.0; spent < window.RitualDemoLimitSec && window.LastRitualStateForChecks.Phase != RitualPhase.Done; spent += 1.0 / 30.0)
+            for (var spent = 0.0; spent < window.RitualDemoLimitSec && window.lastRitualState.Phase != RitualPhase.Done; spent += 1.0 / 30.0)
             {
                 window.StepRitual(1.0 / 30.0);
             }
 
-            checks.Assert(window.LastRitualStateForChecks.Phase == RitualPhase.Done
+            checks.Assert(window.lastRitualState.Phase == RitualPhase.Done
                     && window.preGame.LoginStep() == "Done.Known" && LoginScreenProbe.ButtonByText(window.preGame, "Это я") != null,
                 "после ритуала на входе ждёт строка шага Done.Known и кнопка «Это я» (S121, T111f4k2: кивок ведёт строка Confirm шага)",
-                "phase=" + window.LastRitualStateForChecks.Phase + ", step=" + window.preGame.LoginStep());
+                "phase=" + window.lastRitualState.Phase + ", step=" + window.preGame.LoginStep());
             var loginNodSteps = window.gestures.StepCount;
             window.DriveGestures(GestureDemo.Stance(), 30); // стойка: часы трекера идут, жеста нет
             checks.Assert(window.gestures.StepCount > loginNodSteps && !window.gestures.CursorVisible,
@@ -113,25 +113,25 @@ namespace PlayerTrial
             checks.Assert(!window.gestures.CursorVisible && window.preGame.CurrentScreen == PreGameScreen.Menu,
                 "на входе после ритуала кивок без курсора выполняет «Это я»",
                 "screen=" + window.preGame.CurrentScreen + ", курсор=" + window.gestures.CursorVisible);
-            window.RitualDemoForChecks = false;
+            window.ritualDemo = false;
 
             // 1e: после ритуала без совпадения профиль выбран или создан из списка со входа: мерки входа дописаны (S61)
             window.profiles = DemoProfiles.Build(withDemo: false, demoCurrent: false);
-            window.AppliedProfileIdForChecks = null;
+            window.Profiles.appliedProfileId = null;
             window.preGame.SetProfiles(window.profiles);
             window.ShowLogin();
-            window.RitualDemoForChecks = true;
+            window.ritualDemo = true;
             for (var spent = 0.0; spent < window.RitualDemoLimitSec; spent += 1.0 / 30.0)
             {
                 window.StepRitual(1.0 / 30.0);
-                if (window.RitualFinishedForChecks)
+                if (window.ritualFinished)
                 {
                     break; // Done: дальше ведут следующие шаги (граница от констант, T110v)
                 }
             }
 
-            checks.Assert(window.RitualFinishedForChecks && window.RitualMatchForChecks.Similarity < ProfileMatcher.SuggestAt, "без совпадения профиль не предложен",
-                "similarity=" + window.RitualMatchForChecks.Similarity.ToString("0.000", inv));
+            checks.Assert(window.ritualFinished && window.ritualMatch.Similarity < ProfileMatcher.SuggestAt, "без совпадения профиль не предложен",
+                "similarity=" + window.ritualMatch.Similarity.ToString("0.000", inv));
             checks.Assert(window.preGame.LoginNoteText == "Создайте профиль или выберите из списка"
                     + "\nКивните — новый профиль, покачайте головой — выбрать из списка",
                 "вход без совпадения зовёт создать или выбрать профиль (T110z4)",
@@ -177,11 +177,11 @@ namespace PlayerTrial
                 + ", versions=" + (window.profiles.Current != null ? window.profiles.Current.Versions.Count.ToString(inv) : "нет"));
 
             window.ShowLogin();
-            window.RitualDemoForChecks = true;
+            window.ritualDemo = true;
             for (var spent = 0.0; spent < window.RitualDemoLimitSec; spent += 1.0 / 30.0)
             {
                 window.StepRitual(1.0 / 30.0);
-                if (window.RitualFinishedForChecks)
+                if (window.ritualFinished)
                 {
                     break; // Done: дальше ведут следующие шаги (граница от констант, T110v)
                 }
@@ -195,7 +195,7 @@ namespace PlayerTrial
                 + ", versions=" + (window.profiles.Current != null ? window.profiles.Current.Versions.Count.ToString(inv) : "нет"));
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu, "после создания профиля открыто главное меню",
                 "screen=" + window.preGame.CurrentScreen);
-            window.RitualDemoForChecks = false;
+            window.ritualDemo = false;
         }
     }
 }

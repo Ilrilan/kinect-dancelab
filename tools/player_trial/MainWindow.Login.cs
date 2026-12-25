@@ -62,8 +62,8 @@ namespace PlayerTrial
         BodyMeasures? ILoginHost.RitualMeasures { get => ritualMeasures; set => ritualMeasures = value; }
         bool ILoginHost.RitualDemo => ritualDemo;
         bool ILoginHost.RitualDemoStand => ritualDemoStand;
-        string? ILoginHost.RemeasureProfileId { get => remeasureProfileId; set => remeasureProfileId = value; }
-        double ILoginHost.FloorYm => floorYm;
+        string? ILoginHost.RemeasureProfileId { get => Profiles.remeasureProfileId; set => Profiles.remeasureProfileId = value; }
+        double ILoginHost.FloorYm => sceneFeature.FloorYm;
         double ILoginHost.RitualFacingRad { get => ritualFacingRad; set => ritualFacingRad = value; }
         DanceLab.Core.Scene.Vec3? ILoginHost.RitualRootPos { get => ritualRootPos; set => ritualRootPos = value; }
         RitualTracker[] ILoginHost.DuoRitual => duoRitual;
@@ -71,7 +71,7 @@ namespace PlayerTrial
         ProfileMatch[] ILoginHost.DuoRitualMatch => duoRitualMatch;
         bool[] ILoginHost.DuoRitualFinished => duoRitualFinished;
         UserProfile?[] ILoginHost.DuoSlotProfiles => duoSlotProfiles;
-        bool[] ILoginHost.DuoSoloAsked => duoSoloAsked;
+        bool[] ILoginHost.DuoSoloAsked => Profiles.duoSoloAsked;
         int? ILoginHost.DuoSlotChoosing { get => duoSlotChoosing; set => duoSlotChoosing = value; }
         int? ILoginHost.DuoSlotCreating { get => duoSlotCreating; set => duoSlotCreating = value; }
         bool ILoginHost.DuoConfirmDeclined { get => duoConfirmDeclined; set => duoConfirmDeclined = value; }
@@ -79,7 +79,7 @@ namespace PlayerTrial
         int? ILoginHost.DuoDemoRightBodyId { get => duoDemoRightBodyId; set => duoDemoRightBodyId = value; }
         Action<string>? ILoginHost.SaySink => saySink;
         int ILoginHost.LoginDemoPeople => LoginDemoPeople;
-        System.Windows.Controls.DockPanel ILoginHost.PlayRoot => playRoot;
+        System.Windows.Controls.DockPanel ILoginHost.PlayRoot => hudShell.PlayRoot;
         RitualLeader ILoginHost.RitualLeader => ritualLeader;
         int ILoginHost.DuoDemoLeftId => DuoDemoLeftId;
         int ILoginHost.DuoDemoRightId => DuoDemoRightId;

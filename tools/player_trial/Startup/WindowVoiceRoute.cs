@@ -77,7 +77,7 @@ namespace PlayerTrial
                     StepSpeedVoice(window, 1);
                     break;
                 case VoiceAction.SpeedNormal when record:
-                    window.speedSlider.Value = 1.0;
+                    window.debugPanel.SpeedSlider.Value = 1.0;
                     break;
                 case VoiceAction.ViewAngle when command.TypeNumber != null && record: // ракурс голосом на карточке записи (S93, T108c); на паузе ракурс уходит в таблицу (T111f3b2)
                     window.VoiceViewAngle(command.TypeNumber.Value, onPause: false);
@@ -134,7 +134,7 @@ namespace PlayerTrial
 
             if (Math.Abs(target - window.speedFactor) > tolerance)
             {
-                window.speedSlider.Value = target;
+                window.debugPanel.SpeedSlider.Value = target;
             }
         }
     }

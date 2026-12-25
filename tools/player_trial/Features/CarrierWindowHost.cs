@@ -40,7 +40,7 @@ namespace PlayerTrial
         Stage ICarrierEventsHost.stage => window.stage;
         PreGameScreen ICarrierEventsHost.CurrentScreen => window.preGame.CurrentScreen;
         bool ICarrierEventsHost.paused => window.paused;
-        int ICarrierEventsHost.viewCount => window.viewCount;
+        int ICarrierEventsHost.viewCount => window.viewsFeature.ViewCount;
         SessionJournal? ICarrierEventsHost.journal => window.journal;
         bool ICarrierEventsHost.PauseCameraOpen => window.game.PauseCameraOpen;
         bool ICarrierEventsHost.PauseViewsOpen => window.game.PauseViewsOpen;

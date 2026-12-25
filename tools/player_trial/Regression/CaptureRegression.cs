@@ -87,14 +87,14 @@ namespace PlayerTrial
 
             // демонстрационное хранилище профилей — тот же путь настройки, что у регрессии pregame
             // (T111c): рабочий файл профилей не используется, узнавание по записи идёт против демо-хранилища
-            profilesPath = Path.Combine(RepoRoot(), "data", "preview", "pre-game", "profiles-regress.json");
-            if (File.Exists(profilesPath))
+            Profiles.profilesPath = Path.Combine(RepoRoot(), "data", "preview", "pre-game", "profiles-regress.json");
+            if (File.Exists(Profiles.profilesPath))
             {
-                File.Delete(profilesPath);
+                File.Delete(Profiles.profilesPath);
             }
 
             profiles = DemoProfiles.Build(withDemo: true, demoCurrent: false);
-            appliedProfileId = profiles.CurrentId;
+            Profiles.appliedProfileId = profiles.CurrentId;
             preGame.SetProfiles(profiles);
             saySink = line => Say(line); // строки SayDebug («сходство N», «угол N принят…») идут в протокол (T111c)
 
@@ -127,12 +127,12 @@ namespace PlayerTrial
                     List<double> shakeSecs;
                     List<CaptureCursorSample> buffer;
                     List<CursorFrameSample> frames;
-                    lock (captureSync)
+                    lock (tracker.captureSync)
                     {
-                        nodSecs = new List<double>(captureNodSecs);
-                        shakeSecs = new List<double>(captureShakeSecs);
-                        buffer = new List<CaptureCursorSample>(captureCursorBuffer);
-                        frames = new List<CursorFrameSample>(captureCursorFrames); // честные метрики (T110h5)
+                        nodSecs = new List<double>(tracker.captureNodSecs);
+                        shakeSecs = new List<double>(tracker.captureShakeSecs);
+                        buffer = new List<CaptureCursorSample>(tracker.captureCursorBuffer);
+                        frames = new List<CursorFrameSample>(tracker.captureCursorFrames); // честные метрики (T110h5)
                     }
 
                     Say("кадров протокола: кивков=" + nodSecs.Count.ToString(inv)

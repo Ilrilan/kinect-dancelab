@@ -212,10 +212,10 @@ namespace DanceLab.View.Tests
                 var chrome = new PreGameChrome(); // сцена обучения строится в конструкторе
                 tutorial = chrome.TutorialScene.UserAtReferenceRoot;
                 var window = new MainWindow(new Options()); // без Show: призраки — поля окна
-                game = window.GameGhost.UserAtReferenceRoot;
-                second = window.SecondGameGhost.UserAtReferenceRoot;
-                zoneLeft = window.DuoZoneGhostLeft.UserAtReferenceRoot;
-                zoneRight = window.DuoZoneGhostRight.UserAtReferenceRoot;
+                game = window.ghost.UserAtReferenceRoot;
+                second = window.secondGhost.UserAtReferenceRoot;
+                zoneLeft = window.duoScreen.ZoneGhostLeft.UserAtReferenceRoot;
+                zoneRight = window.duoScreen.ZoneGhostRight.UserAtReferenceRoot;
             });
 
             Assert.True(tutorial, "у сцены обучения выключен UserAtReferenceRoot");

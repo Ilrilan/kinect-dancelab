@@ -71,27 +71,12 @@ namespace PlayerTrial
         /// <summary>Тёмная подпись на выбранной (синей) кнопке камеры (S24): тёмный текст на синем.</summary>
         private static readonly Brush RingActiveText = Frozen(new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14)));
 
-        internal Options OptsForChecks => opts; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение: поле окна переписывается при смене записи
         // отладочная панель (B7b) — подвид DebugPanelView (T111f8vw4): элементы отладочного
         // оформления построены у подвида, окно держит переходники с прежними именами, типами
         // и доступностью; обработчики событий, читающие состояние окна, подписаны в окне
-        private readonly DebugPanelView debugPanel = null!;
-        internal ComboBox trackerBox => debugPanel.TrackerBox; // internal: WindowChromeSetup (T111f8mw3)
-        internal Button recordButton => debugPanel.RecordButton; // internal: WindowChromeSetup (T111f8mw3)
-
-        // переключатель режимов одного окна (S16): «Проба» / «Сцена сенсора»
-        internal ComboBox modeBox => debugPanel.ModeBox; // internal: WindowViewParts (T111f8mw2)
-
+        internal readonly DebugPanelView debugPanel = null!; // internal: читатели напрямую (T111f8mw7)
         // панель «Сцена сенсора» (S16) — подвид SensorPanelView (T111f8vw1)
-        private readonly SensorPanelView sensorPanel = null!;
-        internal Grid sceneView => sensorPanel.SceneView; // internal: WindowViewParts (T111f8mw2)
-
-        // вторая строка тулбара: управление воспроизведением (S12), отсчёт попытки (S14), ракурс (S13), скорость (S17)
-        internal Button playButton => debugPanel.PlayButton; // internal: WindowViewParts (T111f8mw2)
-        internal Button restartButton => debugPanel.RestartButton; // internal: WindowViewParts (T111f8mw2)
-        internal Button attemptButton => debugPanel.AttemptButton; // internal: WindowViewParts (T111f8mw2)
-        // S24: поле отсчёта — высота обычного поля, а не ряда тулбара
-        internal ComboBox countdownBox => debugPanel.CountdownBox; // internal: Regression/UiCountdownRestartRegression.cs (T111f8sr)
+        internal readonly SensorPanelView sensorPanel = null!; // internal: читатели напрямую (T111f8mw7)
 
         // кольцо камер (S13; ориентация T108e): кнопки ракурсов по окружности вокруг «танцора» —
         // вид сверху, камера 1 вверху (лицо), камера 5 внизу (спина), шаг 40°;
@@ -104,37 +89,18 @@ namespace PlayerTrial
         internal readonly Canvas angleRing = new Canvas { Width = CameraRing.CanvasW, Height = CameraRing.CanvasH, Margin = new Thickness(10, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center }; // internal: Regression/UiGameScreensRegression (T111f8sr)
         internal readonly List<Button> ringButtons = new List<Button>(); // internal: Regression/CatalogBrowseRegression (К16-cat1)
 
-        /// <summary>Стрелка танцора в центре кольца (T108e): не кнопка и не цель жеста — для
-        /// проверок регрессии.</summary>
-        public FrameworkElement RingArrowElement => cameraRing.Arrow;
-        private readonly CameraRingView cameraRing = null!;
-        // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
-        internal string? currentCamera { get => viewsFeature.CurrentCamera; set => viewsFeature.CurrentCamera = value; } // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
+        internal readonly CameraRingView cameraRing = null!; // internal: читатели напрямую (T111f8mw7)
 
         /// <summary>Выбранный игроком ракурс (c01…c09, specs/player/trial-catalog.md, раздел 13, T108b):
         /// null — не выбран. Пишут кнопки кольца игрового экрана (далее — карточка записи и голос),
         /// учитывается при загрузке записи: wanted = viewCamera ?? opts.Camera.</summary>
         internal string? viewCamera; // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
-        internal Slider speedSlider => debugPanel.SpeedSlider; // internal: Regression/MusicPlaybackRegression.cs, MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs, Regression/UiStartRegression (T111f8sr)
 
-        // регулятор кадра (S21, T11): множитель поверх авто-зума видео (T12: авто-кадр по bbox танцора)
-        // и зума сцены призраков; умолчание 1.0 (чистый авто-кадр); один слайдер меняет оба сразу (S19)
-        internal Slider zoomSlider => debugPanel.ZoomSlider; // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)
-        internal TextBlock countdownText => debugPanel.CountdownText;
         internal readonly DispatcherTimer countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; // internal: WindowChromeSetup (T111f8mw3)
 
         // финальный экран итогов трека (T20, аудит P1.9) — подвид FinalScreenView (T111f8vw1):
         // карточка по центру сцены призраков; «Старт» = попытка, «К трекам» уводит в библиотеку
-        private readonly FinalScreenView final = null!;
-        internal Border finalCard => final.FinalCard; // internal: Regression/DuoPlayFinalRegression (T111f8sr)
-        internal Button finalRetryButton => final.FinalRetryButton; // internal: WindowViewParts (T111f8mw2)
-        internal Button finalCloseButton => final.FinalCloseButton; // internal: WindowViewParts (T111f8mw2)
-
-        // Сумма и счётчик покрытий оценённых кадров одного игрока (T20): TrialScore.Coverage —
-        // покрытие последнего сравнения, не среднее, поэтому копятся по кадрам. Одиночная игра
-        // держит их в soloBody, у окна прежние имена полей (T107d); игрок пары — своё в PlayerRun.
-        internal double coverageSum { get => soloBody.CoverageSum; set => soloBody.CoverageSum = value; } // internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression (T111f8sr)
-        internal int coverageCount { get => soloBody.CoverageCount; set => soloBody.CoverageCount = value; } // internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression (T111f8sr)
+        internal readonly FinalScreenView final = null!; // internal: читатели напрямую (T111f8mw7)
 
         internal readonly ScaleTransform videoZoom = new ScaleTransform(1.0, 1.0); // internal: WindowViewParts (T111f8mw2); зум кадра видео (S21), ведёт авто-кадр × слайдер на тике
         internal readonly TranslateTransform videoPan = new TranslateTransform(); // internal: WindowViewParts (T111f8mw2); авто-панорама видео (S21, T12), ведёт следящий кадр
@@ -162,27 +128,16 @@ namespace PlayerTrial
         // Держатель создаётся вместе с окном: защита часов читается в начале каждого тика, в том числе
         // когда фича попытки ещё не создана. Читатели обращаются к держателю напрямую (T111f8mw5). ---
         internal readonly RestartState restartState = new RestartState(); // internal: читатели держателя (T111f8mw5)
-        // T111f8ab: ходовое состояние попытки хранит PlayState фичи; имя прежнее, регрессии читают в ходе попытки
-        internal double stopPoseStartClock => attemptFeature.StopPoseStartClock; // internal: Regression/UiStopPosePauseRegression, UiPauseContinueRegression (T111f8sr)
 
         // --- Второй вид эталона (specs/player/trial-reference-views.md, S131-S133, S135, S136, T109zb):
         // окно поменьше в правом нижнем углу панели сцены — видео второй камеры (media2) или призрак
         // эталона под углом второй камеры (secondGhost); ведение за основным носителем —
         // UpdateSecondView на тике, часы трека остаются media.Position ---
-        // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
-        internal int viewCount { get => viewsFeature.ViewCount; set => viewsFeature.ViewCount = value; } // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)                // 1 или 2 ракурса эталона (S130): appearance.json, --views перекрывает
-        internal int ViewCountForChecks => viewCount; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
-
-        internal string AppearancePathForChecks => settingsState.AppearancePath; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
-
         internal string TuningPathForChecks => settingsState.TuningPath; // internal: Regression/PreGameMenuRegression (К16-f), только чтение: путь задаётся при старте
 
         /// <summary>Наставник ритуала в темпе настройки (S3): один экземпляр на ритуал,
         /// пересоздаётся в ApplyTuning.</summary>
         internal RitualLeader ritualLeader = new RitualLeader(TuningSettings.DefaultHoldSec); // internal: StartupLoginShots, StartupDuoShots (T111f8st2)
-        // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
-        internal string secondViewCamera { get => viewsFeature.SecondViewCamera; set => viewsFeature.SecondViewCamera = value; }  // камера второго вида (S132): appearance.json, --camera2 перекрывает // internal: Regression/UiPauseVoiceViewsRegression.cs, Regression/DuoNoVideoRegression (T111f8sr)
-        internal string SecondViewCameraForChecks => secondViewCamera; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
         internal int secondViewCorrections;        // счётчик исправлений позиции media2 (диагностика, S131) // internal: Regression/DuoPlayStartRegression (T111f8sr)
 
         /// <summary>Носитель второго вида: без звука всегда (IsMuted и Volume 0), Manual, Uniform —
@@ -216,12 +171,11 @@ namespace PlayerTrial
         };
 
         internal RitualTracker ritual = null!; // создаёт WindowSettingsLoader.ApplyTuning в темпе настройки (T110ae2, T111f8mw3); internal: WindowSettingsLoader (T111f8mw3)
-        private double ritualT;                                   // часы ритуала, секунды
-        private double leaderT;                                   // часы призрака-руководителя, секунды
+        internal double ritualT;                                   // часы ритуала, секунды // internal: читатели напрямую (T111f8mw7)
+        internal double leaderT;                                   // часы призрака-руководителя, секунды // internal: читатели напрямую (T111f8mw7)
         internal ProfileMatch ritualMatch = new ProfileMatch(null, 0.0); // internal: Regression/CaptureRunRegression (T111f8sr)
         private BodyMeasures? ritualMeasures;
-        private bool ritualFinished;                              // Done обработан
-        internal string? remeasureProfileId { get => Profiles.remeasureProfileId; set => Profiles.remeasureProfileId = value; } // internal: StartupLoginShots (T111f8st2)
+        internal bool ritualFinished;                              // Done обработан // internal: читатели напрямую (T111f8mw7)
         internal DateTime ritualLastTickUtc = DateTime.MinValue; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
         /// <summary>Верхняя граница прогона демо-ритуала до таймаута (секунды ритуала, T110v):
         /// TimeoutSec с запасом на перестановку часов призрака; цикл выходит по TimedOut.</summary>
@@ -293,29 +247,12 @@ namespace PlayerTrial
 
         /// <summary>Игровой экран вдвоём (trial-duel, S4, T107e) — подвид (T111f8vw2): сетка
         /// duoViews, зоны игроков, призраки зон и разделители; построение у подвида.</summary>
-        private readonly DuoScreenView duoScreen = null!;
-
-        internal Grid duoViews => duoScreen.DuoViews; // internal: Regression/DuoPlayStartRegression, DuoPlaySoloRegression, DuoNoVideoRegression (T111f8sr)
-
-        internal Grid duoLeftZone => duoScreen.LeftZone; // internal: Regression/DuoPlayStartRegression, DuoNoVideoRegression (T111f8sr)
-
-        internal Grid duoRightZone => duoScreen.RightZone; // internal: Regression/DuoPlayStartRegression, DuoNoVideoRegression (T111f8sr)
-
-        internal GhostCanvas zoneGhostLeft => duoScreen.ZoneGhostLeft; // internal: Regression/DuoPlayFinalRegression, DuoNoVideoRegression (T111f8sr)
-
-        internal GhostCanvas zoneGhostRight => duoScreen.ZoneGhostRight; // internal: Regression/DuoPlayFinalRegression, DuoNoVideoRegression (T111f8sr)
+        internal readonly DuoScreenView duoScreen = null!; // internal: читатели напрямую (T111f8mw7)
 
         // Призраки для безоконных тестов (S123, T110g): переключатель UserAtReferenceRoot включён
         // у призрака игрового экрана и у зон игры вдвоём (T110k): ось середины зоны — корень
         // эталона, призрак игрока стоит у корня эталона и сдвинут только своим перемещением
         // (S123, trial-duel T107f); у призрака второго вида выключен.
-        internal GhostCanvas GameGhost => ghost;
-
-        internal GhostCanvas SecondGameGhost => secondGhost;
-
-        internal GhostCanvas DuoZoneGhostLeft => duoScreen.ZoneGhostLeft;
-
-        internal GhostCanvas DuoZoneGhostRight => duoScreen.ZoneGhostRight;
 
         /// <summary>Отставание правого демонстрационного игрока, секунд (trial-duel, S12, T107e):
         /// контракт уточнён по T107d — при 0,3 с скорер почти догонял (разница 1-2 %).</summary>
@@ -366,22 +303,6 @@ namespace PlayerTrial
 
 
 
-        /// <summary>Точки быстрой проверки на экране (S114, T109s): левый верхний квадрант,
-        /// правый нижний, центр; u — 0 левый край, v — 0 низ.</summary>
-        internal static (double U, double V)[] SceneCheckPoints => SceneCheckFeature.SceneCheckPoints; // internal: Regression/PreGameSceneDemos (К16-c)
-
-        /// <summary>Допуск средней ошибки быстрой проверки, м: не больше — сцена верна (S114, на глаз).</summary>
-        internal static double SceneCheckTolM => SceneCheckFeature.SceneCheckTolM; // internal: Regression/PreGameSceneCheckRegression (К16-e)
-
-        /// <summary>Быстрая проверка сцены идёт (S114, T109s).</summary>
-        internal bool sceneCheckActive { get => sceneCheckFeature.sceneCheckActive; set => sceneCheckFeature.sceneCheckActive = value; } // internal: Regression/PreGameSceneDemos читает (К16-c), PreGameSceneCheckRegression пишет (К16-e)
-
-        /// <summary>Номер подсвеченной точки быстрой проверки, 0..2.</summary>
-        internal int sceneCheckIndex => sceneCheckFeature.sceneCheckIndex; // internal: Regression/PreGameSceneDemos (К16-c)
-
-        /// <summary>Ошибки зафиксированных точек, м (S114).</summary>
-        internal double[] sceneCheckErrors => sceneCheckFeature.sceneCheckErrors; // internal: Regression/PreGameSceneCheckRegression (К16-e), только чтение
-
         /// <summary>До каких часов проверки итог простоя стоит на экране, затем меню само
         /// (S126, T110ac); итога нет — −1.</summary>
 
@@ -425,8 +346,7 @@ namespace PlayerTrial
         private const double SceneSetupDoneSec = 4.0;
 
         /// <summary>Полная настройка идёт (S112, T109t2).</summary>
-        private bool sceneSetupActive;
-        internal bool SceneSetupActiveForChecks => sceneSetupActive; // internal: Regression/PreGameSceneSetup*Regression (К16-g), только чтение: поле переписывает фича настройки
+        internal bool sceneSetupActive; // internal: читатели напрямую (T111f8mw7)
 
         internal SceneSetupStage sceneSetupStage = SceneSetupStage.Diagonal; // internal: WindowGestureTick (T111f8in3)
 
@@ -435,17 +355,16 @@ namespace PlayerTrial
 
         /// <summary>Место круга, показы которого идут или в зону которого игра требует сместиться
         /// (S113, S128, T110af3b).</summary>
-        private SceneSetupPlace sceneSetupPlace = SceneSetupPlace.Center;
+        internal SceneSetupPlace sceneSetupPlace = SceneSetupPlace.Center; // internal: читатели напрямую (T111f8mw7)
 
         /// <summary>Номер подсвеченной точки места, 0..4 (S112).</summary>
-        private int sceneSetupPoint;
+        internal int sceneSetupPoint; // internal: читатели напрямую (T111f8mw7)
 
         /// <summary>Экран прошлого решения: действует после поправки (S113).</summary>
         internal ScreenPlane? sceneSetupSolved; // internal: WindowGestureTick (T111f8in3)
 
         /// <summary>Среднее смещение показов прошлого сошедшегося места, м (S113).</summary>
-        private double sceneSetupLastMeanM = double.NaN;
-        internal double SceneSetupLastMeanMForChecks => sceneSetupLastMeanM; // internal: Regression/PreGameSceneSetup*Regression (К16-g), только чтение: поле переписывают окно и фича настройки
+        internal double sceneSetupLastMeanM = double.NaN; // internal: читатели напрямую (T111f8mw7)
 
         /// <summary>Центр настройки (S128, T110af3b): X и Z середины плеч игрока, среднее по
         /// принятым показам центра первого круга; не определён — NaN.</summary>
@@ -460,8 +379,7 @@ namespace PlayerTrial
 
         /// <summary>Строка состояния шага показов зовёт вернуться в зону (S128, T110af3b):
         /// игрок вернулся — строка снова «Точка N из 5».</summary>
-        private bool sceneSetupZoneAsked;
-        internal bool SceneSetupZoneAskedForChecks => sceneSetupZoneAsked; // internal: Regression/PreGameSceneSetup*Regression (К16-g), только чтение: поле переписывает фича настройки
+        internal bool sceneSetupZoneAsked; // internal: читатели напрямую (T111f8mw7)
 
         /// <summary>Момент открытия шага «Точность низка» на часах настройки (S130, T110af3b):
         /// от него ведётся задержка кива без выбранной кнопки; шага нет — NaN.</summary>
@@ -469,7 +387,7 @@ namespace PlayerTrial
 
         /// <summary>До каких часов настройки держится строка результата перед вторым кругом;
         /// паузы нет — −1 (S113).</summary>
-        private double sceneSetupPauseUntil = -1.0;
+        internal double sceneSetupPauseUntil = -1.0; // internal: читатели напрямую (T111f8mw7)
 
         /// <summary>Часы полной настройки для трекера луча и удержаний, секунды.</summary>
         private double sceneSetupClock;
@@ -489,26 +407,13 @@ namespace PlayerTrial
         /// и ореолов нет, кивок и покачивание считаются.</summary>
         internal static readonly IReadOnlyList<GestureTarget> NoGestureTargets = new GestureTarget[0]; // internal: WindowGestureTick (T111f8in3)
 
-        internal bool tutorialFrozen { get => tutorial.tutorialFrozen; set => tutorial.tutorialFrozen = value; } // пересылка: поле переехало в TutorialFeature (T111f5b); ставят снимки
         /// <summary>Шаг «Остановка танца» обучения (S137, T109ze): трекер позы игрока; выдержка
         /// по умолчанию StopPoseParams.HoldSec (четыре секунды) — та же, что в танце, по правилу
         /// владельца о задержках на неподвижное положение 3-5 секунд (T109zg); сработал — шаг
         /// засчитан.</summary>
         private readonly StopPoseTracker tutorialStopTracker; // создаётся в конструкторе с общими параметрами (T110ae2); живёт в окне, фича получает его в конструкторе (T111f5b)
 
-        /// <summary>Канонический кадр игрока вместо сенсора на шаге остановки (регрессия подаёт
-        /// StopPoseDemo.Pose(), T109ze): его видят сцена обучения и трекер шага; null — как обычно.</summary>
-        internal CanonicalFrame? tutorialDemoFrame { get => tutorial.tutorialDemoFrame; set => tutorial.tutorialDemoFrame = value; } // пересылка: поле переехало в TutorialFeature (T111f5b); ставит регрессия; internal: Regression/PreGameTutorialStepsRegression (К16-j)
-
         internal bool voiceFrozen;                              // часы индикатора голоса стоят (снимок состояния); internal: ShotBeams (T111f8st1)
-
-        /// <summary>Файл хранилища профилей из --profiles; относительный путь от корня репозитория (S68, T71).</summary>
-        public string profilesPath { get => Profiles.profilesPath; internal set => Profiles.profilesPath = value; } // internal: Regression/PreGameLoginRegression читает (К16-d) // internal: Regression/UiCountdownRestartRegression.cs (T111f8sr)
-
-        /// <summary>Текущий профиль из последнего применения хранилища: смена сбрасывает калибровку (S67, T71).</summary>
-        internal string? appliedProfileId { get => Profiles.appliedProfileId; set => Profiles.appliedProfileId = value; } // internal: Regression/PreGameHistoryTailRegression (T111f8sr)
-
-        internal Stage StageForChecks => stage; // internal: Regression/PreGameUiChecks (К16-b), только чтение
 
         /// <summary>Запись открытой карточки (S66, T70): «Старт» грузит её, пусто — карточка не открыта.</summary>
         internal string cardSeq = string.Empty; // internal: Regression/PreGamePlaybackRegression, PreGameDemoHistoryRegression (T111f8sr)
@@ -517,22 +422,6 @@ namespace PlayerTrial
         /// <summary>Игровое оформление (S52) — подвид (T111f8vw2): корень игрового экрана,
         /// обёртка игровой площади и сборка ступеней окна; построение у подвида.</summary>
         internal readonly HudShellView hudShell = null!; // internal: WindowViewParts (T111f8mw2)
-
-        internal Grid playAreaHost => hudShell.PlayAreaHost; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
-
-        internal DockPanel playRoot => hudShell.PlayRoot; // internal: Regression/PreGameLoginRegression читает (К16-d)
-
-        internal List<RecordEntry> CatalogForChecks => catalog; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2), только чтение: поле переписывается при загрузке каталога
-
-        /// <summary>Кнопка «Игровой экран» в строке режима отладки (S50).</summary>
-        internal Button uiButton => debugPanel.UiButton; // internal: WindowChromeSetup (T111f8mw3)
-
-        /// <summary>Панель управления отладки.</summary>
-        internal StackPanel controls => debugPanel.Controls; // internal: Regression/UiGameScreensRegression (T111f8sr)
-
-        /// <summary>Обе панели отладки (строка режима и управление).</summary>
-        internal StackPanel bars => debugPanel.Bars; // internal: Regression/UiGameScreensRegression (T111f8sr)
-        internal TextBlock hud => debugPanel.Hud; // internal: WindowViewParts (T111f8mw2)
 
         // подложка HUD сцены (S41): плотная плашка цвета фона — подписи «без сенсора»/«время»
         // читаются при любом зуме, призрак проходит под ней; в ghostPanel добавляется подложка,
@@ -549,37 +438,13 @@ namespace PlayerTrial
         };
         internal readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
 
-        internal CanonicalTrack? TrackForChecks => track; // internal: Regression/PreGameUiChecks (К16-b), только чтение
-        internal string CardSeqForChecks => cardSeq; // internal: Regression/PreGameLoginRegression (К16-d), Regression/CatalogBrowseRegression (К16-cat1), только чтение
-        internal ProfileMatch RitualMatchForChecks => ritualMatch; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
-        internal RitualState LastRitualStateForChecks => lastRitualState; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
-        internal string ScenePathForChecks => settingsState.ScenePath; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
-        internal bool RitualDemoForChecks { get => ritualDemo; set => ritualDemo = value; } // internal: Regression/PreGameLoginRegression пишет (К16-d)
-        internal bool RitualDemoStandForChecks { get => ritualDemoStand; set => ritualDemoStand = value; } // internal: Regression/PreGameRitualProfilesRegression пишет (К16-i)
-        internal bool RitualFinishedForChecks => ritualFinished; // internal: Regression/PreGameRitualProfilesRegression (К16-i), только чтение
-        internal string? AppliedProfileIdForChecks { get => appliedProfileId; set => appliedProfileId = value; } // internal: Regression/PreGameRitualProfilesRegression пишет (К16-i)
-        internal string? RemeasureProfileIdForChecks { get => remeasureProfileId; set => remeasureProfileId = value; } // internal: Regression/PreGameProfileEditorRegression пишет и читает (К16-i)
-        internal DateTime RitualLastTickUtcForChecks { get => ritualLastTickUtc; set => ritualLastTickUtc = value; } // internal: Regression/PreGameLoginRegression пишет (К16-d)
-        internal ReconstructedPose? GestureDemoPoseForChecks { get => gestureDemoPose; set => gestureDemoPose = value; } // internal: Regression/PreGameSceneDemos пишет (К16-c)
-        internal double RitualTForChecks => ritualT; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
-        internal double LeaderTForChecks => leaderT; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
-        internal SceneSetupStage SceneSetupStageForChecks => sceneSetupStage; // internal: Regression/PreGameSceneDemos (К16-c), только чтение
-        internal int SceneSetupPointForChecks => sceneSetupPoint; // internal: Regression/PreGameSceneDemos (К16-c), только чтение
-        internal int SceneSetupRoundForChecks => sceneSetupRound; // internal: Regression/PreGameSceneDemos (К16-c), только чтение
-        internal SceneSetupPlace SceneSetupPlaceForChecks => sceneSetupPlace; // internal: Regression/PreGameSceneDemos (К16-c), только чтение
-        internal double SceneSetupPauseUntilForChecks => sceneSetupPauseUntil; // internal: Regression/PreGameSceneDemos (К16-c), только чтение
-        internal SceneSettings SceneForChecks { get => scene; set => scene = value; } // internal: Regression/PreGameSceneCheckRegression пишет и читает (К16-e)
-        internal bool GesturePlaneFromSceneForChecks { get => gesturePlaneFromScene; set => gesturePlaneFromScene = value; } // internal: Regression/PreGameSceneCheckRegression пишет (К16-e)
-        internal bool GestureSceneSuppressedForChecks { get => gestureSceneSuppressed; set => gestureSceneSuppressed = value; } // internal: Regression/PreGameSceneCheckRegression пишет (К16-e)
-        internal TuningSettings TuningForChecks => settingsState.Tuning; // internal: Regression/PreGameSceneCheckRegression (К16-e), только чтение
-
         // следящий кадр (S21, T12 → T22, аудит P2.12): логика авто-кадра/панорамы и данные
         // <seq>.cams.json (камера → CamTrack: root/bbox по t) вынесены в DanceLab.View.FrameFollower;
         // окно на тике кормит его числами окна/видео/слайдера и применяет итог к трансформам
         internal FrameFollower follower = new FrameFollower(new Dictionary<string, CamTrack>());
 
         /// <summary>Личное состояние одиночной игры (T107d): окно даёт к нему прежние имена полей.</summary>
-        private readonly UserBody soloBody = new UserBody();
+        internal readonly UserBody soloBody = new UserBody(); // internal: читатели напрямую (T111f8mw7)
 
         /// <summary>Чей список в history: id профиля, в состояниях снимков — с префиксом демо-
         /// режима; смена профиля сбрасывает список при следующем EnsureHistory.</summary>
@@ -597,18 +462,14 @@ namespace PlayerTrial
         internal AdvisorClient? advisor; // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)
 
         internal AppMode mode = AppMode.Probe; // internal: WindowStartup (T111f8st4)
-        internal bool MediaOkForChecks => carrierState.MediaOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии носителя
-        internal bool VideoOkForChecks => carrierState.VideoOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии записи
         // пол сцены (S15 + T17): валидный FloorY Kinect-кадра приоритетен, fallback — лодыжки
         // (2-й перцентиль высот, скользящее окно)
         private const int FloorRecalcTicks = 30; // пересчёт по лодыжкам не чаще раза в секунду (тики по 33 мс)
-        private double floorYm => sceneFeature.FloorYm; // T111f8aa: пол хранит SceneFeature; имя прежнее, чтобы код окна не менялся
         /// <summary>Измеренная сенсором высота пола прямо под камерой, м (S133); NaN — плоскости пола
         /// ещё не было. Служит разницей для сдвига запасного пола и показом «рядом» на параметрах сцены.</summary>
         private double measuredFloorHeightM = double.NaN;
 
         // управление воспроизведением (S12-S14, S17, S19)
-        internal string? CurrentMusicFileForChecks => carrierState.CurrentMusicFile; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
         // музыка короче движения (S4, T98c, specs/player/trial-sound.md, разделы 2-3): конец файла музыки
         // попытку не завершает — часы трека идут от точки конца файла резервными часами с текущей скоростью
         // Поза остановки (specs/player/trial-dance-flow.md, S101-S103): распознавание каждый тик
@@ -633,7 +494,6 @@ namespace PlayerTrial
         // скелета сеанса (S2), кадры суммируются в sessionSkeletonFrames для строки закрытия;
         // время последнего кадра живого сенсора — для строки gap (S5, одна строка на пропуск)
         internal SessionJournal? journal; // internal: Regression/PreGamePlaybackRegression (T111f8sr)
-        internal SessionJournal? JournalForChecks => journal; // internal: Regression/PreGameSceneSetupAccuracyRegression (К16-g), только чтение: журнал читается в момент проверки
 
         // Общий вход команд (T111f2b2, specs/player/trial-architecture.md, «Переходники: один
         // вход команд»): части создаёт конструктор; internal — поверхность проверок окна
@@ -779,15 +639,6 @@ namespace PlayerTrial
         // Кадры приходят из фонового потока ReplayPoseSource, поэтому строка протокола и буфер
         // курсора копятся под captureSync, а журнал и пиксели окна отдаёт тик окна (снимок
         // плоскости — SnapshotCapturePlane, выемку событий — PumpCaptureProtocol в регрессии)
-        // --- T111f8sv1: личные данные трекера протокола переехали в Features/CaptureGestureTracker.cs
-        // (тело TrackCaptureGestures тоже); регрессиям оставлены переходники с прежними именами,
-        // типом и доступностью internal; captureSync отдаёт тот же объект замка ---
-        internal object captureSync => tracker.captureSync; // internal: Regression/CaptureRunRegression (T111f8sr): регрессия блокируется на том же объекте замка
-        internal List<CaptureCursorSample> captureCursorBuffer => tracker.captureCursorBuffer; // internal: Regression/CaptureRegression (T111f8sv1)
-        internal List<CursorFrameSample> captureCursorFrames => tracker.captureCursorFrames; // честные метрики курсора, T110h5; internal: Regression/CaptureRegression (T111f8sv1)
-        internal List<double> captureNodSecs => tracker.captureNodSecs; // internal: Regression/CaptureRegression (T111f8sv1)
-        internal List<double> captureShakeSecs => tracker.captureShakeSecs; // internal: Regression/CaptureRegression (T111f8sv1)
-        internal long captureLastFrameTicks => tracker.captureLastFrameTicks; // internal: Regression/CaptureRunRegression (T111f8sr); DateTime.UtcNow.Ticks последнего кадра записи: конец записи — 3 секунды тишины
     }
 }
 

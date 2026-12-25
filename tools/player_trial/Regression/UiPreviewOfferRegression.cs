@@ -47,10 +47,10 @@ namespace PlayerTrial
             // «Посмотреть» играет носитель без оценки; показ останавливают кнопка и поза
             // остановки; «Показ закончен»: «Танцевать» без сенсора даёт отсчёт; показ записан
             // строкой с preview и итогом 0; повторный «Старт» предложения не открывает
-            window.countdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1 после «Танцевать»
-            var savedProfilesPathO2 = window.profilesPath;
+            window.debugPanel.CountdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1 после «Танцевать»
+            var savedProfilesPathO2 = window.Profiles.profilesPath;
             var savedProfilesO2 = window.profiles;
-            var savedAppliedProfileIdO2 = window.appliedProfileId;
+            var savedAppliedProfileIdO2 = window.Profiles.appliedProfileId;
             var previewHistoryDir = Path.Combine(Path.GetTempPath(), "player_trial_regress_preview_history");
             var previewProfilesPath = Path.Combine(previewHistoryDir, "profiles.json");
             if (Directory.Exists(previewHistoryDir))
@@ -60,11 +60,11 @@ namespace PlayerTrial
 
             var previewProfile = UserProfile.Create("ПоказUi", "#7FD3FF", DateTime.UtcNow);
             ProfileStore.Save(previewProfilesPath, new ProfileStoreState(new List<UserProfile> { previewProfile }, previewProfile.Id));
-            window.profilesPath = previewProfilesPath;
+            window.Profiles.profilesPath = previewProfilesPath;
             window.profiles = ProfileStore.Load(previewProfilesPath);
-            window.appliedProfileId = window.profiles.CurrentId;
+            window.Profiles.appliedProfileId = window.profiles.CurrentId;
             window.preGame.SetProfiles(window.profiles);
-            window.historyOwner = string.Empty; // EnsureHistory при показе карточки читает историю нового профиля
+            window.historyFeature.historyOwner = string.Empty; // EnsureHistory при показе карточки читает историю нового профиля
             window.previewOfferShownSeq = null; // предложение ещё не показывали (поля окна от прежних шагов)
             if (window.catalog.Count == 0)
             {
@@ -200,12 +200,12 @@ namespace PlayerTrial
             }
             finally
             {
-                window.profilesPath = savedProfilesPathO2;
+                window.Profiles.profilesPath = savedProfilesPathO2;
                 window.profiles = savedProfilesO2;
-                window.appliedProfileId = savedAppliedProfileIdO2;
+                window.Profiles.appliedProfileId = savedAppliedProfileIdO2;
                 window.preGame.SetProfiles(window.profiles);
-                window.historyOwner = string.Empty;
-                window.countdownBox.SelectedIndex = 2; // ступень «Отсчёт» возвращена
+                window.historyFeature.historyOwner = string.Empty;
+                window.debugPanel.CountdownBox.SelectedIndex = 2; // ступень «Отсчёт» возвращена
                 if (window.carrierState.MediaOk && window.paused)
                 {
                     window.TogglePlay(); // блок ушёл с паузой («К трекам» и концы показа): вернуть игру для шага F4

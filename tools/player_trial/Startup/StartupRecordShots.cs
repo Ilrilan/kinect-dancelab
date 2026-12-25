@@ -53,7 +53,7 @@ namespace PlayerTrial
                 // экран «Ракурс» в ряду второго ракурса (S146, T109zc2): положения второго
                 // вида и «Основной ›»; число ракурсов и второй ракурс — из хранилища
                 window.OpenRecord(entry.Seq);
-                window.preGame.SetViewsState(window.viewCount, window.secondViewCamera);
+                window.preGame.SetViewsState(window.viewsFeature.ViewCount, window.viewsFeature.SecondViewCamera);
                 window.preGame.OpenSecondRow();
                 window.preGame.Show(PreGameScreen.Camera);
                 return true;

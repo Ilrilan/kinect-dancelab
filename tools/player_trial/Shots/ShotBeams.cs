@@ -37,7 +37,7 @@ namespace PlayerTrial
                 // точке макета (макет на колонках 1-4, T109t4), потом часы жестов и проверки стоят
                 window.shell.UpdateLayout();
                 var checkMock = window.preGame.SceneCheckViewRect();
-                var (su, sv) = MainWindow.SceneCheckPoints[0];
+                var (su, sv) = SceneCheckFeature.SceneCheckPoints[0];
                 var aimX = checkMock.IsEmpty ? su * window.shell.ActualWidth : checkMock.Left + (su * checkMock.Width);
                 var aimY = checkMock.IsEmpty
                     ? (1.0 - sv) * window.shell.ActualHeight

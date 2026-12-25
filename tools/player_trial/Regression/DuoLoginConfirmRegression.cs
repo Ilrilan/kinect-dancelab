@@ -72,7 +72,7 @@ namespace PlayerTrial
             checks.Assert(window.preGame.LoginDuoConfirmButton != null && window.preGame.LoginDuoDeclineButton != null,
                 "у вопроса видны «Да, вдвоём» и «Нет, один»",
                 "yes=" + (window.preGame.LoginDuoConfirmButton != null) + ", no=" + (window.preGame.LoginDuoDeclineButton != null));
-            var (confirmAreaW, confirmAreaH, _) = PlayArea.Layout(window.playAreaHost.ActualWidth, window.playAreaHost.ActualHeight);
+            var (confirmAreaW, confirmAreaH, _) = PlayArea.Layout(window.hudShell.PlayAreaHost.ActualWidth, window.hudShell.PlayAreaHost.ActualHeight);
             window.shell.UpdateLayout();
             checks.Assert(window.preGame.Root.ActualWidth <= confirmAreaW + 0.5 && window.preGame.Root.ActualHeight <= confirmAreaH + 0.5,
                 "вход с вопросом помещается в площадь",

@@ -32,7 +32,7 @@ namespace PlayerTrial
                 if (preGameState == "login-remeasure")
                 {
                     // «Перезаписать мерки» на профиле «Демо» (S67): вход в режиме перезаписи
-                    window.remeasureProfileId = window.profiles.Profiles.First(p => p.Name == "Демо").Id;
+                    window.Profiles.remeasureProfileId = window.profiles.Profiles.First(p => p.Name == "Демо").Id;
                 }
 
                 window.ShowLogin();

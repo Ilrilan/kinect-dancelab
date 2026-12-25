@@ -43,8 +43,8 @@ namespace PlayerTrial
                     // 9a: оконченная попытка: финиш тем же путём, что конец трека, одна строка done=true
                     window.attemptOpen = true;
                     window.lastScore = new TrialScore(0.75, 0.72, 3, 0.8, 0.0);
-                    window.coverageSum = 24.0;
-                    window.coverageCount = 30;
+                    window.soloBody.CoverageSum = 24.0;
+                    window.soloBody.CoverageCount = 30;
                     if (window.carrierState.MediaOk && !window.paused)
                     {
                         window.media.Pause();
@@ -92,8 +92,8 @@ namespace PlayerTrial
 
                     window.attemptOpen = true;
                     window.lastScore = new TrialScore(0.75, 0.72, 3, 0.8, 0.0);
-                    window.coverageSum = 24.0;
-                    window.coverageCount = 30;
+                    window.soloBody.CoverageSum = 24.0;
+                    window.soloBody.CoverageCount = 30;
                     window.media.Position = TimeSpan.Zero;
                     var clockBeforeExit = window.ClockSeconds();
                     var danceSec = window.TrackDurationSec();
@@ -108,8 +108,8 @@ namespace PlayerTrial
                     // 9d: уход в библиотеку не меньше трети — строка done=false, sec не меньше трети
                     window.attemptOpen = true;
                     window.lastScore = new TrialScore(0.75, 0.72, 3, 0.8, 0.0);
-                    window.coverageSum = 24.0;
-                    window.coverageCount = 30;
+                    window.soloBody.CoverageSum = 24.0;
+                    window.soloBody.CoverageCount = 30;
                     window.media.Position = TimeSpan.FromSeconds(danceSec / 2.0);
                     var seeked = await MainWindow.WaitFor(() => window.ClockSeconds() >= danceSec / 3.0, TimeSpan.FromSeconds(3));
                     checks.Assert(seeked, "носитель перемотан дальше трети танца",

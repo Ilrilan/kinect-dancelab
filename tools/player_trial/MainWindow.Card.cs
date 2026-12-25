@@ -47,8 +47,8 @@ namespace PlayerTrial
         TrialScorer? IRecordCardHost.Scorer { get => scorer; set => scorer = value; }
         TrialScore? IRecordCardHost.LastScore { get => lastScore; set => lastScore = value; }
         bool IRecordCardHost.AttemptOpen { get => attemptOpen; set => attemptOpen = value; }
-        double IRecordCardHost.CoverageSum { get => coverageSum; set => coverageSum = value; }
-        int IRecordCardHost.CoverageCount { get => coverageCount; set => coverageCount = value; }
+        double IRecordCardHost.CoverageSum { get => soloBody.CoverageSum; set => soloBody.CoverageSum = value; }
+        int IRecordCardHost.CoverageCount { get => soloBody.CoverageCount; set => soloBody.CoverageCount = value; }
         double IRecordCardHost.LastScoredT { get => lastScoredT; set => lastScoredT = value; }
         GhostLengths IRecordCardHost.GhostLen { get => ghostLen; set => ghostLen = value; }
         string IRecordCardHost.CardSeq { get => cardSeq; set => cardSeq = value; }
@@ -57,7 +57,7 @@ namespace PlayerTrial
         int IRecordCardHost.SecondViewCorrections { get => secondViewCorrections; set => secondViewCorrections = value; }
         string? IRecordCardHost.CurrentVideoFile2 { get => carrierState.CurrentVideoFile2; set => carrierState.CurrentVideoFile2 = value; }
         string? IRecordCardHost.CurrentVideoFile { get => carrierState.CurrentVideoFile; set => carrierState.CurrentVideoFile = value; }
-        int IRecordCardHost.ViewCount => viewCount;
+        int IRecordCardHost.ViewCount => viewsFeature.ViewCount;
         double IRecordCardHost.ReferenceGroundShift { get => referenceGroundShift; set => referenceGroundShift = value; }
         IReadOnlyList<TrialAttempt> IRecordCardHost.History => history;
         CanonicalTrack? IRecordCardHost.Track { get => track; set => track = value; }
@@ -68,19 +68,19 @@ namespace PlayerTrial
         bool IRecordCardHost.MusicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
         int IRecordCardHost.MediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
         double IRecordCardHost.LastVideoSeconds { get => lastVideoSeconds; set => lastVideoSeconds = value; }
-        Slider IRecordCardHost.SpeedSlider => speedSlider;
+        Slider IRecordCardHost.SpeedSlider => debugPanel.SpeedSlider;
         MediaElement IRecordCardHost.Media => media;
         MediaElement IRecordCardHost.Media2 => media2;
         MediaElement IRecordCardHost.SpeedMedia => speedMedia;
         GhostCanvas IRecordCardHost.Ghost => ghost;
         GhostCanvas IRecordCardHost.SecondGhost => secondGhost;
-        GhostCanvas IRecordCardHost.ZoneGhostLeft => zoneGhostLeft;
-        GhostCanvas IRecordCardHost.ZoneGhostRight => zoneGhostRight;
+        GhostCanvas IRecordCardHost.ZoneGhostLeft => duoScreen.ZoneGhostLeft;
+        GhostCanvas IRecordCardHost.ZoneGhostRight => duoScreen.ZoneGhostRight;
         bool IRecordCardHost.MediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; }
         bool IRecordCardHost.VideoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; }
         bool IRecordCardHost.Media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; }
         string? IRecordCardHost.SpeedSoundFile => carrierState.SpeedSoundFile;
-        string? IRecordCardHost.CurrentCamera { get => currentCamera; set => currentCamera = value; }
+        string? IRecordCardHost.CurrentCamera { get => viewsFeature.CurrentCamera; set => viewsFeature.CurrentCamera = value; }
         string? IRecordCardHost.ViewCamera => viewCamera;
         UiMode IRecordCardHost.UiMode => settingsState.UiMode;
         DateTime IRecordCardHost.RestartClockGuardUtc { get => restartState.ClockGuardUtc; set => restartState.ClockGuardUtc = value; }

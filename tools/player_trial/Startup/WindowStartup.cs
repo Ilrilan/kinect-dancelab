@@ -53,9 +53,9 @@ namespace PlayerTrial
                 }
                 // демо-хранилище или рабочий файл и демо-история — по плану старта (T111f8st1):
                 // рабочий файл не читается и не пишется в снимках и демо (S68, T72b)
-                window.demoHistory = plan.DemoHistoryWanted;
-                window.profiles = StartupProfiles.Load(preGameState, window.opts, window.profilesPath, MainWindow.DuoDemoProfiles);
-                window.appliedProfileId = window.profiles.CurrentId;
+                window.historyFeature.demoHistory = plan.DemoHistoryWanted;
+                window.profiles = StartupProfiles.Load(preGameState, window.opts, window.Profiles.profilesPath, MainWindow.DuoDemoProfiles);
+                window.Profiles.appliedProfileId = window.profiles.CurrentId;
                 window.preGame.SetProfiles(window.profiles);
                 var entry = window.catalog.FirstOrDefault(e => e.Seq == window.opts.Seq);
                 window.preGame.SetRecords(window.catalog, entry?.GenreCode ?? "LO"); // открыта вкладка «Базовые» (T95, раздел 6)

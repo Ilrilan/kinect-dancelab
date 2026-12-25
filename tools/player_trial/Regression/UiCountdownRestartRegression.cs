@@ -43,9 +43,9 @@ namespace PlayerTrial
             // по конце — пуск с нуля ровно один; тики прежнего отсчёта не долетают, попытка
             // в истории дописывается одной строкой. Профиль и оценка временные — как в
             // шаге 9 pregame (T103c): без сенсора попытку в ходу поднимает только регрессия
-            var savedProfilesPathUi = window.profilesPath;
+            var savedProfilesPathUi = window.Profiles.profilesPath;
             var savedProfilesUi = window.profiles;
-            var savedAppliedProfileIdUi = window.appliedProfileId;
+            var savedAppliedProfileIdUi = window.Profiles.appliedProfileId;
             var uiHistoryDir = Path.Combine(Path.GetTempPath(), "player_trial_regress_ui_history");
             var uiProfilesPath = Path.Combine(uiHistoryDir, "profiles.json");
             if (Directory.Exists(uiHistoryDir))
@@ -55,12 +55,12 @@ namespace PlayerTrial
 
             var uiProfile = UserProfile.Create("ИсторияUi", "#7FD3FF", DateTime.UtcNow);
             ProfileStore.Save(uiProfilesPath, new ProfileStoreState(new List<UserProfile> { uiProfile }, uiProfile.Id));
-            window.profilesPath = uiProfilesPath;
+            window.Profiles.profilesPath = uiProfilesPath;
             window.profiles = ProfileStore.Load(uiProfilesPath);
-            window.appliedProfileId = window.profiles.CurrentId;
+            window.Profiles.appliedProfileId = window.profiles.CurrentId;
             window.preGame.SetProfiles(window.profiles);
             var uiHistoryPath = Path.Combine(uiHistoryDir, "history", window.profiles.CurrentId + ".jsonl");
-            window.countdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1
+            window.debugPanel.CountdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1
             // попытка с трети танка плюс 0,1 (T109li): прерванная пишется только с трети танца
             // (trial-history, раздел 2), а с половины при 1.5 у удержания из настройки нет
             // запаса до конца видео; на ступени 1.0 от трети поза срабатывает к 6,4 с —
@@ -68,14 +68,14 @@ namespace PlayerTrial
             await StopPoseRunwayAsync("R в отсчёте", window.TrackDurationSec() / 3.0 + 0.1);
             window.attemptOpen = true;
             window.lastScore = new TrialScore(0.75, 0.72, 3, 0.8, 0.0); // оценка задана руками (--no-sensor)
-            window.coverageSum = 24.0;
-            window.coverageCount = 30;
+            window.soloBody.CoverageSum = 24.0;
+            window.soloBody.CoverageCount = 30;
             window.stopPoseDemoFrame = StopPoseDemo.Pose();
             var uiPoseFired = await MainWindow.WaitFor(() => window.paused && window.stopPoseRollback, TimeSpan.FromSeconds(10));
-            window.speedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
+            window.debugPanel.SpeedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
             checks.Assert(uiPoseFired, "поза остановки ставит паузу с откатом перед R в отсчёте",
                 "paused=" + window.paused + ", откат=" + window.stopPoseRollback);
-            var uiPoseClock = window.stopPoseStartClock;
+            var uiPoseClock = window.attemptFeature.StopPoseStartClock;
             var resumeButtonUi = MainWindow.FindButtonByText(window.game.PauseMenuRoot!, "Продолжить");
             resumeButtonUi!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // отсчёт «Приготовиться»
             await Task.Delay(300);
@@ -94,7 +94,7 @@ namespace PlayerTrial
             checks.Assert(window.paused && window.media.Position.TotalSeconds <= 0.5,
                 "трек стоит на нуле во время перезапущенного отсчёта",
                 "paused=" + window.paused + ", pos=" + window.Pos() + "s");
-            if (window.viewCount == 2 && window.carrierState.Media2Ok)
+            if (window.viewsFeature.ViewCount == 2 && window.carrierState.Media2Ok)
             {
                 // «Сначала» во время отсчёта ведёт оба носителя (T109zb): второй тоже на нуле и стоит
                 checks.Assert(window.paused && window.media2.Position.TotalSeconds <= 0.5,
@@ -105,7 +105,7 @@ namespace PlayerTrial
             var uiRestarted = await MainWindow.WaitFor(() => !window.paused, TimeSpan.FromSeconds(8));
             checks.Assert(uiRestarted, "после перезапущенного отсчёта попытка стартовала", "paused=" + window.paused);
             checks.Assert(window.media.Position.TotalSeconds < 1.0, "попытка стартовала с нуля", "pos=" + window.Pos() + "s");
-            if (window.viewCount == 2 && window.carrierState.Media2Ok)
+            if (window.viewsFeature.ViewCount == 2 && window.carrierState.Media2Ok)
             {
                 checks.Assert(window.media2.Position.TotalSeconds < 1.0,
                     "после отсчёта оба вида стартовали с нуля",
@@ -145,11 +145,11 @@ namespace PlayerTrial
             checks.Assert(TrialHistory.Load(uiHistoryPath).Count == 1,
                 "история не дополнена рестартом в отсчёте попытки",
                 "строк=" + TrialHistory.Load(uiHistoryPath).Count.ToString(inv));
-            window.profilesPath = savedProfilesPathUi; // восстановление профиля и ступени «Отсчёт»
+            window.Profiles.profilesPath = savedProfilesPathUi; // восстановление профиля и ступени «Отсчёт»
             window.profiles = savedProfilesUi;
-            window.appliedProfileId = savedAppliedProfileIdUi;
+            window.Profiles.appliedProfileId = savedAppliedProfileIdUi;
             window.preGame.SetProfiles(window.profiles);
-            window.countdownBox.SelectedIndex = 2;
+            window.debugPanel.CountdownBox.SelectedIndex = 2;
         }
     }
 }

@@ -111,18 +111,18 @@ namespace PlayerTrial
             // часть 3, игровой экран на три части, попытка ещё идёт (trial-duel, S4-S6, T107e):
             // duoViews вместо views, ширины колонок DuoLayout, метки зон с именами и процентами
             window.shell.UpdateLayout();
-            var leftWidth = window.duoLeftZone.ActualWidth;
+            var leftWidth = window.duoScreen.LeftZone.ActualWidth;
             var centerWidth = window.duoCenter.ActualWidth;
-            var rightWidth = window.duoRightZone.ActualWidth;
-            var areaWidth = window.duoViews.ActualWidth;
-            checks.Say("шаг=три-колонки duoViews=" + window.duoViews.Visibility + " left=" + leftWidth.ToString("0.0", inv)
+            var rightWidth = window.duoScreen.RightZone.ActualWidth;
+            var areaWidth = window.duoScreen.DuoViews.ActualWidth;
+            checks.Say("шаг=три-колонки duoViews=" + window.duoScreen.DuoViews.Visibility + " left=" + leftWidth.ToString("0.0", inv)
                 + " center=" + centerWidth.ToString("0.0", inv) + " right=" + rightWidth.ToString("0.0", inv)
                 + " area=" + areaWidth.ToString("0.0", inv)
                 + " метки=" + window.game.ZoneScoreLine(0) + " / " + window.game.ZoneScoreLine(1));
-            checks.Assert(window.duoViews.Visibility == Visibility.Visible && window.views.Visibility == Visibility.Collapsed
+            checks.Assert(window.duoScreen.DuoViews.Visibility == Visibility.Visible && window.views.Visibility == Visibility.Collapsed
                         && areaWidth > 100,
                 "на игровом экране вдвоём сетка трёх колонок вместо views",
-                "duoViews=" + window.duoViews.Visibility + ", views=" + window.views.Visibility
+                "duoViews=" + window.duoScreen.DuoViews.Visibility + ", views=" + window.views.Visibility
                 + ", area=" + areaWidth.ToString("0.0", inv));
             checks.Assert(Math.Abs(leftWidth - centerWidth) <= 1.0 && Math.Abs(centerWidth - rightWidth) <= 1.0
                         && Math.Abs((leftWidth + centerWidth + rightWidth) - areaWidth) <= 1.0,
@@ -130,7 +130,7 @@ namespace PlayerTrial
                 "left=" + leftWidth.ToString("0.0", inv) + ", center=" + centerWidth.ToString("0.0", inv)
                 + ", right=" + rightWidth.ToString("0.0", inv)
                 + ", area=" + areaWidth.ToString("0.0", inv));
-            if (window.viewCount == 2)
+            if (window.viewsFeature.ViewCount == 2)
             {
                 // второй вид в парной игре (S131, T109zb): панель лежит в средней колонке
                 // поверх сцены, ширина — 45 процентов ширины средней колонки

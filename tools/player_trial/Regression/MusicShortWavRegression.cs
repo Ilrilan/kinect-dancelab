@@ -40,7 +40,7 @@ namespace PlayerTrial
             // число, меняющееся от позы к позе
             double FrameMark()
             {
-                var f = window.TrackForChecks!.Sample(window.ClockSeconds());
+                var f = window.track!.Sample(window.ClockSeconds());
                 var sum = f.RootForward + f.RootSide + f.RootHeight;
                 foreach (var b in f.Bones)
                 {
@@ -63,10 +63,10 @@ namespace PlayerTrial
 
             var endedBefore9 = window.carrierState.MediaEndedCount;
             var shortPath9 = MainWindow.RepoPath("data/preview/music-short.wav");
-            var made9 = window.CurrentMusicFileForChecks != null && MainWindow.TryWriteShortWav(window.CurrentMusicFileForChecks, shortPath9, 3.0);
+            var made9 = window.carrierState.CurrentMusicFile != null && MainWindow.TryWriteShortWav(window.carrierState.CurrentMusicFile, shortPath9, 3.0);
             Check9(made9, "файл",
-                made9 ? "data/preview/music-short.wav из " + window.CurrentMusicFileForChecks
-                    : "не собран, музыка=" + (window.CurrentMusicFileForChecks ?? "нет"));
+                made9 ? "data/preview/music-short.wav из " + window.carrierState.CurrentMusicFile
+                    : "не собран, музыка=" + (window.carrierState.CurrentMusicFile ?? "нет"));
             if (made9)
             {
                 checks.Say("шаг=короткаяМузыка файл=" + shortPath9 + " размер=" + new FileInfo(shortPath9).Length.ToString(inv) + "Б");
@@ -78,7 +78,7 @@ namespace PlayerTrial
                 window.Checks.StagePlay(PlaySteps.Playing);
                 window.media.Source = new Uri(shortPath9);
                 window.media.Play();
-                var opened9 = await MainWindow.WaitFor(() => window.MediaOkForChecks, TimeSpan.FromSeconds(5));
+                var opened9 = await MainWindow.WaitFor(() => window.carrierState.MediaOk, TimeSpan.FromSeconds(5));
                 Check9(opened9, "носитель открылся",
                     opened9 ? "mediaOk=True, duration=" + window.Dur() : "таймаут 5 с, mediaOk=False, source=" + window.media.Source);
                 var ended9 = opened9 && await MainWindow.WaitFor(() => window.carrierState.MediaEndedCount > endedBefore9, TimeSpan.FromSeconds(5));
@@ -101,7 +101,7 @@ namespace PlayerTrial
                     await Task.Delay(500);
                     var t1_9 = window.ClockSeconds();
                     var mark1_9 = FrameMark();
-                    var lastT9 = window.TrackForChecks!.Frames[window.TrackForChecks.Frames.Count - 1].TSec;
+                    var lastT9 = window.track!.Frames[window.track.Frames.Count - 1].TSec;
                     Check9(t1_9 > t0_9, "время трека растёт",
                         "прирост=" + (t1_9 - t0_9).ToString("0.000", inv) + "s за 0.5с");
                     Check9(Math.Abs(mark1_9 - mark0_9) > 0.0001, "призрак идёт",

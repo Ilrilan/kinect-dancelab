@@ -91,7 +91,7 @@ namespace PlayerTrial
                 }
 
                 // пол мерок — тот же, что в ритуале (StepRitual): демо считается от нуля
-                var floor = ritualDemo ? 0.0 : floorYm;
+                var floor = ritualDemo ? 0.0 : sceneFeature.FloorYm;
                 time = s.Elapsed.TotalSeconds;
                 people = CollectPeople(frame, s.TrackerId, PoseOf, floor);
             }
@@ -243,7 +243,7 @@ namespace PlayerTrial
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
         internal readonly Button sensorButton = new Button { Content = "Старт сенсора", Width = 110, Margin = new Thickness(0, 8, 8, 8) }; // internal: WindowChromeSetup (T111f8mw3)
         internal PlayerSession? session; // internal: Regression/PreGamePlaybackRegression (T111f8sr); осталось полем окна: прежний читатель отражением (FlowTutorialStepsTests, T111f8cv1)
-        private string SelectedKey => trackerBox.SelectedIndex == 2 ? "nuitrack-ai" : trackerBox.SelectedIndex == 1 ? "nuitrack-native" : "kinect";
+        private string SelectedKey => debugPanel.TrackerBox.SelectedIndex == 2 ? "nuitrack-ai" : debugPanel.TrackerBox.SelectedIndex == 1 ? "nuitrack-native" : "kinect";
         // --- T111f8cv1: вынесенные части окна; окно подаёт себя хостом параметром метода ---
         private readonly ReplayClock replayClock = new ReplayClock(); // часы воспроизведения записи (B2)
         private readonly SessionRecorder sessionRecord = new SessionRecorder(); // запись кнопкой «Запись»
@@ -261,11 +261,11 @@ namespace PlayerTrial
         }
 
         // --- T111f8cv1: явные реализации поверхностей вынесенных типов, по одной строке на член ---
-        ComboBox ISensorSessionHost.modeBox => modeBox;
-        ComboBox ISensorSessionHost.trackerBox => trackerBox;
+        ComboBox ISensorSessionHost.modeBox => debugPanel.ModeBox;
+        ComboBox ISensorSessionHost.trackerBox => debugPanel.TrackerBox;
         Button ISensorSessionHost.sensorButton => sensorButton;
         Grid ISensorSessionHost.views => views;
-        Grid ISensorSessionHost.sceneView => sceneView;
+        Grid ISensorSessionHost.sceneView => sensorPanel.SceneView;
         bool ISensorSessionHost.sceneMode { get => mode == AppMode.Scene; set => mode = value ? AppMode.Scene : AppMode.Probe; }
         PlayerSession? ISensorSessionHost.session { get => session; set => session = value; }
         string ISensorSessionHost.SelectedKey => SelectedKey;
@@ -287,6 +287,6 @@ namespace PlayerTrial
         string ISessionRecorderHost.Seq => opts.Seq;
         void ISessionRecorderHost.SetStatus(string text) => SetStatus(text);
         string ISessionRecorderHost.RepoRoot() => RepoRoot();
-        string ISessionRecorderHost.recordButtonText { set => recordButton.Content = value; }
+        string ISessionRecorderHost.recordButtonText { set => debugPanel.RecordButton.Content = value; }
     }
 }

@@ -65,14 +65,14 @@ namespace PlayerTrial
 
             // хранилище для сценария временное (S71, T72b): файл в data/preview, рабочий файл профилей не трогается;
             // демо-хранилище в памяти: «Демо» есть, текущего нет — вход на ритуале делает его текущим
-            profilesPath = Path.Combine(RepoRoot(), "data", "preview", "pre-game", "profiles-regress.json");
-            if (File.Exists(profilesPath))
+            Profiles.profilesPath = Path.Combine(RepoRoot(), "data", "preview", "pre-game", "profiles-regress.json");
+            if (File.Exists(Profiles.profilesPath))
             {
-                File.Delete(profilesPath);
+                File.Delete(Profiles.profilesPath);
             }
 
             profiles = DemoProfiles.Build(withDemo: true, demoCurrent: false);
-            appliedProfileId = profiles.CurrentId;
+            Profiles.appliedProfileId = profiles.CurrentId;
             preGame.SetProfiles(profiles);
             try
             {
@@ -134,7 +134,7 @@ namespace PlayerTrial
                 styleGestures.Run(locButton, gestureActivations);
 
                 var tutorialSteps = new PreGameTutorialStepsRegression(this, checks, ui, inv);
-                tutorialSteps.Run(profilesPath);
+                tutorialSteps.Run(Profiles.profilesPath);
 
                 var voiceSpeedAngle = new PreGameVoiceSpeedAngleRegression(this, checks, ui, inv);
                 await voiceSpeedAngle.Run();
@@ -154,9 +154,9 @@ namespace PlayerTrial
                 // 9: история попыток (specs/player/trial-history.md, раздел 2, T103c): профиль и история —
                 // во временном каталоге, рабочий profiles.json и его история не читаются и не меняются.
                 // Оценка задана руками (--no-sensor: скоринга нет), часы попытки — позиция носителя.
-                var savedProfilesPath = profilesPath;
+                var savedProfilesPath = Profiles.profilesPath;
                 var savedProfilesState = profiles;
-                var savedAppliedProfileId = appliedProfileId;
+                var savedAppliedProfileId = Profiles.appliedProfileId;
                 var historyDir = Path.Combine(Path.GetTempPath(), "player_trial_regress_history");
                 var historyProfilesPath = Path.Combine(historyDir, "profiles.json");
 
@@ -170,9 +170,9 @@ namespace PlayerTrial
                     var historyProfile = UserProfile.Create("История", "#7FD3FF", DateTime.UtcNow);
                     ProfileStore.Save(historyProfilesPath,
                         new ProfileStoreState(new List<UserProfile> { historyProfile }, historyProfile.Id));
-                    profilesPath = historyProfilesPath;
+                    Profiles.profilesPath = historyProfilesPath;
                     profiles = ProfileStore.Load(historyProfilesPath);
-                    appliedProfileId = profiles.CurrentId;
+                    Profiles.appliedProfileId = profiles.CurrentId;
                     preGame.SetProfiles(profiles);
                     var historyPath = Path.Combine(historyDir, "history", profiles.CurrentId + ".jsonl");
                     Say("шаг=история path=" + historyPath);
@@ -190,9 +190,9 @@ namespace PlayerTrial
                 }
                 finally
                 {
-                    profilesPath = savedProfilesPath;
+                    Profiles.profilesPath = savedProfilesPath;
                     profiles = savedProfilesState;
-                    appliedProfileId = savedAppliedProfileId;
+                    Profiles.appliedProfileId = savedAppliedProfileId;
                     preGame.SetProfiles(profiles);
                     try
                     {

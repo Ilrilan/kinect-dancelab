@@ -55,7 +55,7 @@ namespace PlayerTrial
             await Task.Delay(2000);
             window.shell.UpdateLayout();
             var noVideoBounds = window.ghost.ReferenceBounds();
-            checks.Say("шаг=без-видео videoOk=" + window.carrierState.VideoOk + " duoViews=" + window.duoViews.Visibility
+            checks.Say("шаг=без-видео videoOk=" + window.carrierState.VideoOk + " duoViews=" + window.duoScreen.DuoViews.Visibility
                 + " videoPanel=" + window.videoPanel.Visibility + " ghostPanel=" + window.ghostPanel.Visibility
                 + " эталон=" + (!noVideoBounds.IsEmpty).ToString(inv)
                 + " метки=" + window.game.ZoneScoreLine(0) + " / " + window.game.ZoneScoreLine(1));
@@ -63,16 +63,16 @@ namespace PlayerTrial
                 "запись без видео загружена", "videoOk=" + window.carrierState.VideoOk + ", stage=" + window.stage);
             checks.Assert(!noVideoBounds.IsEmpty,
                 "в центре призрак эталона", "bounds=" + noVideoBounds.ToString(inv));
-            checks.Assert(window.duoViews.Visibility == Visibility.Visible
-                        && window.duoLeftZone.Visibility == Visibility.Visible
-                        && window.duoRightZone.Visibility == Visibility.Visible
+            checks.Assert(window.duoScreen.DuoViews.Visibility == Visibility.Visible
+                        && window.duoScreen.LeftZone.Visibility == Visibility.Visible
+                        && window.duoScreen.RightZone.Visibility == Visibility.Visible
                         && window.ghostPanel.Visibility == Visibility.Visible
                         && window.videoPanel.Visibility == Visibility.Collapsed,
                 "обе зоны на месте, в центре сцена с эталоном вместо видео",
-                "duoViews=" + window.duoViews.Visibility
-                + ", зоны=" + window.duoLeftZone.Visibility + "/" + window.duoRightZone.Visibility
+                "duoViews=" + window.duoScreen.DuoViews.Visibility
+                + ", зоны=" + window.duoScreen.LeftZone.Visibility + "/" + window.duoScreen.RightZone.Visibility
                 + ", центр=" + window.ghostPanel.Visibility + "/" + window.videoPanel.Visibility);
-            if (window.viewCount == 2)
+            if (window.viewsFeature.ViewCount == 2)
             {
                 // второй вид у записи без видео (S133, T109zb): второй призрак под углом
                 // второй камеры, носитель второго вида не открывается
@@ -83,11 +83,11 @@ namespace PlayerTrial
                     "у записи без видео второй вид — призрак второй камеры",
                     "панель=" + window.secondViewPanel.Visibility + ", media2=" + window.media2.Visibility
                     + ", призрак=" + window.secondGhost.Visibility + ", media2Ok=" + window.carrierState.Media2Ok);
-                checks.Assert(Math.Abs(window.secondGhost.CameraYawRad - MainWindow.YawRad(window.secondViewCamera)) < 1e-9,
+                checks.Assert(Math.Abs(window.secondGhost.CameraYawRad - MainWindow.YawRad(window.viewsFeature.SecondViewCamera)) < 1e-9,
                     "второй призрак повёрнут на камеру второго вида",
                     "yaw=" + window.secondGhost.CameraYawRad.ToString("0.000", inv)
-                    + ", ожидался=" + MainWindow.YawRad(window.secondViewCamera).ToString("0.000", inv)
-                    + ", камера=" + window.secondViewCamera);
+                    + ", ожидался=" + MainWindow.YawRad(window.viewsFeature.SecondViewCamera).ToString("0.000", inv)
+                    + ", камера=" + window.viewsFeature.SecondViewCamera);
             }
             checks.Assert(window.game.ZoneScoreLine(0).Contains("Аня")
                         && window.game.ZoneScoreLine(1).Contains("Гость"),
@@ -99,28 +99,28 @@ namespace PlayerTrial
             // зоны игроков остаются фронтальными
             checks.Assert(window.game.CameraButtonElement.Visibility == Visibility.Visible,
                 "кнопка ракурса видна у записи без видео", "кнопка=" + window.game.CameraButtonElement.Visibility);
-            var zoneLeftYawBefore = window.zoneGhostLeft.CameraYawRad;
-            var zoneRightYawBefore = window.zoneGhostRight.CameraYawRad;
+            var zoneLeftYawBefore = window.duoScreen.ZoneGhostLeft.CameraYawRad;
+            var zoneRightYawBefore = window.duoScreen.ZoneGhostRight.CameraYawRad;
             window.SwitchAngle("c01");
             window.shell.UpdateLayout();
             checks.Say("шаг=ракурс-без-видео yaw=" + window.ghost.CameraYawRad.ToString("0.000", inv)
                 + " подпись=" + ((TextBlock)window.game.CameraTextElement).Text
-                + " зоны=" + window.zoneGhostLeft.CameraYawRad.ToString("0.000", inv)
-                + "/" + window.zoneGhostRight.CameraYawRad.ToString("0.000", inv));
+                + " зоны=" + window.duoScreen.ZoneGhostLeft.CameraYawRad.ToString("0.000", inv)
+                + "/" + window.duoScreen.ZoneGhostRight.CameraYawRad.ToString("0.000", inv));
             checks.Assert(window.ghost.CameraYawRad == MainWindow.YawRad("c01"),
                 "выбор положения 1 поворачивает центральный эталон",
                 "yaw=" + window.ghost.CameraYawRad.ToString("0.000", inv) + " против " + MainWindow.YawRad("c01").ToString("0.000", inv));
-            checks.Assert(window.zoneGhostLeft.CameraYawRad == zoneLeftYawBefore && window.zoneGhostRight.CameraYawRad == zoneRightYawBefore,
+            checks.Assert(window.duoScreen.ZoneGhostLeft.CameraYawRad == zoneLeftYawBefore && window.duoScreen.ZoneGhostRight.CameraYawRad == zoneRightYawBefore,
                 "зоны игроков остались фронтальными",
-                "left=" + window.zoneGhostLeft.CameraYawRad.ToString("0.000", inv) + " против " + zoneLeftYawBefore.ToString("0.000", inv)
-                + ", right=" + window.zoneGhostRight.CameraYawRad.ToString("0.000", inv) + " против " + zoneRightYawBefore.ToString("0.000", inv));
+                "left=" + window.duoScreen.ZoneGhostLeft.CameraYawRad.ToString("0.000", inv) + " против " + zoneLeftYawBefore.ToString("0.000", inv)
+                + ", right=" + window.duoScreen.ZoneGhostRight.CameraYawRad.ToString("0.000", inv) + " против " + zoneRightYawBefore.ToString("0.000", inv));
 
             // часть 4, T107f: верх призрака эталона в зоне — и на записи без видео
-            var noVideoZoneLeftBounds = window.zoneGhostLeft.ReferenceBounds();
-            var noVideoZoneRightBounds = window.zoneGhostRight.ReferenceBounds();
+            var noVideoZoneLeftBounds = window.duoScreen.ZoneGhostLeft.ReferenceBounds();
+            var noVideoZoneRightBounds = window.duoScreen.ZoneGhostRight.ReferenceBounds();
             checks.Say("шаг=масштаб-без-видео верх-л=" + (noVideoZoneLeftBounds.IsEmpty ? "нет" : noVideoZoneLeftBounds.Top.ToString("0.0", inv))
                 + " верх-п=" + (noVideoZoneRightBounds.IsEmpty ? "нет" : noVideoZoneRightBounds.Top.ToString("0.0", inv))
-                + " высота-зоны=" + window.zoneGhostLeft.ActualHeight.ToString("0.0", inv));
+                + " высота-зоны=" + window.duoScreen.ZoneGhostLeft.ActualHeight.ToString("0.0", inv));
             checks.Assert(!noVideoZoneLeftBounds.IsEmpty && !noVideoZoneRightBounds.IsEmpty
                         && noVideoZoneLeftBounds.Top >= 4 && noVideoZoneRightBounds.Top >= 4,
                 "верх призрака эталона в зоне ниже верха холста не меньше чем на 4 пикселя (без видео)",
@@ -133,7 +133,7 @@ namespace PlayerTrial
             checks.Assert(window.carrierState.MediaOk, "у записи без видео открыт носитель (музыка) для паузы позой",
                 "mediaOk=" + window.carrierState.MediaOk + ", media=" + (window.media.Source != null ? "есть" : "нет"));
             checks.Say("шаг=дуо-поза интервалов=" + window.stopPoseIntervals.Count.ToString(inv));
-            window.speedSlider.Value = 1.0;
+            window.debugPanel.SpeedSlider.Value = 1.0;
             window.media.Position = TimeSpan.Zero;
             var duoRewound = await MainWindow.WaitFor(() => window.ClockSeconds() <= 0.3, TimeSpan.FromSeconds(3));
             checks.Assert(duoRewound, "носитель duo на нуле перед позой остановки",
@@ -144,9 +144,9 @@ namespace PlayerTrial
             checks.Assert(duoStopFired, "поза остановки игрока вдвоём ставит паузу с меню паузы",
                 "paused=" + window.paused + ", откат=" + window.stopPoseRollback + ", menu=" + window.pauseMenuOpen
                 + ", интервалов=" + window.stopPoseIntervals.Count.ToString(inv));
-            checks.Assert(Math.Abs(window.stopPoseStartClock - duoStopClock) <= 0.5,
+            checks.Assert(Math.Abs(window.attemptFeature.StopPoseStartClock - duoStopClock) <= 0.5,
                 "отметка отката duo — часы трека на начало позы",
-                "начало=" + window.stopPoseStartClock.ToString("0.000", inv) + ", старт=" + duoStopClock.ToString("0.000", inv));
+                "начало=" + window.attemptFeature.StopPoseStartClock.ToString("0.000", inv) + ", старт=" + duoStopClock.ToString("0.000", inv));
             window.shell.UpdateLayout();
             var duoMenuTargets = window.CollectPauseGestureTargets();
             checks.Assert(duoMenuTargets.Count == 5 && duoMenuTargets.All(t => t.Element is Button)

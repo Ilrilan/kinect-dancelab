@@ -73,7 +73,7 @@ namespace PlayerTrial
             viewsOpenButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Task.Delay(200);
             window.shell.UpdateLayout();
-            if (window.ViewCountForChecks != 1)
+            if (window.viewsFeature.ViewCount != 1)
             {
                 // прежний запуск (например, ui с --views 2) мог оставить в демо-файле два ракурса:
                 // «Один ракурс» возвращает известное исходное состояние
@@ -103,22 +103,22 @@ namespace PlayerTrial
             MainWindow.FindButtonByText(window.preGame.Root, "Два ракурса")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Task.Delay(200);
             window.shell.UpdateLayout();
-            var savedViews = AppearanceStore.Load(window.AppearancePathForChecks);
+            var savedViews = AppearanceStore.Load(window.settingsState.AppearancePath);
             viewsOneButton = MainWindow.FindButtonByText(window.preGame.Root, "Один ракурс"); // экран перестроен
             viewsTwoButton = MainWindow.FindButtonByText(window.preGame.Root, "Два ракурса");
             var secondOpenButton = MainWindow.FindButtonByText(window.preGame.Root, "Второй ›");
-            checks.Say("шаг=два-ракурса viewCount=" + window.ViewCountForChecks.ToString(inv)
+            checks.Say("шаг=два-ракурса viewCount=" + window.viewsFeature.ViewCount.ToString(inv)
                 + " файл=" + savedViews.ViewCount.ToString(inv) + "/" + savedViews.SecondCamera
                 + " второй=" + (secondOpenButton != null));
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Views
-                && window.ViewCountForChecks == 2 && savedViews.ViewCount == 2
-                && savedViews.SecondCamera == window.SecondViewCameraForChecks
+                && window.viewsFeature.ViewCount == 2 && savedViews.ViewCount == 2
+                && savedViews.SecondCamera == window.viewsFeature.SecondViewCamera
                 && secondOpenButton != null
                 && ui.IsSelected(viewsTwoButton) && !ui.IsSelected(viewsOneButton),
                 "«Два ракурса» включает два вида, настройка сразу в файле, экран остаётся, видна «Второй ›»",
-                "screen=" + window.preGame.CurrentScreen + ", viewCount=" + window.ViewCountForChecks.ToString(inv)
+                "screen=" + window.preGame.CurrentScreen + ", viewCount=" + window.viewsFeature.ViewCount.ToString(inv)
                 + ", файл=" + savedViews.ViewCount.ToString(inv) + "/" + savedViews.SecondCamera
-                + ", второй=" + window.SecondViewCameraForChecks + ", кнопка=" + (secondOpenButton != null));
+                + ", второй=" + window.viewsFeature.SecondViewCamera + ", кнопка=" + (secondOpenButton != null));
             uiChecks.AssertScreenFits("ракурсы эталона: два ракурса", expectedTargets: 6); // шапка и три кнопки (T109t5e, S146)
 
             secondOpenButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -140,11 +140,11 @@ namespace PlayerTrial
             MainWindow.FindButtonByText(window.preGame.Root, "7 Слева")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Task.Delay(200);
             window.shell.UpdateLayout();
-            savedViews = AppearanceStore.Load(window.AppearancePathForChecks);
+            savedViews = AppearanceStore.Load(window.settingsState.AppearancePath);
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Camera
-                && window.SecondViewCameraForChecks == "c07" && savedViews.SecondCamera == "c07" && savedViews.ViewCount == 2,
+                && window.viewsFeature.SecondViewCamera == "c07" && savedViews.SecondCamera == "c07" && savedViews.ViewCount == 2,
                 "положение второго вида сохранено в файл настройки сразу, экран не закрыт",
-                "screen=" + window.preGame.CurrentScreen + ", второй=" + window.SecondViewCameraForChecks
+                "screen=" + window.preGame.CurrentScreen + ", второй=" + window.viewsFeature.SecondViewCamera
                 + ", файл=" + savedViews.ViewCount.ToString(inv) + "/" + savedViews.SecondCamera);
 
             MainWindow.FindButtonByText(window.preGame.Root, "Основной ›")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -153,10 +153,10 @@ namespace PlayerTrial
             window.preGame.TurnPage(1); // «Ракурсы ›» основного ряда стоит на странице 2 (S146, T110y2)
             window.shell.UpdateLayout();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Camera
-                && window.ViewCountForChecks == 2 && MainWindow.FindButtonByText(window.preGame.Root, "Ракурсы ›") != null
+                && window.viewsFeature.ViewCount == 2 && MainWindow.FindButtonByText(window.preGame.Root, "Ракурсы ›") != null
                 && window.preGame.CameraButtonCount == 9,
                 "«Основной ›» возвращает основной ряд, «Ракурсы ›» на странице 2",
-                "screen=" + window.preGame.CurrentScreen + ", viewCount=" + window.ViewCountForChecks.ToString(inv)
+                "screen=" + window.preGame.CurrentScreen + ", viewCount=" + window.viewsFeature.ViewCount.ToString(inv)
                 + ", положений=" + window.preGame.CameraButtonCount.ToString(inv));
 
             // «нет» головой из ряда второго ракурса ведёт в основной ряд (S146, T109zc2):
@@ -185,11 +185,11 @@ namespace PlayerTrial
             MainWindow.FindButtonByText(window.preGame.Root, "Один ракурс")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Task.Delay(200);
             window.shell.UpdateLayout();
-            savedViews = AppearanceStore.Load(window.AppearancePathForChecks);
-            checks.Assert(window.ViewCountForChecks == 1 && savedViews.ViewCount == 1
+            savedViews = AppearanceStore.Load(window.settingsState.AppearancePath);
+            checks.Assert(window.viewsFeature.ViewCount == 1 && savedViews.ViewCount == 1
                 && window.preGame.CurrentScreen == PreGameScreen.Views,
                 "«Один ракурс» возвращает один ракурс, настройка сразу в файле, экран остаётся",
-                "viewCount=" + window.ViewCountForChecks.ToString(inv) + ", файл=" + savedViews.ViewCount.ToString(inv)
+                "viewCount=" + window.viewsFeature.ViewCount.ToString(inv) + ", файл=" + savedViews.ViewCount.ToString(inv)
                 + ", screen=" + window.preGame.CurrentScreen);
 
             window.OnGestureShake();

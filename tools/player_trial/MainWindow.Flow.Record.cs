@@ -87,7 +87,7 @@ namespace PlayerTrial
             // PreviewDoneDanceSelected, PreviewDoneLibrarySelected, ViewsCountSelected и
             // SecondViewSelected сняты — их кнопки стали командами таблицы, те же тела
             // зовут регистрации RegisterRecordFlowActions; объявления событий сняты.
-            preGame.SpeedSelected += v => speedSlider.Value = v; // ступень скорости с карточки записи (S92, T93): тот же путь, что кнопки игрового экрана
+            preGame.SpeedSelected += v => debugPanel.SpeedSlider.Value = v; // ступень скорости с карточки записи (S92, T93): тот же путь, что кнопки игрового экрана
             preGame.ViewCameraSelected += PickCardView; // выбор положения на экране «Ракурс» (S146, T109lc): продолжение PickCardViewAndClose вида — команды Camera.Pick (T111f5d2d)
             // читатель шага «Ракурса» (T111f4c): шаг из открытой поверхности вида — признака
             // ряда второго ракурса; Main в основном ряду, Second в ряду второго

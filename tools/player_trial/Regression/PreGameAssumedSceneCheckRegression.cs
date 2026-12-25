@@ -42,9 +42,9 @@ namespace PlayerTrial
             // головой. Живого входа с сессией в регрессии нет (без сенсора EnterAs ничего
             // не открывает): вызов с пустой сценой остаётся в меню, экран и ответ головой
             // проверяют теми же командами, что зовёт окно
-            window.SceneForChecks = SceneSettings.Empty;
+            window.scene = SceneSettings.Empty;
             window.SaveScene();
-            window.preGame.SetScene(window.SceneForChecks);
+            window.preGame.SetScene(window.scene);
             window.preGame.Show(PreGameScreen.Menu);
             window.OpenSceneCheckAfterLogin();
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu,
@@ -79,7 +79,7 @@ namespace PlayerTrial
 
             // кивок на проверке без сцены открывает настройку (S121, T110b); плоскости нет,
             // как в живом входе без экрана, — демо-подмену прячет gestureSceneSuppressed
-            window.GestureSceneSuppressedForChecks = true;
+            window.gestureSceneSuppressed = true;
             window.gestures.Reset();
             var noScreenSteps = window.gestures.StepCount;
             window.DriveGestures(GestureDemo.Stance(), 30); // стойка: часы трекера идут, жеста нет
@@ -90,7 +90,7 @@ namespace PlayerTrial
                 "screen=" + window.preGame.CurrentScreen
                 + ", StepCount+" + (window.gestures.StepCount - noScreenSteps).ToString(inv)
                 + ", курсор=" + window.gestures.CursorVisible);
-            window.GestureSceneSuppressedForChecks = false;
+            window.gestureSceneSuppressed = false;
 
             // покачивание на проверке без сцены ведёт в главное меню (S121, T110b).
             // Пауза стойкой гасит кулдаун кивка предыдущей проверки (S77, CooldownSec
@@ -132,12 +132,12 @@ namespace PlayerTrial
             // настроенного экрана, но с данными ритуала плоскость курсора равна
             // scene.AssumedScreen(); включённый gesturePlaneFromScene отключает и демо-подмену,
             // поэтому проверка работает и в регрессии без сенсора
-            window.SceneForChecks = new SceneSettings(SceneSettings.DefaultDiagonalIn, null,
+            window.scene = new SceneSettings(SceneSettings.DefaultDiagonalIn, null,
                 new FloorInfo(1.2, 0.0, 0.0), 0.0,
                 new DanceLab.Core.Scene.Vec3(0.0, 0.95, 0.0), double.NaN, null, null);
-            window.GesturePlaneFromSceneForChecks = true;
+            window.gesturePlaneFromScene = true;
             var assumedPlane = window.GestureScreenPlane();
-            var expectedAssumed = window.SceneForChecks.AssumedScreen();
+            var expectedAssumed = window.scene.AssumedScreen();
             checks.Assert(assumedPlane != null && expectedAssumed != null,
                 "без экрана и с данными ритуала плоскость курсора есть (S120)",
                 "plane=" + (assumedPlane != null) + ", assumed=" + (expectedAssumed != null));
@@ -172,11 +172,11 @@ namespace PlayerTrial
 
             // без направления корпуса плоскость курсора равна null (S120): сцена пустая,
             // демо-подмены при gesturePlaneFromScene нет
-            window.SceneForChecks = SceneSettings.Empty;
+            window.scene = SceneSettings.Empty;
             checks.Assert(window.GestureScreenPlane() == null,
                 "без направления корпуса плоскость курсора равна null (S120)",
                 "plane=" + (window.GestureScreenPlane() != null));
-            window.GesturePlaneFromSceneForChecks = false;
+            window.gesturePlaneFromScene = false;
         }
     }
 }

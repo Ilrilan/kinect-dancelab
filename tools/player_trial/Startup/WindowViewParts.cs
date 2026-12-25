@@ -46,9 +46,9 @@ namespace PlayerTrial
 
             // подложка получает текст HUD здесь: инициализатор поля не может ссылаться
             // на поле экземпляра hud
-            window.hudPlate.Child = window.hud;
+            window.hudPlate.Child = window.debugPanel.Hud;
             window.ghostPanel.Children.Add(window.hudPlate);
-            window.ghostPanel.Children.Add(window.countdownText);
+            window.ghostPanel.Children.Add(window.debugPanel.CountdownText);
         }
 
         // финальный экран (T20): карточка итогов в центре сцены призраков и сборка views —
@@ -74,7 +74,7 @@ namespace PlayerTrial
 
         internal static void BuildMainArea(MainWindow window)
         {
-            window.mainArea.Children.Add(window.sceneView);
+            window.mainArea.Children.Add(window.sensorPanel.SceneView);
             window.game.Overlay.Visibility = Visibility.Collapsed;
             window.mainArea.Children.Add(window.game.Overlay); // слой паузы, отсчёта и результатов над сценой (S54)
         }
@@ -83,7 +83,7 @@ namespace PlayerTrial
         // поле окна readonly, присваивание в конструкторе
         internal static HudShellView MakeHudShell(MainWindow window)
         {
-            return new HudShellView(window.game, window.mainArea, window.shell, window.preGame.Root, window.gestureOverlay.Root, window.bars, () => window.ApplyPlayArea());
+            return new HudShellView(window.game, window.mainArea, window.shell, window.preGame.Root, window.gestureOverlay.Root, window.debugPanel.Bars, () => window.ApplyPlayArea());
         }
 
         internal static void FinishBuild(MainWindow window)
@@ -104,13 +104,13 @@ namespace PlayerTrial
             // Отладочная панель (B7b): на ступени Play её кнопки подают те же команды с источником
             // Pointer; на экранах до игры зовут прежние методы окна до T111f4 (строки экранов до
             // игры в изменении автомата вне объёма)
-            window.playButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Press(Targets.PlayPause, FlowSource.Pointer); } else { window.PlayOrResume(); } }; // пауза позой откатывает и тут (S102)
-            window.restartButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Submit(new FlowCommand(CommandKind.Restart, null, FlowSource.Pointer)); } else { window.RestartFromZero(viaStartGate: true); } }; // «Сначала» через ожидание позы (S104)
-            window.attemptButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Submit(new FlowCommand(CommandKind.Start, null, FlowSource.Pointer)); } else { window.StartAttempt(); } };
-            window.finalRetryButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Submit(new FlowCommand(CommandKind.Retry, null, FlowSource.Pointer)); } else { window.StartAttempt(); } }; // «Старт» с финала (T20) = попытка
-            window.finalCloseButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); } else { window.HideFinalOverlay(); window.BackToLibrary(); } }; // тот же путь, что у игрового оформления
-            window.game.SpeedSelected += (s, v) => window.speedSlider.Value = v;
-            window.game.ZoomSelected += (s, v) => window.zoomSlider.Value = v;
+            window.debugPanel.PlayButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Press(Targets.PlayPause, FlowSource.Pointer); } else { window.PlayOrResume(); } }; // пауза позой откатывает и тут (S102)
+            window.debugPanel.RestartButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Submit(new FlowCommand(CommandKind.Restart, null, FlowSource.Pointer)); } else { window.RestartFromZero(viaStartGate: true); } }; // «Сначала» через ожидание позы (S104)
+            window.debugPanel.AttemptButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Submit(new FlowCommand(CommandKind.Start, null, FlowSource.Pointer)); } else { window.StartAttempt(); } };
+            window.final.FinalRetryButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Submit(new FlowCommand(CommandKind.Retry, null, FlowSource.Pointer)); } else { window.StartAttempt(); } }; // «Старт» с финала (T20) = попытка
+            window.final.FinalCloseButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); } else { window.HideFinalOverlay(); window.BackToLibrary(); } }; // тот же путь, что у игрового оформления
+            window.game.SpeedSelected += (s, v) => window.debugPanel.SpeedSlider.Value = v;
+            window.game.ZoomSelected += (s, v) => window.debugPanel.ZoomSlider.Value = v;
             // Затемнения экранов ракурсов на паузе (S146, S148): клик по подложке — не кнопка,
             // PointerInput её не видит; окно подаёт команду через общий вход (T111f3b3)
             window.game.PauseScreensCloseClick += (s, e) => window.userInput.Press(Targets.PauseScreensClose, FlowSource.Pointer); // затемнение экрана положений (S148)
@@ -118,7 +118,7 @@ namespace PlayerTrial
 
             if (window.opts.Mode == "scene")
             {
-                window.modeBox.SelectedIndex = 1; // стартовый режим --mode scene (S16), сразу включает панель сцены
+                window.debugPanel.ModeBox.SelectedIndex = 1; // стартовый режим --mode scene (S16), сразу включает панель сцены
             }
 
             window.SetStatus("Загрузка...");

@@ -88,7 +88,7 @@ namespace DanceLab.View.Tests
                     new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc));
             }
 
-            window.SceneForChecks = scene;
+            window.scene = scene;
         }
 
         /// <summary>Заглушка источника позы, как в SceneCheckFeatureTests.</summary>

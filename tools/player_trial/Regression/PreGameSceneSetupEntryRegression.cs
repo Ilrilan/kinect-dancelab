@@ -70,10 +70,10 @@ namespace PlayerTrial
             window.DriveGestures(GestureDemo.Shake(-0.10), 9);
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.SceneSetup
                     && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Diagonal
-                    && window.SceneSetupActiveForChecks,
+                    && window.sceneSetupActive,
                 "покачивание на шаге диагонали не выходит из настройки",
                 "screen=" + window.preGame.CurrentScreen + ", step=" + window.preGame.SetupStep
-                + ", active=" + window.SceneSetupActiveForChecks);
+                + ", active=" + window.sceneSetupActive);
             var setupStep65 = MainWindow.FindButtonByText(window.preGame.Root, "65");
             checks.Assert(setupStep65 != null, "кнопка ступени «65» найдена", "screen=" + window.preGame.CurrentScreen);
             setupStep65!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -138,10 +138,10 @@ namespace PlayerTrial
             window.DriveGestures(GestureDemo.Shake(-0.10), 9);
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.SceneSetup
                     && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Points
-                    && window.SceneSetupActiveForChecks,
+                    && window.sceneSetupActive,
                 "покачивание на шаге показов не выходит из настройки",
                 "screen=" + window.preGame.CurrentScreen + ", step=" + window.preGame.SetupStep
-                + ", active=" + window.SceneSetupActiveForChecks);
+                + ", active=" + window.sceneSetupActive);
         }
     }
 }

@@ -22,7 +22,7 @@ namespace PlayerTrial
         /// <summary>Трекер жестов протокола записи (T111f8sv1): тела TrackCaptureGestures и
         /// снимка плоскости переехали в Features/CaptureGestureTracker.cs, личные данные
         /// трекера тоже; секунду записи и позу окно подаёт через хост.</summary>
-        private readonly CaptureGestureTracker tracker = new CaptureGestureTracker();
+        internal readonly CaptureGestureTracker tracker = new CaptureGestureTracker(); // internal: читатели напрямую (T111f8mw7)
 
         /// <summary>Отклонение последнего не сошедшегося решателя, м (T111f4d, часть b2):
         /// переходник чтения к решателю (T111f8sv1): пишет решатель (LastDeviationM), читает
@@ -67,7 +67,7 @@ namespace PlayerTrial
         /// <summary>Принятые показы текущего места (S113): сбрасываются, когда решатель не сошёлся.</summary>
         internal readonly List<ScreenAim> sceneSetupPassAims = new(); // internal: Regression/PreGameSceneDemos читает (К16-c)
         /// <summary>Круг настройки, 1..SetupMaxRounds (S113, T110af3b): круг — три места, центр, лево, право.</summary>
-        private int sceneSetupRound = 1;
+        internal int sceneSetupRound = 1; // internal: читатели напрямую (T111f8mw7)
         /// <summary>Экран, действовавший в текущем месте: начальное приближение решателя (S112).</summary>
         private ScreenPlane? sceneSetupActing;
         internal readonly PreGameFlow preGameFlow; // раковина событий до игры (T111f4): фича подаёт события через эту поверхность, переходников ввода не знает
@@ -93,7 +93,7 @@ namespace PlayerTrial
         (double X, double Z, double LeftX, double LeftZ)? ISceneSetupSolverHost.SceneSetupPlayerPosition() => SceneSetupPlayerPosition();
         void ISceneSetupSolverHost.Note(string kind, string details) => journal?.Note(kind, details);
         void ISceneSetupSolverHost.SayDebug(string line) => SayDebug(line);
-        double ISceneSetupSolverHost.SceneCheckTolM => SceneCheckTolM;
+        double ISceneSetupSolverHost.SceneCheckTolM => SceneCheckFeature.SceneCheckTolM;
         int ISceneSetupSolverHost.SetupMaxRounds => SetupMaxRounds;
         void ISceneSetupSolverHost.SaveScene() => SaveScene();
         void ISceneSetupSolverHost.EmitSceneSolved(string outcome) => EmitSceneSolved(outcome);

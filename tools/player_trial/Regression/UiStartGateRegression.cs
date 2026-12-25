@@ -49,7 +49,7 @@ namespace PlayerTrial
             await Task.Delay(300);
             checks.Assert(!window.carrierState.VideoOk, "запись блока ожидания без видео",
                 "videoOk=" + window.carrierState.VideoOk + ", mediaOk=" + window.carrierState.MediaOk);
-            window.countdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1 после выхода из ожидания
+            window.debugPanel.CountdownBox.SelectedIndex = 0; // полный отсчёт попытки 3-2-1 после выхода из ожидания
             var gateStartButton = MainWindow.FindButtonByText(window.game.Bottom, "Старт");
             checks.Assert(gateStartButton != null, "кнопка «Старт» найдена перед ожиданием позы",
                 "кнопка=" + (gateStartButton != null));
@@ -92,7 +92,7 @@ namespace PlayerTrial
             checks.Assert(window.ClockSeconds() == 0,
                 "часы трека в ожидании стоят на нуле при носителе-резерве (S104, T109zg)",
                 "clock=" + window.ClockSeconds().ToString("0.000", inv) + ", gate=" + window.startGate);
-            if (window.viewCount == 2)
+            if (window.viewsFeature.ViewCount == 2)
             {
                 // призрак второго вида у записи без видео (S133, T109zg): показан, кадры
                 // эталона на месте, проекция внутри холста — раньше кадр замерал на запасном
@@ -167,7 +167,7 @@ namespace PlayerTrial
             window.startGateDemoFrame = null; // суррогат сессии снят: дальше ожидания нет
             window.startGateSessionDemo = false;
             checks.Assert(!window.startGate, "ожидание закрыто после пуска", "gate=" + window.startGate);
-            window.countdownBox.SelectedIndex = 2; // ступень «Отсчёт» возвращена
+            window.debugPanel.CountdownBox.SelectedIndex = 2; // ступень «Отсчёт» возвращена
         }
     }
 }

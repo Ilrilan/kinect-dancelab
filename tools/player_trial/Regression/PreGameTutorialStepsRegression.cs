@@ -189,13 +189,13 @@ namespace PlayerTrial
 
             // четвёртый шаг (S137, T109ze): в трекер обучения подаётся StopPoseDemo.Pose();
             // HoldSec — время удержания из настроек (T110ae4): шаг засчитан, обучение пройдено
-            window.tutorialDemoFrame = StopPoseDemo.Pose();
+            window.tutorial.tutorialDemoFrame = StopPoseDemo.Pose();
             for (var i = 0; i < (int)((window.settingsState.Tuning.HoldSec + 1.5) * 30) && window.preGame.CurrentScreen == PreGameScreen.Tutorial; i++)
             {
                 window.StepTutorial(1.0 / 30.0); // удержание из настроек с запасом 1,5 с, тик 1/30 с
             }
 
-            window.tutorialDemoFrame = null;
+            window.tutorial.tutorialDemoFrame = null;
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu, "поза остановки держится время удержания из настроек: обучение пройдено, открыто главное меню",
                 "screen=" + window.preGame.CurrentScreen);
             checks.Assert(window.profiles.Current != null && window.profiles.Current.TutorialDoneUtc != null, "после обучения профиль помнит, что оно пройдено",

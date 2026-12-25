@@ -37,8 +37,8 @@ namespace PlayerTrial
             // «Сцена не настроена» в ряду 1 и кнопка «Настроить сцену» в ряду 2, открывающая
             // полную настройку тем же событием, что пункт главного меню; ступеней и
             // «Сохранить» нет (целей три: шапка и «Настроить сцену»)
-            window.SceneForChecks = SceneSettings.Empty;
-            window.preGame.SetScene(window.SceneForChecks);
+            window.scene = SceneSettings.Empty;
+            window.preGame.SetScene(window.scene);
             window.preGame.Show(PreGameScreen.SceneParams);
             window.shell.UpdateLayout();
             ui.AssertScreenFits("параметры сцены без сцены");
@@ -62,8 +62,8 @@ namespace PlayerTrial
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu,
                 "«‹ Главное» возвращает из полной настройки в главное меню",
                 "screen=" + window.preGame.CurrentScreen);
-            window.SceneForChecks = SceneStore.Load(window.ScenePathForChecks).Current;
-            window.preGame.SetScene(window.SceneForChecks);
+            window.scene = SceneStore.Load(window.settingsState.ScenePath).Current;
+            window.preGame.SetScene(window.scene);
             window.preGame.Show(PreGameScreen.Menu); // продолжение регрессии — из главного меню
         }
     }

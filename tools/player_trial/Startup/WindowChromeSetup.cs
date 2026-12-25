@@ -43,12 +43,12 @@ namespace PlayerTrial
 
         internal static void SubscribeDebugPanel(MainWindow window)
         {
-            window.trackerBox.SelectionChanged += async (s, e) => await window.OnTrackerChanged();
+            window.debugPanel.TrackerBox.SelectionChanged += async (s, e) => await window.OnTrackerChanged();
             window.sensorButton.Click += async (s, e) => await window.OnSensorButton();
-            window.recordButton.Click += (s, e) => window.ToggleRecord();
-            window.modeBox.SelectionChanged += (s, e) => window.OnModeChanged();
-            window.speedSlider.ValueChanged += (s, e) => window.OnSpeedChanged();
-            window.zoomSlider.ValueChanged += (s, e) => window.OnZoomChanged();
+            window.debugPanel.RecordButton.Click += (s, e) => window.ToggleRecord();
+            window.debugPanel.ModeBox.SelectionChanged += (s, e) => window.OnModeChanged();
+            window.debugPanel.SpeedSlider.ValueChanged += (s, e) => window.OnSpeedChanged();
+            window.debugPanel.ZoomSlider.ValueChanged += (s, e) => window.OnZoomChanged();
             window.countdownTimer.Tick += (s, e) => window.CountdownTick();
 
             // стартовый множитель кадра (S21): --zoom у подвида, слайдер стоит на значении
@@ -58,7 +58,7 @@ namespace PlayerTrial
             // стартовая скорость (--speed, раздел 2 specs/player/trial-sound.md, T106e): подвид
             // ставит слайдер до подписки окна, событие ValueChanged до обработчика не доходит;
             // условие повторяет срабатывание события (значение изменилось от 1.0) здесь
-            if (window.opts.Speed.HasValue && window.speedSlider.Value != 1.0)
+            if (window.opts.Speed.HasValue && window.debugPanel.SpeedSlider.Value != 1.0)
             {
                 window.OnSpeedChanged();
             }
@@ -76,7 +76,7 @@ namespace PlayerTrial
         // кнопка «Игровой экран» в строке режима отладки (S50)
         internal static void SubscribeUiButton(MainWindow window)
         {
-            window.uiButton.Click += (s, e) => window.SetUiMode(UiMode.Game);
+            window.debugPanel.UiButton.Click += (s, e) => window.SetUiMode(UiMode.Game);
         }
 
         // обработчики событий носителей (T111f8ce1): тела семи обработчиков уехали в

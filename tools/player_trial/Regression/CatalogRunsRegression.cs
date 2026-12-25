@@ -51,24 +51,24 @@ namespace PlayerTrial
             var recordOpened14 = await MainWindow.WaitFor(() => window.preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
             window.shell.UpdateLayout();
             var takesHidden14 = window.preGame.TakesCount <= 1 && window.preGame.TakePrevButton == null && window.preGame.TakeNextButton == null;
-            var breakCardSeq14 = window.CardSeqForChecks;
+            var breakCardSeq14 = window.cardSeq;
             MainWindow.FindButtonByText(window.preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var offerShown14 = ui.DismissPreviewOffer(); // первый «Старт» танца без строк истории открывает предложение показа (S106, T109o2)
-            var loaded14 = await MainWindow.WaitFor(() => window.TrackForChecks != null && window.CurrentMusicFileForChecks != null, TimeSpan.FromSeconds(6));
+            var loaded14 = await MainWindow.WaitFor(() => window.track != null && window.carrierState.CurrentMusicFile != null, TimeSpan.FromSeconds(6));
             window.shell.UpdateLayout();
             var expectedMusic14 = MainWindow.RepoPath("data/finedance/extracted/finedance/music_wav/052.wav");
             checks.Say("шаг=музыка-токен предложение=" + offerShown14.ToString(inv)
                 + " карточка=" + breakTitle14 + " cardSeq=" + breakCardSeq14
                 + " исполнений=" + window.preGame.TakesCount.ToString(inv) + " loaded=" + loaded14
-                + " музыка=" + window.CurrentMusicFileForChecks + " videoOk=" + window.VideoOkForChecks + " stage=" + window.StageForChecks);
+                + " музыка=" + window.carrierState.CurrentMusicFile + " videoOk=" + window.carrierState.VideoOk + " stage=" + window.stage);
             checks.Assert(recordOpened14 && takesHidden14 && breakCardSeq14 == "fd052"
-                && loaded14 && window.StageForChecks == Stage.Play && window.CardSeqForChecks == "fd052"
-                && window.CurrentMusicFileForChecks == expectedMusic14 && !window.VideoOkForChecks,
+                && loaded14 && window.stage == Stage.Play && window.cardSeq == "fd052"
+                && window.carrierState.CurrentMusicFile == expectedMusic14 && !window.carrierState.VideoOk,
                 "музыка полного танца берётся из токена music=, кнопок исполнений у танца нет",
                 "карточка=" + breakTitle14 + ", cardSeq=" + breakCardSeq14
                 + ", исполнений=" + window.preGame.TakesCount.ToString(inv) + ", loaded=" + loaded14
-                + ", музыка=" + window.CurrentMusicFileForChecks + ", ожидание=" + expectedMusic14
-                + ", videoOk=" + window.VideoOkForChecks + ", stage=" + window.StageForChecks);
+                + ", музыка=" + window.carrierState.CurrentMusicFile + ", ожидание=" + expectedMusic14
+                + ", videoOk=" + window.carrierState.VideoOk + ", stage=" + window.stage);
 
             // 16: заголовок игрового экрана полного танца (T98c, раздел 12): после «Старта» проверки
             // 14 (третья проверка ступени 2, T98) в шапке «Брейк · AlphaTeam» — стиль и песня, а не
@@ -76,10 +76,10 @@ namespace PlayerTrial
             // пока игра показывает fd052
             window.shell.UpdateLayout();
             var trackTitle16 = (window.game.TrackTextElement as TextBlock)?.Text;
-            checks.Say("шаг=заголовок-полного title=" + trackTitle16 + " cardSeq=" + window.CardSeqForChecks + " stage=" + window.StageForChecks);
-            checks.Assert(window.StageForChecks == Stage.Play && window.CardSeqForChecks == "fd052" && trackTitle16 == "Брейк · AlphaTeam",
+            checks.Say("шаг=заголовок-полного title=" + trackTitle16 + " cardSeq=" + window.cardSeq + " stage=" + window.stage);
+            checks.Assert(window.stage == Stage.Play && window.cardSeq == "fd052" && trackTitle16 == "Брейк · AlphaTeam",
                 "заголовок игрового экрана полного танца «Брейк · AlphaTeam»",
-                "title=" + trackTitle16 + ", cardSeq=" + window.CardSeqForChecks + ", stage=" + window.StageForChecks);
+                "title=" + trackTitle16 + ", cardSeq=" + window.cardSeq + ", stage=" + window.stage);
 
             // 15: полный танец открывается на карточке записи не дольше двух секунд (T98, раздел 12, S10):
             // первый танец «Китайского классического» (fd021), эталон до клика ещё не читался
@@ -95,11 +95,11 @@ namespace PlayerTrial
             var opened15full = await MainWindow.WaitFor(() => window.preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
             var openSec15 = (DateTime.UtcNow - openedAt15).TotalSeconds;
             window.shell.UpdateLayout();
-            checks.Say("шаг=открытие-полного карточка=" + ccTitle15 + " cardSeq=" + window.CardSeqForChecks
+            checks.Say("шаг=открытие-полного карточка=" + ccTitle15 + " cardSeq=" + window.cardSeq
                 + " opened=" + opened15full + " секунд=" + openSec15.ToString("0.00", inv));
-            checks.Assert(opened15full && ccCard15 != null && window.CardSeqForChecks == "fd021" && openSec15 <= 2.0,
+            checks.Assert(opened15full && ccCard15 != null && window.cardSeq == "fd021" && openSec15 <= 2.0,
                 "полный танец открывается на карточке записи не дольше двух секунд",
-                "карточка=" + ccTitle15 + ", cardSeq=" + window.CardSeqForChecks
+                "карточка=" + ccTitle15 + ", cardSeq=" + window.cardSeq
                 + ", opened=" + opened15full + ", секунд=" + openSec15.ToString("0.00", inv));
 
             // 17: танец Motorica с подобранной музыкой (T101d, specs/studio/music-pick.md, раздел 5):
@@ -108,7 +108,7 @@ namespace PlayerTrial
             // и «Старт»: музыка открывает файл токена, файл есть, заголовок игрового экрана
             // «<стиль> · <название трека>», видео нет; танцев с подбором в каталоге нет —
             // проверка пропускается с записью в журнал
-            var pick17 = window.CatalogForChecks.FirstOrDefault(e => e.Music.StartsWith("data/motorica/music_pick/", StringComparison.Ordinal));
+            var pick17 = window.catalog.FirstOrDefault(e => e.Music.StartsWith("data/motorica/music_pick/", StringComparison.Ordinal));
             if (pick17 == null)
             {
                 checks.Say("шаг=подобранная-музыка: танцев с music=data/motorica/music_pick/ в каталоге нет — проверка пропущена");
@@ -140,31 +140,31 @@ namespace PlayerTrial
                 ui.OpenCard(pickCard17);
                 var opened17 = await MainWindow.WaitFor(() => window.preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
                 window.shell.UpdateLayout();
-                var pickCardSeq17 = window.CardSeqForChecks;
+                var pickCardSeq17 = window.cardSeq;
                 MainWindow.FindButtonByText(window.preGame.Root, "Старт")?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 var offerShown17 = ui.DismissPreviewOffer(); // первый «Старт» танца без строк истории открывает предложение показа (S106, T109o2)
-                var loaded17 = await MainWindow.WaitFor(() => window.TrackForChecks != null && window.CurrentMusicFileForChecks != null, TimeSpan.FromSeconds(6));
+                var loaded17 = await MainWindow.WaitFor(() => window.track != null && window.carrierState.CurrentMusicFile != null, TimeSpan.FromSeconds(6));
                 window.shell.UpdateLayout();
                 var trackTitle17 = (window.game.TrackTextElement as TextBlock)?.Text;
                 checks.Say("шаг=подобранная-музыка-старт предложение=" + offerShown17.ToString(inv)
-                    + " cardSeq=" + window.CardSeqForChecks + " opened=" + opened17
-                    + " loaded=" + loaded17 + " музыка=" + window.CurrentMusicFileForChecks + " ожидание=" + expectedMusic17
-                    + " файл-есть=" + (window.CurrentMusicFileForChecks != null && File.Exists(window.CurrentMusicFileForChecks))
-                    + " заголовок=" + trackTitle17 + " videoOk=" + window.VideoOkForChecks + " stage=" + window.StageForChecks);
-                checks.Assert(opened17 && pickCardSeq17 == pick17.Seq && window.CardSeqForChecks == pick17.Seq
-                    && loaded17 && window.StageForChecks == Stage.Play
-                    && window.CurrentMusicFileForChecks != null && window.CurrentMusicFileForChecks == expectedMusic17
-                    && File.Exists(window.CurrentMusicFileForChecks) && !window.VideoOkForChecks
+                    + " cardSeq=" + window.cardSeq + " opened=" + opened17
+                    + " loaded=" + loaded17 + " музыка=" + window.carrierState.CurrentMusicFile + " ожидание=" + expectedMusic17
+                    + " файл-есть=" + (window.carrierState.CurrentMusicFile != null && File.Exists(window.carrierState.CurrentMusicFile))
+                    + " заголовок=" + trackTitle17 + " videoOk=" + window.carrierState.VideoOk + " stage=" + window.stage);
+                checks.Assert(opened17 && pickCardSeq17 == pick17.Seq && window.cardSeq == pick17.Seq
+                    && loaded17 && window.stage == Stage.Play
+                    && window.carrierState.CurrentMusicFile != null && window.carrierState.CurrentMusicFile == expectedMusic17
+                    && File.Exists(window.carrierState.CurrentMusicFile) && !window.carrierState.VideoOk
                     && trackTitle17 == pick17.GenreName + " · " + pickTitle17,
                     "танец Motorica с подобранной музыкой открывает файл токена, заголовок «стиль · трек»",
                     "запись=" + pick17.Seq + ", стиль=" + pick17.GenreName + ", карточка=" + pickTitle17
                     + ", страница=" + (window.preGame.RecordsPage + 1).ToString(inv) + " из "
                     + window.preGame.RecordsPageCount.ToString(inv)
                     + ", листаний=" + turned17.ToString(inv)
-                    + ", opened=" + opened17 + ", cardSeq=" + window.CardSeqForChecks + ", loaded=" + loaded17
-                    + ", stage=" + window.StageForChecks + ", музыка=" + window.CurrentMusicFileForChecks + ", ожидание=" + expectedMusic17
-                    + ", файл-есть=" + (window.CurrentMusicFileForChecks != null && File.Exists(window.CurrentMusicFileForChecks))
-                    + ", заголовок=" + trackTitle17 + ", videoOk=" + window.VideoOkForChecks);
+                    + ", opened=" + opened17 + ", cardSeq=" + window.cardSeq + ", loaded=" + loaded17
+                    + ", stage=" + window.stage + ", музыка=" + window.carrierState.CurrentMusicFile + ", ожидание=" + expectedMusic17
+                    + ", файл-есть=" + (window.carrierState.CurrentMusicFile != null && File.Exists(window.carrierState.CurrentMusicFile))
+                    + ", заголовок=" + trackTitle17 + ", videoOk=" + window.carrierState.VideoOk);
             }
         }
     }

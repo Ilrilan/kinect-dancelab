@@ -38,9 +38,9 @@ namespace PlayerTrial
                 var pcm = MainWindow.ReadWavPcm16(voiceFixture);
                 window.voice.FeedFixture(pcm, pcm.Length); // команда придёт в поток окна через очередь диспетчера
                 var heard = await MainWindow.WaitFor(() => window.preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(3));
-                checks.Assert(heard && window.CardSeqForChecks == window.OptsForChecks.Seq,
+                checks.Assert(heard && window.cardSeq == window.opts.Seq,
                     "фраза «связка пять» открывает карточку записи связки 5",
-                    "screen=" + window.preGame.CurrentScreen + ", cardSeq=" + window.CardSeqForChecks + ", genre=" + window.preGame.CurrentGenre);
+                    "screen=" + window.preGame.CurrentScreen + ", cardSeq=" + window.cardSeq + ", genre=" + window.preGame.CurrentGenre);
             }
             else
             {

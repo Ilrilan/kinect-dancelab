@@ -131,7 +131,7 @@ namespace PlayerTrial
         internal static void WireProfiles(MainWindow window)
         {
             // экран профиля и вход (S67, T71, T72); хранилище --profiles (S68)
-            window.profilesPath = window.opts.Profiles == null
+            window.Profiles.profilesPath = window.opts.Profiles == null
                 ? ProfileStore.DefaultPath
                 : Path.IsPathRooted(window.opts.Profiles) ? window.opts.Profiles : Path.Combine(MainWindow.RepoRoot(), window.opts.Profiles);
             MainWindow.RegisterProfilesFlowActions(window.actions, window); // действия строк Press целей до игры семейства Profiles (T111f5d2a3)

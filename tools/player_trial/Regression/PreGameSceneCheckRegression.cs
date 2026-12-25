@@ -44,28 +44,28 @@ namespace PlayerTrial
             // в точку демо-сцены, соответствующую долям кружка в системе координат курсора);
             // плоскость проверки в регрессии — демо-сцена (GestureScreenPlane),
             // поэтому средняя ошибка близка к нулю
-            for (var i = 0; i < MainWindow.SceneCheckPoints.Length && window.sceneCheckActive; i++)
+            for (var i = 0; i < SceneCheckFeature.SceneCheckPoints.Length && window.sceneCheckFeature.sceneCheckActive; i++)
             {
                 demos.CheckDrivePoint(i, 0.0);
-                checks.Assert(window.sceneCheckIndex == i + 1,
+                checks.Assert(window.sceneCheckFeature.sceneCheckIndex == i + 1,
                     "точка " + (i + 1).ToString(inv) + " принята удержанием остановленной руки",
-                    "index=" + window.sceneCheckIndex.ToString(inv)
-                    + ", ошибка=" + window.sceneCheckErrors[i].ToString("0.0000", inv) + " м");
+                    "index=" + window.sceneCheckFeature.sceneCheckIndex.ToString(inv)
+                    + ", ошибка=" + window.sceneCheckFeature.sceneCheckErrors[i].ToString("0.0000", inv) + " м");
             }
 
-            checks.Assert(!window.sceneCheckActive, "быстрая проверка закончилась после трёх точек", "active=" + window.sceneCheckActive);
+            checks.Assert(!window.sceneCheckFeature.sceneCheckActive, "быстрая проверка закончилась после трёх точек", "active=" + window.sceneCheckFeature.sceneCheckActive);
             checks.Assert(window.preGame.SceneCheckResultText.Contains("сцена верна"),
                 "результат проверки называет среднюю ошибку и вердикт",
                 "result=" + window.preGame.SceneCheckResultText);
-            checks.Assert(!double.IsNaN(window.SceneForChecks.CheckErrorM) && window.SceneForChecks.CheckErrorM <= MainWindow.SceneCheckTolM,
+            checks.Assert(!double.IsNaN(window.scene.CheckErrorM) && window.scene.CheckErrorM <= SceneCheckFeature.SceneCheckTolM,
                 "быстрая проверка пишет среднюю ошибку не больше допуска",
-                "checkErrorM=" + window.SceneForChecks.CheckErrorM.ToString("0.0000", inv)
-                + ", допуск=" + MainWindow.SceneCheckTolM.ToString("0.00", inv));
-            var checkSavedScene = SceneStore.Load(window.ScenePathForChecks).Current;
-            checks.Assert(!double.IsNaN(checkSavedScene.CheckErrorM) && checkSavedScene.CheckErrorM <= MainWindow.SceneCheckTolM,
+                "checkErrorM=" + window.scene.CheckErrorM.ToString("0.0000", inv)
+                + ", допуск=" + SceneCheckFeature.SceneCheckTolM.ToString("0.00", inv));
+            var checkSavedScene = SceneStore.Load(window.settingsState.ScenePath).Current;
+            checks.Assert(!double.IsNaN(checkSavedScene.CheckErrorM) && checkSavedScene.CheckErrorM <= SceneCheckFeature.SceneCheckTolM,
                 "средняя ошибка записана в файл сцены не больше допуска",
                 "checkErrorM=" + checkSavedScene.CheckErrorM.ToString("0.0000", inv)
-                + ", допуск=" + MainWindow.SceneCheckTolM.ToString("0.00", inv));
+                + ", допуск=" + SceneCheckFeature.SceneCheckTolM.ToString("0.00", inv));
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.SceneCheck,
                 "после пройденной проверки итог стоит с результатом на экране проверки (S126, T110ac)",
                 "screen=" + window.preGame.CurrentScreen);
@@ -93,29 +93,29 @@ namespace PlayerTrial
             // головой, запись проверки в файл сцены не делается
             window.StartSceneCheck();
             window.shell.UpdateLayout();
-            var checkErrorBeforeFail = SceneStore.Load(window.ScenePathForChecks).Current.CheckErrorM;
-            for (var i = 0; i < MainWindow.SceneCheckPoints.Length && window.sceneCheckActive; i++)
+            var checkErrorBeforeFail = SceneStore.Load(window.settingsState.ScenePath).Current.CheckErrorM;
+            for (var i = 0; i < SceneCheckFeature.SceneCheckPoints.Length && window.sceneCheckFeature.sceneCheckActive; i++)
             {
                 demos.CheckDrivePoint(i, 150.0);
-                checks.Assert(window.sceneCheckIndex == i + 1,
+                checks.Assert(window.sceneCheckFeature.sceneCheckIndex == i + 1,
                     "сдвинутый луч тоже принимается: точка " + (i + 1).ToString(inv),
-                    "index=" + window.sceneCheckIndex.ToString(inv)
-                    + ", ошибка=" + window.sceneCheckErrors[i].ToString("0.0000", inv) + " м");
+                    "index=" + window.sceneCheckFeature.sceneCheckIndex.ToString(inv)
+                    + ", ошибка=" + window.sceneCheckFeature.sceneCheckErrors[i].ToString("0.0000", inv) + " м");
             }
 
             var checkMeanFail = 0.0;
-            foreach (var error in window.sceneCheckErrors)
+            foreach (var error in window.sceneCheckFeature.sceneCheckErrors)
             {
                 checkMeanFail += error;
             }
 
-            checkMeanFail /= window.sceneCheckErrors.Length;
+            checkMeanFail /= window.sceneCheckFeature.sceneCheckErrors.Length;
             // строки шага Failed ведут те же действия, что кнопки (T111f4k3a): Confirm
             // «Настроить сцену» на шаг Diagonal, Cancel «Позже» в меню
             var failedRows = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.SceneCheck, "Failed")];
             var failedConfirm = failedRows[new FlowKey(CommandKind.Confirm, null)][0];
             var failedCancel = failedRows[new FlowKey(CommandKind.Cancel, null)][0];
-            checks.Assert(!window.sceneCheckActive && window.preGame.CurrentScreen == PreGameScreen.SceneCheck
+            checks.Assert(!window.sceneCheckFeature.sceneCheckActive && window.preGame.CurrentScreen == PreGameScreen.SceneCheck
                     && window.preGame.SceneCheckOverTolerance && window.preGame.SceneCheckSetupButton != null
                     && MainWindow.FindButtonByText(window.preGame.Root, "Настроить сцену") != null
                     && MainWindow.FindButtonByText(window.preGame.Root, "Позже") != null
@@ -124,23 +124,23 @@ namespace PlayerTrial
                     && failedCancel.Action == Targets.SceneCheckSkipped
                     && failedCancel.To == FlowState.PreGame(PreGameScreen.Menu),
                 "лучи со сдвигом 150 пикселей дают «точность ниже допуска» с кнопками «Настроить сцену» и «Позже»",
-                "active=" + window.sceneCheckActive + ", screen=" + window.preGame.CurrentScreen
+                "active=" + window.sceneCheckFeature.sceneCheckActive + ", screen=" + window.preGame.CurrentScreen
                 + ", overTolerance=" + window.preGame.SceneCheckOverTolerance
                 + ", среднее=" + checkMeanFail.ToString("0.0000", inv) + " м, результат=«"
                 + window.preGame.SceneCheckResultText + "»");
-            checks.Assert(checkMeanFail > MainWindow.SceneCheckTolM
+            checks.Assert(checkMeanFail > SceneCheckFeature.SceneCheckTolM
                     && window.preGame.SceneCheckResultText.Contains("точность ниже допуска"),
                 "средняя ошибка сдвинутых лучей выше допуска и названа в результате",
                 "среднее=" + checkMeanFail.ToString("0.0000", inv)
-                + ", допуск=" + MainWindow.SceneCheckTolM.ToString("0.00", inv)
+                + ", допуск=" + SceneCheckFeature.SceneCheckTolM.ToString("0.00", inv)
                 + ", result=" + window.preGame.SceneCheckResultText);
             window.shell.UpdateLayout(); // подсчёт после раскладки: полоса построена, цели на месте (T110y3f)
             checks.Assert(window.CollectGestureTargets(window.preGame.GestureRoot!).Count == 5,
                 "на проверке выше допуска целей пять: шапка с «Нет», «Настроить сцену» и «Позже» (T110y3b, S155)",
                 "целей=" + window.CollectGestureTargets(window.preGame.GestureRoot!).Count.ToString(inv));
-            checks.Assert(SceneStore.Load(window.ScenePathForChecks).Current.CheckErrorM.Equals(checkErrorBeforeFail),
+            checks.Assert(SceneStore.Load(window.settingsState.ScenePath).Current.CheckErrorM.Equals(checkErrorBeforeFail),
                 "при ошибке выше допуска проверка в файл сцены не пишется",
-                "checkErrorM=" + SceneStore.Load(window.ScenePathForChecks).Current.CheckErrorM.ToString("0.0000", inv)
+                "checkErrorM=" + SceneStore.Load(window.settingsState.ScenePath).Current.CheckErrorM.ToString("0.0000", inv)
                 + ", было=" + checkErrorBeforeFail.ToString("0.0000", inv));
 
             // покачивание на экране ошибки ведёт в главное меню (S121, T110s3). Пауза
@@ -148,7 +148,7 @@ namespace PlayerTrial
             window.DriveGestures(GestureDemo.Stance(), 26);
             window.DriveGestures(GestureDemo.Shake(0.10), 9);
             window.DriveGestures(GestureDemo.Shake(-0.10), 9);
-            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu && !window.sceneCheckActive,
+            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu && !window.sceneCheckFeature.sceneCheckActive,
                 "покачивание на экране ошибки ведёт в главное меню",
                 "screen=" + window.preGame.CurrentScreen);
 
@@ -156,7 +156,7 @@ namespace PlayerTrial
             // со сдвинутыми лучами заново, затем стойка и кивок
             window.StartSceneCheck();
             window.shell.UpdateLayout();
-            for (var i = 0; i < MainWindow.SceneCheckPoints.Length && window.sceneCheckActive; i++)
+            for (var i = 0; i < SceneCheckFeature.SceneCheckPoints.Length && window.sceneCheckFeature.sceneCheckActive; i++)
             {
                 demos.CheckDrivePoint(i, 150.0);
             }
@@ -180,7 +180,7 @@ namespace PlayerTrial
             // S125, T110ac, T110ae4)
             window.StartSceneCheck();
             window.shell.UpdateLayout();
-            var (chkMoveU, chkMoveV) = MainWindow.SceneCheckPoints[0];
+            var (chkMoveU, chkMoveV) = SceneCheckFeature.SceneCheckPoints[0];
             var chkMoveX = demos.CheckMock.Left + (chkMoveU * demos.CheckMock.Width);
             var chkMoveY = demos.CheckMock.Top + ((1.0 - chkMoveV) * demos.CheckMock.Height);
             // 3 секунды движения: треугольный ход туда-обратно, размах 250 px, период 0,6 с —
@@ -193,45 +193,45 @@ namespace PlayerTrial
                 // tri(t) = 4·|frac(t/T + 0,25) − 0,5| − 1: значения от −1 до 1, ход линейный,
                 // скорость по модулю постоянная (T = 0,6 с)
                 var chkMoveTri = 4.0 * Math.Abs(chkMoveT / 0.6 + 0.25 - Math.Floor(chkMoveT / 0.6 + 0.25)) - 1.0;
-                window.GestureDemoPoseForChecks = GestureDemo.PointAt(
+                window.gestureDemoPose = GestureDemo.PointAt(
                     chkMoveX + (250.0 * chkMoveTri), chkMoveY,
                     window.shell.ActualWidth, window.shell.ActualHeight);
                 window.StepSceneCheck(1.0 / 30.0);
             }
 
-            checks.Assert(window.sceneCheckIndex == 0,
+            checks.Assert(window.sceneCheckFeature.sceneCheckIndex == 0,
                 "показ не принят, пока рука двигалась",
-                "index=" + window.sceneCheckIndex.ToString(inv));
-            window.GestureDemoPoseForChecks = GestureDemo.PointAt(chkMoveX, chkMoveY, window.shell.ActualWidth, window.shell.ActualHeight);
+                "index=" + window.sceneCheckFeature.sceneCheckIndex.ToString(inv));
+            window.gestureDemoPose = GestureDemo.PointAt(chkMoveX, chkMoveY, window.shell.ActualWidth, window.shell.ActualHeight);
             var chkTicksToAccept = 0;
-            for (var ticks = 0; ticks < 220 && window.sceneCheckIndex == 0 && window.sceneCheckActive; ticks++)
+            for (var ticks = 0; ticks < 220 && window.sceneCheckFeature.sceneCheckIndex == 0 && window.sceneCheckFeature.sceneCheckActive; ticks++)
             {
                 chkTicksToAccept = ticks;
                 window.StepSceneCheck(1.0 / 30.0);
             }
 
-            window.GestureDemoPoseForChecks = null;
-            checks.Assert(window.sceneCheckIndex == 1 && chkTicksToAccept >= (int)(window.TuningForChecks.HoldSec * 30),
+            window.gestureDemoPose = null;
+            checks.Assert(window.sceneCheckFeature.sceneCheckIndex == 1 && chkTicksToAccept >= (int)(window.settingsState.Tuning.HoldSec * 30),
                 "после остановки показ принят не раньше времени удержания из настроек",
-                "index=" + window.sceneCheckIndex.ToString(inv)
+                "index=" + window.sceneCheckFeature.sceneCheckIndex.ToString(inv)
                 + ", тиков до приёма=" + chkTicksToAccept.ToString(inv));
-            window.sceneCheckActive = false; // проверка (г) не прогоняется до конца: аккуратный сброс
+            window.sceneCheckFeature.sceneCheckActive = false; // проверка (г) не прогоняется до конца: аккуратный сброс
             window.preGame.Show(PreGameScreen.Menu);
 
             // 1c-позже (specs/player/trial-scene.md, S114, T109s): «Позже» пропускает проверку
             // без записи результата
-            var checkErrorBeforeLater = window.SceneForChecks.CheckErrorM;
+            var checkErrorBeforeLater = window.scene.CheckErrorM;
             window.StartSceneCheck();
             window.shell.UpdateLayout();
             var later = MainWindow.FindButtonByText(window.preGame.Root, "Позже");
             checks.Assert(later != null, "кнопка «Позже» на быстрой проверке найдена",
                 "screen=" + window.preGame.CurrentScreen);
             later!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            checks.Assert(!window.sceneCheckActive && window.preGame.CurrentScreen == PreGameScreen.Menu,
+            checks.Assert(!window.sceneCheckFeature.sceneCheckActive && window.preGame.CurrentScreen == PreGameScreen.Menu,
                 "«Позже» пропускает проверку: открыто главное меню", "screen=" + window.preGame.CurrentScreen);
-            checks.Assert(window.SceneForChecks.CheckErrorM.Equals(checkErrorBeforeLater),
+            checks.Assert(window.scene.CheckErrorM.Equals(checkErrorBeforeLater),
                 "«Позже» не пишет результат проверки",
-                "checkErrorM=" + window.SceneForChecks.CheckErrorM.ToString("0.0000", inv));
+                "checkErrorM=" + window.scene.CheckErrorM.ToString("0.0000", inv));
 
             var assumedSceneCheck = new PreGameAssumedSceneCheckRegression(window, checks, ui, inv);
             assumedSceneCheck.Run();

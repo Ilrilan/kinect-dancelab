@@ -40,7 +40,7 @@ namespace PlayerTrial
 
         /// <summary>Фича области ракурсов и второго вида (T111f5b): создаётся лениво при первом
         /// обращении — конструктор окна не знает о фиче (шаблон выноса фичи, п. 4).</summary>
-        private ViewsFeature viewsFeature => _viewsFeature ??= new ViewsFeature(this, game, preGame,
+        internal ViewsFeature viewsFeature => _viewsFeature ??= new ViewsFeature(this, game, preGame, // internal: читатели напрямую (T111f8mw7)
             () => recordCard, () => attemptFeature, () => mediaFeature);
 
         // --- Пересылки: методы области зовут другие области окна и проверки; вызывающий
@@ -63,13 +63,13 @@ namespace PlayerTrial
         void IViewsHost.RestartDiag(string who, string extra) => RestartDiag(who, extra);
 
         Grid IViewsHost.Views => views;
-        Grid IViewsHost.DuoViews => duoViews;
+        Grid IViewsHost.DuoViews => duoScreen.DuoViews;
         Grid IViewsHost.GhostPanel => ghostPanel;
         Grid IViewsHost.DuoCenter => duoCenter;
         Grid IViewsHost.SecondViewPanel => secondViewPanel;
         TextBlock IViewsHost.SecondViewLabel => secondViewLabel;
         TextBlock IViewsHost.ZoomValue => debugPanel.ZoomValue;
-        Slider IViewsHost.ZoomSlider => zoomSlider;
+        Slider IViewsHost.ZoomSlider => debugPanel.ZoomSlider;
         Canvas IViewsHost.AngleRing => angleRing;
         List<Button> IViewsHost.RingButtons => ringButtons;
         MediaElement IViewsHost.Media => media;

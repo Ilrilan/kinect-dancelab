@@ -17,7 +17,7 @@ namespace PlayerTrial
         /// <summary>Фича истории попыток, рекомендаций и советчика: создаётся при первом
         /// обращении к области (T111f5c); чужие фичи переданы ленивыми свойствами окна, как
         /// у настройки и проверки (правило 9, T111f5b3).</summary>
-        private HistoryFeature historyFeature => _historyFeature ??= new HistoryFeature(this, preGame, sceneSetupFeature, sceneCheckFeature, () => recordCard);
+        internal HistoryFeature historyFeature => _historyFeature ??= new HistoryFeature(this, preGame, sceneSetupFeature, sceneCheckFeature, () => recordCard); // internal: читатели напрямую (T111f8mw7)
 
         private HistoryFeature? _historyFeature;
 
@@ -55,7 +55,7 @@ namespace PlayerTrial
 
         List<RecordEntry> IHistoryHost.Catalog => catalog;
 
-        string IHistoryHost.ProfilesPath => profilesPath;
+        string IHistoryHost.ProfilesPath => Profiles.profilesPath;
 
         ProfileStoreState IHistoryHost.Profiles => profiles;
 
@@ -67,9 +67,9 @@ namespace PlayerTrial
 
         TrialScore? IHistoryHost.LastScore => lastScore;
 
-        double IHistoryHost.CoverageSum => coverageSum;
+        double IHistoryHost.CoverageSum => soloBody.CoverageSum;
 
-        int IHistoryHost.CoverageCount => coverageCount;
+        int IHistoryHost.CoverageCount => soloBody.CoverageCount;
 
         bool IHistoryHost.DuoAttemptOn() => DuoAttemptOn();
 

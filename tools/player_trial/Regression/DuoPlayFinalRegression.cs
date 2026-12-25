@@ -38,12 +38,12 @@ namespace PlayerTrial
             // часть 4, T107f: плашка «Совпадение» шапки скрыта вдвоём, верх призрака эталона
             // в зоне не срезан краем холста и отстоит от верха не меньше чем на 4 пикселя
             // (запись с видео)
-            var videoZoneLeftBounds = window.zoneGhostLeft.ReferenceBounds();
-            var videoZoneRightBounds = window.zoneGhostRight.ReferenceBounds();
+            var videoZoneLeftBounds = window.duoScreen.ZoneGhostLeft.ReferenceBounds();
+            var videoZoneRightBounds = window.duoScreen.ZoneGhostRight.ReferenceBounds();
             checks.Say("шаг=плашка-и-масштаб plate=" + window.game.ScorePlateElement.Visibility
                 + " верх-л=" + (videoZoneLeftBounds.IsEmpty ? "нет" : videoZoneLeftBounds.Top.ToString("0.0", inv))
                 + " верх-п=" + (videoZoneRightBounds.IsEmpty ? "нет" : videoZoneRightBounds.Top.ToString("0.0", inv))
-                + " высота-зоны=" + window.zoneGhostLeft.ActualHeight.ToString("0.0", inv));
+                + " высота-зоны=" + window.duoScreen.ZoneGhostLeft.ActualHeight.ToString("0.0", inv));
             checks.Assert(window.game.ScorePlateElement.Visibility == Visibility.Collapsed,
                 "в игре вдвоём плашка «Совпадение» шапки скрыта",
                 "plate=" + window.game.ScorePlateElement.Visibility);
@@ -80,12 +80,12 @@ namespace PlayerTrial
                 + ", Гость=" + HasText(window.game.Overlay, "Гость").ToString(inv)
                 + ", left=" + HasText(window.game.Overlay, leftTotal).ToString(inv)
                 + ", right=" + HasText(window.game.Overlay, rightTotal).ToString(inv));
-            checks.Assert(HasText(window.finalCard, "Аня") && HasText(window.finalCard, leftTotal)
-                        && HasText(window.finalCard, rightTotal),
+            checks.Assert(HasText(window.final.FinalCard, "Аня") && HasText(window.final.FinalCard, leftTotal)
+                        && HasText(window.final.FinalCard, rightTotal),
                 "отладочная карточка показывает те же две колонки",
-                "Аня=" + HasText(window.finalCard, "Аня").ToString(inv)
-                + ", left=" + HasText(window.finalCard, leftTotal).ToString(inv)
-                + ", right=" + HasText(window.finalCard, rightTotal).ToString(inv));
+                "Аня=" + HasText(window.final.FinalCard, "Аня").ToString(inv)
+                + ", left=" + HasText(window.final.FinalCard, leftTotal).ToString(inv)
+                + ", right=" + HasText(window.final.FinalCard, rightTotal).ToString(inv));
 
             // T110y4: итоговая карточка с полосой из двух кнопок внизу (S151, редакция 3):
             // «Старт» и «К трекам» стоят в полосе итогов, кнопок 180 на 44 на карточке нет;

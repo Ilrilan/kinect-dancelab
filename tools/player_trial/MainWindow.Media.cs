@@ -59,14 +59,14 @@ namespace PlayerTrial
         ProfileStoreState IMediaHost.Profiles => profiles;
         IReadOnlyList<RecordEntry> IMediaHost.Catalog => catalog;
         IReadOnlyList<TrialAttempt> IMediaHost.History { get => history; set => history = value; }
-        string IMediaHost.HistoryOwner => historyOwner;
-        bool IMediaHost.DemoHistory => demoHistory;
+        string IMediaHost.HistoryOwner => historyFeature.historyOwner;
+        bool IMediaHost.DemoHistory => historyFeature.demoHistory;
         bool IMediaHost.PreviewMode => previewMode; // только чтение: флаг у AttemptFeature, запись — команды (T111f3-lite)
         bool IMediaHost.MediaOk => carrierState.MediaOk;
         bool IMediaHost.VideoOk => carrierState.VideoOk;
         bool IMediaHost.MusicEnded => carrierState.MusicEnded;
         bool IMediaHost.Media2Ok => carrierState.Media2Ok;
-        int IMediaHost.ViewCount => viewCount;
+        int IMediaHost.ViewCount => viewsFeature.ViewCount;
         string? IMediaHost.CurrentMusicFile => carrierState.CurrentMusicFile;
         int IMediaHost.MediaGeneration => carrierState.MediaGeneration;
         double IMediaHost.SpeedFactor => speedFactor;

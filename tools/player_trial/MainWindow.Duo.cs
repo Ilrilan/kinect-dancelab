@@ -77,13 +77,13 @@ namespace PlayerTrial
         // с прежними именами — их зовут тик окна (MainWindow.Startup.cs) ---
         private DuoLayoutView? duoLayoutField;
         private DuoLayoutView duoLayout => duoLayoutField ??= new DuoLayoutView(
-            videoPanel, ghostPanel, secondViewPanel, duoCenter, views, duoViews, hudPlate,
+            videoPanel, ghostPanel, secondViewPanel, duoCenter, views, duoScreen.DuoViews, hudPlate,
             duoScreen.DividerLayer, duoScreen.LeftDivider, duoScreen.RightDivider,
             duoAttemptOn: DuoAttemptOn, uiMode: () => settingsState.UiMode, videoOk: () => carrierState.VideoOk,
             setDuoScreen: on => game.SetDuoScreen(on), applyVideoLayout: ApplyVideoLayout,
             setZoneScore: (index, name, hasScore, running01) => game.SetZoneScore(index, name, hasScore, running01),
-            clearZoneGhostLeft: () => zoneGhostLeft.SetUser(null, null),
-            clearZoneGhostRight: () => zoneGhostRight.SetUser(null, null));
+            clearZoneGhostLeft: () => duoScreen.ZoneGhostLeft.SetUser(null, null),
+            clearZoneGhostRight: () => duoScreen.ZoneGhostRight.SetUser(null, null));
 
         /// <summary>Раскладка игрового экрана вдвоём (trial-duel, S4, T107e): переходник
         /// к DuoLayoutView (T111f8du2), зовёт тик окна.</summary>
@@ -91,7 +91,7 @@ namespace PlayerTrial
 
         private DuoZoneRenderer? duoZoneField;
         private DuoZoneRenderer duoZone => duoZoneField ??= new DuoZoneRenderer(
-            zoneGhostLeft, zoneGhostRight, ghost, mainArea,
+            duoScreen.ZoneGhostLeft, duoScreen.ZoneGhostRight, ghost, mainArea,
             ghostLen: () => ghostLen, track: () => track, duoAttemptOn: DuoAttemptOn,
             playerBySide: side => PlayerBySide(side), coverageOk: comparison => CoverageOk(comparison),
             setZoneLost: (index, lost) => game.SetZoneLost(index, lost),
@@ -183,7 +183,7 @@ namespace PlayerTrial
         CanonicalTrack? IDuoEntryHost.Track => track;
         ProfileStoreState IDuoEntryHost.Profiles { get => profiles; set => profiles = value; }
         MainWindow.DuoDemoMatchKind IDuoEntryHost.DuoDemoMatchKind => duoDemoMatchKind;
-        string? IDuoEntryHost.RemeasureProfileId { set => remeasureProfileId = value; }
+        string? IDuoEntryHost.RemeasureProfileId { set => Profiles.remeasureProfileId = value; }
         void IDuoEntryHost.SaveProfiles() => SaveProfiles();
         void IDuoEntryHost.SetProfiles(ProfileStoreState profiles) => preGame.SetProfiles(profiles);
         void IDuoEntryHost.ResetDuoLogin() => ResetDuoLogin();

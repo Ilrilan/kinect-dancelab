@@ -135,7 +135,7 @@ namespace PlayerTrial
         {
             window.StartAttempt();
             window.Checks.StagePlay(PlaySteps.Countdown);
-            window.countdownText.Text = "3";
+            window.debugPanel.CountdownText.Text = "3";
             window.game.ShowCountdown(3);
         }
 

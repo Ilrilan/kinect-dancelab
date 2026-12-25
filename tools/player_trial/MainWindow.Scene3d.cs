@@ -19,7 +19,7 @@ namespace PlayerTrial
         /// <summary>Фича «3D сцена и пол» (T111f5b): создаётся лениво, при первом обращении из
         /// пересылок. Элементы сцены и общие поля пола — поля окна, поэтому окно реализует обе
         /// поверхности и передаётся фиче дважды (host и view).</summary>
-        private SceneFeature sceneFeature => _sceneFeature ??= new SceneFeature(this, this);
+        internal SceneFeature sceneFeature => _sceneFeature ??= new SceneFeature(this, this); // internal: читатели напрямую (T111f8mw7)
 
         // --- Пересылки: методы зовутся из других областей окна (Capture, Startup; шаблон, шаг 5) ---
         private void RecalcFloor() => sceneFeature.RecalcFloor();

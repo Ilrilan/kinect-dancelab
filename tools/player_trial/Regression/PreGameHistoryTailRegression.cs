@@ -53,12 +53,12 @@ namespace PlayerTrial
                     // (Ожидание брифа «при пустой истории — "Пока нечего посоветовать"» с правилом 5
                     // ядра расходится; ядро по брифу не меняется — записано в отчёт.)
                     var savedProfilesL = window.profiles;
-                    var savedAppliedL = window.appliedProfileId;
+                    var savedAppliedL = window.Profiles.appliedProfileId;
                     var emptyProfile = UserProfile.Create("Пустой", "#FFC24A", DateTime.UtcNow);
                     window.profiles = new ProfileStoreState(new List<UserProfile> { emptyProfile }, emptyProfile.Id);
-                    window.appliedProfileId = emptyProfile.Id;
+                    window.Profiles.appliedProfileId = emptyProfile.Id;
                     window.preGame.SetProfiles(window.profiles);
-                    window.historyOwner = string.Empty; // новый владелец — история перечитывается
+                    window.historyFeature.historyOwner = string.Empty; // новый владелец — история перечитывается
                     window.EnsureHistory();
                     var emptyPicks = Recommendations.Build(window.history, window.danceRefs!, DateTime.Now);
                     checks.Assert(window.history.Count == 0 && window.preGame.RecommendRowTexts.Count == emptyPicks.Count,
@@ -85,9 +85,9 @@ namespace PlayerTrial
                         "без вариантов кнопок «Открыть» нет", "кнопок=" + CountText(window.preGame.GestureRoot!, "Открыть"));
 
                     window.profiles = savedProfilesL;
-                    window.appliedProfileId = savedAppliedL;
+                    window.Profiles.appliedProfileId = savedAppliedL;
                     window.preGame.SetProfiles(window.profiles);
-                    window.historyOwner = string.Empty;
+                    window.historyFeature.historyOwner = string.Empty;
                     window.EnsureHistory();
                     checks.Assert(window.history.Count == 3 && window.preGame.RecommendRowTexts.Count > 0,
                         "после пустого профиля история и варианты временного хранилища вернулись",

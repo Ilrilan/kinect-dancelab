@@ -168,9 +168,9 @@ namespace PlayerTrial
                 "target=" + FlowDecl.GetTarget(comboCard!));
             new CatalogUi(window).OpenCard(comboCard); // тот же путь, что клик мышью: PointerInput по MouseLeftButtonDown (T111f5d2i)
             window.shell.UpdateLayout();
-            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Record && window.CardSeqForChecks == (firstTakeOfCombo5?.Seq ?? string.Empty),
+            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Record && window.cardSeq == (firstTakeOfCombo5?.Seq ?? string.Empty),
                 "карточка «Связка 5» открыта с записи первого исполнения",
-                "screen=" + window.preGame.CurrentScreen + ", cardSeq=" + window.CardSeqForChecks);
+                "screen=" + window.preGame.CurrentScreen + ", cardSeq=" + window.cardSeq);
             ui.AssertScreenFits("карточка записи");
             checks.Say("шаг=карточка-состояние текст=" + window.preGame.RecordStatusText
                 + " исполнений=" + window.preGame.TakesCount.ToString(inv));

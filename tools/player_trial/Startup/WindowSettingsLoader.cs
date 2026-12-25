@@ -48,16 +48,16 @@ namespace PlayerTrial
                 ? Path.Combine(MainWindow.RepoRoot(), "data", "preview", "appearance-demo.json")
                 : AppearanceStore.DefaultPath;
             var appearance = AppearanceStore.Load(window.settingsState.AppearancePath);
-            window.viewCount = appearance.ViewCount;
-            window.secondViewCamera = appearance.SecondCamera;
+            window.viewsFeature.ViewCount = appearance.ViewCount;
+            window.viewsFeature.SecondViewCamera = appearance.SecondCamera;
             if (window.opts.Views.HasValue)
             {
-                window.viewCount = window.opts.Views.Value;
+                window.viewsFeature.ViewCount = window.opts.Views.Value;
             }
 
             if (window.opts.Camera2 != null)
             {
-                window.secondViewCamera = window.opts.Camera2;
+                window.viewsFeature.SecondViewCamera = window.opts.Camera2;
             }
         }
 

@@ -45,9 +45,9 @@ namespace PlayerTrial
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Records,
                 "покачивание на карточке записи возвращает к записям стиля", "screen=" + window.preGame.CurrentScreen);
 
-            window.OpenRecord(window.OptsForChecks.Seq);
-            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Record && window.CardSeqForChecks == window.OptsForChecks.Seq, "карточка записи открыта снова",
-                "screen=" + window.preGame.CurrentScreen + ", cardSeq=" + window.CardSeqForChecks);
+            window.OpenRecord(window.opts.Seq);
+            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Record && window.cardSeq == window.opts.Seq, "карточка записи открыта снова",
+                "screen=" + window.preGame.CurrentScreen + ", cardSeq=" + window.cardSeq);
 
             // 3: кивок на «Старт» при выбранном ореоле нажимает кнопку: грузится запись и открывается
             // игровой экран (S75, редакция 2); без кивка наведение кнопку не нажимает
@@ -68,7 +68,7 @@ namespace PlayerTrial
             // тики окна; по журналу, прочитанному в этот момент, — такт sensor с курсором,
             // «цель Старт» и углами лица, строка state hover со значением «Старт» (строка
             // hover появляется на первом же тике после наведения: DriveGestures тики не порождает)
-            if (window.OptsForChecks.Journal)
+            if (window.opts.Journal)
             {
                 var hoverHoldUtc = DateTime.UtcNow;
                 window.gestureDemoPose = startPointing.WithHeadAngles(3.0, 4.0);
@@ -86,7 +86,7 @@ namespace PlayerTrial
                 var startLabel = ElementLabels.Label(startButton!);
                 var sensorHover = false;
                 var hoverToStart = false;
-                foreach (var raw in MainWindow.ReadJournalLines(window.JournalForChecks == null ? string.Empty : window.JournalForChecks.Path))
+                foreach (var raw in MainWindow.ReadJournalLines(window.journal == null ? string.Empty : window.journal.Path))
                 {
                     var parsed = JournalLine.Parse(raw);
                     sensorHover |= parsed.Kind == "sensor" && parsed.Details.Contains("курсор")
@@ -126,12 +126,12 @@ namespace PlayerTrial
             checks.Assert(gestureActivations.Count == holdRecheck,
                 "повторного нажатия удержанием без ухода курсора нет (S154)",
                 "нажатий=" + (gestureActivations.Count - holdRecheck).ToString(inv));
-            if (window.OptsForChecks.Journal)
+            if (window.opts.Journal)
             {
                 var holdStartLabel = ElementLabels.Label(startButton!);
                 var holdInput = false;
                 var holdActivate = false;
-                foreach (var raw in MainWindow.ReadJournalLines(window.JournalForChecks == null ? string.Empty : window.JournalForChecks.Path))
+                foreach (var raw in MainWindow.ReadJournalLines(window.journal == null ? string.Empty : window.journal.Path))
                 {
                     var parsed = JournalLine.Parse(raw);
                     holdInput |= parsed.Kind == "input" && parsed.What == "hold"
@@ -156,16 +156,16 @@ namespace PlayerTrial
             ui.PreviewOfferSeen |= ui.HandlePreviewOffer("первый-старт"); // предложение показа у первого «Старта» запуска (S106, T109o2)
             checks.Assert(ui.PreviewOfferSeen, "первый «Старт» карточки открыл предложение показа",
                 "экран=" + window.preGame.CurrentScreen);
-            checks.Assert(window.StageForChecks == Stage.Play, "кивок на «Старт» открывает игровой экран",
-                "stage=" + window.StageForChecks + ", screen=" + window.preGame.CurrentScreen);
-            var opened = await MainWindow.WaitFor(() => window.MediaOkForChecks && window.VideoOkForChecks, TimeSpan.FromSeconds(6));
-            checks.Say("шаг=старт-из-карточки stage=" + window.StageForChecks + " mediaOk=" + window.MediaOkForChecks + " videoOk=" + window.VideoOkForChecks
-                + " seq=" + window.OptsForChecks.Seq + " track=" + ui.Tr());
-            checks.Assert(opened, "видео открылось", "mediaOk=" + window.MediaOkForChecks + ", videoOk=" + window.VideoOkForChecks);
-            checks.Assert(window.StageForChecks == Stage.Play, "ступень Play после «Старта»", "stage=" + window.StageForChecks);
-            checks.Assert(window.OptsForChecks.Seq == window.CardSeqForChecks, "загружена запись карточки", "seq=" + window.OptsForChecks.Seq + ", cardSeq=" + window.CardSeqForChecks);
-            checks.Assert(window.TrackForChecks != null, "эталон загружен", "track=" + ui.Tr());
-            checks.Assert(window.playRoot.Visibility == Visibility.Visible, "игровой экран показан", "playRoot=" + window.playRoot.Visibility);
+            checks.Assert(window.stage == Stage.Play, "кивок на «Старт» открывает игровой экран",
+                "stage=" + window.stage + ", screen=" + window.preGame.CurrentScreen);
+            var opened = await MainWindow.WaitFor(() => window.carrierState.MediaOk && window.carrierState.VideoOk, TimeSpan.FromSeconds(6));
+            checks.Say("шаг=старт-из-карточки stage=" + window.stage + " mediaOk=" + window.carrierState.MediaOk + " videoOk=" + window.carrierState.VideoOk
+                + " seq=" + window.opts.Seq + " track=" + ui.Tr());
+            checks.Assert(opened, "видео открылось", "mediaOk=" + window.carrierState.MediaOk + ", videoOk=" + window.carrierState.VideoOk);
+            checks.Assert(window.stage == Stage.Play, "ступень Play после «Старта»", "stage=" + window.stage);
+            checks.Assert(window.opts.Seq == window.cardSeq, "загружена запись карточки", "seq=" + window.opts.Seq + ", cardSeq=" + window.cardSeq);
+            checks.Assert(window.track != null, "эталон загружен", "track=" + ui.Tr());
+            checks.Assert(window.hudShell.PlayRoot.Visibility == Visibility.Visible, "игровой экран показан", "playRoot=" + window.hudShell.PlayRoot.Visibility);
             checks.Assert(window.preGame.Root.Visibility == Visibility.Collapsed, "экраны до трека скрыты", "Root=" + window.preGame.Root.Visibility);
 
             // 4: снимок игрового экрана с записью

@@ -38,7 +38,7 @@ namespace PlayerTrial
         {
             // история временного хранилища: два файла <id>.jsonl, по одной записи, профили разные
             // (запись mLO5 длится 7 секунд — оконченная попытка пишется без правила трети)
-            var duoHistoryDir = Path.Combine(Path.GetDirectoryName(window.profilesPath)!, "history");
+            var duoHistoryDir = Path.Combine(Path.GetDirectoryName(window.Profiles.profilesPath)!, "history");
             var leftId = window.duoPlayers[0].ProfileId;
             var rightId = window.duoPlayers[1].ProfileId;
             var leftFile = Path.Combine(duoHistoryDir, leftId + ".jsonl");
@@ -82,7 +82,7 @@ namespace PlayerTrial
             checks.Say("шаг=соло-попытка stage=" + window.stage + " clock=" + window.ClockSeconds().ToString("0.00", inv)
                 + " leftScorer=" + ReferenceEquals(window.duoPlayers[0].Scorer, leftScorerBefore).ToString(inv)
                 + " rightScorer=" + ReferenceEquals(window.duoPlayers[1].Scorer, rightScorerBefore).ToString(inv)
-                + " duoViews=" + window.duoViews.Visibility);
+                + " duoViews=" + window.duoScreen.DuoViews.Visibility);
             checks.Assert(inGameSolo && ReferenceEquals(window.duoPlayers[0].Scorer, leftScorerBefore)
                         && ReferenceEquals(window.duoPlayers[1].Scorer, rightScorerBefore)
                         && ReferenceEquals(window.duoPlayers[0].LastScore, leftLastBefore)
@@ -93,9 +93,9 @@ namespace PlayerTrial
                 + "/" + ReferenceEquals(window.duoPlayers[1].Scorer, rightScorerBefore).ToString(inv)
                 + ", оценки=" + ReferenceEquals(window.duoPlayers[0].LastScore, leftLastBefore).ToString(inv)
                 + "/" + ReferenceEquals(window.duoPlayers[1].LastScore, rightLastBefore).ToString(inv));
-            checks.Assert(window.duoViews.Visibility == Visibility.Collapsed && window.views.Visibility == Visibility.Visible,
+            checks.Assert(window.duoScreen.DuoViews.Visibility == Visibility.Collapsed && window.views.Visibility == Visibility.Visible,
                 "в одиночной игре боковых зон нет: views вместо сетки трёх колонок",
-                "duoViews=" + window.duoViews.Visibility + ", views=" + window.views.Visibility);
+                "duoViews=" + window.duoScreen.DuoViews.Visibility + ", views=" + window.views.Visibility);
             checks.Assert(window.game.ScorePlateElement.Visibility == Visibility.Visible,
                 "в одиночной попытке плашка «Совпадение» шапки видна",
                 "plate=" + window.game.ScorePlateElement.Visibility);

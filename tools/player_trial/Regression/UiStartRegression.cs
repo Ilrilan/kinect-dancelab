@@ -31,7 +31,7 @@ namespace PlayerTrial
             // старт: открыть видео и рестарт с нуля — известное исходное состояние (позиция 0, идёт)
             var opened = await MainWindow.WaitFor(() => window.carrierState.MediaOk, TimeSpan.FromSeconds(15));
             checks.Assert(opened, "видео открылось", opened ? "mediaOk=True, duration=" + window.Dur() : "таймаут 15 с, mediaOk=False");
-            if (window.viewCount == 2)
+            if (window.viewsFeature.ViewCount == 2)
             {
                 // два ракурса (T109zb): носитель второго вида открыт до шагов отката и отсчёта
                 var openedUi2 = await MainWindow.WaitFor(() => window.carrierState.Media2Ok, TimeSpan.FromSeconds(15));
@@ -43,17 +43,17 @@ namespace PlayerTrial
             window.SendKey(Key.R);
             await Task.Delay(300);
             checks.Say("шаг=старт(R) pos=" + window.Pos() + "s paused=" + window.paused
-                + (window.viewCount == 2 && window.carrierState.Media2Ok ? " pos2=" + window.media2.Position.TotalSeconds.ToString("0.000", inv) : string.Empty));
+                + (window.viewsFeature.ViewCount == 2 && window.carrierState.Media2Ok ? " pos2=" + window.media2.Position.TotalSeconds.ToString("0.000", inv) : string.Empty));
             checks.Assert(window.media.Position.TotalSeconds < 1.0, "после старт-R позиция<1с", "pos=" + window.Pos() + "s");
 
             // скорость 1.5 и «Кадр» x2 слайдерами
-            window.speedSlider.Value = 1.5;
-            window.zoomSlider.Value = 2.0;
+            window.debugPanel.SpeedSlider.Value = 1.5;
+            window.debugPanel.ZoomSlider.Value = 2.0;
             await Task.Delay(300);
             checks.Say("шаг=скорость1.5-кадр2.0 speedFactor=" + window.speedFactor.ToString("0.0", inv)
-                + " zoom=" + Math.Round(window.zoomSlider.Value, 1).ToString("0.0", inv));
+                + " zoom=" + Math.Round(window.debugPanel.ZoomSlider.Value, 1).ToString("0.0", inv));
             checks.Assert(window.speedFactor == 1.5, "скорость 1.5 задана слайдером", "speedFactor=" + window.speedFactor.ToString("0.0", inv));
-            checks.Assert(Math.Round(window.zoomSlider.Value, 1) == 2.0, "«Кадр» 2.0 задан слайдером", "zoom=" + Math.Round(window.zoomSlider.Value, 1).ToString("0.0", inv));
+            checks.Assert(Math.Round(window.debugPanel.ZoomSlider.Value, 1) == 2.0, "«Кадр» 2.0 задан слайдером", "zoom=" + Math.Round(window.debugPanel.ZoomSlider.Value, 1).ToString("0.0", inv));
         }
     }
 }

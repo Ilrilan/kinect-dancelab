@@ -59,15 +59,15 @@ namespace PlayerTrial
 
             // хранилище для сценария — во временном каталоге (T107c2): входы сценария пишут
             // SaveProfiles, рабочий файл профилей и data/preview не трогаются
-            profilesPath = Path.Combine(Path.GetTempPath(), "player_trial_regress_duo", "profiles.json");
-            Directory.CreateDirectory(Path.GetDirectoryName(profilesPath)!);
-            if (File.Exists(profilesPath))
+            Profiles.profilesPath = Path.Combine(Path.GetTempPath(), "player_trial_regress_duo", "profiles.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(Profiles.profilesPath)!);
+            if (File.Exists(Profiles.profilesPath))
             {
-                File.Delete(profilesPath);
+                File.Delete(Profiles.profilesPath);
             }
 
             profiles = DemoProfiles.Build(withDemo: false, demoCurrent: false);
-            appliedProfileId = profiles.CurrentId;
+            Profiles.appliedProfileId = profiles.CurrentId;
             preGame.SetProfiles(profiles);
             try
             {

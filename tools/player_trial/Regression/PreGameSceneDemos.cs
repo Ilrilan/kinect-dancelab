@@ -51,18 +51,18 @@ namespace PlayerTrial
         // его проверка (в) ниже. Часы проверки — те же, что копят удержание (S114).
         public void CheckDrivePoint(int index, double offsetXpx)
         {
-            var (pointU, pointV) = MainWindow.SceneCheckPoints[index];
+            var (pointU, pointV) = SceneCheckFeature.SceneCheckPoints[index];
             var circleX = checkMock.Left + (pointU * checkMock.Width);
             var circleY = checkMock.Top + ((1.0 - pointV) * checkMock.Height);
-            window.GestureDemoPoseForChecks = GestureDemo.PointAt(
+            window.gestureDemoPose = GestureDemo.PointAt(
                 circleX + offsetXpx, circleY, window.shell.ActualWidth, window.shell.ActualHeight);
-            for (var ticks = 0; ticks < 220 && window.sceneCheckIndex == index && window.sceneCheckActive; ticks++)
+            for (var ticks = 0; ticks < 220 && window.sceneCheckFeature.sceneCheckIndex == index && window.sceneCheckFeature.sceneCheckActive; ticks++)
             {
                 window.UpdateGestures();
                 window.StepSceneCheck(1.0 / 30.0);
             }
 
-            window.GestureDemoPoseForChecks = null;
+            window.gestureDemoPose = null;
             window.StepSceneCheck(1.0 / 30.0); // рука убрана: Still падает, следующий показ ждёт сдвига
         }
 
@@ -80,13 +80,13 @@ namespace PlayerTrial
         {
             window.shell.UpdateLayout();
             for (var i = 0; i < MainWindow.SceneSetupTargets.Length
-                && window.SceneSetupStageForChecks == SceneSetupStage.Points && window.SceneSetupPointForChecks < MainWindow.SceneSetupTargets.Length; i++)
+                && window.sceneSetupStage == SceneSetupStage.Points && window.sceneSetupPoint < MainWindow.SceneSetupTargets.Length; i++)
             {
-                var pointBefore = window.SceneSetupPointForChecks;
+                var pointBefore = window.sceneSetupPoint;
                 var (targetU, targetV) = MainWindow.SceneSetupTargets[pointBefore];
                 var aimsBefore = window.sceneSetupAims.Count;
                 var pointOffsetPx = pointBefore % 2 == 0 ? offsetXpx : -offsetXpx; // точки 1, 3, 5 — со сдвигом, 2, 4 — в другую сторону
-                window.GestureDemoPoseForChecks = GestureDemo.PointAt(
+                window.gestureDemoPose = GestureDemo.PointAt(
                     (targetU * window.shell.ActualWidth) + pointOffsetPx,
                     (1.0 - targetV) * window.shell.ActualHeight,
                     window.shell.ActualWidth, window.shell.ActualHeight, shiftXM);
@@ -96,12 +96,12 @@ namespace PlayerTrial
                     window.StepSceneSetup(1.0 / 30.0);
                 }
 
-                window.GestureDemoPoseForChecks = null;
+                window.gestureDemoPose = null;
                 window.StepSceneSetup(1.0 / 30.0); // рука убрана: Still падает, следующий показ ждёт сдвига
                 checks.Assert(window.sceneSetupAims.Count == aimsBefore + 1,
                     "точка " + (pointBefore + 1).ToString(inv) + " из 5, круг "
-                        + window.SceneSetupRoundForChecks.ToString(inv) + ", место «"
-                        + window.SceneSetupPlaceName(window.SceneSetupPlaceForChecks) + "» принята по точке остановки",
+                        + window.sceneSetupRound.ToString(inv) + ", место «"
+                        + window.SceneSetupPlaceName(window.sceneSetupPlace) + "» принята по точке остановки",
                     "показов места=" + window.sceneSetupPassAims.Count.ToString(inv)
                     + ", всего=" + window.sceneSetupAims.Count.ToString(inv));
             }
@@ -112,23 +112,23 @@ namespace PlayerTrial
         // поза остаётся: показы места идут тем же сдвинутым человеком.
         public void SetupPlaceWait()
         {
-            if (window.SceneSetupStageForChecks != SceneSetupStage.Place)
+            if (window.sceneSetupStage != SceneSetupStage.Place)
             {
                 return;
             }
 
-            window.GestureDemoPoseForChecks = GestureDemo.PointAt(
+            window.gestureDemoPose = GestureDemo.PointAt(
                 window.shell.ActualWidth / 2.0, window.shell.ActualHeight / 2.0,
-                window.shell.ActualWidth, window.shell.ActualHeight, window.SceneSetupDemoShiftM(window.SceneSetupPlaceForChecks));
-            for (var ticks = 0; ticks < 33 && window.SceneSetupStageForChecks == SceneSetupStage.Place; ticks++)
+                window.shell.ActualWidth, window.shell.ActualHeight, window.SceneSetupDemoShiftM(window.sceneSetupPlace));
+            for (var ticks = 0; ticks < 33 && window.sceneSetupStage == SceneSetupStage.Place; ticks++)
             {
                 window.StepSceneSetup(1.0 / 30.0);
             }
 
-            checks.Assert(window.SceneSetupStageForChecks == SceneSetupStage.Points,
-                "место «" + window.SceneSetupPlaceName(window.SceneSetupPlaceForChecks) + "», круг "
-                    + window.SceneSetupRoundForChecks.ToString(inv) + ": секунда в зоне открыла показы",
-                "stage=" + window.SceneSetupStageForChecks);
+            checks.Assert(window.sceneSetupStage == SceneSetupStage.Points,
+                "место «" + window.SceneSetupPlaceName(window.sceneSetupPlace) + "», круг "
+                    + window.sceneSetupRound.ToString(inv) + ": секунда в зоне открыла показы",
+                "stage=" + window.sceneSetupStage);
         }
 
         // Вход в шаг показов повторного захода: диагональ — текущая ступень сцены,
@@ -156,15 +156,15 @@ namespace PlayerTrial
             for (var pass = 0; pass < MainWindow.SetupMaxRounds * 3; pass++) // шесть мест двух кругов
             {
                 SetupPlaceWait();
-                SetupDrivePass(setupShiftPx, window.SceneSetupDemoShiftM(window.SceneSetupPlaceForChecks));
-                for (var ticks = 0; ticks < 120 && window.SceneSetupPauseUntilForChecks > 0.0; ticks++)
+                SetupDrivePass(setupShiftPx, window.SceneSetupDemoShiftM(window.sceneSetupPlace));
+                for (var ticks = 0; ticks < 120 && window.sceneSetupPauseUntil > 0.0; ticks++)
                 {
                     window.StepSceneSetup(1.0 / 30.0);
                 }
             }
 
-            checks.Assert(window.SceneSetupStageForChecks == SceneSetupStage.AccuracyLow,
-                "снова у шага «Точность низка»", "stage=" + window.SceneSetupStageForChecks);
+            checks.Assert(window.sceneSetupStage == SceneSetupStage.AccuracyLow,
+                "снова у шага «Точность низка»", "stage=" + window.sceneSetupStage);
         }
     }
 }

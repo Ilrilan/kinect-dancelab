@@ -101,7 +101,7 @@ namespace PlayerTrial
                 stopFiredSeen = false;
             }
 
-            lock (window.captureSync)
+            lock (window.tracker.captureSync)
             {
                 foreach (var line in window.captureEvents)
                 {
@@ -146,9 +146,9 @@ namespace PlayerTrial
                         endNote = "loop: прошло " + duration.ToString("0.0", inv) + " с записи";
                     }
                 }
-                else if (window.captureLastFrameTicks != 0)
+                else if (window.tracker.captureLastFrameTicks != 0)
                 {
-                    var idleSec = (DateTime.UtcNow.Ticks - window.captureLastFrameTicks) / 1e7;
+                    var idleSec = (DateTime.UtcNow.Ticks - window.tracker.captureLastFrameTicks) / 1e7;
                     if (lastSeenSec >= 0 && idleSec >= 3.0 && sec == lastSeenSec)
                     {
                         ended = true;

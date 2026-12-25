@@ -41,18 +41,18 @@ namespace PlayerTrial
             var stopResumeButton = MainWindow.FindButtonByText(window.game.PauseMenuRoot!, "Продолжить");
             stopResumeButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); // тот же путь, что клик мышью
             await Task.Delay(300);
-            checks.Say("шаг=продолжить-откат pos=" + window.Pos() + "s отметка=" + window.stopPoseStartClock.ToString("0.000", inv)
+            checks.Say("шаг=продолжить-откат pos=" + window.Pos() + "s отметка=" + window.attemptFeature.StopPoseStartClock.ToString("0.000", inv)
                 + " отсчёт=" + window.countdownRemaining.ToString(inv) + "s");
-            checks.Assert(Math.Abs(window.media.Position.TotalSeconds - window.stopPoseStartClock) <= 0.1,
+            checks.Assert(Math.Abs(window.media.Position.TotalSeconds - window.attemptFeature.StopPoseStartClock) <= 0.1,
                 "«Продолжить» ставит носитель на время начала позы",
-                "pos=" + window.Pos() + "s, отметка=" + window.stopPoseStartClock.ToString("0.000", inv));
-            if (window.viewCount == 2 && window.carrierState.Media2Ok)
+                "pos=" + window.Pos() + "s, отметка=" + window.attemptFeature.StopPoseStartClock.ToString("0.000", inv));
+            if (window.viewsFeature.ViewCount == 2 && window.carrierState.Media2Ok)
             {
                 // откат носителя действует на оба вида (S131, T109zb): media2 тоже на момент позы
-                checks.Assert(Math.Abs(window.media2.Position.TotalSeconds - window.stopPoseStartClock) <= 0.1,
+                checks.Assert(Math.Abs(window.media2.Position.TotalSeconds - window.attemptFeature.StopPoseStartClock) <= 0.1,
                     "«Продолжить» откатывает оба вида на момент начала позы",
                     "pos2=" + window.media2.Position.TotalSeconds.ToString("0.000", inv)
-                    + "s, отметка=" + window.stopPoseStartClock.ToString("0.000", inv));
+                    + "s, отметка=" + window.attemptFeature.StopPoseStartClock.ToString("0.000", inv));
             }
             checks.Assert(window.resumeCountdown && window.countdownRemaining > 0,
                 "после отката идёт отсчёт «Приготовиться»",
@@ -73,11 +73,11 @@ namespace PlayerTrial
             await StopPoseRunwayAsync("повторной позой остановки", 0.0);
             window.stopPoseDemoFrame = StopPoseDemo.Pose();
             var shakePoseFired = await MainWindow.WaitFor(() => window.paused && window.stopPoseRollback, TimeSpan.FromSeconds(10));
-            window.speedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
+            window.debugPanel.SpeedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
             checks.Assert(shakePoseFired, "поза остановки снова ставит паузу с откатом",
                 "paused=" + window.paused + ", откат=" + window.stopPoseRollback
-                + ", начало=" + window.stopPoseStartClock.ToString("0.000", inv));
-            var shakePoseClock = window.stopPoseStartClock;
+                + ", начало=" + window.attemptFeature.StopPoseStartClock.ToString("0.000", inv));
+            var shakePoseClock = window.attemptFeature.StopPoseStartClock;
             window.OnGestureShake(); // продолжение покачиванием — тот же путь, что «Продолжить» (S102)
             await Task.Delay(300);
             checks.Assert(Math.Abs(window.media.Position.TotalSeconds - shakePoseClock) <= 0.1,
@@ -94,11 +94,11 @@ namespace PlayerTrial
             await StopPoseRunwayAsync("позой перед клавишей", 0.0);
             window.stopPoseDemoFrame = StopPoseDemo.Pose();
             var keyPoseFired = await MainWindow.WaitFor(() => window.paused && window.stopPoseRollback, TimeSpan.FromSeconds(10));
-            window.speedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
+            window.debugPanel.SpeedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
             checks.Assert(keyPoseFired, "поза остановки ставит паузу с откатом перед клавишей",
                 "paused=" + window.paused + ", откат=" + window.stopPoseRollback
-                + ", начало=" + window.stopPoseStartClock.ToString("0.000", inv));
-            var keyPoseClock = window.stopPoseStartClock;
+                + ", начало=" + window.attemptFeature.StopPoseStartClock.ToString("0.000", inv));
+            var keyPoseClock = window.attemptFeature.StopPoseStartClock;
             window.SendKey(Key.Space); // клавиша продолжения — тот же путь, что «Продолжить» (S102)
             await Task.Delay(300);
             checks.Assert(Math.Abs(window.media.Position.TotalSeconds - keyPoseClock) <= 0.1,

@@ -42,7 +42,7 @@ namespace PlayerTrial
         Stage ITutorialHost.Stage => stage;
         PlayerSession? ITutorialHost.Session => session;
         ProfileStoreState ITutorialHost.Profiles { get => profiles; set => profiles = value; }
-        double ITutorialHost.FloorYm => floorYm;
+        double ITutorialHost.FloorYm => sceneFeature.FloorYm;
         Options ITutorialHost.Opts => opts;
         TuningSettings ITutorialHost.Tuning => settingsState.Tuning;
         ReconstructedPose? ITutorialHost.NearestPoseForGestures() => NearestPoseForGestures();

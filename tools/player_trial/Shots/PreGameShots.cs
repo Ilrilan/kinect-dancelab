@@ -65,7 +65,7 @@ namespace PlayerTrial
             window.preGame.Show(PreGameScreen.Tutorial);
             window.preGame.ShowTutorial(step, leader, null, shift.XM, shift.YM, 0.3);
             window.Checks.SetGesturesFrozen(true);
-            window.tutorialFrozen = true;
+            window.tutorial.tutorialFrozen = true;
         }
     }
 }

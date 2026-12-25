@@ -38,7 +38,7 @@ namespace PlayerTrial
             // число, меняющееся от позы к позе
             double FrameMark()
             {
-                var f = window.TrackForChecks!.Sample(window.ClockSeconds());
+                var f = window.track!.Sample(window.ClockSeconds());
                 var sum = f.RootForward + f.RootSide + f.RootHeight;
                 foreach (var b in f.Bones)
                 {
@@ -49,7 +49,7 @@ namespace PlayerTrial
             }
 
             // 1: носитель открылся (событие открытия пришло)
-            var opened = await MainWindow.WaitFor(() => window.MediaOkForChecks, TimeSpan.FromSeconds(15));
+            var opened = await MainWindow.WaitFor(() => window.carrierState.MediaOk, TimeSpan.FromSeconds(15));
             checks.Assert(opened, "носитель открылся", opened
                 ? "mediaOk=True, duration=" + window.Dur()
                 : "таймаут 15 с, mediaOk=False, source=" + window.media.Source + ", HasAudio=" + window.media.HasAudio);
@@ -103,7 +103,7 @@ namespace PlayerTrial
             // Выдержка 700 мс после ползунка: применение SpeedRatio звуковым трактом Windows
             // может запаздывать до ~0.5 с, замер начатый раньше ловит старую скорость.
             // Всю паузу (около 1.7 с) пишем позицию каждые 100 мс — ряд в лог для диагноза.
-            window.speedSlider.Value = 0.5;
+            window.debugPanel.SpeedSlider.Value = 0.5;
             checks.Say("шаг=скорость0.5 SpeedRatio=" + window.media.SpeedRatio.ToString("0.0", inv));
             var row = new List<string>();
             double s0 = 0, s1 = 0;
@@ -128,12 +128,12 @@ namespace PlayerTrial
             checks.Say("шаг=скорость0.5-замер delta=" + delta.ToString("0.000", inv) + "s за 1 с");
             checks.Assert(delta >= 0.35 && delta <= 0.65, "скорость 0.5 действует",
                 "delta=" + delta.ToString("0.000", inv) + "s за 1 с (ожидалось 0.5±0.15)");
-            window.speedSlider.Value = 1.0;
+            window.debugPanel.SpeedSlider.Value = 1.0;
             await Task.Delay(200);
 
             // 8: конец движения завершает запись: перемотка времени к концу эталона —
             // итог показан и музыка на паузе (тот же путь, что конец видео, T91)
-            var lastT = window.TrackForChecks!.Frames[window.TrackForChecks.Frames.Count - 1].TSec;
+            var lastT = window.track!.Frames[window.track.Frames.Count - 1].TSec;
             checks.Say("шаг=перемотка-к-концу-эталона t=" + lastT.ToString("0.00", inv) + "s duration=" + window.Dur());
             window.media.Position = TimeSpan.FromSeconds(Math.Max(0.0, lastT - 0.5));
             var finished = await MainWindow.WaitFor(() => window.finalShown && window.paused, TimeSpan.FromSeconds(10));

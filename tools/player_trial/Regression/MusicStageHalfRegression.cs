@@ -37,7 +37,7 @@ namespace PlayerTrial
             // автомат стоит на шаге Final итога: «Сначала» ведёт его строка Final | Restart в Playing, итог прячет действие (C0; прежде шаг ставила проверка)
             window.SendKey(Key.R);
             await Task.Delay(300);
-            window.speedSlider.Value = 0.5;
+            window.debugPanel.SpeedSlider.Value = 0.5;
             var applied05 = await MainWindow.WaitFor(() => window.carrierState.SpeedSoundFile == v05Path && window.carrierState.SpeedSoundOpened, TimeSpan.FromSeconds(5));
             checks.Say("шаг=ступень0.5 файл=" + (window.carrierState.SpeedSoundFile ?? "нет") + " muted=" + window.media.IsMuted
                 + " speedRatio=" + window.media.SpeedRatio.ToString("0.00", inv)
@@ -113,20 +113,20 @@ namespace PlayerTrial
             checks.Say("шаг=ступень0.5-R v=" + window.speedMedia.Position.TotalSeconds.ToString("0.000", inv) + " paused=" + window.paused
                 + " clock=" + window.ClockSeconds().ToString("0.000", inv)
                 + " mediaPos=" + window.media.Position.TotalSeconds.ToString("0.000", inv)
-                + " mediaOk=" + window.MediaOkForChecks
+                + " mediaOk=" + window.carrierState.MediaOk
                 + " mediaRatio=" + window.media.SpeedRatio.ToString("0.00", inv)
                 + " speedOpened=" + window.carrierState.SpeedSoundOpened
                 + " speedStep=" + window.carrierState.SpeedSoundStep.ToString("0.0", inv)
                 + " speedRatio=" + window.speedMedia.SpeedRatio.ToString("0.00", inv)
                 + " защита=" + window.restartState.ClockFixes.ToString(inv)
-                + " dt=" + (window.OptsForChecks.Regress != null ? window.restartState.DiagClock.Elapsed.TotalSeconds.ToString("0.000", inv) : "-"));
+                + " dt=" + (window.opts.Regress != null ? window.restartState.DiagClock.Elapsed.TotalSeconds.ToString("0.000", inv) : "-"));
             checks.Assert(!window.paused && window.speedMedia.Position.TotalSeconds < 0.3, "ступень 0.5: «Сначала» возвращает второй на ноль",
                 "v=" + window.speedMedia.Position.TotalSeconds.ToString("0.000", inv) + "s, paused=" + window.paused);
             DrainDiag();
 
             // ступень 2: то же с файлом 2/mLO1.wav (файл и следование за временем трека);
             // смена ступени на лету, без рестарта — носитель продолжает с того же места
-            window.speedSlider.Value = 2.0;
+            window.debugPanel.SpeedSlider.Value = 2.0;
             var applied2 = await MainWindow.WaitFor(() => window.carrierState.SpeedSoundFile == v2Path && window.carrierState.SpeedSoundOpened, TimeSpan.FromSeconds(5));
             checks.Say("шаг=ступень2 файл=" + (window.carrierState.SpeedSoundFile ?? "нет") + " отказ=" + (window.carrierState.SpeedSoundFailMessage ?? "нет"));
             checks.Assert(applied2 && window.carrierState.SpeedSoundFile == v2Path, "ступень 2: открыт файл 2/mLO1.wav",

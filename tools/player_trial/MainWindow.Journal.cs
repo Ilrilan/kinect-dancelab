@@ -55,8 +55,8 @@ namespace PlayerTrial
                         : ", место " + SceneSetupPlaceName(sceneSetupPlace))
                     + ", точка " + (sceneSetupPoint + 1).ToString(inv)
                 : "нет", "часы: настройка сцены");
-            journal?.Watch("scene-check", () => sceneCheckActive
-                ? "точка " + (sceneCheckIndex + 1).ToString(inv)
+            journal?.Watch("scene-check", () => sceneCheckFeature.sceneCheckActive
+                ? "точка " + (sceneCheckFeature.sceneCheckIndex + 1).ToString(inv)
                 : "нет", "часы: быстрая проверка");
             journal?.Watch("paused", () => paused ? "да" : "нет", "поза остановки танца");
             journal?.Watch("final", () => finalShown ? "да" : "нет", "конец трека");

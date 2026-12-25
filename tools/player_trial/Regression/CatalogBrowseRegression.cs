@@ -108,16 +108,16 @@ namespace PlayerTrial
             ui.OpenCard(MainWindow.FindCardByTitle(window.preGame.Root, "Связка 1"));
             await MainWindow.WaitFor(() => window.preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(2));
             window.shell.UpdateLayout();
-            checks.Say("шаг=карточка cardSeq=" + window.CardSeqForChecks + " исполнений=" + window.preGame.TakesCount.ToString(inv)
+            checks.Say("шаг=карточка cardSeq=" + window.cardSeq + " исполнений=" + window.preGame.TakesCount.ToString(inv)
                 + " состояние=" + window.preGame.RecordStatusText);
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Record
-                && window.CardSeqForChecks == "gLO_sFM_cAll_d15_mLO1_ch16"
+                && window.cardSeq == "gLO_sFM_cAll_d15_mLO1_ch16"
                 && window.preGame.TakesCount == 3
                 && window.preGame.TakePrevButton != null && window.preGame.TakeNextButton != null
                 && !window.preGame.TakePrevButton.IsEnabled && window.preGame.TakeNextButton.IsEnabled
                 && window.preGame.RecordStatusText.Contains("Танцор 15"),
                 "карточка «Связка 1» с тремя исполнениями, показан танцор 15, «‹» на первом выключена",
-                "screen=" + window.preGame.CurrentScreen + ", cardSeq=" + window.CardSeqForChecks
+                "screen=" + window.preGame.CurrentScreen + ", cardSeq=" + window.cardSeq
                 + ", исполнений=" + window.preGame.TakesCount.ToString(inv)
                 + ", ‹ вкл=" + (window.preGame.TakePrevButton?.IsEnabled.ToString(inv) ?? "нет")
                 + ", › вкл=" + (window.preGame.TakeNextButton?.IsEnabled.ToString(inv) ?? "нет")
@@ -129,22 +129,22 @@ namespace PlayerTrial
             await Task.Delay(200);
             window.shell.UpdateLayout();
             var afterFirstStep = window.preGame.CurrentScreen == PreGameScreen.Record
-                && window.CardSeqForChecks == "gLO_sFM_cAll_d13_mLO1_ch02"
+                && window.cardSeq == "gLO_sFM_cAll_d13_mLO1_ch02"
                 && window.preGame.RecordStatusText.Contains("Танцор 13");
             window.preGame.TakeNextButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Task.Delay(200);
             window.shell.UpdateLayout();
-            checks.Say("шаг=исполнение-14 cardSeq=" + window.CardSeqForChecks + " состояние=" + window.preGame.RecordStatusText
+            checks.Say("шаг=исполнение-14 cardSeq=" + window.cardSeq + " состояние=" + window.preGame.RecordStatusText
                 + " ‹ вкл=" + (window.preGame.TakePrevButton?.IsEnabled.ToString(inv) ?? "нет")
                 + " › вкл=" + (window.preGame.TakeNextButton?.IsEnabled.ToString(inv) ?? "нет"));
             checks.Assert(afterFirstStep
-                && window.CardSeqForChecks == "gLO_sFM_cAll_d14_mLO1_ch09"
+                && window.cardSeq == "gLO_sFM_cAll_d14_mLO1_ch09"
                 && window.preGame.RecordStatusText.Contains("Танцор 14")
                 && window.preGame.TakePrevButton != null && window.preGame.TakePrevButton.IsEnabled
                 && window.preGame.TakeNextButton != null && !window.preGame.TakeNextButton.IsEnabled,
                 "шаги «›» идут по исполнениям связки, на последнем «›» выключена",
                 "после первого ›: cardSeq=gLO_sFM_cAll_d13_mLO1_ch02 (" + afterFirstStep.ToString(inv) + ")"
-                + ", теперь cardSeq=" + window.CardSeqForChecks
+                + ", теперь cardSeq=" + window.cardSeq
                 + ", состояние=" + window.preGame.RecordStatusText);
 
             // 6b: экраны «Ракурс» и «Ракурсы эталона» карточки записи — Regression/CatalogCameraRegression.cs
@@ -168,18 +168,18 @@ namespace PlayerTrial
                 checks.Say("шаг=предложение-показа: «Сразу танцевать»");
             }
 
-            checks.Say("шаг=старт stage=" + window.StageForChecks + " seq=" + window.OptsForChecks.Seq + " cardSeq=" + window.CardSeqForChecks + " track=" + ui.Tr());
-            checks.Assert(window.StageForChecks == Stage.Play && window.OptsForChecks.Seq == "gLO_sFM_cAll_d14_mLO1_ch09"
-                && window.CardSeqForChecks == "gLO_sFM_cAll_d14_mLO1_ch09" && window.TrackForChecks != null,
+            checks.Say("шаг=старт stage=" + window.stage + " seq=" + window.opts.Seq + " cardSeq=" + window.cardSeq + " track=" + ui.Tr());
+            checks.Assert(window.stage == Stage.Play && window.opts.Seq == "gLO_sFM_cAll_d14_mLO1_ch09"
+                && window.cardSeq == "gLO_sFM_cAll_d14_mLO1_ch09" && window.track != null,
                 "«Старт» запускает выбранное исполнение",
-                "stage=" + window.StageForChecks + ", seq=" + window.OptsForChecks.Seq + ", cardSeq=" + window.CardSeqForChecks + ", track=" + ui.Tr());
+                "stage=" + window.stage + ", seq=" + window.opts.Seq + ", cardSeq=" + window.cardSeq + ", track=" + ui.Tr());
 
             // 8: запись без видео — призрак на всю ширину, панель видео скрыта, кнопка и подпись
             // ракурса видны, кольцо из девяти положений (T108b, specs/player/trial-catalog.md,
             // раздел 13); выбор положения 1 поворачивает сцену и не трогает носитель
             window.shell.UpdateLayout();
             sourceBefore8 = window.media.Source;
-            musicFileBefore8 = window.CurrentMusicFileForChecks;
+            musicFileBefore8 = window.carrierState.CurrentMusicFile;
             checks.Say("шаг=без-видео videoPanel=" + window.videoPanel.Visibility + " ghost="
                 + Grid.GetColumn(window.ghostPanel) + "+" + Grid.GetColumnSpan(window.ghostPanel)
                 + " кнопка-ракурса=" + window.game.CameraButtonElement.Visibility
@@ -204,8 +204,8 @@ namespace PlayerTrial
             // trial-labels.md): стрелка — не кнопка, подсказка — строка из словаря меток;
             // кольцо — вид сверху: камера 3 правее центра (правый бок), 7 левее (левый бок),
             // 1 выше центра (лицо), 5 ниже (спина)
-            var ringArrow = window.RingArrowElement;
-            checks.Assert(ringArrow is System.Windows.Shapes.Path && ringArrow is not Button,
+            var ringArrow = window.cameraRing.Arrow;
+            checks.Assert(ringArrow is System.Windows.Shapes.Path,
                 "в кольце есть стрелка танцора, и она не кнопка", "тип=" + ringArrow.GetType().Name);
             checks.Assert(ringArrow.ToolTip as string == MainWindow.RingArrowToolTip, // const — доступ по имени типа (К16-cat1)
                 "подсказка стрелки равна строке из словаря меток", "подсказка=" + (ringArrow.ToolTip as string ?? "нет"));

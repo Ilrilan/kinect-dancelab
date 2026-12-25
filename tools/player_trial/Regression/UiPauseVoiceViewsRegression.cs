@@ -42,7 +42,7 @@ namespace PlayerTrial
             // настройка сохраняется сразу (в регрессиях демонстрационный файл
             // data/preview/appearance-demo.json, рабочий appearance.json не пишется), панель и
             // носитель второго вида закрываются и открываются (S131, S136)
-            var viewsCountBeforeUi = window.viewCount;
+            var viewsCountBeforeUi = window.viewsFeature.ViewCount;
             window.SendKey(Key.Space);
             await Task.Delay(300);
             checks.Assert(window.paused && window.pauseMenuOpen, "пауза перед голосом числа ракурсов",
@@ -50,21 +50,21 @@ namespace PlayerTrial
             window.OnVoiceCommand(new VoiceCommand("один ракурс", 1.0, 0.0, VoiceAction.ViewsOne, null, null));
             await Task.Delay(300);
             var voiceOneSaved = AppearanceStore.Load(window.settingsState.AppearancePath);
-            checks.Assert(window.viewCount == 1 && voiceOneSaved.ViewCount == 1
+            checks.Assert(window.viewsFeature.ViewCount == 1 && voiceOneSaved.ViewCount == 1
                 && window.secondViewPanel.Visibility == Visibility.Collapsed
                 && window.carrierState.CurrentVideoFile2 == null && window.media2.Source == null,
                 "голос «один ракурс» на паузе прячет второй вид (S136) и сохраняет настройку",
-                "viewCount=" + window.viewCount.ToString(inv) + ", файл=" + voiceOneSaved.ViewCount.ToString(inv)
+                "viewCount=" + window.viewsFeature.ViewCount.ToString(inv) + ", файл=" + voiceOneSaved.ViewCount.ToString(inv)
                 + ", панель=" + window.secondViewPanel.Visibility
                 + ", source=" + (window.media2.Source == null ? "нет" : "есть"));
             window.OnVoiceCommand(new VoiceCommand("два ракурса", 1.0, 0.0, VoiceAction.ViewsTwo, null, null));
             await Task.Delay(300);
             var voiceTwoSaved = AppearanceStore.Load(window.settingsState.AppearancePath);
-            var voiceTwoOpened = await MainWindow.WaitFor(() => window.viewCount == 2 && window.carrierState.Media2Ok, TimeSpan.FromSeconds(15));
-            checks.Assert(window.viewCount == 2 && voiceTwoSaved.ViewCount == 2
+            var voiceTwoOpened = await MainWindow.WaitFor(() => window.viewsFeature.ViewCount == 2 && window.carrierState.Media2Ok, TimeSpan.FromSeconds(15));
+            checks.Assert(window.viewsFeature.ViewCount == 2 && voiceTwoSaved.ViewCount == 2
                 && window.secondViewPanel.Visibility == Visibility.Visible && voiceTwoOpened,
                 "голос «два ракурса» на паузе показывает второй вид с носителем (S131) и сохраняет настройку",
-                "viewCount=" + window.viewCount.ToString(inv) + ", файл=" + voiceTwoSaved.ViewCount.ToString(inv)
+                "viewCount=" + window.viewsFeature.ViewCount.ToString(inv) + ", файл=" + voiceTwoSaved.ViewCount.ToString(inv)
                 + ", панель=" + window.secondViewPanel.Visibility + ", media2Ok=" + window.carrierState.Media2Ok);
             if (viewsCountBeforeUi == 1)
             {
@@ -72,11 +72,11 @@ namespace PlayerTrial
                 await Task.Delay(300);
             }
 
-            checks.Assert(window.viewCount == viewsCountBeforeUi, "число видов возвращено к исходному",
-                "viewCount=" + window.viewCount.ToString(inv) + ", было=" + viewsCountBeforeUi.ToString(inv));
+            checks.Assert(window.viewsFeature.ViewCount == viewsCountBeforeUi, "число видов возвращено к исходному",
+                "viewCount=" + window.viewsFeature.ViewCount.ToString(inv) + ", было=" + viewsCountBeforeUi.ToString(inv));
             // демонстрационный файл настройки оставляем с одним ракурсом: известное исходное
             // состояние для следующих регрессий (pregame и catalog идут без --views и читают файл)
-            AppearanceStore.Save(window.settingsState.AppearancePath, new AppearanceSettings(1, window.secondViewCamera));
+            AppearanceStore.Save(window.settingsState.AppearancePath, new AppearanceSettings(1, window.viewsFeature.SecondViewCamera));
             window.SendKey(Key.Space); // продолжить после проверки: трек идёт, как до раздела
             var voiceResumed = await MainWindow.WaitFor(() => !window.paused && !window.pauseMenuOpen, TimeSpan.FromSeconds(8));
             checks.Assert(voiceResumed, "после голоса числа ракурсов танец продолжился",
@@ -98,7 +98,7 @@ namespace PlayerTrial
                 "paused=" + window.paused + ", menu=" + window.pauseMenuOpen + ", clock=" + window.Pos() + "s");
             window.stopPoseDemoFrame = null;
             window.ResetStopPoseTrackers();
-            window.speedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
+            window.debugPanel.SpeedSlider.Value = 1.5; // ступень для шагов после позы (см. StopPoseRunwayAsync)
             window.RecomputeStopPoseIntervals(); // вернуть интервалы записи
             checks.Assert(window.stopPoseIntervals.Count == 0,
                 "интервалы записи восстановлены",

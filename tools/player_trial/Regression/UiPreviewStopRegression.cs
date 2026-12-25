@@ -39,7 +39,7 @@ namespace PlayerTrial
             // поза остановки останавливает показ: фикстура — файл истории временного
             // профиля очищается и отметка предложения снимается, показ доступен снова
             File.Delete(previewHistoryPath);
-            window.historyOwner = string.Empty;
+            window.historyFeature.historyOwner = string.Empty;
             window.previewOfferShownSeq = null;
             window.BackToLibrary();
             window.OpenRecord(window.opts.Seq);
