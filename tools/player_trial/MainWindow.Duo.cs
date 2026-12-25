@@ -32,11 +32,8 @@ using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
 
 namespace PlayerTrial
 {
-    internal sealed partial class MainWindow : Window, IDuoAttemptHost // T111f8du1: поверхность DuoAttemptRunner, реализация явная ниже
+    internal sealed partial class MainWindow : Window, IDuoAttemptHost, IDuoEntryHost // T111f8du1: поверхность DuoAttemptRunner, T111f8du3: поверхность DuoEntryOps; реализации явные ниже
     {
-
-        // --- Фича входа: поле области, которое читают оставшиеся в окне методы (шаблон выноса, пункт 5) ---
-        private BodyMeasures?[] duoRitualMeasures => login.DuoRitualMeasures;
 
         // --- Пересылки (шаблон выноса, пункт 5): методы зовутся из других областей окна и из проверок ---
         private void ApplyDuoAnswer(int? place, bool yes) => login.ApplyDuoAnswer(place, yes);
@@ -66,12 +63,6 @@ namespace PlayerTrial
 
         /// <summary>Кадр демонстрационного игрока на полу (trial-duel, T107f2): переходник к DuoAttemptRunner (T111f8du1).</summary>
         internal static CanonicalFrame DemoFrameOnFloor(CanonicalFrame frame, double groundShift) => DuoAttemptRunner.DemoFrameOnFloor(frame, groundShift); // internal: Regression/DuoGestureFloorRegression (T111f8sr)
-
-        /// <summary>Игрок, чьё тело стоит в данном месте (trial-duel, T107d): переходник к DuoAttemptRunner (T111f8du1).</summary>
-        private PlayerRun? FindPlayerByBody(int? bodyId) => duoAttempt.FindPlayerByBody(bodyId);
-
-        /// <summary>Второй игрок пары (trial-duel, T107d): переходник к DuoAttemptRunner.</summary>
-        private PlayerRun OtherPlayer(PlayerRun run) => duoAttempt.OtherPlayer(run);
 
         /// <summary>Старт попытки вдвоём с нуля (trial-duel, раздел 4 «Ход попытки», T107d):
         /// переходник к DuoAttemptRunner (T111f8du1).</summary>
@@ -111,139 +102,24 @@ namespace PlayerTrial
         /// к DuoZoneRenderer (T111f8du2), зовёт тик окна.</summary>
         private void UpdateZones(double t) => duoZone.Update(t);
 
-        /// <summary>Узнавание демо-входа вдвоём (T107c, T107c2): позы двух демо-людей одинаковы,
-        /// мерки дали бы одно совпадение на обе стороны, поэтому слева принудительно «Аня»,
-        /// справа — по варианту (duoDemoMatchKind): «Гость», без совпадения или предложение
-        /// с сходством между SuggestAt и KnownAt; в живом входе ProfileMatcher работает как обычно.</summary>
-        private ProfileMatch DemoDuoMatch(int side)
-        {
-            var name = side == 0 ? "Аня" : "Гость";
-            UserProfile? profile = null;
-            foreach (var p in profiles.Profiles)
-            {
-                if (p.Name == name)
-                {
-                    profile = p;
-                    break;
-                }
-            }
+        // --- Вход вдвоём (T111f8du3): тела ушли в Features/DuoEntryOps.cs слово в слово; окно держит
+        // ленивый экземпляр и переходники с прежними именами, доступностью и сигнатурами — их зовут
+        // MainWindow.Flow.Login.cs и фича входа через ILoginHost; состояние окна сущность читает
+        // и пишет через узкую поверхность IDuoEntryHost (реализация явная ниже) ---
+        private DuoEntryOps? duoEntryOpsField;
+        private DuoEntryOps duoEntryOps => duoEntryOpsField ??= new DuoEntryOps(this, preGame);
 
-            if (side == 0)
-            {
-                return profile != null ? new ProfileMatch(profile, 0.99) : new ProfileMatch(null, 0.0);
-            }
+        /// <summary>Узнавание демо-входа вдвоём (T107c, T107c2): переходник к DuoEntryOps (T111f8du3).</summary>
+        private ProfileMatch DemoDuoMatch(int side) => duoEntryOps.DemoDuoMatch(side);
 
-            switch (duoDemoMatchKind)
-            {
-                case DuoDemoMatchKind.RightNoMatch:
-                    return new ProfileMatch(null, 0.0);
-                case DuoDemoMatchKind.RightSuggest:
-                    return profile != null
-                        ? new ProfileMatch(profile, (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0)
-                        : new ProfileMatch(null, 0.0);
-                default:
-                    return profile != null ? new ProfileMatch(profile, 0.99) : new ProfileMatch(null, 0.0);
-            }
-        }
+        /// <summary>«Играть вдвоём» (trial-duel, раздел 4, T107c, T107c2): переходник к DuoEntryOps (T111f8du3).</summary>
+        private void EnterDuo() => duoEntryOps.EnterDuo();
 
-        /// <summary>«Играть вдвоём» (trial-duel, раздел 4, T107c, T107c2): показывается только когда
-        /// за обоими местами закреплены профили; duo истина, оба PlayerRun получают профиль и
-        /// мерки своего места, шапка называет обоих, мерки правого места дописываются версией
-        /// в его профиль — текущим правый не становится (T107c3), левый игрок становится текущим
-        /// в хранилище и входит как сегодня — библиотека открывается.</summary>
-        private void EnterDuo()
-        {
-            // закрепления и мерки читаются до ResetDuoLogin: сброс входа их обнуляет
-            var left = duoSlotProfiles[0];
-            var leftMeasures = duoRitualMeasures[0];
-            var right = duoSlotProfiles[1];
-            var rightMeasures = duoRitualMeasures[1];
-            duo = true;
-            playersCount = 2;
-            for (var i = 0; i < 2; i++)
-            {
-                var run = duoPlayers[i];
-                run.Side = i == 0 ? PlayerSide.Left : PlayerSide.Right;
-                run.ProfileId = duoSlotProfiles[i]?.Id;
-                run.Name = duoSlotProfiles[i]?.Name ?? string.Empty;
-                run.BodyId = loginSlots.Slots[i].Id;
-                run.Measures = duoRitualMeasures[i];
-                run.LegM = run.Measures is { IsValid: true } m && m.LegM > 0
-                    ? m.LegM
-                    : track?.LegLengthM ?? 0.0;
-                // счёт и покрытие попытки: попытки ещё не было (заполняет ход попытки, T107d)
-                run.Scorer = null;
-                run.LastScore = null;
-                run.CoverageSum = 0;
-                run.CoverageCount = 0;
-                run.LostSinceSec = null;
-            }
+        /// <summary>Текст плашки шапки для игры вдвоём (trial-duel, S2, T107c): переходник к DuoEntryOps (T111f8du3).</summary>
+        private string DuoHeaderText() => duoEntryOps.DuoHeaderText();
 
-            // мерки правого места дописываются версией в его профиль, как вход одного
-            // (trial-duel, раздел 4, T107c3): без мерок его профиль не узнать в следующий раз;
-            // текущим правый не становится, список профилей обновляется
-            if (right != null && rightMeasures is { IsValid: true })
-            {
-                var updated = right.WithVersion(rightMeasures);
-                var list = profiles.Profiles.Select(p => p.Id == updated.Id ? updated : p).ToList();
-                profiles = new ProfileStoreState(list, profiles.CurrentId);
-                SaveProfiles();
-                preGame.SetProfiles(profiles);
-            }
-
-            ResetDuoLogin(); // часы и счёт входа — с чистого листа для возможного возврата на вход
-            preGame.SetDuoHeader(true, DuoHeaderText());
-            preGame.SetPlayersSwitch(true, playersCount);
-            if (left != null)
-            {
-                EnterAs(left, leftMeasures); // левый игрок входит, как сегодня (S60, S61)
-            }
-            else
-            {
-                remeasureProfileId = null;
-                preGame.Show(PreGameScreen.Menu); // после входа открывается главное меню (S140)
-                ShowPreGame(true);
-            }
-        }
-
-        /// <summary>Текст плашки шапки для игры вдвоём (trial-duel, S2, T107c): «Аня и Михаил».</summary>
-        private string DuoHeaderText()
-        {
-            var left = duoPlayers[0].Name;
-            var right = duoPlayers[1].Name;
-            if (left.Length == 0)
-            {
-                return right;
-            }
-
-            if (right.Length == 0)
-            {
-                return left;
-            }
-
-            return left + " и " + right;
-        }
-
-        /// <summary>Заполнение демо-игрока пары из профиля (T107c): сторона, профиль, имя, мерки.</summary>
-        private void FillDemoPlayer(int index, PlayerSide side, UserProfile? profile)
-        {
-            var run = duoPlayers[index];
-            run.Side = side;
-            run.ProfileId = profile?.Id;
-            run.Name = profile?.Name ?? string.Empty;
-            run.BodyId = null;
-            run.Measures = profile?.Reference is { IsValid: true } m ? m : null;
-            run.LegM = profile?.Reference is { IsValid: true } r && r.LegM > 0
-                ? r.LegM
-                : track?.LegLengthM ?? 0.0;
-            run.Scorer = null;
-            run.LastScore = null;
-            run.CoverageSum = 0;
-            run.CoverageCount = 0;
-            run.LostSinceSec = null;
-            run.LastFrame = null;
-            run.LastComparison = null;
-        }
+        /// <summary>Заполнение демо-игрока пары из профиля (T107c): переходник к DuoEntryOps (T111f8du3).</summary>
+        private void FillDemoPlayer(int index, PlayerSide side, UserProfile? profile) => duoEntryOps.FillDemoPlayer(index, side, profile);
 
 
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
@@ -296,5 +172,22 @@ namespace PlayerTrial
             IReadOnlyDictionary<string, LimbLengths>? lengths, CanonicalFrame? readyFrame,
             long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame, bool score)
             => StepUserBody(body, t, pose, lengths, readyFrame, deviceTimeUs, profileLegM, out userFrame, score);
+
+        // --- Явная реализация IDuoEntryHost (T111f8du3): поверхность DuoEntryOps, по одной строке на член ---
+        UserProfile?[] IDuoEntryHost.DuoSlotProfiles => duoSlotProfiles;
+        BodyMeasures?[] IDuoEntryHost.DuoRitualMeasures => login.DuoRitualMeasures; // пересылка duoRitualMeasures снята: после выноса читателей не осталось
+        bool IDuoEntryHost.Duo { set => duo = value; }
+        int IDuoEntryHost.PlayersCount { get => playersCount; set => playersCount = value; }
+        PlayerRun[] IDuoEntryHost.DuoPlayers => duoPlayers;
+        PlayerSlots IDuoEntryHost.LoginSlots => loginSlots;
+        CanonicalTrack? IDuoEntryHost.Track => track;
+        ProfileStoreState IDuoEntryHost.Profiles { get => profiles; set => profiles = value; }
+        MainWindow.DuoDemoMatchKind IDuoEntryHost.DuoDemoMatchKind => duoDemoMatchKind;
+        string? IDuoEntryHost.RemeasureProfileId { set => remeasureProfileId = value; }
+        void IDuoEntryHost.SaveProfiles() => SaveProfiles();
+        void IDuoEntryHost.SetProfiles(ProfileStoreState profiles) => preGame.SetProfiles(profiles);
+        void IDuoEntryHost.ResetDuoLogin() => ResetDuoLogin();
+        void IDuoEntryHost.EnterAs(UserProfile profile, BodyMeasures? measures) => EnterAs(profile, measures);
+        void IDuoEntryHost.ShowPreGame(bool on) => ShowPreGame(on);
     }
 }
