@@ -66,7 +66,7 @@ namespace PlayerTrial
 
         /// <summary>Поле содержания новой рамки (T110y1, «Считалка»: 0,154-0,733 H): превью,
         /// карточки, таблицы. Экран рамки кладёт содержание сам.</summary>
-        private readonly Grid contentPanel = new Grid { Visibility = Visibility.Collapsed };
+        internal readonly Grid contentPanel = new Grid { Visibility = Visibility.Collapsed }; // internal: ProfileScreens (T111f8pr5)
 
         /// <summary>Подвид рамки с полосой (T111f8l): полоса и её кнопки, ряды содержания и
         /// карточек, индикатор листания, их состояние и операции; создаётся в конструкторе,
@@ -266,7 +266,7 @@ namespace PlayerTrial
         public PreGameScreen CurrentScreen { get; private set; } = PreGameScreen.Login;
 
         /// <summary>Имя в поле правки: переживает перестроение экрана при выборе цвета (S67, T71).</summary>
-        private string editorName = string.Empty;
+        internal string editorName = string.Empty; // internal: ProfileScreens (T111f8pr5)
 
         /// <summary>Цифра счёта руководителя (S63, T72a).</summary>
         private TextBlock loginDigit => loginStateBlockView.Digit;
@@ -336,7 +336,7 @@ namespace PlayerTrial
 
         /// <summary>Карточка создания профиля открыта для места входа вдвоём (trial-duel, раздел 4,
         /// T107c3): «Отмена» карточки ведёт на вход вдвоём, экран возврата решает окно.</summary>
-        private bool loginDuoCreateMode;
+        internal bool loginDuoCreateMode; // internal: ProfileScreens (T111f8pr5)
 
         // Карточка записи (S145, T109lc): ряд 1 — четыре ступени скорости и «Ракурс ›»; ряд 2 —
         // исполнения «‹»/«›» (больше одного исполнения); сведения читает строка состояния.
@@ -349,7 +349,7 @@ namespace PlayerTrial
 
         /// <summary>Подпись «Исполнение N из M» ряда карточки записи (S145): не цель жеста
         /// (подвид `BandFrame`, T111f8l); партиалы вида сбрасывают её при перестройке.</summary>
-        private TextBlock? contentRowLabel
+        internal TextBlock? contentRowLabel // internal: ProfileScreens (T111f8pr5)
         {
             get => band.ContentRowLabel;
             set => band.ContentRowLabel = value;
@@ -357,13 +357,13 @@ namespace PlayerTrial
 
         /// <summary>Карточки ряда содержания (T110y3a): «Записи», «История», «Что потренировать»;
         /// слоты StripMath.Row(5, W, H, cardsRowPaged) (подвид `BandFrame`, T111f8l).</summary>
-        private List<FrameworkElement> cardsRowElements => band.CardsRowElements;
+        internal List<FrameworkElement> cardsRowElements => band.CardsRowElements; // internal: ProfileScreens (T111f8pr5)
 
         /// <summary>Имя профиля перезаписи для заголовка входа (S67); пусто, если профиль не найден.</summary>
         private string remeasureName = string.Empty;
 
         /// <summary>Палитра цветов профиля (S67, T71).</summary>
-        private static readonly string[] ProfilePalette = { "#7FD3FF", "#FFC24A", "#9BDA8A", "#F28BB4", "#C6A9F5", "#F2F3F5" };
+        internal static readonly string[] ProfilePalette = { "#7FD3FF", "#FFC24A", "#9BDA8A", "#F28BB4", "#C6A9F5", "#F2F3F5" }; // internal: ProfileScreens (T111f8pr5)
 
         /// <summary>Карточка библиотеки — связка (T95, раздел 5): записи одного стиля, класса и номера
         /// типа; Takes отсортированы CompareTakes — с видео сначала, затем по номеру танцора, затем по имени.</summary>
@@ -693,7 +693,7 @@ namespace PlayerTrial
         /// помечает Tag «band-target», прочие — «no-gesture». Полоса без кнопок не рисуется.
         /// (подвид `BandFrame`, T111f8l)
         /// </summary>
-        private void SetBand(bool paged, params BandItem[] items)
+        internal void SetBand(bool paged, params BandItem[] items) // internal: ProfileScreens (T111f8pr5)
         {
             band.SetBand(paged, items);
         }
@@ -715,7 +715,7 @@ namespace PlayerTrial
         /// строке 0: с полосой его верх 0,154 H, без полосы — 0, поэтому вертикальный отступ
         /// карточки в поле различается. Геометрию при смене размера ведёт
         /// UpdateCardsRowGeometry. (подвид `BandFrame`, T111f8l)</summary>
-        private void PlaceCardsRow(IReadOnlyList<FrameworkElement> cards, bool paged)
+        internal void PlaceCardsRow(IReadOnlyList<FrameworkElement> cards, bool paged) // internal: ProfileScreens (T111f8pr5)
         {
             band.PlaceCardsRow(cards, paged);
         }
@@ -879,7 +879,7 @@ namespace PlayerTrial
         /// <summary>Строка состояния профильных экранов (S147, T109ld): сводка игрока, вопрос
         /// удаления, совет модели; на «Изменить» строку занимает поле имени. Текст строит
         /// чистый `StatusTexts.Resolve` (T111f8l).</summary>
-        private void SetStatusLine(string text)
+        internal void SetStatusLine(string text) // internal: ProfileScreens (T111f8pr5)
         {
             statusHint.Text = StatusTexts.Resolve(text, CurrentScreen, sceneSetupStep, bandFrame, confirmMethods);
         }

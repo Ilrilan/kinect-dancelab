@@ -232,7 +232,7 @@ namespace PlayerTrial
         /// <summary>Высота площади для строителей содержания (T110y2): до первой разметки окна
         /// ActualHeight равен нулю — берётся высота окна по умолчанию 780 («Считалка»); шрифты
         /// карточек пересчитывает перестройка экрана.</summary>
-        private double LayoutHeight => root.ActualHeight > 0 ? root.ActualHeight : 780.0;
+        internal double LayoutHeight => root.ActualHeight > 0 ? root.ActualHeight : 780.0; // internal: ProfileScreens (T111f8pr5)
 
         // --- IPreGameCardHost: чужие члены окна, которые зовёт RecordCardState (T111f8pgc1) ---
         PreGameScreen IPreGameCardHost.CurrentScreen => CurrentScreen;

@@ -847,7 +847,7 @@ namespace PlayerTrial
         }
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
         /// <summary>Сенсор запущен из последнего SetSensor: доступна кнопка «Перезаписать мерки» (S67, T71).</summary>
-        private bool sensorRunning;
+        internal bool sensorRunning; // internal: ProfileScreens (T111f8pr5)
         /// <summary>Сцены входа (S122, T110g): холст панели «Эталон» и холст панели «Вы», оба одним
         /// статичным видом; в панели «Вы» эталон невидим (ReferenceOpacity 0) и задаёт камеру.</summary>
         private GhostCanvas loginLeaderScene => loginScenesView.LeaderScene;

@@ -17,6 +17,9 @@
 // шаг редактора) вынесено в ProfileEditorEntry (T111f8pr4): класс держит ленивый экземпляр,
 // переходники с прежними именами, сигнатурами и доступностью, а к полям группы, которые ещё
 // читает класс и ленивые виды, — свойства (явная реализация IProfileEditorEntryHost).
+// Ленивая сборка шести экранов профилей (четырёх экранов списков, вида редактора и экрана
+// «Удалить») вынесена в ProfileScreens (T111f8pr5): класс держит ленивый экземпляр и
+// переходники с прежними именами, типами и доступностью.
 
 using System;
 using System.Collections.Generic;
@@ -122,7 +125,7 @@ namespace PlayerTrial
         private void RebuildProfile() => profileContent.RebuildProfile();
         /// <summary>Профиль по идентификатору из текущего состояния или null (S67, T71).
         /// T111f8pr3: тело в ProfileContentBuilder.</summary>
-        private UserProfile? ProfileById(string id) => profileContent.ProfileById(id);
+        internal UserProfile? ProfileById(string id) => profileContent.ProfileById(id); // internal: ProfileScreens (T111f8pr5)
         /// <summary>Экран «История» (S147, T109ld; рамка редакции 3, T110y3a): полосы нет,
         /// в поле содержания ряд карточек попыток страницами по пять по StripMath.Row(5, W, H,
         /// paged), листание у края (S149) с индикатором на высоте ряда; новые попытки сверху;
@@ -151,12 +154,12 @@ namespace PlayerTrial
         /// <summary>Строка-карточка списка (S147, T109ld; T110y3a): текст меньшим шрифтом
         /// с переносом. Геометрию слота ряда ставит PlaceCardsRow. T111f8pr3: тело в
         /// ProfileContentBuilder.</summary>
-        private Button MakeRowCard(string text, string tooltip) => profileContent.MakeRowCard(text, tooltip);
+        internal Button MakeRowCard(string text, string tooltip) => profileContent.MakeRowCard(text, tooltip); // internal: ProfileScreens (T111f8pr5)
         /// <summary>Строка-карточка с командой (T111f5d2f, T111f5d2z1): мышь и жест ведёт
         /// таблица переходов по объявленной цели, своего обработчика нет — иначе действие
         /// выполнилось бы дважды. История и строки рекомендаций. T111f8pr3: тело в
         /// ProfileContentBuilder.</summary>
-        private Button MakeRowCard(string text, string tooltip, string target) => profileContent.MakeRowCard(text, tooltip, target);
+        internal Button MakeRowCard(string text, string tooltip, string target) => profileContent.MakeRowCard(text, tooltip, target); // internal: ProfileScreens (T111f8pr5)
         /// <summary>Экран «Мерки» (S147, T109ld; рамка редакции 3, T110y3a): полосы нет,
         /// таблица мерок выбранного игрока в поле содержания, целей нет, кроме шапки;
         /// мерок нет — как они измеряются. Тело в MeasuresScreen (T111f8sl25).</summary>
@@ -170,7 +173,7 @@ namespace PlayerTrial
         /// <summary>Содержание «Изменить» (S147, T110y2): поле имени (мышь и клавиатура) и
         /// строка мерок профиля — в поле содержания, вне целей жеста. T111f8pr3: тело в
         /// ProfileContentBuilder.</summary>
-        private void BuildEditorContent(UserProfile? profile) => profileContent.BuildEditorContent(profile);
+        internal void BuildEditorContent(UserProfile? profile) => profileContent.BuildEditorContent(profile); // internal: ProfileScreens (T111f8pr5)
         /// <summary>Экран «Цвет» (S147, T109ld; рамка редакции 3, T110y2): тело в
         /// ProfileEditorView (T111f8pr1).</summary>
         private void RebuildProfileColours() => profileEditor.RebuildProfileColours();
@@ -203,139 +206,76 @@ namespace PlayerTrial
         /// тело в ProfileEditorView (T111f8pr1).</summary>
         private void UpdateSaveAvailability() => profileEditor.UpdateSaveAvailability();
         /// <summary>Кисть цвета профиля из строки «#7FD3FF» (S67, T68).</summary>
-        private static Brush ColorBrush(string colorHex)
+        internal static Brush ColorBrush(string colorHex) // internal: ProfileScreens (T111f8pr5)
         {
             return PlayerCardFactory.ColorBrush(colorHex); // тело в PlayerCardFactory (T111f8sl21)
         }
 
         // --- T111f8sl25: экраны профилей вынесены в типы ProfilesListScreen, HistoryScreen,
         // NextUpScreen, MeasuresScreen (правило размеров файлов); элементы и состояние рамки
-        // остаются здесь и передаются параметрами конструктора; типы строятся лениво, потому
-        // что члены класса доступны только после конструктора ---
-        private ProfilesListScreen? profilesListScreen;
-        private HistoryScreen? historyScreen;
-        private NextUpScreen? nextUpScreen;
-        private MeasuresScreen? measuresScreenBuilder;
+        // остаются здесь и передаются параметрами конструктора. T111f8pr5: ленивая сборка
+        // шести экранов профилей (списков, редактора и «Удалить») вынесена в ProfileScreens;
+        // класс держит ленивый экземпляр и переходники с прежними именами, типами и
+        // доступностью ---
+        private ProfileScreens? profileScreensField;
+
+        /// <summary>Сборка экранов профилей (T111f8pr5): строится лениво.</summary>
+        private ProfileScreens profileScreens => profileScreensField ??= new ProfileScreens(this);
 
         /// <summary>Экран «Кто играет» (T111f8sl25): строится лениво; списки карточек и отметка
         /// живут в ProfilesLibrary (T111f8pr2).</summary>
-        private ProfilesListScreen ProfilesList => profilesListScreen ??= new ProfilesListScreen(
-            contentPanel,
-            contentRowElements,
-            contentRowButtons,
-            value => contentRowLabel = value,
-            SetBand,
-            SetPageIndicator,
-            SetStatusLine,
-            () => bandTitles,
-            () => bandButtons,
-            profilesLibrary.profileCardNames,
-            profilesLibrary.profileCardButtons,
-            value => profilesLibrary.markedProfileCard = value);
+        private ProfilesListScreen ProfilesList => profileScreens.ProfilesList;
 
         /// <summary>Экран «История» (T111f8sl25): строится лениво; списки строк живут в
         /// ProfilesLibrary (T111f8pr2).</summary>
-        private HistoryScreen HistoryList => historyScreen ??= new HistoryScreen(
-            contentPanel,
-            contentRowElements,
-            contentRowButtons,
-            value => contentRowLabel = value,
-            SetBand,
-            PlaceCardsRow,
-            SetPageIndicator,
-            SetStatusLine,
-            MakeRowCard,
-            profilesLibrary.historyRowTexts,
-            profilesLibrary.historyRowButtons);
+        private HistoryScreen HistoryList => profileScreens.HistoryList;
 
         /// <summary>Экран «Что потренировать» (T111f8sl25): строится лениво; списки строк и
         /// обновление строки состояния живут в ProfilesLibrary (T111f8pr2).</summary>
-        private NextUpScreen NextUpList => nextUpScreen ??= new NextUpScreen(
-            contentPanel,
-            contentRowElements,
-            contentRowButtons,
-            value => contentRowLabel = value,
-            SetBand,
-            PlaceCardsRow,
-            SetPageIndicator,
-            SetStatusLine,
-            MakeRowCard,
-            profilesLibrary.nextUpRowButtons,
-            profilesLibrary.recommendRowTexts,
-            () => RecommendSectionShown?.Invoke(),
-            profilesLibrary.UpdateNextUpStatusLine);
+        private NextUpScreen NextUpList => profileScreens.NextUpList;
 
         /// <summary>Экран «Мерки» (T111f8sl25): строится лениво.</summary>
-        private MeasuresScreen MeasuresTable => measuresScreenBuilder ??= new MeasuresScreen(
-            contentPanel,
-            contentRowElements,
-            contentRowButtons,
-            value => contentRowLabel = value,
-            SetBand,
-            cardsRowElements,
-            measuresScreen,
-            ProfileById);
+        private MeasuresScreen MeasuresTable => profileScreens.Measures;
 
         // --- T111f8pr1: редактор профиля («Изменить», «Цвета») и экран «Удалить» вынесены в
         // ProfileEditorView и ProfileDeleteView (правило размеров файлов); элементы и состояние
         // рамки остаются здесь и передаются параметрами конструктора; содержание «Изменить»
-        // строит BuildEditorContent, оставшийся в классе; типы строятся лениво, потому что
-        // члены класса доступны только после конструктора ---
-        private ProfileEditorView? profileEditorView;
-        private ProfileDeleteView? profileDeleteView;
+        // строит BuildEditorContent, оставшийся в классе. T111f8pr5: ленивые экземпляры
+        // обоих типов собирает ProfileScreens ---
 
         /// <summary>Шаги «Изменить» и «Цвета» и их действия (T111f8pr1): строятся лениво.</summary>
-        private ProfileEditorView profileEditor => profileEditorView ??= new ProfileEditorView(
-            contentPanel,
-            contentRowElements,
-            contentRowButtons,
-            value => contentRowLabel = value,
-            SetBand,
-            SetStatusLine,
-            () => bandButtons,
-            () => LayoutHeight,
-            () => sensorRunning,
-            ProfileById,
-            ProfilePalette,
-            ColorBrush,
-            () => editorNameField,
-            () => editorName,
-            BuildEditorContent,
-            value => profileCancelButton = value,
-            () => editingProfileId,
-            value => editingProfileId = value,
-            () => loginDuoCreateMode,
-            screen => Show(screen),
-            (name, colorHex) => ProfileCreated?.Invoke(name, colorHex),
-            (id, name, colorHex) => ProfileEdited?.Invoke(id, name, colorHex),
-            () => ProfileClosed?.Invoke());
+        private ProfileEditorView profileEditor => profileScreens.Editor;
 
         /// <summary>Экран «Удалить» и его действия (T111f8pr1): строятся лениво.</summary>
-        private ProfileDeleteView profileDelete => profileDeleteView ??= new ProfileDeleteView(
-            contentPanel,
-            contentRowElements,
-            contentRowButtons,
-            value => contentRowLabel = value,
-            SetBand,
-            () => bandButtons,
-            () => LayoutHeight,
-            ProfileById,
-            screen => Show(screen),
-            id => ProfileDeleted?.Invoke(id));
+        private ProfileDeleteView profileDelete => profileScreens.Delete;
+
+        // --- T111f8pr5: вызывать событие может только объявляющий класс (CS0070, доступность
+        // не помогает), поэтому вызовы событий остались в классе однострочными методами,
+        // которые ProfileScreens зовёт через chrome ---
+        /// <summary>Вызов события раздела рекомендаций для ProfileScreens (T111f8pr5).</summary>
+        internal void RaiseRecommendSectionShown() => RecommendSectionShown?.Invoke(); // internal: ProfileScreens (T111f8pr5)
+        /// <summary>Вызов события создания профиля для ProfileScreens (T111f8pr5).</summary>
+        internal void RaiseProfileCreated(string name, string colorHex) => ProfileCreated?.Invoke(name, colorHex); // internal: ProfileScreens (T111f8pr5)
+        /// <summary>Вызов события правки профиля для ProfileScreens (T111f8pr5).</summary>
+        internal void RaiseProfileEdited(string id, string name, string colorHex) => ProfileEdited?.Invoke(id, name, colorHex); // internal: ProfileScreens (T111f8pr5)
+        /// <summary>Вызов события закрытия редактора для ProfileScreens (T111f8pr5).</summary>
+        internal void RaiseProfileClosed() => ProfileClosed?.Invoke(); // internal: ProfileScreens (T111f8pr5)
+        /// <summary>Вызов события удаления профиля для ProfileScreens (T111f8pr5).</summary>
+        internal void RaiseProfileDeleted(string id) => ProfileDeleted?.Invoke(id); // internal: ProfileScreens (T111f8pr5)
 
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
         /// <summary>Кнопки полосы в порядке SetBand (T110y1) (подвид `BandFrame`, T111f8l).</summary>
-        private List<Button> bandButtons => band.BandButtons;
+        internal List<Button> bandButtons => band.BandButtons; // internal: ProfileScreens (T111f8pr5)
         /// <summary>Надписи кнопок полосы в порядке (T110y1); перестраивает SetBand
         /// (подвид `BandFrame`, T111f8l).</summary>
-        private IReadOnlyList<string> bandTitles => band.BandTitles;
+        internal IReadOnlyList<string> bandTitles => band.BandTitles; // internal: ProfileScreens (T111f8pr5)
         /// <summary>Экран «Мерки» (S147, T109ld): таблица мерок выбранного игрока, целей нет,
         /// кроме шапки; содержимое перестраивает RebuildMeasures.</summary>
-        private readonly Grid measuresScreen = new Grid { Visibility = Visibility.Collapsed };
+        internal readonly Grid measuresScreen = new Grid { Visibility = Visibility.Collapsed }; // internal: ProfileScreens (T111f8pr5)
         /// <summary>Профиль в режиме правки; null — создаётся новый профиль (S67, T71) —
         /// живёт в ProfileEditorEntry (T111f8pr4); пишет открытие редактора, читают ленивый
         /// вид редактора и EditingProfileId (PreGameChrome.Login.cs).</summary>
-        private string? editingProfileId { get => profileEditorEntry.EditingProfileId; set => profileEditorEntry.EditingProfileId = value; }
+        internal string? editingProfileId { get => profileEditorEntry.EditingProfileId; set => profileEditorEntry.EditingProfileId = value; } // internal: ProfileScreens (T111f8pr5)
         /// <summary>Куда ведёт «‹ Назад» с экрана «Изменить» (S147, T109ld): хранит
         /// ProfileEditorView, читают BackButtonLabels и ProfileEditorEntry через
         /// поверхность (T111f8pr1, T111f8pr4).</summary>
@@ -346,13 +286,13 @@ namespace PlayerTrial
         private bool editBackCloses => profileEditor.editBackCloses;
         /// <summary>Ряд целей над карточкой записи (S145, T110y2): кнопки «Один», «Вдвоём»,
         /// «‹»/«›» исполнений (подвид `BandFrame`, T111f8l); партиалы вида читают напрямую.</summary>
-        private List<Button> contentRowButtons => band.ContentRowButtons;
+        internal List<Button> contentRowButtons => band.ContentRowButtons; // internal: ProfileScreens (T111f8pr5)
         /// <summary>Элементы ряда содержания в порядке слотов (кнопки, подпись-не-цель,
         /// пустые слоты — null) (подвид `BandFrame`, T111f8l).</summary>
-        private List<FrameworkElement?> contentRowElements => band.ContentRowElements;
-        private Button? profileCancelButton;
+        internal List<FrameworkElement?> contentRowElements => band.ContentRowElements; // internal: ProfileScreens (T111f8pr5)
+        internal Button? profileCancelButton; // internal: ProfileScreens (T111f8pr5)
         /// <summary>Поле имени в панели правки; доступность «Сохранить» ведётся по его тексту (S67, T71).</summary>
-        private TextBox? editorNameField;
+        internal TextBox? editorNameField; // internal: ProfileScreens (T111f8pr5)
         // --- T111f8pr3: построение содержания экранов профилей («Профиль», карточка игрока,
         // содержание «Изменить», строки-карточки списков) вынесено в ProfileContentBuilder
         // (правило размеров файлов); состояние группы (карточка игрока) живёт в типе, чужие
@@ -408,7 +348,7 @@ namespace PlayerTrial
         private ProfilesLibrary? profilesLibraryField;
 
         /// <summary>Библиотека профилей (T111f8pr2): строится лениво.</summary>
-        private ProfilesLibrary profilesLibrary => profilesLibraryField ??= new ProfilesLibrary(
+        internal ProfilesLibrary profilesLibrary => profilesLibraryField ??= new ProfilesLibrary( // internal: ProfileScreens (T111f8pr5)
             () => CurrentScreen,
             screen => Show(screen),
             RebuildProfilePlate,
