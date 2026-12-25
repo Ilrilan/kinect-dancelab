@@ -107,5 +107,29 @@ namespace DanceLab.Core.Flow
 
             rows.Add(state, row);
         }
+
+        /// <summary>Есть ли у экрана клетка ответа «нет» (T111f4b3): так вид решает, показывать
+        /// ли кнопку «Нет» шапки (NoButtonShown). Клетка (Cancel, null) ищется в строке состояния
+        /// экрана и в строках его шагов: прежнее правило смотрело только строку экрана, а задачи
+        /// семейств переносят клетку на шаги.</summary>
+        public static bool ScreenHasCancel(PreGameScreen screen)
+        {
+            if (PlayerFlow.Table.TryGetValue(FlowState.PreGame(screen), out var row)
+                && row.ContainsKey(new FlowKey(CommandKind.Cancel, null)))
+            {
+                return true;
+            }
+
+            foreach (var step in PreGameSteps.Of(screen))
+            {
+                if (PlayerFlow.Table.TryGetValue(FlowState.PreGame(screen, step), out var stepRow)
+                    && stepRow.ContainsKey(new FlowKey(CommandKind.Cancel, null)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 }

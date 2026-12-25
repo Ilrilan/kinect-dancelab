@@ -55,14 +55,13 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Видна ли кнопка «Нет» на экране (S155, T155): у состояния экрана в
-        /// PlayerFlow.Table есть строка с ключом (Cancel, null) — тот же список, что у
-        /// покачивания; второго ручного списка нет. Безоконная проверка видимости зовёт этот
-        /// метод (NoButtonTests).</summary>
+        /// <summary>Видна ли кнопка «Нет» на экране (S155, T155): клетка ответа «нет» есть
+        /// в строке экрана или в строке его шага (ScreenHasCancel, T111f4b3) — тот же список,
+        /// что у покачивания; второго ручного списка нет. Безоконная проверка видимости зовёт
+        /// этот метод (NoButtonTests).</summary>
         internal static bool NoButtonShown(PreGameScreen screen)
         {
-            return PlayerFlow.Table.TryGetValue(FlowState.PreGame(screen), out var row)
-                && row.ContainsKey(new FlowKey(CommandKind.Cancel, null));
+            return PlayerFlow.ScreenHasCancel(screen);
         }
 
         /// <summary>Плашки шапки — цели жеста, кроме шага показов полной настройки (S112,

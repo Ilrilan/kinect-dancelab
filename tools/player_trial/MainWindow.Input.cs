@@ -671,7 +671,8 @@ namespace PlayerTrial
 
         /// <summary>Голос слушает в меню и на паузе (S84): экраны стиля, записей, карточки записи
         /// и профиля, экраны-вопросы входа и сцены («да» и «нет», S87) либо пауза без отсчёта
-        /// и без итоговой карточки; индикатор показывает уровень и последнюю фразу.</summary>
+        /// и без итоговой карточки; шаги экранов-вопросов сцены и настроек перечисляет
+        /// VoiceQuestionStep (T111f4b3); индикатор показывает уровень и последнюю фразу.</summary>
         private void UpdateVoice()
         {
             if (voiceFrozen)
@@ -684,7 +685,8 @@ namespace PlayerTrial
                     ? preGame.CurrentScreen == PreGameScreen.Records || preGame.CurrentScreen == PreGameScreen.Styles
                         || preGame.CurrentScreen == PreGameScreen.Record
                         || PreGameChrome.IsProfileScreen(preGame.CurrentScreen)
-                        || preGame.HasHeadAnswer // экраны-вопросы: «да» и «нет» голосом (S84, S87, T110d)
+                        || preGame.HasHeadAnswer // экран входа: пару ответов пока ставит вид, до задач входа (T111f4b3)
+                        || VoiceQuestionStep(preGame.CurrentScreen, stepReaders.Read(preGame.CurrentScreen)) // шаги-вопросы сцены и настроек: перечень VoiceQuestionStep (T111f4b3)
                     : paused && countdownRemaining <= 0); // пауза и итоговая карточка (S151, T110y4)
             voice.SetAllowed(allowed);
             if (voice.Status == VoiceStatus.Listening)
