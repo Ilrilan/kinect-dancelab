@@ -189,6 +189,10 @@ namespace PlayerTrial
         public ComboBox CountdownBox => _countdownBox;
         public Slider SpeedSlider => _speedSlider;
         public TextBlock SpeedValue => _speedValue;
+        /// <summary>Подпись звука в отладочной полосе рядом со значением скорости (specs/player/trial-sound.md,
+        /// раздел 5, T106b, S10): «Звук: подготовленный файл, 0,5×» или «Звук носителя, тон изменён»; на
+        /// ступени 1 пустая. Отдельная от строки SetStatus (её перезаписывают сообщения); полоса bars в
+        /// игре скрыта.</summary>
         public TextBlock SoundValue => _soundValue;
         public Slider ZoomSlider => _zoomSlider;
         public TextBlock ZoomValue => _zoomValue;

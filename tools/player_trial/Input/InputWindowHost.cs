@@ -4,33 +4,14 @@
 // строке на член; вместо членов окна переходник читает члены хранимого окна (window.*).
 // Помощники ввода (EdgePagerDriver, GestureTargetScanner, GesturePlaneResolver, GesturePosePicker,
 // VoiceGate, UiModeSwitcher) получают переходник вместо самого окна.
-using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Text.RegularExpressions;
-using System.Text.Json;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Media.Media3D;
-using System.Windows.Threading;
 using DanceLab.Capture;
-using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Play;
-using DanceLab.Core.Profiles;
-using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
-using DanceLab.Core.Settings;
-using DanceLab.View;
-using DanceLab.Voice;
 
 namespace PlayerTrial
 {

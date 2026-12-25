@@ -53,9 +53,6 @@ namespace PlayerTrial
 
         internal void RecomputeStopPoseIntervals() => attemptFeature.RecomputeStopPoseIntervals(); // internal: Regression/UiPauseVoiceViewsRegression.cs (T111f8sr)
 
-        private bool StartGateWanted() => attemptFeature.StartGateWanted();
-
-
         internal void UpdateStartGateTick() => attemptFeature.UpdateStartGateTick();
     }
 }

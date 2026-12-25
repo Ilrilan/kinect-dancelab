@@ -110,7 +110,11 @@ namespace PlayerTrial
         public TextBlock FinalStats => _stats;
         public Button FinalRetryButton => _retryButton;
         public Button FinalCloseButton => _closeButton;
+        /// <summary>Дуальная карточка итога игры вдвоём (trial-duel, раздел 4 «Итог», T107d):
+        /// соло показывает этот стек, вдвоём — FinalDuoGrid.</summary>
         public StackPanel FinalSoloStack => _soloStack;
+        /// <summary>Дуальная карточка итога игры вдвоём (trial-duel, раздел 4 «Итог», T107d):
+        /// вдвоём — эти две колонки, соло — FinalSoloStack.</summary>
         public Grid FinalDuoGrid => _duoGrid;
         public TextBlock[] FinalDuoNames => _duoNames;
         public TextBlock[] FinalDuoTitles => _duoTitles;

@@ -10,6 +10,9 @@ namespace PlayerTrial
     /// классом (MainWindow.Play.cs).</summary>
     internal interface IAttemptBody
     {
+        /// <summary>Разворот направления взгляда живой позы (S39): состояние через кадры; Reset при
+        /// рестарте с нуля и при пропаже пользователя (новое появление — направление заново);
+        /// соло — разворот из soloBody, у игрока пары свой (T107d).</summary>
         HeadingUnwrapper Heading { get; }
 
         /// <summary>Сущность «калибровка тела» (S61, T111f8i): буферы длин, готовность, длина ноги,
