@@ -225,8 +225,12 @@ namespace PlayerTrial
         /// хлебные крошки значения Stub.</summary>
         private string stubTitle = string.Empty;
 
-        /// <summary>«‹ Назад» шапки (S142): плашка с текстом уровня; на входе и в главном меню скрыта.</summary>
-        private readonly Button backButton = TargetButtons.MakePlateButton();
+        /// <summary>Подвид шапки (T111f8pg2): построение шапки уехало в HeaderView,
+        /// подписки на события элементов остаются в классе.</summary>
+        private readonly HeaderView headerView = null!;
+
+        /// <summary>«‹ Назад» шапки (S142): плашка с текстом уровня; на входе и в главном меню скрыта. Переходник к подвиду (T111f8pg2).</summary>
+        private Button backButton => headerView.BackButton;
 
         /// <summary>Экран карточки записи (S145, T109lc): цели стоят рядами содержания,
         /// сведения читает строка состояния; отдельной панели больше нет.</summary>
@@ -235,26 +239,19 @@ namespace PlayerTrial
         /// занимает всё окно, шапки на входе нет.</summary>
         private readonly Grid loginScreen = new Grid { Visibility = Visibility.Collapsed };
 
-        /// <summary>Заголовок экрана в центре шапки (S142): между «‹ Назад» и плашкой профиля.</summary>
-        private readonly TextBlock breadcrumbs = new TextBlock
-        {
-            FontSize = 26,
-            Foreground = GameStyle.Solid(GameStyle.TextColor),
-            FontWeight = FontWeights.SemiBold,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+        /// <summary>Заголовок экрана в центре шапки (S142): между «‹ Назад» и плашкой профиля. Переходник к подвиду (T111f8pg2).</summary>
+        private TextBlock breadcrumbs => headerView.Breadcrumbs;
 
-        /// <summary>Плашка профиля в шапке; содержимое строит SetProfiles (S64).</summary>
-        private readonly Button profileButton = TargetButtons.MakePlateButton();
+        /// <summary>Плашка профиля в шапке; содержимое строит SetProfiles (S64). Переходник к подвиду (T111f8pg2).</summary>
+        private Button profileButton => headerView.ProfileButton;
 
         /// <summary>Правый ряд шапки: голос, звук обучения, плашка профиля, отладка; отступ
-        /// от правого края ведёт UpdatePlateOffsets (T109lb2).</summary>
-        private readonly StackPanel headerRightPanel;
+        /// от правого края ведёт UpdatePlateOffsets (T109lb2). Переходник к подвиду (T111f8pg2).</summary>
+        private StackPanel headerRightPanel => headerView.RightPanel;
 
         /// <summary>Кнопка отладки «⚙» шапки: стоит правее плашки профиля, её ширина и отступ
-        /// входят в подсчёт отступа плашки от края (T109lb2).</summary>
-        private readonly Button headerGearButton;
+        /// входят в подсчёт отступа плашки от края (T109lb2). Переходник к подвиду (T111f8pg2).</summary>
+        private Button headerGearButton => headerView.GearButton;
 
         /// <summary>Ступени скорости карточки записи (S145, T109lc): ряд 1, подписи с запятой
         /// по словарю меток (trial-labels.md раздел 1; тексты те же, что у GameChrome.SpeedSteps
@@ -464,42 +461,26 @@ namespace PlayerTrial
         /// <summary>Счёт времени шага «Остановка танца» (S137, T109ze): переходник к подвиду (T111f8pg1).</summary>
         private TextBlock tutorialHoldText => tutorialView.HoldText;
 
-        private readonly Button tutorialSoundButton = GameStyle.MakeRoundButton("🔊", 40);
+        /// <summary>Кнопка звука обучения в шапке: переходник к подвиду (T111f8pg2).</summary>
+        private Button tutorialSoundButton => headerView.TutorialSoundButton;
 
         /// <summary>Кнопка «Пропустить» обучения: переходник к подвиду (T111f8pg1).</summary>
         private Button? tutorialSkipButton => tutorialView.SkipButton;
 
-        /// <summary>Кнопка микрофона в шапке (specs/player/trial-voice-menu.md, S86, S90, T82): голос включается и выключается.</summary>
-        private readonly Button voiceButton = GameStyle.MakeRoundButton("🎤", 40);
+        /// <summary>Кнопка микрофона в шапке (specs/player/trial-voice-menu.md, S86, S90, T82): голос включается и выключается. Переходник к подвиду (T111f8pg2).</summary>
+        private Button voiceButton => headerView.VoiceButton;
 
-        /// <summary>Текст состояния голоса рядом с кнопкой: причина, последняя фраза или «слушаю».</summary>
-        private readonly TextBlock voiceText = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
+        /// <summary>Текст состояния голоса рядом с кнопкой: причина, последняя фраза или «слушаю». Переходник к подвиду (T111f8pg2).</summary>
+        private TextBlock voiceText => headerView.VoiceText;
 
-        /// <summary>Полоса уровня звука 60 на 4 под текстом (S88).</summary>
-        private readonly Border voiceLevelTrack = new Border
-        {
-            Width = 60,
-            Height = 4,
-            Margin = new Thickness(0, 4, 0, 0),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            CornerRadius = new CornerRadius(2),
-            Background = GameStyle.Solid(GameStyle.TrackColor),
-        };
+        /// <summary>Полоса уровня звука 60 на 4 под текстом (S88). Переходник к подвиду (T111f8pg2).</summary>
+        private Border voiceLevelTrack => headerView.VoiceLevelTrack;
 
-        private readonly Border voiceLevelFill = new Border
-        {
-            Height = 4,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            CornerRadius = new CornerRadius(2),
-            Background = GameStyle.Solid(GameStyle.AccentColor),
-        };
+        /// <summary>Заполнение полосы уровня звука: переходник к подвиду (T111f8pg2).</summary>
+        private Border voiceLevelFill => headerView.VoiceLevelFill;
 
-        private readonly StackPanel voiceBox = new StackPanel
-        {
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(8, 0, 12, 0),
-            Visibility = Visibility.Collapsed,
-        };
+        /// <summary>Блок голоса: текст состояния и полоса уровня. Переходник к подвиду (T111f8pg2).</summary>
+        private StackPanel voiceBox => headerView.VoiceBox;
 
         /// <summary>Кнопка микрофона в шапке: голос включается и выключается (S90, T82).</summary>
         public event Action? VoiceToggled;
@@ -583,63 +564,17 @@ namespace PlayerTrial
             // строка состояния: подсказки окна (в рамке стоит в строке 1)
             root.Children.Add(statusHint);
 
-            // шапка (S142): слева «‹ Назад» (текст по уровню), по центру заголовок экрана, справа
-            // индикатор голоса, кнопка звука обучения и плашка профиля; плашки-цели стоят наверху:
-            // их зоны жестов обрезаны верхним краем окна (до 0,17 H, «Считалка»)
-            backButton.HorizontalAlignment = HorizontalAlignment.Left;
-            backButton.VerticalAlignment = VerticalAlignment.Top;
-            backButton.Margin = new Thickness(8, 4, 0, 0);
-            FlowDecl.SetKind(backButton, CommandKind.Back); // «назад» шапки — команда Back: мышь и жест ведёт таблица (T111f2c2)
+            // шапка (T111f8pg2): построение уехало в подвид HeaderView («‹ Назад», хлебные
+            // крошки, правый ряд: микрофон, блок голоса, звук обучения, плашка профиля,
+            // отладка); подписки на события элементов остаются в классе, в прежнем порядке
+            headerView = new HeaderView(root, header);
             // сдвиг «‹ …» от левого края зависит от ширины плашки, а она своя на каждом
             // экране (текст уровня); SizeChanged переигрывает UpdatePlateOffsets (T109lb2)
             backButton.SizeChanged += (s, e) => UpdatePlateOffsets();
-            header.Children.Add(backButton);
-            header.Children.Add(breadcrumbs);
-
-            var right = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, 4, 16, 0),
-            };
-            headerRightPanel = right;
-            // индикатор голоса в шапке (specs/player/trial-voice-menu.md, S86, S88, S90, T82): кнопка микрофона,
-            // текст состояния и полоса уровня слева от плашки профиля
-            voiceButton.Tag = "no-gesture";
-            voiceButton.ToolTip = "Голосовые команды (V)";
-            voiceButton.Visibility = Visibility.Collapsed; // до первого Show экранов
             voiceButton.Click += (s, e) => VoiceToggled?.Invoke();
-            right.Children.Add(voiceButton);
-            voiceLevelTrack.Child = voiceLevelFill;
-            voiceBox.Children.Add(voiceText);
-            voiceBox.Children.Add(voiceLevelTrack);
-            right.Children.Add(voiceBox);
-            // кнопка звука обучения (specs/player/trial-gesture-menu.md, S81, T78): видна только на
-            // обучении и не цель жеста; плашки «Обучение» в шапке больше нет (S142, B1)
-            tutorialSoundButton.Tag = "no-gesture";
-            tutorialSoundButton.Margin = new Thickness(12, 0, 0, 0);
-            tutorialSoundButton.Visibility = Visibility.Collapsed;
             tutorialSoundButton.Click += (s, e) => TutorialSpeakerToggled?.Invoke();
-            right.Children.Add(tutorialSoundButton);
-            right.Children.Add(profileButton);
-            // Плашка профиля с командой (T111f5d2f): мышь и жест ведёт таблицу переходов
-            // по цели Profile.Open, своего обработчика нет — иначе действие выполнилось
-            // бы дважды; подъёмы ProfileOpened остаются на кнопках входа (Login.cs).
-            FlowDecl.SetKind(profileButton, CommandKind.Press);
-            FlowDecl.SetTarget(profileButton, Targets.ProfileOpen);
-            // ширина плашки профиля меняется с содержимым (имя профиля, «Выбрать профиль»,
-            // имена вдвоём); SizeChanged переигрывает UpdatePlateOffsets (T109lb2)
             profileButton.SizeChanged += (s, e) => UpdatePlateOffsets();
-            headerGearButton = GameStyle.MakeRoundButton("⚙", 40);
-            headerGearButton.Tag = "no-gesture"; // отладка жестом не открывается (S78)
-            headerGearButton.Margin = new Thickness(12, 0, 0, 0);
             headerGearButton.Click += (s, e) => DebugRequested?.Invoke();
-            right.Children.Add(headerGearButton);
-            header.Children.Add(right);
-
-            Grid.SetRow(header, 0);
-            root.Children.Add(header);
 
             // «Параметры сцены» (S117, T109t1): таблица двумя блоками по семь строк — текст без
             // целей жеста; в рамке с полосой левый блок стоит от левого края первого слота,

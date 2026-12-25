@@ -19,7 +19,7 @@ namespace DanceLab.View.Tests
         /// объявленной командой; командой объявляет вид, нажатие ведёт PointerInput окна).</summary>
         private static Button BackButtonOf(PreGameChrome preGame)
         {
-            return (Button)typeof(PreGameChrome).GetField("backButton", BindingFlags.Instance | BindingFlags.NonPublic)!
+            return (Button)typeof(PreGameChrome).GetProperty("backButton", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .GetValue(preGame)!;
         }
 
