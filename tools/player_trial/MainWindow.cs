@@ -209,7 +209,7 @@ namespace PlayerTrial
         private DateTime restartClockGuardUtc { get => restartState.ClockGuardUtc; set => restartState.ClockGuardUtc = value; }
         internal int restartClockFixes { get => restartState.ClockFixes; set => restartState.ClockFixes = value; } // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
         // T111f8ab: ходовое состояние попытки хранит PlayState фичи; имя прежнее, регрессии читают в ходе попытки
-        private double stopPoseStartClock => attemptFeature.StopPoseStartClock;
+        internal double stopPoseStartClock => attemptFeature.StopPoseStartClock; // internal: Regression/UiStopPosePauseRegression, UiPauseContinueRegression (T111f8sr)
 
         // --- Второй вид эталона (specs/player/trial-reference-views.md, S131-S133, S135, S136, T109zb):
         // окно поменьше в правом нижнем углу панели сцены — видео второй камеры (media2) или призрак
@@ -236,7 +236,7 @@ namespace PlayerTrial
 
         /// <summary>Общие параметры позы остановки (S3): один экземпляр на трекеры обучения и
         /// танца, индикатор кольца и StopPoseSearch; HoldSec держит настройку.</summary>
-        private readonly StopPoseParams stopPoseParams = new StopPoseParams();
+        internal readonly StopPoseParams stopPoseParams = new StopPoseParams(); // internal: Regression/UiStopPosePauseRegression (T111f8sr)
 
         /// <summary>Наставник ритуала в темпе настройки (S3): один экземпляр на ритуал,
         /// пересоздаётся в ApplyTuning.</summary>
@@ -734,7 +734,7 @@ namespace PlayerTrial
         // Поза остановки (specs/player/trial-dance-flow.md, S101-S103): распознавание каждый тик
         // идущего трека, срабатывание ставит паузу с меню паузы и отметкой отката к началу позы
         internal readonly StopPoseTracker[] stopPoseTrackers; // internal: Regression/CaptureRunRegression (T111f8sr) // создаётся в конструкторе с общими параметрами (T110ae2)
-        private CanonicalFrame? stopPoseDemoFrame;  // синтетический кадр позы остановки вместо сенсора (регрессия, снимки состояний)
+        internal CanonicalFrame? stopPoseDemoFrame;  // синтетический кадр позы остановки вместо сенсора (регрессия, снимки состояний) // internal: Regression/UiStopPosePauseRegression, UiPauseContinueRegression (T111f8sr)
 
         // Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105): после «Старта» и
         // «Сначала» трек стоит на нуле, отсчёт начинается, когда поза игрока совпала с track.Sample(0)

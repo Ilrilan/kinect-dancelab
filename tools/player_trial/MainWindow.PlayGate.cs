@@ -43,7 +43,7 @@ namespace PlayerTrial
         /// <summary>Интервалы эталона позы остановки: владелец — StopPoseWatcher во фиче (T111f8c);
         /// свойство-пересылка с прежним именем для Regression/UiRegression.cs и Regression/DuoRegression.cs
         /// (читают stopPoseIntervals.Count, подставляют список через SetStopPoseIntervals).</summary>
-        private IReadOnlyList<(double FromSec, double ToSec)> stopPoseIntervals
+        internal IReadOnlyList<(double FromSec, double ToSec)> stopPoseIntervals // internal: Regression/UiStopPosePauseRegression (T111f8sr)
         {
             get => attemptFeature.StopPoseIntervals;
             set => attemptFeature.SetStopPoseIntervals(value);

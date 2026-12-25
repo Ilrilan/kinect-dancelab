@@ -58,12 +58,12 @@ namespace PlayerTrial
         // реализации IGameChecks ниже и в командах попытки/обработчике MediaOpened ---
         internal bool paused => attemptFeature.Paused; // internal: Regression/PreGameProfileEditorRegression (К16-i), только чтение
         private bool previewMode => attemptFeature.PreviewMode;
-        internal int countdownRemaining => attemptFeature.CountdownRemaining; // internal: Regression/PreGamePlaybackRegression (T111f8sr)
+        internal int countdownRemaining => attemptFeature.CountdownRemaining; // internal: Regression/PreGamePlaybackRegression, Regression/UiStopPosePauseRegression, (T111f8sr)
         internal bool finalShown => attemptFeature.FinalShown; // internal: Regression/MusicPlaybackRegression.cs, MusicShortWavRegression.cs (T111f8sr)
         internal bool pauseMenuOpen => attemptFeature.PauseMenuOpen; // internal: Regression/UiGameScreensRegression (T111f8sr)
         private bool startGate => attemptFeature.StartGate;
-        private bool resumeCountdown => attemptFeature.ResumeCountdown;   // читают водители проверок (UiRegression, DuoRegression)
-        private bool stopPoseRollback => attemptFeature.StopPoseRollback; // читают водители проверок (UiRegression, DuoRegression)
+        internal bool resumeCountdown => attemptFeature.ResumeCountdown;   // читают водители проверок (UiRegression, DuoRegression) // internal: Regression/UiStopPosePauseRegression, UiPauseContinueRegression (T111f8sr)
+        internal bool stopPoseRollback => attemptFeature.StopPoseRollback; // читают водители проверок (UiRegression, DuoRegression) // internal: Regression/UiStopPosePauseRegression, UiPauseContinueRegression (T111f8sr)
 
         /// <summary>Команды хода танца (T111f3-lite): обработчик MediaOpened и чужие фичи зовут их
         /// вместо записей флагов; реализация фичей явная, поэтому присваивание интерфейсу.</summary>
