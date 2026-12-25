@@ -73,8 +73,9 @@
 
 | Старое имя | Новое имя | Где |
 |---|---|---|
-| `TrialData` | `RunData` | `tools/player_trial/TrialData.cs` → `RunData.cs` |
-| `TrialDeadFps` | `AttemptDeadFps` | `tools/player_trial/MainWindow.Capture.cs` |
+| `TrialData` | `RunData` | `tools/player_trial/TrialData.cs` → `RunData.cs`; читатели `Program.cs`, `FrameScan.cs`, `ScanLaunch.cs`, `MainWindow.Startup.cs` |
+| `TrialSessionWatchdog` | `AttemptSessionWatchdog` | `tools/player_trial/Features/TrialSessionWatchdog.cs` → `AttemptSessionWatchdog.cs` (тип сторожа сеанса попытки, вынесен из окна рефакторингом T111f8); читатели `MainWindow.Capture.cs`, `Features/SensorSessionController.cs` |
+| `TrialDeadFps` | `AttemptDeadFps` | `tools/player_trial/Features/TrialSessionWatchdog.cs` |
 | `TrialDeadSeconds` | `AttemptDeadSeconds` | там же |
 | `TrialStartupGraceSec` | `AttemptStartupGraceSec` | там же |
 | `TrialRestartLimit` | `AttemptRestartLimit` | там же |
@@ -82,12 +83,16 @@
 | `trialRestarts` | `attemptRestarts` | там же |
 | `trialRestarting` | `attemptRestarting` | там же |
 | `trialRestartLimitHit` | `attemptRestartLimitHit` | там же |
-| `WatchTrialSession` | `WatchAttemptSession` | там же |
-| `RestartTrialSessionAsync` | `RestartAttemptSessionAsync` | там же |
-| `trialParams` | `attemptParams` | `MainWindow.cs` (поле), `Features/AttemptFeature.cs` и `Features/RecordCardLoader.cs` (свойства) |
-| `TrialParams` (свойства) | `AttemptParams` | `Attempt/IAttemptHost.cs`, `Attempt/IRestartOwner.cs`, `Features/IRecordCardHost.cs` |
+| `WatchTrialSession` | `WatchAttemptSession` | `tools/player_trial/Features/ISensorSessionHost.cs`, `Features/SensorSessionController.cs`, `Features/TrialSessionWatchdog.cs`, `MainWindow.Capture.cs`, `MainWindow.Startup.cs` |
+| `RestartTrialSessionAsync` | `RestartAttemptSessionAsync` | `tools/player_trial/Features/ISensorSessionHost.cs`, `Features/SensorSessionController.cs` |
+| `trialParams` | `attemptParams` | `tools/player_trial/Features/AttemptOpsHost.cs`, `Features/AttemptOwnerHost.cs`, `Features/RecordCardLoader.cs` (свойства) |
+| `TrialParams` (свойства) | `AttemptParams` | `tools/player_trial/Attempt/IAttemptHost.cs`, `Attempt/IRestartOwner.cs`, `Features/IRecordCardHost.cs`, `Startup/WindowSettingsState.cs` |
+| `TrialParamsValue` | `ScoringParamsValue` | свойство помощников тестов вида: `tests/DanceLab.View.Tests/DuoAttemptRunnerTests.cs`, `RecordCardStartTests.Fakes.cs`, `RecordCardFeatureTests.Helpers.cs` |
+| `TrialParamsHaveBriefDefaults` | `ScoringParamsHaveBriefDefaults` | метод теста в `tests/DanceLab.Core.Tests/CanonicalTests.TrialParams.cs` |
 
 Свойства с именем `TrialParams` переименовываются в `AttemptParams` (а не в `ScoringParams`), чтобы имя свойства не совпадало с именем типа. Новые имена свободны (поиск по `src`, `tools`, `tests`).
+
+Поправка 25.12.2026 (после рефакторинга главного окна, T111f8mw1-mw10): место членов в таблице сверено с кодом на 22:09. Константы и поля сторожа сеанса попытки переехали из `MainWindow.Capture.cs` в `Features/TrialSessionWatchdog.cs`; поле окна `trialParams` стало свойством `TrialParams` держателя `Startup/WindowSettingsState.cs`. Добавлены три строки: тип `TrialSessionWatchdog` (появился при выносе сторожа из окна), свойство и метод тестов.
 
 ### Таблица В. Структура
 
@@ -96,7 +101,7 @@
 | папка `tools/player_trial/` | папка `tools/player/` |
 | `tools/player_trial/PlayerTrial.csproj` | `tools/player/Player.csproj` |
 | `RootNamespace` `PlayerTrial`, `AssemblyName` `player_trial` | `RootNamespace` `DanceLab.Player`, `AssemblyName` `player` |
-| пространство имён `PlayerTrial` (373 объявлений, слово в 856 файлах `.cs`) | `DanceLab.Player` |
+| пространство имён `PlayerTrial` (546 объявлений: 544 в папке игры и 2 в `tests/DanceLab.View.Tests`; слово в 1137 файлах `.cs` по `src`, `tools`, `tests`; в 33 файлах псевдонимы `using X = PlayerTrial.Y`) | `DanceLab.Player` |
 | `DanceLab.sln`: проект `PlayerTrial`, путь `tools\player_trial\PlayerTrial.csproj` | проект `Player`, путь `tools\player\Player.csproj` (идентификатор проекта прежний) |
 | ссылка на проект в `tests/DanceLab.View.Tests/DanceLab.View.Tests.csproj` | новый путь |
 | исполняемый файл `player_trial.exe` | `player.exe` |
