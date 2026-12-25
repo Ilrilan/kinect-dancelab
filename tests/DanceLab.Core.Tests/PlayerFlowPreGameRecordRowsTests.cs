@@ -15,30 +15,31 @@ namespace DanceLab.Core.Tests
     public class PlayerFlowPreGameRecordRowsTests
     {
         /// <summary>Ожидаемые клетки: экран, ключ цели (у строителя — приставка с двоеточием),
-        /// экран после действия (у моста — тот же экран).</summary>
-        private static readonly (PreGameScreen Screen, string Target, PreGameScreen To)[] ExpectedCells =
+        /// состояние после действия (у моста — тот же экран; T111f4c: у клеток шагов «Ракурса»
+        /// состояние с шагом).</summary>
+        private static readonly (PreGameScreen Screen, string Target, FlowState To)[] ExpectedCells =
         {
-            (PreGameScreen.Menu, "Record.Dance", PreGameScreen.Styles),
-            (PreGameScreen.Styles, "Record.Genre:", PreGameScreen.Records), // T111f5d2z1
-            (PreGameScreen.Records, "Record.Open:", PreGameScreen.Record),
-            (PreGameScreen.Records, "Record.ClassBasic", PreGameScreen.Records), // T111f5d2z1
-            (PreGameScreen.Records, "Record.ClassAdvanced", PreGameScreen.Records),
-            (PreGameScreen.Records, "Record.ClassFull", PreGameScreen.Records),
-            (PreGameScreen.History, "Record.Open:", PreGameScreen.Record),
-            (PreGameScreen.Record, "Record.Take:", PreGameScreen.Record),
-            (PreGameScreen.Record, "Record.Start", PreGameScreen.Record),
-            (PreGameScreen.Record, "Record.Camera", PreGameScreen.Camera),
-            (PreGameScreen.PreviewOffer, "Preview.Watch", PreGameScreen.PreviewOffer),
-            (PreGameScreen.PreviewOffer, "Preview.Dance", PreGameScreen.PreviewOffer),
-            (PreGameScreen.PreviewDone, "PreviewDone.Dance", PreGameScreen.PreviewDone),
-            (PreGameScreen.PreviewDone, "PreviewDone.Library", PreGameScreen.Menu),
-            (PreGameScreen.Camera, "Camera.Pick:", PreGameScreen.Record), // T111f5d2a4: PickCardViewAndClose безусловно зовёт Show(Record)
-            (PreGameScreen.Camera, "Camera.Second:", PreGameScreen.Camera),
-            (PreGameScreen.Camera, "Camera.Views", PreGameScreen.Views),
-            (PreGameScreen.Camera, "Camera.Main", PreGameScreen.Camera),
-            (PreGameScreen.Views, "Views.Count:", PreGameScreen.Views),
-            (PreGameScreen.Views, "Camera.SecondRow", PreGameScreen.Camera), // T111f5d2z1
-            (PreGameScreen.NextUp, "Recommend.Open:", PreGameScreen.Record),
+            (PreGameScreen.Menu, "Record.Dance", FlowState.PreGame(PreGameScreen.Styles)),
+            (PreGameScreen.Styles, "Record.Genre:", FlowState.PreGame(PreGameScreen.Records)), // T111f5d2z1
+            (PreGameScreen.Records, "Record.Open:", FlowState.PreGame(PreGameScreen.Record)),
+            (PreGameScreen.Records, "Record.ClassBasic", FlowState.PreGame(PreGameScreen.Records)), // T111f5d2z1
+            (PreGameScreen.Records, "Record.ClassAdvanced", FlowState.PreGame(PreGameScreen.Records)),
+            (PreGameScreen.Records, "Record.ClassFull", FlowState.PreGame(PreGameScreen.Records)),
+            (PreGameScreen.History, "Record.Open:", FlowState.PreGame(PreGameScreen.Record)),
+            (PreGameScreen.Record, "Record.Take:", FlowState.PreGame(PreGameScreen.Record)),
+            (PreGameScreen.Record, "Record.Start", FlowState.PreGame(PreGameScreen.Record)),
+            (PreGameScreen.Record, "Record.Camera", FlowState.PreGame(PreGameScreen.Camera)),
+            (PreGameScreen.PreviewOffer, "Preview.Watch", FlowState.PreGame(PreGameScreen.PreviewOffer)),
+            (PreGameScreen.PreviewOffer, "Preview.Dance", FlowState.PreGame(PreGameScreen.PreviewOffer)),
+            (PreGameScreen.PreviewDone, "PreviewDone.Dance", FlowState.PreGame(PreGameScreen.PreviewDone)),
+            (PreGameScreen.PreviewDone, "PreviewDone.Library", FlowState.PreGame(PreGameScreen.Menu)),
+            (PreGameScreen.Camera, "Camera.Pick:", FlowState.PreGame(PreGameScreen.Record)), // T111f5d2a4: PickCardViewAndClose безусловно зовёт Show(Record)
+            (PreGameScreen.Camera, "Camera.Second:", PreGameSteps.State(PreGameScreen.Camera, "Second")), // T111f4c: ряд второго остаётся открытым
+            (PreGameScreen.Camera, "Camera.Views", FlowState.PreGame(PreGameScreen.Views)),
+            (PreGameScreen.Camera, "Camera.Main", PreGameSteps.State(PreGameScreen.Camera, "Main")), // T111f4c: «Основной ›» закрывает ряд второго
+            (PreGameScreen.Views, "Views.Count:", FlowState.PreGame(PreGameScreen.Views)),
+            (PreGameScreen.Views, "Camera.SecondRow", PreGameSteps.State(PreGameScreen.Camera, "Second")), // T111f5d2z1, T111f4c
+            (PreGameScreen.NextUp, "Recommend.Open:", FlowState.PreGame(PreGameScreen.Record)),
         };
 
         /// <summary>Имена целей семейства: повторы на нескольких экранах считаются по именам.</summary>
@@ -78,20 +79,26 @@ namespace DanceLab.Core.Tests
                 Assert.True(row.ContainsKey(key), screen + ": нет клетки " + target);
                 var edge = Assert.Single(row[key]);
                 Assert.Equal(target, edge.Action);
-                Assert.Equal(FlowState.PreGame(to), edge.To);
+                Assert.Equal(to, edge.To);
                 Assert.Null(edge.Guard);
             }
         }
 
         /// <summary>(2) Число целей семейства по именам равно списку целей: карточка записи
-        /// на двух экранах считается одной целью.</summary>
+        /// на двух экранах считается одной целью; строки шагов семейства (T111f4c: Back и
+        /// Cancel шагов Camera) целей не добавляют.</summary>
         [Fact]
         public void TargetNames_CountMatchesTargetList()
         {
             var names = new HashSet<string>();
-            foreach (var row in PlayerFlow.PreGameRecordRows().Values)
+            foreach (var pair in PlayerFlow.PreGameRecordRows())
             {
-                foreach (var key in row.Keys)
+                if (!string.IsNullOrEmpty(pair.Key.Step))
+                {
+                    continue; // строки шагов семейства (T111f4c): клеток Press с целью там нет
+                }
+
+                foreach (var key in pair.Value.Keys)
                 {
                     Assert.Equal(CommandKind.Press, key.Kind);
                     names.Add(key.TargetId!);
@@ -106,7 +113,8 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>(3) Ключи Press семейства: первый сегмент с приставкой семейства; ключ
-        /// строителя кончается двоеточием, простая цель двоеточия не содержит.</summary>
+        /// строителя кончается двоеточием, простая цель двоеточия не содержит; клетки строк
+        /// шагов семейства (T111f4c) других видов, их цели проверяют факты 2 и 6.</summary>
         [Fact]
         public void PressKeys_FamilyPrefixes_ColonOnlyAtBuilders()
         {
@@ -115,6 +123,11 @@ namespace DanceLab.Core.Tests
             {
                 foreach (var key in row.Keys)
                 {
+                    if (key.Kind != CommandKind.Press)
+                    {
+                        continue; // строки шагов семейства (T111f4c): Back и Cancel без цели
+                    }
+
                     var target = key.TargetId!;
                     var first = target.Substring(0, target.IndexOf('.'));
                     var inFamily = false;
@@ -166,17 +179,24 @@ namespace DanceLab.Core.Tests
             Assert.Equal("Record.Genre:folk", Targets.RecordGenre("folk")); // T111f5d2z1
         }
 
-        /// <summary>(6) У каждой клетки семейства имя действия равно ключу цели, условие пусто.</summary>
+        /// <summary>(6) У каждой Press-клетки семейства имя действия равно ключу цели,
+        /// условие пусто; клетки строк шагов (T111f4c: Back и Cancel шагов Camera) проверяет
+        /// PlayerFlowPreGameCameraStepRowsTests.</summary>
         [Fact]
         public void EveryCell_ActionEqualsTargetKey_GuardEmpty()
         {
-            foreach (var row in PlayerFlow.PreGameRecordRows().Values)
+            foreach (var pair in PlayerFlow.PreGameRecordRows())
             {
-                foreach (var pair in row)
+                if (!string.IsNullOrEmpty(pair.Key.Step))
                 {
-                    foreach (var edge in pair.Value)
+                    continue; // строки шагов семейства (T111f4c): виды Back и Cancel без цели
+                }
+
+                foreach (var cell in pair.Value)
+                {
+                    foreach (var edge in cell.Value)
                     {
-                        Assert.Equal(pair.Key.TargetId, edge.Action);
+                        Assert.Equal(cell.Key.TargetId, edge.Action);
                         Assert.Null(edge.Guard);
                     }
                 }

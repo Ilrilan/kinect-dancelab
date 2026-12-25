@@ -43,6 +43,11 @@ namespace DanceLab.Core.Flow
         /// <summary>«Основной ›» ряда второго ракурса (PreGameChrome.Camera.cs:130).</summary>
         public const string CameraMain = "Camera.Main";
 
+        /// <summary>Back и Cancel на шагах «Ракурса» (T111f4c): из ряда второго ракурса —
+        /// в основной ряд, из основного ряда — на карточку записи; тело действия различает
+        /// цели по step.To.</summary>
+        public const string CameraRowBack = "Camera.RowBack";
+
         /// <summary>Вкладка класса на «Записях» (базовый разбор): список записей класса,
         /// экран тот же (T111f5d2z1).</summary>
         public const string RecordClassBasic = "Record.ClassBasic";

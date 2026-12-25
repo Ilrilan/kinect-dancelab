@@ -41,6 +41,9 @@ namespace PlayerTrial
                 UpdateRecordStatusLine();
             }
         }
+        /// <summary>Признак открытого ряда второго ракурса (T111f4c): открытая поверхность
+        /// вида для читателя шага экрана Camera; закрытое поле читатель шага не читает.</summary>
+        public bool SecondRowOpen => secondRowOpen;
         /// <summary>«‹ Назад» и «нет» головой с экрана «Ракурс» (S146, T109zc2): из ряда второго
         /// ракурса — в основной ряд, из основного — на карточку записи.</summary>
         public void CameraRowBack()

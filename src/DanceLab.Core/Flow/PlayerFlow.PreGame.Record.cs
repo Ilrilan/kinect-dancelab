@@ -6,18 +6,24 @@
 // действие окна, строка — мост пути (BridgeCell, T111f5d2a4); остальные клетки с тем же
 // экраном остаются PressCell — сверка координатора их проверяет. Имя действия равно ключу
 // цели; у строителя ключ и действие — приставка с двоеточием.
+// T111f4c: шаги «Ракурса» (specs/player/trial-pregame-states.md, «Настройки, ряд ракурса»):
+// клетки Camera.Second: и Camera.Main целятся в свои шаги (ряд второго открыт / закрыт),
+// «Второй ›» экрана Views ведёт на шаг Camera.Second; строки Back и Cancel шагов
+// Camera.Main и Camera.Second объявлены ниже (StepCell + AddStepRow), клетки Cancel и Back
+// строки экрана Camera сняты (PlayerFlow.Screens.cs).
 
 namespace DanceLab.Core.Flow
 {
     using System.Collections.Generic;
 
     /// <summary>Часть таблицы: строки Press семейства Record (запись, ракурсы, показ записи):
-    /// 20 целей, 21 клетка на 10 экранах (T111f5d2a2, T111f5d2z1).</summary>
+    /// 20 целей, 21 клетка на 10 экранах и строки шагов «Ракурса» (T111f5d2a2, T111f5d2z1,
+    /// T111f4c).</summary>
     public static partial class PlayerFlow
     {
         internal static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> PreGameRecordRows()
         {
-            return new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
+            var rows = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
                 // Menu: «Танцевать» — безусловный Show(Styles) (PreGameChrome.Menu.cs:45).
                 [S(PreGameScreen.Menu)] = RecordPressRow(
@@ -63,28 +69,47 @@ namespace DanceLab.Core.Flow
                     PressCell(Targets.PreviewDoneLibrary, S(PreGameScreen.Menu), Targets.PreviewDoneLibrary)),
 
                 // Camera: выбор положения — PickCardViewAndClose безусловно зовёт Show(Record)
-                // (PreGameChrome.Camera.cs, T111f5d2a4), явный экран Record, не мост;
-                // положение второго ракурса — экран ведёт панель сам, без Show
-                // (ViewsFeature.cs:759); «Ракурсы ›» — безусловный Show(Views)
-                // (PreGameChrome.Camera.cs:129); «Основной ›» — возврат в основной
-                // ряд того же экрана (PreGameChrome.Camera.cs:130, 168-173).
+                // (PreGameChrome.Camera.cs, T111f5d2a4), явный экран Record, не мост; клетка
+                // действует на обоих шагах (строка экрана, T111f4c); положение второго
+                // ракурса — экран ведёт панель сам, без Show (ViewsFeature.cs:759), ряд
+                // остаётся открытым, цель — шаг ряда второго; «Ракурсы ›» — безусловный
+                // Show(Views) (PreGameChrome.Camera.cs:129), ряд второго её не показывает;
+                // «Основной ›» — возврат в основной ряд того же экрана
+                // (PreGameChrome.Camera.cs:130, 168-173), цель — шаг основного ряда
+                // (T111f4c: строка «Press Camera.MainRow» шага не заводится, команду ведёт
+                // клетка строки экрана).
                 [S(PreGameScreen.Camera)] = RecordPressRow(
                     PressCell(Targets.CameraPickPrefix, S(PreGameScreen.Record), Targets.CameraPickPrefix),
-                    PressCell(Targets.CameraSecondPrefix, S(PreGameScreen.Camera), Targets.CameraSecondPrefix),
+                    PressCell(Targets.CameraSecondPrefix, PreGameSteps.State(PreGameScreen.Camera, "Second"), Targets.CameraSecondPrefix),
                     PressCell(Targets.CameraViews, S(PreGameScreen.Views), Targets.CameraViews),
-                    PressCell(Targets.CameraMain, S(PreGameScreen.Camera), Targets.CameraMain)),
+                    PressCell(Targets.CameraMain, PreGameSteps.State(PreGameScreen.Camera, "Main"), Targets.CameraMain)),
 
                 // Views: «Один ракурс»/«Два ракурса» — число ведёт панель, без Show, мост
                 // (ViewsFeature.cs:748); «Второй ›» открывает ряд второго ракурса и ведёт
-                // на «Ракурс» (T111f5d2z1).
+                // на шаг Camera.Second (T111f5d2z1, T111f4c).
                 [S(PreGameScreen.Views)] = RecordPressRow(
                     PressCell(Targets.ViewsCountPrefix, S(PreGameScreen.Views), Targets.ViewsCountPrefix),
-                    PressCell(Targets.CameraSecondRow, S(PreGameScreen.Camera), Targets.CameraSecondRow)),
+                    PressCell(Targets.CameraSecondRow, PreGameSteps.State(PreGameScreen.Camera, "Second"), Targets.CameraSecondRow)),
 
                 // NextUp: строка-карточка рекомендации — тот же OpenRecord (Show(Record)).
                 [S(PreGameScreen.NextUp)] = RecordPressRow(
                     PressCell(Targets.RecommendOpenPrefix, S(PreGameScreen.Record), Targets.RecommendOpenPrefix)),
             };
+
+            // Строки шагов «Ракурса» (T111f4c, specs/player/trial-pregame-states.md,
+            // «Настройки, ряд ракурса»): Back («‹ Назад» шапки) и Cancel («Нет» шапки и
+            // покачивание) из ряда второго ракурса ведут в основной ряд, из основного —
+            // на карточку записи; действие одно, путь различает тело по step.To
+            // (MainWindow.Flow.Record.cs, Camera.RowBack).
+            var cameraMain = PreGameSteps.State(PreGameScreen.Camera, "Main");
+            var cameraSecond = PreGameSteps.State(PreGameScreen.Camera, "Second");
+            AddStepRow(rows, cameraMain,
+                StepCell(CommandKind.Cancel, null, (null, S(PreGameScreen.Record), Targets.CameraRowBack)),
+                StepCell(CommandKind.Back, null, (null, S(PreGameScreen.Record), Targets.CameraRowBack)));
+            AddStepRow(rows, cameraSecond,
+                StepCell(CommandKind.Cancel, null, (null, cameraMain, Targets.CameraRowBack)),
+                StepCell(CommandKind.Back, null, (null, cameraMain, Targets.CameraRowBack)));
+            return rows;
         }
 
         /// <summary>Строка экрана из клеток Press: ключ каждой клетки строит PressCell.</summary>

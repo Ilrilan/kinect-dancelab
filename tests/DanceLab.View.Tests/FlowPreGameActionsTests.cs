@@ -55,7 +55,7 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void RegisterRecord_RegistersAllTwentyTargets()
+        public void RegisterRecord_RegistersAllTwentyOneTargets()
         {
             var (_, actions) = RegisterAll();
             AssertRegistered(actions, Targets.RecordDance, Targets.RecordOpenPrefix, Targets.RecordTakePrefix,
@@ -63,7 +63,8 @@ namespace DanceLab.View.Tests
                 Targets.PreviewDoneDance, Targets.PreviewDoneLibrary, Targets.CameraPickPrefix,
                 Targets.CameraSecondPrefix, Targets.CameraViews, Targets.CameraMain, Targets.ViewsCountPrefix,
                 Targets.RecommendOpenPrefix, Targets.RecordGenrePrefix, Targets.RecordClassBasic,
-                Targets.RecordClassAdvanced, Targets.RecordClassFull, Targets.CameraSecondRow); // T111f5d2z1
+                Targets.RecordClassAdvanced, Targets.RecordClassFull, Targets.CameraSecondRow, // T111f5d2z1
+                Targets.CameraRowBack); // T111f4c: Back и Cancel шагов «Ракурса»
         }
 
         [Fact]

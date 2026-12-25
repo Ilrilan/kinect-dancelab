@@ -339,8 +339,9 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(ж) T111f2c2: на «Ракурсе» кнопка ведёт туда же, куда ведёт
-        /// preGame.GoBack() — сверка с прямым вызовом на таком же состоянии (у камеры выход
-        /// зависит от ряда: строка Back — мост LegacyCameraRowBack).</summary>
+        /// preGame.GoBack() — сверка с прямым вызовом на таком же состоянии (T111f4c: строка
+        /// Back шага Camera.Main ведёт на карточку записи действием Camera.RowBack, вид
+        /// зовёт тот же CameraRowBack).</summary>
         [Fact]
         public void HeaderBackButton_OnCamera_LeadsWhereGoBackLeads()
         {

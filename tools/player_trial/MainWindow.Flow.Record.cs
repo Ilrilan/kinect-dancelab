@@ -14,6 +14,10 @@
 // ряд-исполнение внутри PickCardViewAndClose). Подписка RecommendationOpened снята
 // (T111f5d2zb2): строка рекомендаций — команда Recommend.Open, то же действие зовёт
 // регистрация RecommendOpenPrefix.
+// T111f4c: читатель шага «Ракурса» (Main/Second по признаку ряда второго ракурса вида,
+// открытая поверхность SecondRowOpen) и действие Camera.RowBack строк Back и Cancel шагов
+// Camera.Main и Camera.Second (тело различает цель по step.To); существующий метод вида
+// CameraRowBack остаётся у шапки и регистрации LegacyCameraRowBack (MainWindow.Input.cs).
 using DanceLab.Core.Flow;
 
 namespace PlayerTrial
@@ -41,6 +45,11 @@ namespace PlayerTrial
         void SetGenre(string genreCode);
         void SetClass(bool advanced, bool full);
         void OpenSecondRow();
+        /// <summary>Back и Cancel на шагах «Ракурса» (T111f4c): путь берёт из step.To —
+        /// Camera.Main закрывает ряд второго ракурса, экран тот же; Record — выход на
+        /// карточку записи, тот же, что у вида; прежний шаг при необходимости в step.From,
+        /// состояние автомата тело не читает.</summary>
+        void CameraRowBack(FlowStep step);
     }
 
     internal sealed partial class MainWindow : IRecordFlowNode
@@ -66,6 +75,9 @@ namespace PlayerTrial
             // зовут регистрации RegisterRecordFlowActions; объявления событий сняты.
             preGame.SpeedSelected += v => speedSlider.Value = v; // ступень скорости с карточки записи (S92, T93): тот же путь, что кнопки игрового экрана
             preGame.ViewCameraSelected += PickCardView; // выбор положения на экране «Ракурс» (S146, T109lc): продолжение PickCardViewAndClose вида — команды Camera.Pick (T111f5d2d)
+            // читатель шага «Ракурса» (T111f4c): шаг из открытой поверхности вида — признака
+            // ряда второго ракурса; Main в основном ряду, Second в ряду второго
+            stepReaders.Register(PreGameScreen.Camera, () => preGame.SecondRowOpen ? "Second" : "Main");
         }
 
         /// <summary>Тело команд Record.Open и Recommend.Open (регистрации RecordOpenPrefix
@@ -119,6 +131,7 @@ namespace PlayerTrial
             }); // «Второй ›»: ряд второго ракурса и Show(Camera) — то же, что RebuildViews (T111f5d2z1)
             actions.Register(Targets.ViewsCountPrefix, step => node.SetViewsCount(Targets.Number(step)));
             actions.Register(Targets.RecommendOpenPrefix, step => node.OpenRecordFromLibrary(Targets.AfterColon(step)));
+            actions.Register(Targets.CameraRowBack, step => node.CameraRowBack(step)); // Back и Cancel шагов «Ракурса» (T111f4c)
         }
 
         // Явные реализации узла семейства Record (T111f5d2a3): переход к методам окна.
@@ -137,5 +150,20 @@ namespace PlayerTrial
         void IRecordFlowNode.SetGenre(string genreCode) => preGame.SetGenre(genreCode); // полоса стилей: метод вида (PreGameChrome.Styles.cs)
         void IRecordFlowNode.SetClass(bool advanced, bool full) => preGame.SetClass(advanced, full); // вкладка класса: метод вида (PreGameChrome.Styles.cs)
         void IRecordFlowNode.OpenSecondRow() => preGame.OpenSecondRow(); // ряд второго ракурса: метод вида (PreGameChrome.Camera.cs)
+
+        /// <summary>Back и Cancel на шагах «Ракурса» (T111f4c): путь по step.To, состояние
+        /// автомата тело не читает. Camera.Main — закрыть ряд второго ракурса тем же методом
+        /// вида, что у шапки (PreGameChrome.Camera.cs, CameraRowBack); Record — тот же выход,
+        /// что сегодня у вида, Show(Record) (S146).</summary>
+        void IRecordFlowNode.CameraRowBack(FlowStep step)
+        {
+            if (step.To == PreGameSteps.State(PreGameScreen.Camera, "Main"))
+            {
+                preGame.CameraRowBack(); // из ряда второго ракурса — в основной ряд, экран тот же (S146)
+                return;
+            }
+
+            preGame.Show(PreGameScreen.Record); // из основного ряда — на карточку записи (S146)
+        }
     }
 }

@@ -1,8 +1,10 @@
 // T111f4b2: часть заглушки узла — семейство Record (записи, карточка записи, показы,
 // «Ракурс», ряды ракурсов): члены IRecordFlowNode перенесены из FlowPreGameActionsStubNode.cs
-// слово в слово; факты не меняются.
+// слово в слово; факты не меняются. T111f4c: новый член CameraRowBack (Back и Cancel шагов
+// «Ракурса»).
 
 using System.Collections.Generic;
+using DanceLab.Core.Flow;
 
 namespace DanceLab.View.Tests
 {
@@ -23,5 +25,6 @@ namespace DanceLab.View.Tests
         public void SetGenre(string genreCode) => Note("SetGenre:" + genreCode); // T111f5d2z1
         public void SetClass(bool advanced, bool full) => Note("SetClass:" + advanced + full);
         public void OpenSecondRow() => Note("OpenSecondRow");
+        public void CameraRowBack(FlowStep step) => Note("CameraRowBack:" + step.To.Name); // T111f4c
     }
 }

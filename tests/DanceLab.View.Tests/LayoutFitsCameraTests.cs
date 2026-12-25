@@ -37,7 +37,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Ракурс: девять положений (без видео)");
             Assert.Equal(9, layout.CameraButtonCount);
             Assert.Equal(5, layout.StripCount); // страница 1: положения 1-5 (S146, T110y2)
-            Assert.Equal(8, layout.TotalCount);
+            Assert.Equal(8, layout.TotalCount); // «Нет» видна: Cancel в строках шагов Camera (T111f4b3)
             Assert.True(layout.FieldNames.Any(n => n.Contains("1 Спереди")), "подпись «1 Спереди» не найдена: "
                 + string.Join(", ", layout.FieldNames));
             Assert.True(layout.FieldNames.Any(n => n.Contains("5 Сзади")), "подпись «5 Сзади» не найдена: "
@@ -61,7 +61,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Ракурс: положения 1, 3, 5, 7 (с видео)");
             Assert.Equal(4, layout.CameraButtonCount);
             Assert.Equal(5, layout.StripCount); // одна страница: четыре положения и «Ракурсы ›»
-            Assert.Equal(8, layout.TotalCount);
+            Assert.Equal(8, layout.TotalCount); // «Нет» видна: Cancel в строках шагов Camera (T111f4b3)
             AssertPlates(layout, "Ракурс: положения 1, 3, 5, 7 (с видео)");
         }
 
@@ -82,7 +82,7 @@ namespace DanceLab.View.Tests
             AssertFieldFits(layout, "Ракурс: ряд второго ракурса, страница 2");
             Assert.Equal(9, layout.CameraButtonCount);
             Assert.Equal(5, layout.StripCount); // положения 6-9 и «Основной ›»
-            Assert.Equal(8, layout.TotalCount);
+            Assert.Equal(8, layout.TotalCount); // «Нет» видна: Cancel в строках шагов Camera (T111f4b3)
             Assert.True(layout.FieldNames.Any(n => n.Contains("Основной ›")), "кнопка «Основной ›» не найдена: "
                 + string.Join(", ", layout.FieldNames));
             Assert.True(layout.FieldNames.Any(n => n.Contains("7 Слева")), "положение второго вида «7 Слева» не найдено: "

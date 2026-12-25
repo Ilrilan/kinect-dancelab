@@ -48,10 +48,11 @@ namespace DanceLab.Core.Tests
         /// <summary>Мосты по брифам T111f2b1 и T111f2c1: имя действия начинается с Legacy,
         /// цель — то же состояние. Confirm/Cancel экранов-вопросов — прежние ветки «да»/«нет»
         /// (Login, SceneCheck, SceneParams, SceneSetup); покачивание Tutorial. Условные
-        /// выходы шапки (T111f2c1): Cancel и Back камеры — возврат по ряду
-        /// (CameraRowBack); Cancel и Back списков профилей — закрытие туда, откуда открыт
-        /// (ProfileReturnScreen); Cancel и Back редактора профиля — путь решают editBack и
-        /// editBackCloses. Мост корня Play снят T111f3b0: строк «Legacy» на ступени Play нет.</summary>
+        /// выходы шапки (T111f2c1): Cancel и Back списков профилей — закрытие туда, откуда
+        /// открыт (ProfileReturnScreen); Cancel и Back редактора профиля — путь решают
+        /// editBack и editBackCloses. Мосты LegacyCameraRowBack сняты T111f4c: Back и Cancel
+        /// «Ракурса» объявлены на шагах без Legacy. Мост корня Play снят T111f3b0: строк
+        /// «Legacy» на ступени Play нет.</summary>
         private static readonly (FlowState From, CommandKind Kind, string Action)[] Bridges =
         {
             (FlowState.PreGame(PreGameScreen.Login), CommandKind.Confirm, "LegacyHeadYes"),
@@ -62,8 +63,6 @@ namespace DanceLab.Core.Tests
             (FlowState.PreGame(PreGameScreen.SceneParams), CommandKind.Confirm, "LegacyHeadYes"),
             (FlowState.PreGame(PreGameScreen.SceneSetup), CommandKind.Confirm, "LegacyHeadYes"),
             (FlowState.PreGame(PreGameScreen.SceneSetup), CommandKind.Cancel, "LegacyHeadNo"),
-            (FlowState.PreGame(PreGameScreen.Camera), CommandKind.Cancel, "LegacyCameraRowBack"),
-            (FlowState.PreGame(PreGameScreen.Camera), CommandKind.Back, "LegacyCameraRowBack"),
             (FlowState.PreGame(PreGameScreen.Profiles), CommandKind.Cancel, "LegacyCloseProfiles"),
             (FlowState.PreGame(PreGameScreen.Profiles), CommandKind.Back, "LegacyCloseProfiles"),
             (FlowState.PreGame(PreGameScreen.ProfileEdit), CommandKind.Cancel, "LegacyCancelEditor"),
@@ -400,9 +399,10 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(14, в T111f2c1) Строки Back — по переключателю GoBack() шапки: у 19 экранов
+        /// <summary>(14, в T111f2c1) Строки Back — по переключателю GoBack() шапки: у 18 экранов
         /// с безусловным выходом действие HeaderBack и цель буквально из BackTargets; остальные
-        /// три (Camera, Profiles, ProfileEdit) — мосты Legacy с целью «то же состояние».</summary>
+        /// два (Profiles, ProfileEdit) — мосты Legacy с целью «то же состояние»; строка Back
+        /// экрана Camera снята T111f4c (объявлена на шагах).</summary>
         [Fact]
         public void BackRows_UnconditionalHeaderBackByGoBack_ConditionalAreLegacyBridges()
         {
@@ -436,8 +436,8 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(22, backRows); // 19 безусловных выходов плюс три моста
-            Assert.Equal(3, legacyRows);
+            Assert.Equal(21, backRows); // 18 безусловных выходов плюс два моста (T111f4c: строка Back экрана Camera на шагах)
+            Assert.Equal(2, legacyRows);
             Assert.Equal(19, BackTargets.Count);
         }
 

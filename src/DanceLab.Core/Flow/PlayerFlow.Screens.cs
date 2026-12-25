@@ -2,15 +2,17 @@
 // Contract «Ядро: автомат состояний»). Ключ строки — FlowKey: вид команды, для Press — цель.
 // Строки Back приведены к кнопке «‹ Назад» шапки (GoBack(), PreGameChrome.cs:4404-4456):
 // экраны с безусловным выходом — Show(...) одного экрана, действие HeaderBack; условные
-// выходы — мосты LegacyCameraRowBack (возврат по ряду камеры), LegacyCloseProfiles
-// (закрытие туда, откуда открыт, ProfileReturnScreen), LegacyCancelEditor (путь решают
-// editBack и editBackCloses). Строки Confirm и Cancel не менялись с T111f2b2.
+// выходы — мосты LegacyCloseProfiles (закрытие туда, откуда открыт, ProfileReturnScreen),
+// LegacyCancelEditor (путь решают editBack и editBackCloses); мосты LegacyCameraRowBack
+// сняты T111f4c: строки Back и Cancel «Ракурса» объявлены на его шагах. Строки Confirm
+// и Cancel не менялись с T111f2b2.
 
 namespace DanceLab.Core.Flow
 {
     using System.Collections.Generic;
 
-    /// <summary>Часть таблицы: строки экранов до игры (23 экрана; Menu строк не имеет).</summary>
+    /// <summary>Часть таблицы: строки экранов до игры (22 экрана; Menu и Camera строк
+    /// не имеют: у Camera строки Back и Cancel объявлены на шагах, T111f4c).</summary>
     public static partial class PlayerFlow
     {
         private static readonly IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> ScreensRows =
@@ -29,9 +31,9 @@ namespace DanceLab.Core.Flow
             [S(PreGameScreen.Record)] = Row(
                 (CommandKind.Cancel, S(PreGameScreen.Records), "ShowRecords"),
                 (CommandKind.Back, S(PreGameScreen.Records), "HeaderBack")),
-            [S(PreGameScreen.Camera)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Camera), "LegacyCameraRowBack"),
-                (CommandKind.Back, S(PreGameScreen.Camera), "LegacyCameraRowBack")),
+            // Camera строк экрана не имеет (T111f4c): мосты LegacyCameraRowBack сняты,
+            // строки Back и Cancel объявлены на шагах Camera.Main и Camera.Second
+            // (PlayerFlow.PreGame.Record.cs, «Настройки, ряд ракурса»).
             [S(PreGameScreen.Views)] = Row(
                 (CommandKind.Cancel, S(PreGameScreen.Camera), "ShowCamera"),
                 (CommandKind.Back, S(PreGameScreen.Camera), "HeaderBack")),

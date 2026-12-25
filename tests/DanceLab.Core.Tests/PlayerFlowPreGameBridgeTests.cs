@@ -1,7 +1,8 @@
 // T111f5d2a4: мосты пути помечены в таблице (specs/player/trial-architecture.md,
 // пункт T111f5d2a4). Bridge у FlowEdge: у 15 клеток-мостов пути (BridgeCell) флаг стоит,
 // у остальных клеток с тем же экраном его нет; Camera.Pick: ведёт на карточку записи
-// и не мост; 14 старых строк Legacy… несут тот же флаг через помощник Row.
+// и не мост; 12 старых строк Legacy… несут тот же флаг через помощник Row (T111f4c:
+// две строки LegacyCameraRowBack экрана Camera сняты, Back и Cancel объявлены на шагах).
 
 using System;
 using System.Collections.Generic;
@@ -109,9 +110,9 @@ namespace DanceLab.Core.Tests
             Assert.Equal(Targets.CameraPickPrefix, edge.Action);
         }
 
-        /// <summary>(4) Старые мосты: на состояниях с пустым шагом все 14 строк с именем
-        /// действия Legacy… несут Bridge, других таких строк нет; на шагах лежат копии
-        /// строк экрана (T111f4a).</summary>
+        /// <summary>(4) Старые мосты: на состояниях с пустым шагом все 12 строк с именем
+        /// действия Legacy… несут Bridge, других таких строк нет; на шагах копий моста
+        /// Camera нет (T111f4c: строки шагов Camera объявлены семейством без Legacy).</summary>
         [Fact]
         public void LegacyRows_CarryBridge()
         {
@@ -138,12 +139,13 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(14, legacyRows);
+            Assert.Equal(12, legacyRows);
         }
 
         /// <summary>(5) У прочих строк экранов до игры Bridge нет (Confirm/Cancel/Back
         /// без Legacy и Press-клетки, ведущие на другой экран); строки Legacy… проверяет
-        /// факт 4; на шагах копии строк экрана (T111f4a), их проверяет факт 2.</summary>
+        /// факт 4; на шагах копии строк экрана и строки шагов семейств (T111f4a, T111f4c),
+        /// их проверяет факт 2.</summary>
         [Fact]
         public void OtherPreGameRows_NoBridge()
         {
@@ -174,9 +176,10 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(6) Помеченных строк ровно 29 на состояниях с пустым шагом: 15 мостов
-        /// пути и 14 старых мостов Legacy…; на шагах лежат копии тех же строк (T111f4a),
-        /// числа ключей и вариантов не меняются.</summary>
+        /// <summary>(6) Помеченных строк ровно 27 на состояниях с пустым шагом: 15 мостов
+        /// пути и 12 старых мостов Legacy… (T111f4c: было 29, у экрана Camera сняты две
+        /// строки LegacyCameraRowBack); на шагах копии строк экрана и строки шагов
+        /// семейств (T111f4a, T111f4c), помеченных строк шагов нет.</summary>
         [Fact]
         public void WholeTable_MarkedRows_Are29()
         {
@@ -200,7 +203,7 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(PathBridges.Length + 14, marked);
+            Assert.Equal(PathBridges.Length + 12, marked);
         }
     }
 }
