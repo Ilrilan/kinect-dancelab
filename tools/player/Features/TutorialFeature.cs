@@ -5,11 +5,11 @@
 // Дробление на сущности (T111f8sl19): план шагов — TutorialStepPlan, кадр человека —
 // TutorialUserFrameSource, ход шага по тикам — TutorialStepTicker, зачёт нажатия учебной
 // кнопки — TutorialActivationRule.
+// Поверхности ITutorialView, ITutorialHost, ITutorialGestures, ITutorialActions вынесены в собственные файлы (T111f8tf1).
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
-using System.Windows.Controls;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
@@ -19,102 +19,6 @@ using DanceLab.Core.Settings;
 
 namespace DanceLab.Player
 {
-    /// <summary>Поверхность показа обучения (принцип 5): ровно те члены вида, которые перенесённый код зовёт сегодня.</summary>
-    internal interface ITutorialView
-    {
-        /// <summary>Показ экрана до игры: фича открывает обучение и главное меню после завершения.
-        /// Сигнатура повторяет метод вида Show; второй параметр фичей не подаётся.</summary>
-        void Show(PreGameScreen screen, string? remeasureProfileId = null);
-
-        /// <summary>Экран, показанный видом сейчас: уход из обучения, если вид покинул экран обучения.</summary>
-        PreGameScreen CurrentScreen { get; }
-
-        /// <summary>Показ шага обучения: шаг, наставник, силуэт человека, сдвиг головы наставника и часы шага.</summary>
-        void ShowTutorial(TutorialStep step, CanonicalFrame leader, CanonicalFrame? user, double headShiftXM, double headShiftYM, double tSec);
-
-        /// <summary>Кнопка звука обучения: голос включён или выключен.</summary>
-        void SetTutorialSpeaker(bool on);
-
-        /// <summary>Хранилище профилей обновилось после зачёта обучения.</summary>
-        void SetProfiles(ProfileStoreState state);
-
-        /// <summary>Учебная кнопка «Нажмите жестом» (S82): фича сверяет с ней нажатия шагов
-        /// «да» новых способов (S157). Вид отдаёт уже показанную кнопку; вне экрана обучения — null.</summary>
-        Button? TutorialPracticeButton { get; }
-
-        /// <summary>План шагов обучения (S157, T157): фича передаёт построенный по включателям
-        /// план ядра; вид по нему строит точки и подпись оставшихся шагов и сам план не считает.</summary>
-        void ShowTutorialPlan(IReadOnlyList<TutorialStep> plan);
-
-        /// <summary>Маска способов для подсказок экранов (правка первого контура T157b): фича
-        /// передаёт маску шага тем же путём, каким окно передаёт включатели (SetConfirmMethods,
-        /// S156, T156); реализация у вида общая с окном, тел файл окна не добавляет.</summary>
-        void SetConfirmMethods(ConfirmMethods methods);
-    }
-
-    /// <summary>Поверхность окна на время переноса (шаблон выноса, п. 3): члены окна вне области обучения,
-    /// которые перенесённый код зовёт сегодня; сужается с каждым шагом, к T111f7 — пустая.</summary>
-    internal interface ITutorialHost
-    {
-        /// <summary>Режим окна: обучение существует только в UiMode.Game.</summary>
-        UiMode UiMode { get; }
-
-        /// <summary>Ступень игры: обучение живёт на ступени PreGame.</summary>
-        Stage Stage { get; }
-
-        /// <summary>Сенсорная сессия: обучение открывается только при запущенной (S80).</summary>
-        PlayerSession? Session { get; }
-
-        /// <summary>Хранилище профилей: чтение для проверки S80 и запись зачёта обучения.</summary>
-        ProfileStoreState Profiles { get; set; }
-
-        /// <summary>Пол сцены: канонизация силуэта человека (S81).</summary>
-        double FloorYm { get; }
-
-        /// <summary>Опции запуска: в регрессиях и на снимках наставник молчит (S6).</summary>
-        Options Opts { get; }
-
-        /// <summary>Настройка игры: удержание шага наведения (S80, T110ae2).</summary>
-        TuningSettings Tuning { get; }
-
-        /// <summary>Ближайший человек по жестовым целям: силуэт обучения (S81).</summary>
-        ReconstructedPose? NearestPoseForGestures();
-    }
-
-    /// <summary>Что нужно фичам обучения от контроллера жестов (T111f7g, узкая поверхность
-    /// по образцу GesturePressSink): сброс на шаге, маска способов на шаг и её возврат,
-    /// источник последнего нажатия, видимость курсора, событие нажатия цели.</summary>
-    internal interface ITutorialGestures
-    {
-        /// <summary>Нажата цель жестом: шаг «да» нового способа засчитывает фича обучения (S157).</summary>
-        event Action<FrameworkElement>? Activated;
-
-        /// <summary>Сброс контроллера: курсор и выбор начинаются заново на шаге обучения.</summary>
-        void Reset();
-
-        /// <summary>Маска включённых способов подтверждения (S156): фича сужает её на шаг
-        /// обучения и возвращает прежнюю после шага.</summary>
-        ConfirmMethods Methods { get; set; }
-
-        /// <summary>Источник последнего нажатия цели: «nod», «side-arm», «foot» (T110ah2).</summary>
-        string LastConfirmSource { get; }
-
-        /// <summary>Виден ли жестовый курсор: шаг наведения требует его непрерывного показа.</summary>
-        bool CursorVisible { get; }
-    }
-
-    /// <summary>Узкая поверхность фичи обучения для чужих фич (правило 9 шаблона выноса):
-    /// пора ли обучение и его открытие. Реализует TutorialFeature; профили зовут
-    /// ProfilesFeature (T111f5b3).</summary>
-    internal interface ITutorialActions
-    {
-        /// <summary>Обучение ещё не пройдено и пора его показать (S80).</summary>
-        bool TutorialDue();
-
-        /// <summary>Открывает обучение (S80).</summary>
-        void OpenTutorial();
-    }
-
     /// <summary>Обучение жестам (specs/player/gesture-menu.md, S80-S82, T78; редакция 3, S137:
     /// шаг «Остановка танца»): фича области «tutorial» окна (T111f5b). Устройства (журнал, курсор,
     /// трекер позы) и вид фича получает напрямую; остальные члены окна — через ITutorialHost,
