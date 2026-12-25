@@ -241,7 +241,7 @@ namespace PlayerTrial
         /// <summary>Разметка макета проверки: рамка 16:9, точка, кольцо удержания; создаётся
         /// при первом обращении — инициализатор поля не может ссылаться на поля экземпляра.</summary>
         private SceneCheckMockLayout MockLayout => mockLayout ??= new SceneCheckMockLayout(
-            sceneCheckView, sceneCheckViewHost, sceneCheckFrame, sceneCheckPoint, sceneCheckRingTrack, sceneCheckRing);
+            sceneCheckView, sceneCheckViewHost, sceneCheckMockView.Frame, sceneCheckMockView.Point, sceneCheckMockView.RingTrack, sceneCheckRing);
         /// <summary>Отложенный экземпляр разметки макета проверки (T111f8sl31).</summary>
         private SceneCheckMockLayout? mockLayout;
     }

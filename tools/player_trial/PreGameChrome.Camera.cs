@@ -151,7 +151,7 @@ namespace PlayerTrial
 
             // направление положения — 0,025 высоты площади сразу при построении («Размеры
             // шрифтов», 19.12.2026); смену размера окна ведёт UpdateGridMetrics
-            CameraRowsBuilder.ApplyDirectionFonts(bandPanel, bandPanel, 0.025 * root.ActualHeight);
+            CameraRowsBuilder.ApplyDirectionFonts(band.BandPanel, band.BandPanel, 0.025 * root.ActualHeight);
 
             var corner = bandButtons.Count > 0 ? bandButtons[bandButtons.Count - 1] : null;
             if (secondRow)

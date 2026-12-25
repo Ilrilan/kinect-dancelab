@@ -71,16 +71,7 @@ namespace PlayerTrial
         /// <summary>Подвид рамки с полосой (T111f8l): полоса и её кнопки, ряды содержания и
         /// карточек, индикатор листания, их состояние и операции; создаётся в конструкторе,
         /// в каркас элементы добавляет Attach. Связь с видом — действия конструктора.</summary>
-        internal readonly BandFrame band; // internal: читатели полосы (T111f8pg5a)
-
-        /// <summary>Полоса кнопок новой рамки (T110y1, «Считалка»: 0,774-0,938 H): кнопки по
-        /// StripMath.Slots (подвид `BandFrame`, T111f8l); партиалы вида читают её напрямую.</summary>
-        internal Grid bandPanel => band.BandPanel; // internal: ChromeGridMetrics (T111f8pg6)
-
-        /// <summary>Рамка с полосой (T110y1) показана: истина на экранах с жестами, ложь на
-        /// входе — там пустая строка подсказки остаётся пустой (T110y1b); ведёт UseBandFrame
-        /// (подвид `BandFrame`, T111f8l).</summary>
-        internal bool bandFrame => band.IsBandFrame; // internal: ChromeGridMetrics (T111f8pg6)
+        internal readonly BandFrame band; // internal: читатели полосы (T111f8pg5a); читатели подвида (T111f8pg5b)
 
         /// <summary>Шапка (S142): «‹ Назад», заголовок, голос, звук обучения, плашка профиля,
         /// кнопка отладки. Высоту ведёт рамка (0,154 H, T110y1).</summary>
@@ -99,54 +90,10 @@ namespace PlayerTrial
         /// когда поле подвида ещё не присвоено (T111f8pg1).</summary>
         private Canvas sceneCheckView = new Canvas();
 
-        /// <summary>Рамка макета проверки: акцентная линия 2 пикселя (T109t4): переходник к подвиду (T111f8pg1).</summary>
-        private Border sceneCheckFrame => sceneCheckMockView.Frame;
-
-        /// <summary>Подсвеченная точка на макете экрана (S114): переходник к подвиду (T111f8pg1).</summary>
-        private Ellipse sceneCheckPoint => sceneCheckMockView.Point;
-
-        /// <summary>Кольцо заполнения удержания вокруг подсвеченной точки проверки (S114, T110s3):
-        /// контур будущего кольца: переходник к подвиду (T111f8pg1).</summary>
-        private Ellipse sceneCheckRingTrack => sceneCheckMockView.RingTrack;
-
         /// <summary>Подвид экрана полной настройки сцены (T111f8pg3): построение экрана,
         /// макета, колонки текста, рамки, панели места, слоя точек и кольца перенесено
         /// в SceneSetupView; здесь поле подвида и переходники с прежними именами.</summary>
         private readonly SceneSetupView sceneSetupScreenView = null!;
-
-        /// <summary>Экран полной настройки сцены (S112, S113, T109t2): переходник к подвиду
-        /// (T111f8pg3).</summary>
-        private Grid sceneSetupScreen => sceneSetupScreenView.Screen;
-
-        /// <summary>Макет экрана телевизора 16:9 с углами и точками проверки (S112, S113, T109t2):
-        /// переходник к подвиду (T111f8pg3).</summary>
-        private Canvas sceneSetupView => sceneSetupScreenView.Layout;
-
-        /// <summary>Рамка вокруг макета полной настройки (T109t2): переходник к подвиду
-        /// (T111f8pg3).</summary>
-        private Border sceneSetupFrame => sceneSetupScreenView.Frame;
-
-        /// <summary>Колонка текста полной настройки (подсказка, счётчик, результат): переходник
-        /// к подвиду (T111f8pg3).</summary>
-        private StackPanel sceneSetupTexts => sceneSetupScreenView.Texts;
-
-        /// <summary>Слой точек шага показов (S112, T110s2): переходник к подвиду (T111f8pg3).</summary>
-        private Canvas sceneSetupPointsLayer => sceneSetupScreenView.PointsLayer;
-
-        /// <summary>Кружки пяти точек калибровки (S112, T110s2): переходник к подвиду (T111f8pg3).</summary>
-        private Ellipse[] sceneSetupDots => sceneSetupScreenView.Dots;
-
-        /// <summary>Кольцо заполнения удержания вокруг подсвеченной точки (S112, T110s2):
-        /// переходник к подвиду (T111f8pg3).</summary>
-        private Ellipse sceneSetupRingTrack => sceneSetupScreenView.RingTrack;
-
-        /// <summary>Заполнение кольца удержания (S112, T110s2): переходник к подвиду (T111f8pg3).</summary>
-        private Path sceneSetupRing => sceneSetupScreenView.Ring;
-
-        /// <summary>Панель шага места (S128, T110af3a): переходник к подвиду (T111f8pg3);
-        /// в поле содержания её пересаживает RebuildSceneSetup, видимость ведёт
-        /// ApplySceneSetupStepVisuals.</summary>
-        private StackPanel sceneSetupPlacePanel => sceneSetupScreenView.PlacePanel;
 
         /// <summary>Заголовок шага места («Сместитесь на шаг влево», S128, T110af3a);
         /// текст ведёт окно через SetSceneSetupPlaceHint, размер — UpdateSceneSetupMetrics.</summary>
@@ -158,14 +105,6 @@ namespace PlayerTrial
         private readonly TextBlock sceneSetupPlaceRemaining =
             GameStyle.MakeText(string.Empty, 16, GameStyle.Solid(GameStyle.DimColor));
 
-        /// <summary>Панель инструкции шага «Точность низка» (S130, T110af3a): переходник
-        /// к подвиду (T111f8pg3).</summary>
-        private StackPanel sceneSetupLowInstructions => sceneSetupScreenView.LowInstructions;
-
-        /// <summary>Строки инструкции шага «Точность низка» (S130, T110af3a): переходник
-        /// к подвиду (T111f8pg3).</summary>
-        private TextBlock[] sceneSetupLowInstructionLines => sceneSetupScreenView.LowInstructionLines;
-
         /// <summary>Холст аксонометрии 3D сцены (S118, T109t2); сцену ставит RebuildScene3d,
         /// живых людей подаёт окно на тиках.</summary>
         internal readonly SceneCanvas scene3dCanvas = new SceneCanvas("3D сцена"); // internal: ChromeGridMetrics (T111f8pg6)
@@ -173,10 +112,6 @@ namespace PlayerTrial
         /// <summary>Подвид экрана 3D сцены (T111f8pg3): построение подписи перенесено
         /// в Scene3dView; экран и холст остаются полями класса и приходят параметрами.</summary>
         private readonly Scene3dView scene3dView = null!;
-
-        /// <summary>Подпись «Сцена не настроена» поверх аксонометрии (S118, T109t2):
-        /// переходник к подвиду (T111f8pg3).</summary>
-        private TextBlock scene3dCaption => scene3dView.Caption;
 
         /// <summary>Шрифт подсказки проверки (T109t4): 0,03 высоты площади;
         /// ведёт UpdateGridMetrics.</summary>
@@ -198,10 +133,10 @@ namespace PlayerTrial
 
         /// <summary>Подвид шапки (T111f8pg2): построение шапки уехало в HeaderView,
         /// подписки на события элементов остаются в классе.</summary>
-        private readonly HeaderView headerView = null!;
+        internal readonly HeaderView headerView = null!; // internal: читатели подвида (T111f8pg5b)
 
         /// <summary>«‹ Назад» шапки (S142): плашка с текстом уровня; на входе и в главном меню скрыта. Переходник к подвиду (T111f8pg2).</summary>
-        internal Button backButton => headerView.BackButton; // internal: ChromeGridMetrics (T111f8pg6)
+        internal Button backButton => headerView.BackButton; // internal: читается тестом по имени (T111f8pg5b)
 
         /// <summary>Экран карточки записи (S145, T109lc): цели стоят рядами содержания,
         /// сведения читает строка состояния; отдельной панели больше нет.</summary>
@@ -209,29 +144,15 @@ namespace PlayerTrial
         /// <summary>Подвиды экрана входа (T111f8pg4): сетку и панели сцен строит LoginScenesView,
         /// блок состояния — LoginStateBlockView, панель входа вдвоём — LoginDuoPanelView;
         /// здесь поля подвидов и переходники с прежними именами.</summary>
-        private readonly LoginScenesView loginScenesView = null!;
+        internal readonly LoginScenesView loginScenesView = null!; // internal: читатели подвида (T111f8pg5b)
 
-        private readonly LoginStateBlockView loginStateBlockView = null!;
+        internal readonly LoginStateBlockView loginStateBlockView = null!; // internal: читатели подвида (T111f8pg5b)
 
-        private readonly LoginDuoPanelView loginDuoPanelView = null!;
+        internal readonly LoginDuoPanelView loginDuoPanelView = null!; // internal: читатели подвида (T111f8pg5b)
 
         /// <summary>Экран входа (S58, S63, T72a): слева сцена с призраком-руководителем, справа блок состояния;
         /// занимает всё окно, шапки на входе нет.</summary>
         internal readonly Grid loginScreen = new Grid { Visibility = Visibility.Collapsed }; // internal: LoginScenePanels (T111f8lg2)
-
-        /// <summary>Заголовок экрана в центре шапки (S142): между «‹ Назад» и плашкой профиля. Переходник к подвиду (T111f8pg2).</summary>
-        private TextBlock breadcrumbs => headerView.Breadcrumbs;
-
-        /// <summary>Плашка профиля в шапке; содержимое строит SetProfiles (S64). Переходник к подвиду (T111f8pg2).</summary>
-        internal Button profileButton => headerView.ProfileButton; // internal: ChromeGridMetrics (T111f8pg6)
-
-        /// <summary>Правый ряд шапки: голос, звук обучения, плашка профиля, отладка; отступ
-        /// от правого края ведёт UpdatePlateOffsets (T109lb2). Переходник к подвиду (T111f8pg2).</summary>
-        private StackPanel headerRightPanel => headerView.RightPanel;
-
-        /// <summary>Кнопка отладки «⚙» шапки: стоит правее плашки профиля, её ширина и отступ
-        /// входят в подсчёт отступа плашки от края (T109lb2). Переходник к подвиду (T111f8pg2).</summary>
-        private Button headerGearButton => headerView.GearButton;
 
         /// <summary>Текущий экран из последнего Show (S64, T72a): нужен тику окна.</summary>
         public PreGameScreen CurrentScreen { get; private set; } = PreGameScreen.Login;
@@ -240,70 +161,10 @@ namespace PlayerTrial
         internal string editorName = string.Empty; // internal: ProfileScreens (T111f8pr5)
 
         /// <summary>Цифра счёта руководителя (S63, T72a).</summary>
-        internal TextBlock loginDigit => loginStateBlockView.Digit; // internal: DuoLoginStateView (T111f8lg1)
+        internal TextBlock loginDigit => loginStateBlockView.Digit; // internal: читается тестом LoginRitualStateTests (T111f8pg5b)
 
         /// <summary>Подпись счёта рядом с цифрой (S63, T72a).</summary>
-        internal TextBlock loginDigitCaption => loginStateBlockView.DigitCaption; // internal: DuoLoginStateView (T111f8lg1)
-
-        // Вход вдвоём (specs/player/trial-duel.md, раздел 4, T107c): вторая сцена — человек слева,
-        // призрак-руководитель в центре, человек справа; блок состояния на две строки «Слева/Справа»,
-        // полосы прогресса мест и кнопки «Играть вдвоём»/«Войти одному».
-        internal Border loginDuoSceneFrame => loginScenesView.DuoSceneFrame; // internal: DuoLoginStateView (T111f8lg1)
-
-        /// <summary>Рамки панелей входа (S122, T110g): PanelBorder, радиус 14, отступ 12 — как у прежней сцены.</summary>
-        private Border loginLeaderFrame => loginScenesView.LeaderFrame;
-
-        private Border loginUserFrame => loginScenesView.UserFrame;
-
-        /// <summary>Хосты панелей входа (S122, T110g): подпись над рамкой; прячутся во входе вдвоём.</summary>
-        internal StackPanel loginLeaderPanel => loginScenesView.LeaderPanel; // internal: DuoLoginStateView (T111f8lg1)
-
-        internal StackPanel loginUserPanel => loginScenesView.UserPanel; // internal: DuoLoginStateView (T111f8lg1)
-
-        /// <summary>Подписи панелей входа «Эталон»/«Вы» (S122, T110g2): высоту подписи снимает
-        /// UpdateLoginPanelSizes для расчёта высоты холстов; прячутся вместе с панелью во входе вдвоём.</summary>
-        internal TextBlock loginLeaderLabel => loginScenesView.LeaderLabel; // internal: LoginScenePanels (T111f8lg2)
-
-        internal TextBlock loginUserLabel => loginScenesView.UserLabel; // internal: LoginScenePanels (T111f8lg2)
-
-        /// <summary>Блок состояния входа (S122, T110g2): заголовок, счёт, кнопки и панель входа
-        /// вдвоём; в средней колонке, правее сцены входа вдвоём.</summary>
-        private StackPanel loginState => loginStateBlockView.State;
-
-        internal GhostCanvas loginDuoLeft => loginScenesView.DuoLeft; // internal: DuoLoginStateView (T111f8lg1)
-
-        internal GhostCanvas loginDuoCenter => loginScenesView.DuoCenter; // internal: DuoLoginStateView (T111f8lg1)
-
-        internal GhostCanvas loginDuoRight => loginScenesView.DuoRight; // internal: DuoLoginStateView (T111f8lg1)
-
-        internal StackPanel loginDuoPanel => loginDuoPanelView.Panel; // internal: DuoLoginStateView (T111f8lg1)
-
-        internal Border duoLeftBar => loginDuoPanelView.DuoLeftBar; // internal: DuoLoginStateView (T111f8lg1)
-
-        internal Border duoRightBar => loginDuoPanelView.DuoRightBar; // internal: DuoLoginStateView (T111f8lg1)
-
-        internal Button duoPlayButton => loginDuoPanelView.DuoPlayButton; // internal: DuoLoginStateView (T111f8lg1)
-
-        internal Button duoLeftSoloButton => loginDuoPanelView.DuoLeftSoloButton; // internal: DuoLoginStateView (T111f8lg1)
-
-        internal Button duoRightSoloButton => loginDuoPanelView.DuoRightSoloButton; // internal: DuoLoginStateView (T111f8lg1)
-
-        /// <summary>Ряд строки места: строка «Слева/Справа» и «Войти одному» (T107c2); перестраивает UpdateLoginDuo.</summary>
-        private StackPanel duoLeftRow => loginDuoPanelView.DuoLeftRow;
-
-        private StackPanel duoRightRow => loginDuoPanelView.DuoRightRow;
-
-        /// <summary>Ряд кнопок результата места под строкой: «Это я», «Выбрать профиль», «Новый профиль» (T107c2).</summary>
-        internal StackPanel duoLeftExtra => loginDuoPanelView.DuoLeftExtra; // internal: DuoLoginStateView (T111f8lg1)
-
-        internal StackPanel duoRightExtra => loginDuoPanelView.DuoRightExtra; // internal: DuoLoginStateView (T111f8lg1)
-
-        /// <summary>«Да, вдвоём» вопроса — постоянная кнопка: ряд входа перестраивается каждым
-        /// тиком ритуала, клик ведёт событие один раз (trial-duel-change, T110z1).</summary>
-        internal Button duoConfirmButton => loginDuoPanelView.DuoConfirmButton; // internal: LoginBlockUpdater (T111f8lg2)
-
-        /// <summary>«Нет, один» вопроса — постоянная кнопка, как duoConfirmButton (trial-duel-change, T110z1).</summary>
-        internal Button duoDeclineButton => loginDuoPanelView.DuoDeclineButton; // internal: LoginBlockUpdater (T111f8lg2)
+        internal TextBlock loginDigitCaption => loginStateBlockView.DigitCaption; // internal: читается тестом LoginRitualStateTests (T111f8pg5b)
 
         /// <summary>Карточка создания профиля открыта для места входа вдвоём (trial-duel, раздел 4,
         /// T107c3): «Отмена» карточки ведёт на вход вдвоём, экран возврата решает окно.</summary>
@@ -325,10 +186,6 @@ namespace PlayerTrial
             get => band.ContentRowLabel;
             set => band.ContentRowLabel = value;
         }
-
-        /// <summary>Карточки ряда содержания (T110y3a): «Записи», «История», «Что потренировать»;
-        /// слоты StripMath.Row(5, W, H, cardsRowPaged) (подвид `BandFrame`, T111f8l).</summary>
-        internal List<FrameworkElement> cardsRowElements => band.CardsRowElements; // internal: ProfileScreens (T111f8pr5)
 
         /// <summary>Имя профиля перезаписи для заголовка входа (S67); пусто, если профиль не найден.</summary>
         internal string remeasureName = string.Empty; // internal: LoginBlockUpdater (T111f8lg2)
@@ -368,55 +225,13 @@ namespace PlayerTrial
 
         /// <summary>Подвид экрана обучения (T111f8pg1): построение перенесено в TutorialView,
         /// здесь поле подвида и переходники с прежними именами.</summary>
-        private readonly TutorialView tutorialView = null!;
-
-        /// <summary>Панель наставника экрана обучения (S80-S82, T78): переходник к подвиду (T111f8pg1).</summary>
-        internal Border tutorialMentorPanel => tutorialView.MentorPanel; // internal: ChromeGridMetrics (T111f8pg6)
-
-        /// <summary>Масштаб сцены наставника в панели обучения (T109ze): переходник к подвиду (T111f8pg1).</summary>
-        internal ScaleTransform tutorialStageScale => tutorialView.StageScale; // internal: ChromeGridMetrics (T111f8pg6)
-
-        /// <summary>Слой учебного курсора над сценой (S81): переходник к подвиду (T111f8pg1).</summary>
-        private Canvas tutorialCursorLayer => tutorialView.CursorLayer;
-
-        /// <summary>Кольцо учебного курсора (S81): переходник к подвиду (T111f8pg1).</summary>
-        private Ellipse tutorialCursorRing => tutorialView.CursorRing;
-
-        /// <summary>Пунктир учебного курсора (S81): переходник к подвиду (T111f8pg1).</summary>
-        private Line tutorialCursorLine => tutorialView.CursorLine;
-
-        /// <summary>Пояснение шага обучения (T110y3e): переходник к подвиду (T111f8pg1).</summary>
-        private TextBlock tutorialCaption => tutorialView.Caption;
+        internal readonly TutorialView tutorialView = null!; // internal: читатели подвида (T111f8pg5b)
 
         /// <summary>Ряд точек шагов обучения: точки по плану перестраивает BuildTutorialDots.
         /// Остаётся полем класса и приходит подвиду параметром: делегат BuildTutorialDots
         /// зовёт панель ещё во время конструктора подвида, когда поле подвида не присвоено
         /// (T111f8pg1).</summary>
         private readonly StackPanel tutorialDotsPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 32, 0, 0) };
-
-        /// <summary>Подпись оставшихся шагов обучения (S157, T157): переходник к подвиду (T111f8pg1).</summary>
-        private TextBlock tutorialStepsLeft => tutorialView.StepsLeft;
-
-        /// <summary>Счёт времени шага «Остановка танца» (S137, T109ze): переходник к подвиду (T111f8pg1).</summary>
-        private TextBlock tutorialHoldText => tutorialView.HoldText;
-
-        /// <summary>Кнопка звука обучения в шапке: переходник к подвиду (T111f8pg2).</summary>
-        private Button tutorialSoundButton => headerView.TutorialSoundButton;
-
-        /// <summary>Кнопка «Пропустить» обучения: переходник к подвиду (T111f8pg1).</summary>
-        private Button? tutorialSkipButton => tutorialView.SkipButton;
-
-        /// <summary>Кнопка микрофона в шапке (specs/player/trial-voice-menu.md, S86, S90, T82): голос включается и выключается. Переходник к подвиду (T111f8pg2).</summary>
-        private Button voiceButton => headerView.VoiceButton;
-
-        /// <summary>Текст состояния голоса рядом с кнопкой: причина, последняя фраза или «слушаю». Переходник к подвиду (T111f8pg2).</summary>
-        private TextBlock voiceText => headerView.VoiceText;
-
-        /// <summary>Заполнение полосы уровня звука: переходник к подвиду (T111f8pg2).</summary>
-        private Border voiceLevelFill => headerView.VoiceLevelFill;
-
-        /// <summary>Блок голоса: текст состояния и полоса уровня. Переходник к подвиду (T111f8pg2).</summary>
-        private StackPanel voiceBox => headerView.VoiceBox;
 
         /// <summary>Кнопка микрофона в шапке: голос включается и выключается (S90, T82).</summary>
         public event Action? VoiceToggled;
@@ -485,10 +300,10 @@ namespace PlayerTrial
             // сдвиг «‹ …» от левого края зависит от ширины плашки, а она своя на каждом
             // экране (текст уровня); SizeChanged переигрывает UpdatePlateOffsets (T109lb2)
             backButton.SizeChanged += (s, e) => UpdatePlateOffsets();
-            voiceButton.Click += (s, e) => VoiceToggled?.Invoke();
-            tutorialSoundButton.Click += (s, e) => TutorialSpeakerToggled?.Invoke();
-            profileButton.SizeChanged += (s, e) => UpdatePlateOffsets();
-            headerGearButton.Click += (s, e) => DebugRequested?.Invoke();
+            headerView.VoiceButton.Click += (s, e) => VoiceToggled?.Invoke();
+            headerView.TutorialSoundButton.Click += (s, e) => TutorialSpeakerToggled?.Invoke();
+            headerView.ProfileButton.SizeChanged += (s, e) => UpdatePlateOffsets();
+            headerView.GearButton.Click += (s, e) => DebugRequested?.Invoke();
 
             // «Параметры сцены» (S117, T109t1): подвид SceneParamsView строит колонки таблицы
             // (T111f8pg3); таблица остаётся полем класса, поля и пересадку в поле содержания
@@ -549,11 +364,11 @@ namespace PlayerTrial
                 BuildLoginUserSceneHost, MakeLoginScenePanelTuple);
             loginScreen.SizeChanged += (s, e) => UpdateLoginPanelSizes();
             loginStateBlockView = new LoginStateBlockView();
-            loginDuoPanelView = new LoginDuoPanelView(loginState, BuildDuoSideRow, MakeDuoBar);
-            Grid.SetColumn(loginState, 1);
-            Grid.SetRow(loginState, 2); // блок входа ниже шапки (T109lm): строки 3-6 входа
-            Grid.SetRowSpan(loginState, 4);
-            loginScreen.Children.Add(loginState);
+            loginDuoPanelView = new LoginDuoPanelView(loginStateBlockView.State, BuildDuoSideRow, MakeDuoBar);
+            Grid.SetColumn(loginStateBlockView.State, 1);
+            Grid.SetRow(loginStateBlockView.State, 2); // блок входа ниже шапки (T109lm): строки 3-6 входа
+            Grid.SetRowSpan(loginStateBlockView.State, 4);
+            loginScreen.Children.Add(loginStateBlockView.State);
 
             // экран обучения жестам и колонка текста шага (T111f8pg1): построение уехало в
             // подвид TutorialView; точки шагов строит делегат BuildTutorialDots
@@ -587,7 +402,7 @@ namespace PlayerTrial
 
         /// <summary>Новая ли рамка показана (T110y1): полоса кнопок снизу или прежняя сетка
         /// «ряд 1 / ряд 2»; выбирает UseBandFrame.</summary>
-        public bool IsBandFrame => bandFrame;
+        public bool IsBandFrame => band.IsBandFrame;
 
         /// <summary>Надписи кнопок полосы в порядке (T110y1); полосы нет — пусто
         /// (подвид `BandFrame`, T111f8l).</summary>
@@ -642,7 +457,7 @@ namespace PlayerTrial
         /// чистый `StatusTexts.Resolve` (T111f8l).</summary>
         internal void SetStatusLine(string text) // internal: ProfileScreens (T111f8pr5)
         {
-            statusHint.Text = StatusTexts.Resolve(text, CurrentScreen, sceneSetupStep, bandFrame, confirmMethods);
+            statusHint.Text = StatusTexts.Resolve(text, CurrentScreen, sceneSetupStep, band.IsBandFrame, confirmMethods);
         }
 
         /// <summary>Фактический верх поля содержания в координатах корня (T110y3f): поле стоит

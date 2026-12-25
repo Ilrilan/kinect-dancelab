@@ -42,13 +42,13 @@ namespace PlayerTrial
             // перезаписи мерок вопроса нет
             if (chrome.LoginDuoConfirmOffer)
             {
-                chrome.loginDuoPanel.Visibility = Visibility.Collapsed;
+                chrome.loginDuoPanelView.Panel.Visibility = Visibility.Collapsed;
                 chrome.loginProgress.Visibility = Visibility.Collapsed;
                 chrome.loginButtons.Visibility = Visibility.Visible;
                 chrome.loginHeading.Text = "В кадре двое. Играем вдвоём?";
                 chrome.loginNote.Text = "Кивните — да, покачайте головой — нет. Поодиношке — пусть второй выйдет из кадра";
-                chrome.loginDigit.Text = string.Empty;
-                chrome.loginDigitCaption.Text = string.Empty;
+                chrome.loginStateBlockView.Digit.Text = string.Empty;
+                chrome.loginStateBlockView.DigitCaption.Text = string.Empty;
                 if (chrome.loginProgress.Child is Border confirmFill)
                 {
                     confirmFill.Width = 0;
@@ -59,7 +59,7 @@ namespace PlayerTrial
             }
 
             // блок входа вдвоём виден только в режиме duo (его ведёт UpdateLoginDuo)
-            chrome.loginDuoPanel.Visibility = Visibility.Collapsed;
+            chrome.loginDuoPanelView.Panel.Visibility = Visibility.Collapsed;
             chrome.loginProgress.Visibility = Visibility.Visible;
             chrome.loginButtons.Visibility = Visibility.Visible;
             var phase = chrome.loginRitualState.RitualState.Phase;
@@ -141,10 +141,10 @@ namespace PlayerTrial
 
             // цифра счёта (S63, T72a): счёт руководителя виден, пока ритуал не завершён и не сорван
             var showDigit = chrome.loginRitualState.LeaderCount > 0 && phase != RitualPhase.Done && phase != RitualPhase.TimedOut;
-            chrome.loginDigit.Text = showDigit
+            chrome.loginStateBlockView.Digit.Text = showDigit
                 ? chrome.loginRitualState.LeaderCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : string.Empty;
-            chrome.loginDigitCaption.Text = showDigit ? chrome.loginRitualState.LeaderCaption : string.Empty;
+            chrome.loginStateBlockView.DigitCaption.Text = showDigit ? chrome.loginRitualState.LeaderCaption : string.Empty;
 
             // полоса прогресса человека (S63, T72a): заполнение слева шириной Progress01 * 320
             if (chrome.loginProgress.Child is Border fill)
@@ -173,10 +173,10 @@ namespace PlayerTrial
             // «Да, вдвоём», Cancel «Нет, один» с условием DuoConfirmOffer
             if (chrome.LoginDuoConfirmOffer)
             {
-                chrome.duoConfirmButton.Visibility = Visibility.Visible;
-                chrome.duoDeclineButton.Visibility = Visibility.Visible;
-                chrome.loginButtons.Children.Add(chrome.duoConfirmButton);
-                chrome.loginButtons.Children.Add(chrome.duoDeclineButton);
+                chrome.loginDuoPanelView.DuoConfirmButton.Visibility = Visibility.Visible;
+                chrome.loginDuoPanelView.DuoDeclineButton.Visibility = Visibility.Visible;
+                chrome.loginButtons.Children.Add(chrome.loginDuoPanelView.DuoConfirmButton);
+                chrome.loginButtons.Children.Add(chrome.loginDuoPanelView.DuoDeclineButton);
                 return;
             }
 

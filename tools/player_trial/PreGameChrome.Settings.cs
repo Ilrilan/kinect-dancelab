@@ -271,7 +271,7 @@ namespace PlayerTrial
         {
             var shown = GestureHints.HintTextFor(CurrentScreen, confirmMethods); // что видно игроку при пустом сообщении
             confirmMethods = methods;
-            if (bandFrame && statusHint.Text == shown)
+            if (band.IsBandFrame && statusHint.Text == shown)
             {
                 SetStatusLine(string.Empty); // пересобрать подсказку по новой маске (S156, T156)
             }

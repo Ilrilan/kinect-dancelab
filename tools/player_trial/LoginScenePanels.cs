@@ -100,7 +100,7 @@ namespace PlayerTrial
             // высота холстов (T110g2, S122): подписи и рамки панелей целиком в высоте строк 2-6
             const double rowsShare = 83.0 / 100.0; // строки 2-6 входа: 83 из 100 долей высоты
             const double panelHeightChrome = 6 + (2 * 24) + 2 + (2 * 12); // отступ подписи 6, поля холста 24, рамка 1, поля рамки 12
-            var labelHeight = Math.Max(chrome.loginLeaderLabel.ActualHeight, chrome.loginUserLabel.ActualHeight);
+            var labelHeight = Math.Max(chrome.loginScenesView.LeaderLabel.ActualHeight, chrome.loginScenesView.UserLabel.ActualHeight);
             if (labelHeight <= 0)
             {
                 labelHeight = 32; // подпись 24 пт до первой разметки: оценка высоты строки

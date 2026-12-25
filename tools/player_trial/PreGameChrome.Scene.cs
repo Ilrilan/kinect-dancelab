@@ -75,7 +75,7 @@ namespace PlayerTrial
         /// регрессия читает сводку нарисованного.</summary>
         public SceneCanvas Scene3dCanvas => scene3dCanvas;
         /// <summary>Видимость подписи «Сцена не настроена» на 3D сцене — для проверок регрессии (T109t2).</summary>
-        public Visibility Scene3dCaptionVisibility => scene3dCaption.Visibility;
+        public Visibility Scene3dCaptionVisibility => scene3dView.Caption.Visibility;
         /// <summary>Экран 3D сцены (S118, T109t2; рамка редакции 3, T110y3b): сцена из последнего
         /// SetScene — телевизор, сенсоры, пол, игрок; рисунок и подписи в поле содержания,
         /// полосы нет; сцены нет — холст рисует пол и скелеты, подпись «Сцена не настроена»;
@@ -98,7 +98,7 @@ namespace PlayerTrial
             band.SetBand(false);
             scene3dCanvas.SetAxonScene(
                 sceneData.Screen, sceneData.Floor, sceneData.PlayerStart, sceneData.FacingDeg, sceneData.Sensors);
-            scene3dCaption.Visibility = sceneData.Screen == null ? Visibility.Visible : Visibility.Collapsed;
+            scene3dView.Caption.Visibility = sceneData.Screen == null ? Visibility.Visible : Visibility.Collapsed;
         }
 
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---

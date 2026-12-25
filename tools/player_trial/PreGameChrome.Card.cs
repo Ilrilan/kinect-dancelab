@@ -136,7 +136,7 @@ namespace PlayerTrial
         /// Сборку ведёт PreviewScreens (T111f8sl26).</summary>
         private void RebuildPreviewOffer()
         {
-            PreviewScreens.BuildOffer(contentPanel, contentRowElements, contentRowButtons, cardsRowElements,
+            PreviewScreens.BuildOffer(contentPanel, contentRowElements, contentRowButtons, band.CardsRowElements,
                 label => contentRowLabel = label, band.SetBand, LayoutHeight);
         }
         /// <summary>Экран «Показ закончен» (S106, trial-dance-flow.md, T109o2; рамка редакции 3,
@@ -145,7 +145,7 @@ namespace PlayerTrial
         /// (в главное меню). Сборку ведёт PreviewScreens (T111f8sl26).</summary>
         private void RebuildPreviewDone()
         {
-            PreviewScreens.BuildDone(contentPanel, contentRowElements, contentRowButtons, cardsRowElements,
+            PreviewScreens.BuildDone(contentPanel, contentRowElements, contentRowButtons, band.CardsRowElements,
                 label => contentRowLabel = label, band.SetBand, LayoutHeight);
         }
         /// <summary>Строка состояния (S145, S146, T109lc): на карточке — название, сложность,

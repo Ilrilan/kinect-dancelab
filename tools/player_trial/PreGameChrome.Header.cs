@@ -53,7 +53,7 @@ namespace PlayerTrial
         {
             if (!voiceAllowed)
             {
-                voiceButton.Visibility = Visibility.Collapsed; // выключен в «Настройках»: кнопки микрофона в шапке нет
+                headerView.VoiceButton.Visibility = Visibility.Collapsed; // выключен в «Настройках»: кнопки микрофона в шапке нет
             }
         }
 
@@ -74,7 +74,7 @@ namespace PlayerTrial
             var hide = CurrentScreen == PreGameScreen.SceneSetup && sceneSetupStep == SceneSetupStep.Points;
             noButton.Tag = hide ? "no-gesture" : null;
             backButton.Tag = hide ? "no-gesture" : null;
-            profileButton.Tag = hide ? "no-gesture" : null;
+            headerView.ProfileButton.Tag = hide ? "no-gesture" : null;
         }
         /// <summary>Текст плашки профиля в шапке (T107c): при duo — имена обоих, иначе имя текущего профиля.</summary>
         public string ProfilePlateText => profilePlateText;
@@ -82,14 +82,14 @@ namespace PlayerTrial
         internal Button NoButton => noButton;
         /// <summary>Видимость кнопки микрофона в шапке — для безоконных проверок S156 (T156):
         /// голос, выключенный в настройках, кнопку прячет.</summary>
-        internal Visibility VoiceButtonVisibility => voiceButton.Visibility;
+        internal Visibility VoiceButtonVisibility => headerView.VoiceButton.Visibility;
         /// <summary>Плашка профиля в шапке (S67, T68; T107c): содержимое и подпись строит
         /// ProfilePlateContent (T111f8sl12); при duo — имена обоих игроков («Аня и Михаил»),
         /// иначе имя текущего профиля или приглашение выбрать.</summary>
         private void RebuildProfilePlate()
         {
             var plate = ProfilePlateContent.Build(duoHeaderOn, duoHeaderText, profileState.Current, ColorBrush);
-            profileButton.Content = plate.Content;
+            headerView.ProfileButton.Content = plate.Content;
             profilePlateText = plate.Text;
         }
         /// <summary>Шапка называет обоих игроков (trial-duel, S2, T107c): плашка профиля показывает
@@ -108,12 +108,12 @@ namespace PlayerTrial
         /// </summary>
         public void SetVoice(VoiceStatus status, double level01, string lastPhrase)
         {
-            voiceText.Text = VoiceHeaderText.For(status, lastPhrase);
-            voiceButton.Opacity = status == VoiceStatus.Listening ? 1.0 : 0.5;
-            voiceLevelFill.Width = VoiceHeaderText.LevelWidth(level01);
+            headerView.VoiceText.Text = VoiceHeaderText.For(status, lastPhrase);
+            headerView.VoiceButton.Opacity = status == VoiceStatus.Listening ? 1.0 : 0.5;
+            headerView.VoiceLevelFill.Width = VoiceHeaderText.LevelWidth(level01);
             if (!voiceAllowed)
             {
-                voiceButton.Visibility = Visibility.Collapsed; // выключен в «Настройках»: кнопки микрофона в шапке нет (S156, T156)
+                headerView.VoiceButton.Visibility = Visibility.Collapsed; // выключен в «Настройках»: кнопки микрофона в шапке нет (S156, T156)
             }
         }
         /// <summary>Плашки шапки, видимые на показанном экране («‹ Назад», заголовок, шестерёнка,
@@ -127,19 +127,19 @@ namespace PlayerTrial
                 plates.Add(backButton);
             }
 
-            if (breadcrumbs.Visibility == Visibility.Visible)
+            if (headerView.Breadcrumbs.Visibility == Visibility.Visible)
             {
-                plates.Add(breadcrumbs);
+                plates.Add(headerView.Breadcrumbs);
             }
 
-            if (headerGearButton.Visibility == Visibility.Visible)
+            if (headerView.GearButton.Visibility == Visibility.Visible)
             {
-                plates.Add(headerGearButton);
+                plates.Add(headerView.GearButton);
             }
 
-            if (profileButton.Visibility == Visibility.Visible)
+            if (headerView.ProfileButton.Visibility == Visibility.Visible)
             {
-                plates.Add(profileButton);
+                plates.Add(headerView.ProfileButton);
             }
 
             return plates;
@@ -150,13 +150,13 @@ namespace PlayerTrial
         /// разметки: проход идёт после расстановки видимости шапки (SetBreadcrumbs).</summary>
         internal void UpdatePlateOffsets() // internal: ChromeGridMetrics (T111f8pg6)
         {
-            if (root.ActualHeight <= 0 || headerGearButton == null)
+            if (root.ActualHeight <= 0 || headerView.GearButton == null)
             {
                 return; // окно ещё не разметлено или шапка не собрана
             }
 
             UpdateVoiceButtonVisibility(); // после расстановки видимости шапки (SetBreadcrumbs): голос выключен в настройках — кнопки нет (S156, T156)
-            HeaderPlateOffsets.Apply(root, noButton, backButton, profileButton, headerGearButton, headerRightPanel, header);
+            HeaderPlateOffsets.Apply(root, noButton, backButton, headerView.ProfileButton, headerView.GearButton, headerView.RightPanel, header);
         }
 
 

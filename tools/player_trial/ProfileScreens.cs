@@ -88,7 +88,7 @@ namespace PlayerTrial
             chrome.contentRowButtons,
             value => chrome.contentRowLabel = value,
             chrome.band.SetBand,
-            chrome.cardsRowElements,
+            chrome.band.CardsRowElements,
             chrome.measuresScreen,
             chrome.ProfileById);
 

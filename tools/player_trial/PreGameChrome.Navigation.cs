@@ -40,8 +40,8 @@ namespace PlayerTrial
         /// экранов до трека, ScreenPanelsVisibility (T111f8sl27); тип без состояния, строится
         /// на вызов, элементы берутся с мест.</summary>
         private ScreenPanelsVisibility PanelsVisibility => new ScreenPanelsVisibility(
-            loginScreen, measuresScreen, statusHint, tutorialMentorPanel, sceneCheckScreen,
-            sceneSetupScreen, scene3dScreen, sceneParamsTable, sceneSetupPointsLayer, sceneSetupTopStrip);
+            loginScreen, measuresScreen, statusHint, tutorialView.MentorPanel, sceneCheckScreen,
+            sceneSetupScreenView.Screen, scene3dScreen, sceneParamsTable, sceneSetupScreenView.PointsLayer, sceneSetupTopStrip);
         /// <summary>Перестройки по экрану (S140): перечень Rebuild-вызовов одной смены экрана,
         /// ScreenRebuilds (T111f8sl27); таблица строится лениво — инициализатор поля не может
         /// звать методы экземпляра.</summary>
@@ -74,7 +74,7 @@ namespace PlayerTrial
             [PreGameScreen.PreviewDone] = RebuildPreviewDone, // «Показ закончен» (S106, T109o2)
         });
         /// <summary>Текст шапки (заголовок экрана) — для проверок регрессии (S142, T96).</summary>
-        public string HeaderText => breadcrumbs.Text;
+        public string HeaderText => headerView.Breadcrumbs.Text;
         /// <summary>Открывает последнюю страницу листания карточек (T98, раздел 12): состояние
         /// снимка library-full-last.</summary>
         public void ShowLastPage()
@@ -113,7 +113,7 @@ namespace PlayerTrial
 
             CurrentScreen = screen;
             UpdateHeaderTargetTags(); // плашки шапки вне целей на шаге показов настройки (T110y3b)
-            if (bandFrame)
+            if (band.IsBandFrame)
             {
                 // на экранах рамки, пока строку не заняло особое сообщение экрана, стоит
                 // подсказка жестов из словаря (правка первого контура T110y1b); сообщение,
@@ -229,14 +229,14 @@ namespace PlayerTrial
             noButton.Visibility = NoButtonShown(CurrentScreen) ? Visibility.Visible : Visibility.Collapsed;
             UpdatePlateOffsets(); // отступы плашек слева по видимой «Нет» (S155, T155)
             // кнопка звука обучения (S81): только на обучении
-            tutorialSoundButton.Visibility = CurrentScreen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
+            headerView.TutorialSoundButton.Visibility = CurrentScreen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
             // индикатор голоса (S86): виден на экранах стиля, записей, карточки записи, экранах
             // профилей и обучения
             var voiceScreen = CurrentScreen == PreGameScreen.Styles || CurrentScreen == PreGameScreen.Records
                 || CurrentScreen == PreGameScreen.Record || CurrentScreen == PreGameScreen.Tutorial
                 || IsProfileScreen(CurrentScreen);
-            voiceButton.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
-            voiceBox.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
+            headerView.VoiceButton.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
+            headerView.VoiceBox.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
             // «‹ Назад» (S142): на входе и в главном меню кнопки нет, на остальных текст по
             // уровню; на быстрой проверке шапка общая — «‹ Главное» (S114, T109t4)
             backButton.Visibility = CurrentScreen == PreGameScreen.Login || CurrentScreen == PreGameScreen.Menu
@@ -247,7 +247,7 @@ namespace PlayerTrial
                 15, GameStyle.Solid(GameStyle.TextColor));
             // заголовок по экрану: чистая таблица ScreenTitles (T111f8sl4); название записи
             // карточки даёт RecordTitle (S145, уточнение 18.12.2026; T109lm)
-            breadcrumbs.Text = ScreenTitles.For(CurrentScreen, stubTitle, genreCode,
+            headerView.Breadcrumbs.Text = ScreenTitles.For(CurrentScreen, stubTitle, genreCode,
                 currentRecord == null ? null : RecordTitle(currentRecord));
         }
 

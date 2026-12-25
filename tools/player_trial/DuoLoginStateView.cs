@@ -59,9 +59,9 @@ namespace PlayerTrial
             }
 
             duoLoginOn = on;
-            chrome.loginDuoSceneFrame.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            chrome.loginLeaderPanel.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
-            chrome.loginUserPanel.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            chrome.loginScenesView.DuoSceneFrame.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            chrome.loginScenesView.LeaderPanel.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            chrome.loginScenesView.UserPanel.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
             if (on)
             {
                 if (chrome.CurrentScreen == PreGameScreen.Login)
@@ -88,9 +88,9 @@ namespace PlayerTrial
         /// силуэты мест слева и справа; счёт руководителя общий с одиночным входом.</summary>
         public void SetRitualSceneDuo(CanonicalFrame leader, CanonicalFrame? left, CanonicalFrame? right, int count, string caption)
         {
-            SetDuoSilhouette(chrome.loginDuoCenter, leader);
-            SetDuoSilhouette(chrome.loginDuoLeft, left);
-            SetDuoSilhouette(chrome.loginDuoRight, right);
+            SetDuoSilhouette(chrome.loginScenesView.DuoCenter, leader);
+            SetDuoSilhouette(chrome.loginScenesView.DuoLeft, left);
+            SetDuoSilhouette(chrome.loginScenesView.DuoRight, right);
             chrome.loginRitualState.LeaderCount = count;
             chrome.loginRitualState.LeaderCaption = caption;
             if (chrome.CurrentScreen == PreGameScreen.Login)
@@ -159,34 +159,34 @@ namespace PlayerTrial
             chrome.loginHeading.Text = duoHeading;
             chrome.loginNote.Text = duoNote;
             var showDigit = chrome.loginRitualState.LeaderCount > 0 && !duoPlayVisible;
-            chrome.loginDigit.Text = showDigit
+            chrome.loginStateBlockView.Digit.Text = showDigit
                 ? chrome.loginRitualState.LeaderCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : string.Empty;
-            chrome.loginDigitCaption.Text = showDigit ? chrome.loginRitualState.LeaderCaption : string.Empty;
+            chrome.loginStateBlockView.DigitCaption.Text = showDigit ? chrome.loginRitualState.LeaderCaption : string.Empty;
             chrome.loginProgress.Visibility = Visibility.Collapsed;
             chrome.loginButtons.Visibility = Visibility.Collapsed;
-            chrome.loginDuoPanel.Visibility = Visibility.Visible;
+            chrome.loginDuoPanelView.Panel.Visibility = Visibility.Visible;
             chrome.duoLeftLine.Text = duoLeftLineText;
             chrome.duoRightLine.Text = duoRightLineText;
-            if (chrome.duoLeftBar.Child is Border leftFill)
+            if (chrome.loginDuoPanelView.DuoLeftBar.Child is Border leftFill)
             {
                 leftFill.Width = Math.Max(0.0, Math.Min(1.0, duoLeftProgress01)) * 320;
             }
 
-            if (chrome.duoRightBar.Child is Border rightFill)
+            if (chrome.loginDuoPanelView.DuoRightBar.Child is Border rightFill)
             {
                 rightFill.Width = Math.Max(0.0, Math.Min(1.0, duoRightProgress01)) * 320;
             }
 
-            chrome.duoLeftSoloButton.Visibility = duoLeftButtons == PreGameChrome.DuoSlotButtons.Solo
+            chrome.loginDuoPanelView.DuoLeftSoloButton.Visibility = duoLeftButtons == PreGameChrome.DuoSlotButtons.Solo
                 ? Visibility.Visible
                 : Visibility.Collapsed;
-            chrome.duoRightSoloButton.Visibility = duoRightButtons == PreGameChrome.DuoSlotButtons.Solo
+            chrome.loginDuoPanelView.DuoRightSoloButton.Visibility = duoRightButtons == PreGameChrome.DuoSlotButtons.Solo
                 ? Visibility.Visible
                 : Visibility.Collapsed;
-            RebuildDuoExtraRow(chrome.duoLeftExtra, duoLeftButtons, PlayerSide.Left);
-            RebuildDuoExtraRow(chrome.duoRightExtra, duoRightButtons, PlayerSide.Right);
-            chrome.duoPlayButton.Visibility = duoPlayVisible ? Visibility.Visible : Visibility.Collapsed;
+            RebuildDuoExtraRow(chrome.loginDuoPanelView.DuoLeftExtra, duoLeftButtons, PlayerSide.Left);
+            RebuildDuoExtraRow(chrome.loginDuoPanelView.DuoRightExtra, duoRightButtons, PlayerSide.Right);
+            chrome.loginDuoPanelView.DuoPlayButton.Visibility = duoPlayVisible ? Visibility.Visible : Visibility.Collapsed;
 
             // пары ответов вида на входе вдвоём нет (T111f4, «Механизм» п.7): кивок и
             // покачивание головы идут командами Confirm и Cancel в строки голоса шага Duo,

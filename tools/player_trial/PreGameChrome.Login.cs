@@ -49,15 +49,15 @@ namespace PlayerTrial
         /// <summary>Строка «Справа: …» входа вдвоём — для проверок регрессии (T107c).</summary>
         public string LoginDuoRightLine => duoRightLine.Text;
         /// <summary>Кнопка «Играть вдвоём» входа вдвоём; не показана — null (T107c).</summary>
-        public Button? LoginDuoPlayButton => duoLoginView.LoginOn && duoPlayButton.Visibility == Visibility.Visible ? duoPlayButton : null;
+        public Button? LoginDuoPlayButton => duoLoginView.LoginOn && loginDuoPanelView.DuoPlayButton.Visibility == Visibility.Visible ? loginDuoPanelView.DuoPlayButton : null;
         /// <summary>Кнопка «Да, вдвоём» вопроса входа; вопрос не показан — null (trial-duel-change,
         /// T110z1; условие вопроса — свойство LoginDuoConfirmOffer, T110g3).</summary>
         public Button? LoginDuoConfirmButton => LoginDuoConfirmOffer
-            && duoConfirmButton.Visibility == Visibility.Visible ? duoConfirmButton : null;
+            && loginDuoPanelView.DuoConfirmButton.Visibility == Visibility.Visible ? loginDuoPanelView.DuoConfirmButton : null;
         /// <summary>Кнопка «Нет, один» вопроса входа; вопрос не показан — null (trial-duel-change,
         /// T110z1; условие вопроса — свойство LoginDuoConfirmOffer, T110g3).</summary>
         public Button? LoginDuoDeclineButton => LoginDuoConfirmOffer
-            && duoDeclineButton.Visibility == Visibility.Visible ? duoDeclineButton : null;
+            && loginDuoPanelView.DuoDeclineButton.Visibility == Visibility.Visible ? loginDuoPanelView.DuoDeclineButton : null;
         /// <summary>Заголовок вопроса «Играем вдвоём?» — для проверок (trial-duel-change, T110z1;
         /// условие вопроса — свойство LoginDuoConfirmOffer, T110g3); вопрос не показан — пусто.</summary>
         public string LoginDuoConfirmHeading => LoginDuoConfirmOffer
@@ -69,7 +69,7 @@ namespace PlayerTrial
             ? loginNote.Text
             : string.Empty;
         /// <summary>Кнопка «Войти одному» левого места; входа вдвоём нет — null (T107c).</summary>
-        public Button? LoginDuoLeftSoloButton => duoLoginView.LoginOn ? duoLeftSoloButton : null;
+        public Button? LoginDuoLeftSoloButton => duoLoginView.LoginOn ? loginDuoPanelView.DuoLeftSoloButton : null;
         /// <summary>Режим входа вдвоём: сцена и блок состояния на две строки (trial-duel, раздел 4, T107c2).</summary>
         public bool LoginDuoMode => duoLoginView.LoginOn;
         /// <summary>Показан вопрос «Играем вдвоём?» на одиночном входе (trial-duel-change, T110z1):
@@ -93,8 +93,8 @@ namespace PlayerTrial
         /// </summary>
         public Button? LoginDuoSideButton(int side, string text)
         {
-            return FindDuoButton(side == 0 ? duoLeftRow : duoRightRow, text)
-                ?? FindDuoButton(side == 0 ? duoLeftExtra : duoRightExtra, text);
+            return FindDuoButton(side == 0 ? loginDuoPanelView.DuoLeftRow : loginDuoPanelView.DuoRightRow, text)
+                ?? FindDuoButton(side == 0 ? loginDuoPanelView.DuoLeftExtra : loginDuoPanelView.DuoRightExtra, text);
         }
         private static Button? FindDuoButton(Panel panel, string text)
         {
@@ -127,8 +127,8 @@ namespace PlayerTrial
 
                 try
                 {
-                    return loginDuoSceneFrame.TransformToAncestor(root).TransformBounds(
-                        new Rect(0, 0, loginDuoSceneFrame.ActualWidth, loginDuoSceneFrame.ActualHeight));
+                    return loginScenesView.DuoSceneFrame.TransformToAncestor(root).TransformBounds(
+                        new Rect(0, 0, loginScenesView.DuoSceneFrame.ActualWidth, loginScenesView.DuoSceneFrame.ActualHeight));
                 }
                 catch (InvalidOperationException)
                 {
@@ -146,18 +146,18 @@ namespace PlayerTrial
         public Rect LoginScreenBounds => LoginElementBounds(loginScreen);
         /// <summary>Границы блока состояния входа в координатах корня (T110g2) — для проверки
         /// «блок состояния входа вдвоём правее сцены и не наезжает на неё».</summary>
-        public Rect LoginStateBounds => LoginElementBounds(loginState);
+        public Rect LoginStateBounds => LoginElementBounds(loginStateBlockView.State);
         /// <summary>Границы строк мест и кнопок входа вдвоём в координатах корня (T110g2) —
         /// для проверки «строки мест и кнопки входа вдвоём внутри площади».</summary>
-        public Rect LoginDuoRowsBounds => LoginElementBounds(loginDuoPanel);
+        public Rect LoginDuoRowsBounds => LoginElementBounds(loginDuoPanelView.Panel);
         /// <summary>Границы подписи и рамки панели «Эталон» в координатах корня (T110g2) —
         /// для проверки «подписи и рамки не обрезаны».</summary>
-        public Rect LoginLeaderLabelBounds => LoginElementBounds(loginLeaderLabel);
-        public Rect LoginLeaderFrameBounds => LoginElementBounds(loginLeaderFrame);
+        public Rect LoginLeaderLabelBounds => LoginElementBounds(loginScenesView.LeaderLabel);
+        public Rect LoginLeaderFrameBounds => LoginElementBounds(loginScenesView.LeaderFrame);
         /// <summary>Границы подписи и рамки панели «Вы» в координатах корня (T110g2) —
         /// для проверки «подписи и рамки не обрезаны».</summary>
-        public Rect LoginUserLabelBounds => LoginElementBounds(loginUserLabel);
-        public Rect LoginUserFrameBounds => LoginElementBounds(loginUserFrame);
+        public Rect LoginUserLabelBounds => LoginElementBounds(loginScenesView.UserLabel);
+        public Rect LoginUserFrameBounds => LoginElementBounds(loginScenesView.UserFrame);
         /// <summary>Границы элемента входа в координатах корня экранов до трека (T110g2):
         /// прямоугольник фактического размера; элемент ещё не в дереве (старт окна) — пустой.</summary>
         private Rect LoginElementBounds(FrameworkElement element)

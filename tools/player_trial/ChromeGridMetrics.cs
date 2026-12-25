@@ -31,10 +31,10 @@ namespace PlayerTrial
             }
 
             var plateHeight = 0.05 * height;
-            chrome.backButton.MinHeight = plateHeight;
-            chrome.profileButton.MinHeight = plateHeight;
+            chrome.headerView.BackButton.MinHeight = plateHeight;
+            chrome.headerView.ProfileButton.MinHeight = plateHeight;
             chrome.UpdatePlateOffsets();
-            if (chrome.bandFrame)
+            if (chrome.band.IsBandFrame)
             {
                 chrome.band.ApplyBandFrameMetrics(); // строки рамки, шапка 0,154 H, полоса и индикатор (T110y1)
             }
@@ -59,8 +59,8 @@ namespace PlayerTrial
             chrome.scene3dCanvas.LabelFontSize = 0.02 * height;
             // экран «Ракурс»: направление положения (вторая строка подписи) — 0,025 высоты
             // площади, номер остаётся («Размеры шрифтов», 19.12.2026); полоса положений
-            // стоит в bandPanel (T110y2)
-            CameraRowsBuilder.ApplyDirectionFonts(chrome.bandPanel, chrome.bandPanel, 0.025 * height);
+            // стоит в band.BandPanel (T110y2)
+            CameraRowsBuilder.ApplyDirectionFonts(chrome.band.BandPanel, chrome.band.BandPanel, 0.025 * height);
             // блок входа: заголовок («Привет, …») 0,04 высоты площади, подсказка
             // «Встаньте в кадр и повторите» 0,028 («Размеры шрифтов», 19.12.2026)
             chrome.loginHeading.FontSize = 0.04 * height;
@@ -72,18 +72,18 @@ namespace PlayerTrial
             // высоты; сцена 420x520 вписывается в панель целым масштабом, поля рамки 12 и
             // линия 1 учтены
             var (mentorLeft, mentorWidth) = chrome.MentorPanelGeometry(width, height);
-            chrome.tutorialMentorPanel.Width = mentorWidth;
+            chrome.tutorialView.MentorPanel.Width = mentorWidth;
             // левый край панели — левый край первого слота ряда содержания без листания
             // (T110y3g): пересчёт при смене размера окна вместе с остальной геометрией; правое
             // и вертикальное поля — 12
-            chrome.tutorialMentorPanel.Margin = new Thickness(mentorLeft, 12, 12, 12);
+            chrome.tutorialView.MentorPanel.Margin = new Thickness(mentorLeft, 12, 12, 12);
             chrome.PlaceTutorialColumn(); // колонка текста шага справа от панели (T110y3e)
             var innerW = Math.Max(1.0, mentorWidth - 26.0);
-            var panelHeight = chrome.tutorialMentorPanel.ActualHeight > 0 ? chrome.tutorialMentorPanel.ActualHeight : 0.60 * height;
+            var panelHeight = chrome.tutorialView.MentorPanel.ActualHeight > 0 ? chrome.tutorialView.MentorPanel.ActualHeight : 0.60 * height;
             var innerH = Math.Max(1.0, panelHeight - 26.0);
             var stageScale = Math.Min(innerW / 420.0, innerH / 520.0);
-            chrome.tutorialStageScale.ScaleX = stageScale;
-            chrome.tutorialStageScale.ScaleY = stageScale;
+            chrome.tutorialView.StageScale.ScaleX = stageScale;
+            chrome.tutorialView.StageScale.ScaleY = stageScale;
             // экраны сцены строят тексты от размеров окна: шрифты показанного экрана
             // обновляются на месте — текст и выбор ступени не сбрасываются (T109t4)
             if (chrome.CurrentScreen == PreGameScreen.SceneParams)

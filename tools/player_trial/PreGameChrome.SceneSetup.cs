@@ -36,7 +36,7 @@ namespace PlayerTrial
         /// регрессии; другой шаг или экран — null.</summary>
         public Button? SceneSetupDoneButton => sceneSetupDoneButton;
         /// <summary>Корень экрана полной настройки сцены (S112, T109t2) — для проверок регрессии.</summary>
-        public Grid SceneSetupRoot => sceneSetupScreen;
+        public Grid SceneSetupRoot => sceneSetupScreenView.Screen;
         /// <summary>Шаг полной настройки из последнего SetSceneSetupStep (S112, T109t2).</summary>
         public SceneSetupStep SetupStep => sceneSetupStep;
         /// <summary>Выбранная ступень диагонали полной настройки в дюймах (S112, T109t2);
@@ -58,7 +58,7 @@ namespace PlayerTrial
         {
             sceneSetupStep = step;
             var points = step == SceneSetupStep.Points;
-            sceneSetupPointsLayer.Visibility = points ? Visibility.Visible : Visibility.Hidden;
+            sceneSetupScreenView.PointsLayer.Visibility = points ? Visibility.Visible : Visibility.Hidden;
             sceneSetupTopStrip.Visibility = points ? Visibility.Visible : Visibility.Hidden;
             if (points)
             {
@@ -83,9 +83,9 @@ namespace PlayerTrial
             }
             else
             {
-                MoveTo(sceneSetupHint, sceneSetupTexts); // прежний порядок: подсказка, счётчик, результат
-                MoveTo(sceneSetupCounter, sceneSetupTexts);
-                MoveTo(sceneSetupResult, sceneSetupTexts);
+                MoveTo(sceneSetupHint, sceneSetupScreenView.Texts); // прежний порядок: подсказка, счётчик, результат
+                MoveTo(sceneSetupCounter, sceneSetupScreenView.Texts);
+                MoveTo(sceneSetupResult, sceneSetupScreenView.Texts);
                 sceneSetupPassLine.Visibility = Visibility.Collapsed;
                 sceneSetupPointLine.Visibility = Visibility.Collapsed;
                 // шаг «Точность низка» (S130, T110af3c, снимок): следов шага показов нет —
@@ -107,8 +107,8 @@ namespace PlayerTrial
         /// S130, T110af3a).</summary>
         private void ApplySceneSetupStepVisuals()
         {
-            SceneSetupStepPanels.Apply(sceneSetupPair, sceneSetupPlacePanel, sceneSetupLowInstructions,
-                sceneSetupFrame, sceneSetupStep);
+            SceneSetupStepPanels.Apply(sceneSetupPair, sceneSetupScreenView.PlacePanel, sceneSetupScreenView.LowInstructions,
+                sceneSetupScreenView.Frame, sceneSetupStep);
         }
         public void SetSceneSetupHint(string text) => sceneSetupStepTexts.SetSceneSetupHint(text);
         public void SetSceneSetupCounter(int shown, int total) => sceneSetupStepTexts.SetSceneSetupCounter(shown, total);
@@ -119,13 +119,13 @@ namespace PlayerTrial
         /// проверок раскладки и снимков; макет ещё не размечен — Rect.Empty.</summary>
         public Rect SceneSetupMockRect()
         {
-            return SceneSetupRects.Of(sceneSetupView, root);
+            return SceneSetupRects.Of(sceneSetupScreenView.Layout, root);
         }
         /// <summary>Прямоугольник колонки текста полной настройки в координатах корня
         /// (T109t4) — для проверок «ширина не меньше 0,34 ширины площади» и центра пары.</summary>
         public Rect SceneSetupTextRect()
         {
-            return SceneSetupRects.Of(sceneSetupTexts, root);
+            return SceneSetupRects.Of(sceneSetupScreenView.Texts, root);
         }
         public void SetSceneSetupResult(string text) => sceneSetupStepTexts.SetSceneSetupResult(text);
         public void SetSceneSetupPlaceHint(string title, string remaining) => sceneSetupStepTexts.SetSceneSetupPlaceHint(title, remaining);
@@ -167,13 +167,13 @@ namespace PlayerTrial
                 (sceneSetupPair.Parent as Panel)?.Children.Remove(sceneSetupPair);
             }
 
-            if (!ReferenceEquals(sceneSetupPlacePanel.Parent, contentPanel))
+            if (!ReferenceEquals(sceneSetupScreenView.PlacePanel.Parent, contentPanel))
             {
-                (sceneSetupPlacePanel.Parent as Panel)?.Children.Remove(sceneSetupPlacePanel);
+                (sceneSetupScreenView.PlacePanel.Parent as Panel)?.Children.Remove(sceneSetupScreenView.PlacePanel);
             }
 
             contentPanel.Children.Add(sceneSetupStep == SceneSetupStep.Place
-                ? sceneSetupPlacePanel
+                ? sceneSetupScreenView.PlacePanel
                 : sceneSetupPair);
             ApplySceneSetupStepVisuals();
 
@@ -304,10 +304,10 @@ namespace PlayerTrial
         /// <summary>Метки точек шага показов (T111f8pgs2): состояние группы живёт в типе,
         /// элементы класса и игровая площадь подаются при создании.</summary>
         private SceneSetupMarks sceneSetupMarks => sceneSetupMarksField ??= new SceneSetupMarks(
-            sceneSetupDots, sceneSetupRingTrack, sceneSetupRing, sceneSetupPointsLayer, PreGameTargetTables.SceneSetupTargetFractions,
-            root, sceneSetupView, sceneSetupFrame, sceneSetupTexts, sceneSetupHint, sceneSetupCounter,
+            sceneSetupScreenView.Dots, sceneSetupScreenView.RingTrack, sceneSetupScreenView.Ring, sceneSetupScreenView.PointsLayer, PreGameTargetTables.SceneSetupTargetFractions,
+            root, sceneSetupScreenView.Layout, sceneSetupScreenView.Frame, sceneSetupScreenView.Texts, sceneSetupHint, sceneSetupCounter,
             sceneSetupPassLine, sceneSetupPointLine, sceneSetupResult, sceneSetupPlaceTitle, sceneSetupPlaceRemaining,
-            sceneSetupLowInstructionLines, sceneSetupTopStrip);
+            sceneSetupScreenView.LowInstructionLines, sceneSetupTopStrip);
         private SceneSetupStepTexts? sceneSetupStepTextsField;
         /// <summary>Тексты шагов полной настройки (T111f8pgs2): текстовые поля группы и запись
         /// в TextBlock'и живёт в типе; элементы класса, экран и шаг подаются при создании,

@@ -33,7 +33,7 @@ namespace PlayerTrial
     {
         /// <summary>Панель наставника обучения (T110y3g): безоконная проверка снимает левый
         /// край панели против первого слота ряда содержания.</summary>
-        internal FrameworkElement TutorialMentorPanelVisual => tutorialMentorPanel;
+        internal FrameworkElement TutorialMentorPanelVisual => tutorialView.MentorPanel;
         /// <summary>Колонка текста шага обучения в поле содержания (T110y3e): на прочих
         /// экранах панель отсоединена (Visibility не переключается).</summary>
         internal bool TutorialInfoPanelAttached => ReferenceEquals(tutorialInfoPanel.Parent, contentPanel);
@@ -43,7 +43,7 @@ namespace PlayerTrial
         /// <summary>Заголовок шага обучения (T110y3e).</summary>
         internal FrameworkElement TutorialTitleVisual => tutorialTitle;
         /// <summary>Пояснение шага обучения (T110y3e).</summary>
-        internal FrameworkElement TutorialCaptionVisual => tutorialCaption;
+        internal FrameworkElement TutorialCaptionVisual => tutorialView.Caption;
         /// <summary>Точки шагов обучения (T110y3e).</summary>
         internal IReadOnlyList<FrameworkElement> TutorialDotVisuals => tutorialDots;
         /// <summary>Учебная кнопка «Нажмите жестом» (S82): окно сверяет с ней нажатия жестом.</summary>
@@ -52,23 +52,23 @@ namespace PlayerTrial
         public TutorialStep CurrentTutorialStep => tutorialStep ?? TutorialStep.Point;
         /// <summary>Видимость слоя учебного курсора обучения (S81): показан на шагах Point и Nod,
         /// скрыт на Shake и Stop — для проверок регрессии (редакция 2).</summary>
-        public Visibility TutorialCursorVisibility => tutorialCursorLayer.Visibility;
+        public Visibility TutorialCursorVisibility => tutorialView.CursorLayer.Visibility;
         /// <summary>Заголовок шага обучения — для проверок регрессии (S80, редакция 2).</summary>
         public string TutorialTitleText => tutorialTitle.Text;
         /// <summary>Счёт времени шага «Остановка танца» (S137, T109ze) — для проверок регрессии.</summary>
-        public string TutorialHoldText => tutorialHoldText.Text;
+        public string TutorialHoldText => tutorialView.HoldText.Text;
         /// <summary>Видимость счёта времени шага остановки — для проверок регрессии (T109ze).</summary>
-        public Visibility TutorialHoldVisibility => tutorialHoldText.Visibility;
+        public Visibility TutorialHoldVisibility => tutorialView.HoldText.Visibility;
         /// <summary>Сцена обучения жестам (S80-S82, T78) — для проверки переключателя S123 (T110g).</summary>
         public GhostCanvas TutorialScene => tutorialScene;
         /// <summary>Подпись оставшихся шагов обучения (S157, T157) — для проверок раскладки и регрессии.</summary>
-        internal FrameworkElement TutorialStepsLeftVisual => tutorialStepsLeft;
+        internal FrameworkElement TutorialStepsLeftVisual => tutorialView.StepsLeft;
         /// <summary>Текст подписи оставшихся шагов (S157, T157) — для проверок: сходится с планом.</summary>
-        internal string TutorialStepsLeftText => tutorialStepsLeft.Text;
+        internal string TutorialStepsLeftText => tutorialView.StepsLeft.Text;
         /// <summary>Точки шагов обучения: построение и состояния ведёт TutorialDotsTrack (T111f8sl14).</summary>
         private TutorialDotsTrack Dots => dotsTrack ??= new TutorialDotsTrack(tutorialDotsPanel, tutorialDots);
         /// <summary>Учебный курсор: видимость и положение ведёт TutorialCursorAnimator (T111f8sl14).</summary>
-        private TutorialCursorAnimator CursorMotion => cursorMotion ??= new TutorialCursorAnimator(tutorialCursorLayer, tutorialCursorRing, tutorialCursorLine);
+        private TutorialCursorAnimator CursorMotion => cursorMotion ??= new TutorialCursorAnimator(tutorialView.CursorLayer, tutorialView.CursorRing, tutorialView.CursorLine);
         /// <summary>Колонка текста шага и геометрия панели наставника: ведёт TutorialColumnPlacer (T111f8sl14).</summary>
         private TutorialColumnPlacer Column => columnPlacer ??= new TutorialColumnPlacer(root, tutorialInfoPanel, PreGameTargetTables.TutorialColumnGapFrac);
         private TutorialDotsTrack? dotsTrack;
@@ -119,14 +119,14 @@ namespace PlayerTrial
             tutorialScene.SetStaticView((520 * 0.84) / 1.9, 520 * 0.92, 210);
 
             // счёт времени шага «Остановка танца» (S137, T109ze): виден только на этом шаге
-            tutorialHoldText.Visibility = step == TutorialStep.Stop ? Visibility.Visible : Visibility.Collapsed;
+            tutorialView.HoldText.Visibility = step == TutorialStep.Stop ? Visibility.Visible : Visibility.Collapsed;
 
             CursorMotion.Update(step, tSec); // учебный курсор (S81; S157, T157): кольцо на высоте кисти наставника
         }
         /// <summary>Кнопка звука обучения (S81): голос включён или выключен.</summary>
         public void SetTutorialSpeaker(bool on)
         {
-            tutorialSoundButton.Content = on ? "🔊" : "🔇";
+            headerView.TutorialSoundButton.Content = on ? "🔊" : "🔇";
         }
         /// <summary>Экран обучения (раскладка trial-layout-gesture.md, «Обучение», T109ze; рамка
         /// редакции 3, T110y3a): в поле содержания — наставник с призраком и колонка текста
@@ -139,11 +139,11 @@ namespace PlayerTrial
             contentRowElements.Clear();
             contentRowButtons.Clear();
             contentRowLabel = null;
-            cardsRowElements.Clear();
+            band.CardsRowElements.Clear();
             // наставник и колонка текста в поле содержания (правило перевоза: отвязать от
             // прежнего хозяина — корня прежней рамки и ряда 1 — перед добавлением)
-            TargetButtons.DetachFromParent(tutorialMentorPanel);
-            contentPanel.Children.Add(tutorialMentorPanel);
+            TargetButtons.DetachFromParent(tutorialView.MentorPanel);
+            contentPanel.Children.Add(tutorialView.MentorPanel);
             TargetButtons.DetachFromParent(tutorialInfoPanel);
             tutorialInfoPanel.VerticalAlignment = VerticalAlignment.Center;
             PlaceTutorialColumn(); // колонка справа от панели уже при первом показе (T110y3e)
@@ -159,11 +159,11 @@ namespace PlayerTrial
             var step = tutorialStep ?? TutorialStep.Point;
             if (TutorialPlanSteps.IsYesStep(step))
             {
-                band.SetBandButtons(tutorialSkipButton!, tutorialPracticeButton!);
+                band.SetBandButtons(tutorialView.SkipButton!, tutorialPracticeButton!);
             }
             else
             {
-                band.SetBandButtons(tutorialSkipButton!);
+                band.SetBandButtons(tutorialView.SkipButton!);
             }
         }
         /// <summary>Панель шага обучения (S80, S82; S157, T157 — точки и подпись по плану,
@@ -174,12 +174,12 @@ namespace PlayerTrial
             var step = tutorialStep ?? TutorialStep.Point;
             var stepIndex = TutorialPlanSteps.IndexInPlan(tutorialPlan, step);
             tutorialTitle.Text = GestureLeader.Title(step);
-            tutorialCaption.Text = GestureLeader.Caption(step);
+            tutorialView.Caption.Text = GestureLeader.Caption(step);
             BuildTutorialDots(); // число точек — по плану (S157)
             Dots.Mark(stepIndex); // 0 пройдено, 1 текущая, 2 будущее — состояния точек (S157)
 
             // подпись оставшихся шагов (S157, T157): число шагов после текущего по плану
-            tutorialStepsLeft.Text = "Осталось шагов: " + Math.Max(0, tutorialPlan.Count - 1 - stepIndex)
+            tutorialView.StepsLeft.Text = "Осталось шагов: " + Math.Max(0, tutorialPlan.Count - 1 - stepIndex)
                 .ToString(System.Globalization.CultureInfo.InvariantCulture);
 
             // учебная кнопка на шагах «да» (S82, редакция 2; S157, T157): состав полосы (T110y3a)
@@ -210,7 +210,7 @@ namespace PlayerTrial
         /// S1, T110ae4): подпись показывает время удержания из настроек.</summary>
         public void SetTutorialHoldText(string text)
         {
-            tutorialHoldText.Text = text;
+            tutorialView.HoldText.Text = text;
         }
 
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
