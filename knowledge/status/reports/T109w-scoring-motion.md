@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 19:32 — прочёл спеку `specs/player/trial-scoring-motion.md`, создал отчёт.
+- 19:32 — прочёл спеку `specs/player/scoring-motion.md`, создал отчёт.
 - 19:36 — прочёл TrialScorer.cs, TrialComparer.cs, CanonicalFrame.cs, CanonicalTrack.cs, Canonicalizer.cs,
   RitualDemo.cs (стойка = PoseAt(0), руки 8°), существующие тесты скорера в CanonicalTests.cs.
   Проверил вызовы `new TrialScore(...)` в tools/player_trial/MainWindow.cs (4 места, 5 аргументов) —

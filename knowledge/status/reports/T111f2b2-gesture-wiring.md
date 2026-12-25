@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 23:32 Задача получена. Прочитал спеку trial-architecture.md целиком, arch-facts.md (раздел B) и arch-facts-press.md (разделы C: GoBack целиком, CloseProfiles, CancelEditor), классы T111f2b1 (UserInput, InputOptions, FlowActions, FlowCoordinator), PlayerFlow.cs, FlowTests.cs, участки MainWindow.cs.
+- 23:32 Задача получена. Прочитал спеку architecture.md целиком, arch-facts.md (раздел B) и arch-facts-press.md (разделы C: GoBack целиком, CloseProfiles, CancelEditor), классы T111f2b1 (UserInput, InputOptions, FlowActions, FlowCoordinator), PlayerFlow.cs, FlowTests.cs, участки MainWindow.cs.
 - 23:32 Подтверждено по коду: CloseProfiles (MainWindow:7832) ведёт в `cancelled ? Profile : preGame.ProfileReturnScreen` — путь зависит от внутреннего состояния → мост LegacyCloseProfiles. CancelEditor (PreGameChrome:7352) ведёт в `ProfileClosed` при editBackCloses/loginDuoCreateMode, иначе `Show(editBack)` — тоже мост LegacyCancelEditor. Остальные профильно-экранные ветки GoBack однозначны (Profile→Profiles, ProfileColours→ProfileEdit, ProfileDelete/History/NextUp/Measures→Profile, PreviewOffer/PreviewDone→Record): To в таблице уже верны.
 - 23:32 IsProfileScreen (PreGameChrome:4185) содержит все 8 экранов профиля: Profiles, Profile, ProfileEdit, ProfileColours, ProfileDelete, History, NextUp, Measures — все имеют строки Cancel в таблице, снимать нечего.
 - 23:40 Пишу GestureInput.cs и правки MainWindow.cs (проводка, OnGestureShake → пересылка, SetUiMode/G/ToggleVoice ставят InputOptions), затем таблицу и тесты.

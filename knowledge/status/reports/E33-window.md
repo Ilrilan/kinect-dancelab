@@ -1,6 +1,6 @@
 # E33: окно player_trial помещается в рабочую область экрана
 
-- Задача: T30 из `specs/player/trial.md` — заменить фиксированные Width=1320/Height=780 на подгон под `SystemParameters.WorkArea` (S31).
+- Задача: T30 из `specs/player/player.md` — заменить фиксированные Width=1320/Height=780 на подгон под `SystemParameters.WorkArea` (S31).
 - Дата: 2026-11-23
 - Исполнитель: implementer (flash), бриф от ПМ по результатам визуального ревью.
 

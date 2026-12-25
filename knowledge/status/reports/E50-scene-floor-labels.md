@@ -6,7 +6,7 @@
 
 ## Ход работы
 
-- [x] 1. Прочитан спека specs/player/trial.md (S40, S41, Contract «Доведения по прогону», GhostCanvas) и GhostCanvas.cs; приём пилюли из SceneCanvas.cs (DrawRoundedRectangle, поля 8/4, радиус 4)
+- [x] 1. Прочитан спека specs/player/player.md (S40, S41, Contract «Доведения по прогону», GhostCanvas) и GhostCanvas.cs; приём пилюли из SceneCanvas.cs (DrawRoundedRectangle, поля 8/4, радиус 4)
 - [x] 2. Линия пола DrawFloor поперёк взгляда камеры: th = cameraYawRad + StageFrontOffsetRad, H = (cos th, 0, −sin th), от target − 4·H до target + 4·H; подпись «пол» у проекции левого конца (x + 6, y − 16); сетка 4x4 не тронута
 - [x] 3. Подложка: LabelPillBrush #0A0B0E с альфой 0xB0, метод TextOnPill (DrawRoundedRectangle радиус 4, поля 8/4, текст FormattedText как раньше); применён к заголовку «сцена 3D (азимут …)» (позиция правого верхнего угла текста сохранена) и к «пол»
 - [x] 4. ReferenceRootX()/ReferenceRootY() + приватный ReferenceRootPoint (Solve(reference, lengths, −groundShiftU), та же проекция, что ReferenceBounds; null → NaN), XML-комментарии на русском

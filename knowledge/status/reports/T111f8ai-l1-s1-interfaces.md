@@ -3,7 +3,7 @@
 Статус: выполнено
 Исполнитель: implementer, 2026-12-22
 Копия: C:\work\dancelab-wt\ls13, ветка ls13, HEAD a5abec0
-Задание: .pm/task.md (две последовательные части); спека specs/player/trial-architecture.md,
+Задание: .pm/task.md (две последовательные части); спека specs/player/architecture.md,
 задача T111f8, третья волна; разбор knowledge/status/reports/arch-facts-login-scene-setup-split.md,
 разделы 4 и 5. Образец оформления: tools/player_trial/Attempt/IPlaybackOwner.cs.
 

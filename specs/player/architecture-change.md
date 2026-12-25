@@ -1,7 +1,7 @@
 # Изменение: фазы перехода, условия строк и идемпотентные действия в архитектуре пробы игрока
 
 > Status: done
-> Revision of: [trial-architecture.md](trial-architecture.md), [trial-play-states.md](trial-play-states.md), [trial-debug-journal.md](trial-debug-journal.md)
+> Revision of: [architecture.md](architecture.md), [play-states.md](play-states.md), [debug-journal.md](debug-journal.md)
 
 Изменение выполнено 22-24.12.2026 (этапы A, B и C) и слито в оригинальные спеки 24.12.2026. Этот файл остаётся краткой справкой: на него ссылаются комментарии кода (48 файлов) и отчёты проверок. Полным текстом контракта он больше не является, параллельной копией оригиналов не служит.
 
@@ -15,20 +15,20 @@
 
 | Что было в этом файле | Где живёт теперь |
 | --- | --- |
-| Указания владельца 22.12.2026 и правила: фазы, идемпотентность, одна правда о ходе | [trial-architecture.md](trial-architecture.md), принципы 8 и 13, сценарии SA9-SA12 (редакция 3) |
-| Ядро: типы, `PlayerFlow`, `FlowMachine` (`Rows`, `Find`, `Jump`), `PlaySteps`, `PlayGuards` | [trial-architecture.md](trial-architecture.md), раздел «Ядро: автомат состояний» |
-| Переходники: `FlowCoordinator` (фазы, очередь, отказ, `NoteProgram`), `FlowActions`, `FlowGuards`, источники | [trial-architecture.md](trial-architecture.md), раздел «Переходники: один вход команд» |
-| Состояния и таблица ступени `Play`, правила действий, условия строк, отличия от поведения до таблицы, вопросы владельцу | [trial-play-states.md](trial-play-states.md), редакция 5 |
-| Строка `flow`, строка отказа, причина действия | [trial-debug-journal.md](trial-debug-journal.md), редакция 2 |
-| Хвосты изменения для чистки кода | [trial-architecture.md](trial-architecture.md), задача T111f8ae |
+| Указания владельца 22.12.2026 и правила: фазы, идемпотентность, одна правда о ходе | [architecture.md](architecture.md), принципы 8 и 13, сценарии SA9-SA12 (редакция 3) |
+| Ядро: типы, `PlayerFlow`, `FlowMachine` (`Rows`, `Find`, `Jump`), `PlaySteps`, `PlayGuards` | [architecture.md](architecture.md), раздел «Ядро: автомат состояний» |
+| Переходники: `FlowCoordinator` (фазы, очередь, отказ, `NoteProgram`), `FlowActions`, `FlowGuards`, источники | [architecture.md](architecture.md), раздел «Переходники: один вход команд» |
+| Состояния и таблица ступени `Play`, правила действий, условия строк, отличия от поведения до таблицы, вопросы владельцу | [play-states.md](play-states.md), редакция 5 |
+| Строка `flow`, строка отказа, причина действия | [debug-journal.md](debug-journal.md), редакция 2 |
+| Хвосты изменения для чистки кода | [architecture.md](architecture.md), задача T111f8ae |
 
 ## Поведение, которое изменилось
 
-Носитель (видео или музыка), открывшийся во время отсчёта или на паузе вне смены ракурса, раньше пускался сам; теперь он следует шагу автомата и стоит. Других изменений поведения игры нет. Три вопроса о поведении (кнопка «Старт» во время показа, пробел на итогах, голосовые команды ракурса в показе на паузе) записаны в [trial-play-states.md](trial-play-states.md); до решения владельца действуют прежние правила.
+Носитель (видео или музыка), открывшийся во время отсчёта или на паузе вне смены ракурса, раньше пускался сам; теперь он следует шагу автомата и стоит. Других изменений поведения игры нет. Три вопроса о поведении (кнопка «Старт» во время показа, пробел на итогах, голосовые команды ракурса в показе на паузе) записаны в [play-states.md](play-states.md); до решения владельца действуют прежние правила.
 
 ## История
 
-Полный текст изменения (сценарии S1-S10, контракт-дельта, этапы, задачи A1-C2 с протоколом исполнения) хранится в истории git: `git show b754880:specs/player/trial-architecture-change.md`. Разбор архитектурного критика: `knowledge/status/reports/arch-critic-flow-phases.md`. Вторые контуры задач изменения: `knowledge/status/reports/critic-batch44.md` … `critic-batch53.md`. Урок о порядке «переход раньше действия»: `knowledge/zettel/flow-step-before-action.md`.
+Полный текст изменения (сценарии S1-S10, контракт-дельта, этапы, задачи A1-C2 с протоколом исполнения) хранится в истории git: `git show b754880:specs/player/architecture-change.md`. Разбор архитектурного критика: `knowledge/status/reports/arch-critic-flow-phases.md`. Вторые контуры задач изменения: `knowledge/status/reports/critic-batch44.md` … `critic-batch53.md`. Урок о порядке «переход раньше действия»: `knowledge/zettel/flow-step-before-action.md`.
 
 ## Варианты (решение)
 

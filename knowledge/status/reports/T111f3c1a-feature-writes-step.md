@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 19:50 — старт: создан отчётный файл, читаю спеку (trial-play-states.md, линза, контракт,
+- 19:50 — старт: создан отчётный файл, читаю спеку (play-states.md, линза, контракт,
   этап T111f3c1) и целевые файлы: AttemptFeature.cs (1871 строка), AttemptFlow.cs,
   FlowCoordinator.cs, MainWindow.Play.cs, MainWindow.Input.cs (ReadFlowState), MainWindow.cs
   (место создания AttemptFlow — строка 1675, НЕ MainWindow.Play.cs, как в проекте задачи).

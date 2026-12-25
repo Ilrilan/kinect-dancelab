@@ -1,4 +1,4 @@
-# Каталог записей для игры: все исполнения связок AIST++ (specs/player/trial-catalog.md, S1-S2).
+# Каталог записей для игры: все исполнения связок AIST++ (specs/player/catalog.md, S1-S2).
 # Сборка: 2026-12-16, tools/aist_import/canonical_export.py --catalog.
 # Правило выбора исполнения связки: с файлом движений -- smpl (наименьший номер ch, при равенстве имя по алфавиту), иначе coco -- минимум (headingJumpFrames + boneJumpFrames + 100*floorFlag), при равенстве минимум (maxDHeadingDeg + maxDBoneDeg), затем имя по алфавиту.
 # Итоги: всего 298, basic 120, advanced 178, smpl 145, coco 153, пропущено 0.

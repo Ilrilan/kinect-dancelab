@@ -4,7 +4,7 @@
 профиля, удаляет историю вместе с профилем, текст подтверждения удаления;
 шаги регрессии pregame.
 
-Спека: specs/player/trial-history.md (разделы: сценарии S1-S4, Contract 2
+Спека: specs/player/history.md (разделы: сценарии S1-S4, Contract 2
 «Запись попытки», 1 «Файлы», 8 «Тесты» — второй абзац).
 Файлы: tools/player_trial/MainWindow.cs, tools/player_trial/PreGameChrome.cs.
 Классы ядра: TrialAttempt, TrialHistory (готовы, не менять).
@@ -33,7 +33,7 @@
 ## Итоговый отчёт (завершение после сбоя, 2026-12-17)
 
 Код предыдущего исполнителя цел и доделок не потребовал: дифф сверён с
-контрактом (specs/player/trial-history.md, раздел 2) и фактами кода. Поле
+контрактом (specs/player/history.md, раздел 2) и фактами кода. Поле
 attemptOpen (MainWindow.cs:351), AppendAttempt (:1274) с гашением флага и
 порогом трети, точки вызова: BackToLibrary:1115, FinishPlayback:3463,
 RestartFromZero:3757, StopNow:4078; attemptOpen поднимается на первом

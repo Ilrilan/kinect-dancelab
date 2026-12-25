@@ -10,7 +10,7 @@
 Ход работы:
 - прочитан бриф, файл статуса создан
 - прочитаны VoicePhraseTable.cs (сейчас 26 команд, 17 вариантов, есть Done), VoiceTests.cs,
-  спека trial-labels.md разделы 1 и 6, два места MainWindow.cs (OnVoiceCommand, шаг 1g на строке 4719)
+  спека labels.md разделы 1 и 6, два места MainWindow.cs (OnVoiceCommand, шаг 1g на строке 4719)
 - фикстуры data/voice-fixtures: 29 wav (26 в манифесте + старые balet.wav, pop.wav, tip_shest.wav)
 - поиск по tools/ и tests/: старые имена wav-файлов встречаются только как tip_pyat.wav в MainWindow.cs:4719
 - voice_probe: имена файлов = транслитерация фразы, манифест = пары файл-фраза в порядке словаря

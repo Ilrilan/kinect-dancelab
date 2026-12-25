@@ -19,7 +19,7 @@
 
 ## Ход работы
 
-- [x] Прочитаны спека trial-history.md (S8, S9, S12; Contract 4-8), отчёты T103d1 и
+- [x] Прочитаны спека history.md (S8, S9, S12; Contract 4-8), отчёты T103d1 и
       T103d2a, ядро (Recommendations, AdvisorPrompts, TrialHistory), AdvisorClient,
       PreGameChrome (профиль, история, карточка), MainWindow (EnsureHistory,
       AppendAttempt, ApplyStartup, регрессия pregame, StopNow), Program (--game-state,

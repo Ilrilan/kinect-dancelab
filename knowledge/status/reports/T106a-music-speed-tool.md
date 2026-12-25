@@ -17,7 +17,7 @@
 ## Прогресс
 
 - [x] прочитана спека trial-sound-change.md (сценарии S7-S13, Contract п.1, 2, 5),
-      trial-sound.md раздел 1 (правило исходника), music_stretch.py, music_pick.py
+      sound.md раздел 1 (правило исходника), music_stretch.py, music_pick.py
       (audio_envelope, read_catalog, write_tsv, tsv_field, образец argparse, вызов
       music_stretch из apply: subprocess тем же интерпретатором, PYTHONIOENCODING)
 - [x] каталоги: game-catalog.txt (AIST++, 298 записей, 5-й токен smpl/coco, без

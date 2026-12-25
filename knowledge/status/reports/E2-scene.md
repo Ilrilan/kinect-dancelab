@@ -2,7 +2,7 @@
 
 E2: старт 2026-11-22 00:47:35
 
-Задача: пол сцены (S15) + режим «Сцена сенсора» (S16) в player_trial, T6 из specs/player/trial.md.
+Задача: пол сцены (S15) + режим «Сцена сенсора» (S16) в player_trial, T6 из specs/player/player.md.
 
 ## План
 1. Core: Canonicalizer.ToCanonical += double floorYm = 0; тест.
@@ -11,8 +11,8 @@ E2: старт 2026-11-22 00:47:35
 4. Верификация: build, tests, два снимка.
 
 ## Журнал
-- 00:47 — старт, читаю specs/player/trial.md и исходники.
-- 00:52 — прочитаны trial.md (S15/S16/T6/Contract), MainWindow, PlayerSession, MultiUserReconstructor, GhostCanvas, Topology, Program, Canonicalizer, Types, CanonicalTests, SkeletonCanvas (образец). Замечание: бриф говорит «33/33» тестов — проверю фактическое число до/после.
+- 00:47 — старт, читаю specs/player/player.md и исходники.
+- 00:52 — прочитаны player.md (S15/S16/T6/Contract), MainWindow, PlayerSession, MultiUserReconstructor, GhostCanvas, Topology, Program, Canonicalizer, Types, CanonicalTests, SkeletonCanvas (образец). Замечание: бриф говорит «33/33» тестов — проверю фактическое число до/после.
 - Начата правка Core: Canonicalizer.ToCanonical += floorYm.
 - 00:56 — Core готов: floorYm = 0 (дефолт), RootHeight = (rootPos.Y − floorYm)/leg, doc-комментарий S15; тест ToCanonicalRootHeightIsAboveSceneFloor добавлен.
 - 01:00 — SceneCanvas.cs написан (Front/Top, палитра 4, золото для Reconstructed/Extrapolated, Invalid пропускаются, пол+сетка 1 м).

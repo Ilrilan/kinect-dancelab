@@ -28,7 +28,7 @@
 - Новая папка `tools/player_trial/Attempt/` — семь файлов, по одному контракту в каждом:
   `IAttemptView.cs`, `IAttemptHost.cs`, `IAttemptActions.cs`, `IAttemptFlow.cs`,
   `IAttemptClock.cs`, `IAttemptBody.cs`, `IAttemptDuoRun.cs`.
-  В каждом файле: строка-шапка `// T111f8p (T111f8, specs/player/trial-architecture.md): контракт
+  В каждом файле: строка-шапка `// T111f8p (T111f8, specs/player/architecture.md): контракт
   <имя> фичи попытки — вынесен из AttemptFeature.cs слово в слово.`, пустая строка, только нужные
   этому контракту `using`, пустая строка, `namespace PlayerTrial`, затем текст контракта от его
   XML-комментария `<summary>` до закрывающей скобки включительно — слово в слово, с теми же

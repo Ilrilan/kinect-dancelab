@@ -3,7 +3,7 @@
 ## Ход работы
 
 - 21:56 — старт. Прочитан бриф, копия `C:\work\dancelab-wt\t110ai` на месте.
-- 21:58 — прочитаны спеки (trial-debug-journal-change.md S13 + Contract, trial-debug-journal.md),
+- 21:58 — прочитаны спеки (debug-journal-change.md S13 + Contract, debug-journal.md),
   факты nod-cursor-facts.md, код SessionJournal.cs, SessionJournalTests.cs, нужные места
   MainWindow.cs (подписки жестов, RegisterJournalWatchers, JournalSensor, ButtonLabel,
   OnGestureShake, OnGestureActivated, UpdateGestures, DriveGestures, шаги 3 и «отладочная
@@ -25,7 +25,7 @@
 
 ## Итог
 
-Задача T110ai1 выполнена по контракту `specs/player/trial-debug-journal-change.md` (S13) в
+Задача T110ai1 выполнена по контракту `specs/player/debug-journal-change.md` (S13) в
 копии `C:\work\dancelab-wt\t110ai`. Изменённые файлы (только те, что названы в брифе):
 
 - `tools/player_trial/SessionJournal.cs` — `Heartbeat` возвращает `bool` (true: строка sensor

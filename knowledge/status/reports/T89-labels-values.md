@@ -4,7 +4,7 @@
 
 ## Ход работы
 
-- Читаю бриф и исходники: specs/player/trial-labels.md (разделы 3-6), TrackStats.cs,
+- Читаю бриф и исходники: specs/player/labels.md (разделы 3-6), TrackStats.cs,
   DifficultyScaleTests.cs, MainWindow.cs (GameTrackTitle ~1970, SetUiMode ~2746, LoadRecord ~1117,
   PopulateAngles ~2953, ShowFinalOverlay ~2915, StepRitual ~2644, регрессии), GameChrome.cs
   (SetCamera ~677, ShowFinal ~800), PreGameChrome.cs (UpdateLoginState ~735, SetVoice ~1031,

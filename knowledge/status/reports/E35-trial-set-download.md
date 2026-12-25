@@ -17,7 +17,7 @@
 
 ## Прогресс
 - Создан файл статуса.
-- Прочитаны download-videos.ts, Contract «Прогон по жанрам» trial.md, trial-set.txt; проверен формат motions_have.txt (одно имя на строку — прежнее поведение сохраняется) и наличие 9 видео gBR_sBM_c0X_d04_mBR0_ch01.
+- Прочитаны download-videos.ts, Contract «Прогон по жанрам» player.md, set.txt; проверен формат motions_have.txt (одно имя на строку — прежнее поведение сохраняется) и наличие 9 видео gBR_sBM_c0X_d04_mBR0_ch01.
 - Правка download-videos.ts: --list (абсолютный или относительный от process.cwd(), умолчание data/aist/lists/motions_have.txt), парсинг первый-токен с пропуском пустых и #, отсутствие файла → stderr + exit 1. Шапка-комментарий дополнена.
 - Все проверки пройдены, задача готова к отчёту.
 

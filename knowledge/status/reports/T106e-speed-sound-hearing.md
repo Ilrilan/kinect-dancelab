@@ -5,7 +5,7 @@
 
 ## План
 
-1. Прочитать спеки (trial-sound-change.md: S7, S9, Contract п.5-7; trial-sound.md раздел 8) и отчёт T106b.
+1. Прочитать спеки (trial-sound-change.md: S7, S9, Contract п.5-7; sound.md раздел 8) и отчёт T106b.
 2. Аргумент `--speed` в Program.cs / MainWindow.cs.
 3. Записи петли на 0,5 и 2 (loopcheck.ps1).
 4. Анализ Python-скриптом (%TEMP%\t106e\).
@@ -14,7 +14,7 @@
 
 ## Ход работы
 
-- 06:23 по машине: прочитаны trial-sound-change.md (S7, S9, Contract 5-7), trial-sound.md
+- 06:23 по машине: прочитаны trial-sound-change.md (S7, S9, Contract 5-7), sound.md
   (раздел 8), отчёт T106b, loopcheck.ps1. Файлы вариантов на месте:
   data/derived/music-speed/{0.5,2}/mLO1.wav.
 - 06:23 по машине: правки внесены — Program.cs: свойство Options.Speed, разбор --speed

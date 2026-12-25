@@ -1,7 +1,7 @@
 # Карта архитектуры игры: слои, классы, швы, принципы
 
 > Состояние кода: коммит `c7795d9`. Собрано 21.12.2026, 12:09:58 скриптом ведущего проекта прямо из кода, не по памяти.
-> Мерка: [trial-architecture.md](../../../specs/player/trial-architecture.md): карта частей, правила зависимостей, принципы 1–12.
+> Мерка: [architecture.md](../../../specs/player/architecture.md): карта частей, правила зависимостей, принципы 1–12.
 > Числа и имена — из кода. Формулировки ответственности — ведущего проекта; там, где стоит «(из комментария класса)», взято первое предложение комментария самого класса.
 
 ## Как читать
@@ -11,7 +11,7 @@
 - Схемы нарисованы языком Mermaid: на GitHub они показываются картинками, в простом редакторе виден их текст. Под каждой схемой стоит таблица с теми же фактами.
 - «Строк кода» — без комментариев и пустых строк, как считает правило владельца о размере файлов.
 
-Область карты: `tools/player_trial` и `src/DanceLab.Core/Flow`. В ней 107 файлов, 72 типа верхнего уровня (всех с вложенными 146), 44 интерфейса, 34457 строк кода.
+Область карты: `tools/player` и `src/DanceLab.Core/Flow`. В ней 107 файлов, 72 типа верхнего уровня (всех с вложенными 146), 44 интерфейса, 34457 строк кода.
 
 ## Коротко
 
@@ -392,7 +392,7 @@ flowchart TB
 | `VoiceController` | распознавание голосовых фраз (устройство) | 185 | `VoiceController.cs` | — | `SettingsFeature`, `Input/VoiceInput`, `MainWindow`, `MainWindow.Settings` | `MainWindow` |
 | `JournalLine` | Одна строка журнала, прочитанная назад. (из комментария класса) | 155 | `SessionJournal.cs` | — | `Regression/DuoRegression`, `Regression/PreGameRegression`, `Regression/UiRegression` | `SessionJournal` |
 | `RecordEntry` | Запись каталога: строка набора плюс эталон с показателями. (из комментария класса) | 94 | `RecordCatalog.cs` | — | `CatalogScan`, `HistoryFeature`, `MediaFeature`, `RecordCardFeature`, `ViewsFeature`, `MainWindow.Advisor`, `MainWindow.Card`, `MainWindow`, `MainWindow.Media` и ещё 6 | `RecordCatalog`, `StillScan` |
-| `TrialData` | Разбор данных прогона, общий для окна и тура. (из комментария класса) | 79 | `TrialData.cs` | — | `FrameScan`, `MainWindow.Startup`, `Program` | — |
+| `RunData` | Разбор данных прогона, общий для окна и тура. (из комментария класса) | 79 | `RunData.cs` | — | `FrameScan`, `MainWindow.Startup`, `Program` | — |
 | `TutorialSpeaker` | Голос наставника обучения. (из комментария класса) | 44 | `TutorialSpeaker.cs` | — | `TutorialFeature` | `TutorialFeature` |
 | `DemoHistory` | Демонстрационная история попыток. (из комментария класса) | 42 | `DemoHistory.cs` | — | `HistoryFeature`, `MediaFeature` | — |
 | `DemoProfiles` | Демонстрационное хранилище профилей. (из комментария класса) | 21 | `DemoProfiles.cs` | — | `LoginFeature`, `MainWindow.Startup`, `Regression/CaptureRegression`, `Regression/DuoRegression`, `Regression/PreGameRegression` | — |

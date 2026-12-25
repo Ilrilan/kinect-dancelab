@@ -1,6 +1,6 @@
 # E12 — Дебаунс счётчика грубых ошибок и порог покрытия скоринга
 
-- Задача: T14 из specs/player/trial.md; P0.3+P0.4 из knowledge/zettel/release-player-audit.md
+- Задача: T14 из specs/player/player.md; P0.3+P0.4 из knowledge/zettel/release-player-audit.md
 - Исполнитель: E12 (implementer), бюджет 40 мин
 - Файлы: src/DanceLab.Core/Canonical/TrialScorer.cs, tests/DanceLab.Core.Tests/CanonicalTests.cs
 - Статус: в работе
@@ -15,7 +15,7 @@
 
 ## Лог
 - [старт] читаю входные документы.
-- Прочитаны: specs/player/trial.md (T14), release-player-audit.md (P0.3, P0.4), TrialScorer.cs, CanonicalTests.cs, dev-environment-pitfalls.md.
+- Прочитаны: specs/player/player.md (T14), release-player-audit.md (P0.3, P0.4), TrialScorer.cs, CanonicalTests.cs, dev-environment-pitfalls.md.
 - Проверено использование TrialScorer/TrialParams вне Core (tools/player_trial) — новый параметр с умолчанием ничего не ломает.
 - Правка TrialScorer.cs: параметр MinCoverageBones=4, гейт покрытия (число сравнённых костей >= MinCoverageBones), дебаунс ошибок по эпизодам (поле errorEpisode), doc-комментарии.
 - Правка CanonicalTests.cs: дефолт MinCoverageBones в TrialParamsHaveBriefDefaults; ErrorCounterTriggersAboveThresholdAndGuardsByCoverage переписан на эпизоды (1 -> хорошо -> 2 -> низкое покрытие закрывает эпизод -> 3); новые SixtyBadFramesCountAsOneError, ThreeValidBonesBelowMinCoverageGiveNoScoreOrErrors, FourValidBonesAtMinCoverageScoreAndCountErrors.

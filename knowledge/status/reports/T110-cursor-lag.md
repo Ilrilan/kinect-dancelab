@@ -3,7 +3,7 @@
 ## Ход работы
 
 - 22:21 — начало. Прочитан GestureTracker.cs; создан отчёт.
-- 22:22 — прочитаны CursorMetrics.cs, место в MainWindow.cs (строка 9840), CursorMetricsTests.cs, GestureTests.cs (тест PointAt_HoldOnShowsCursor_HoldOffKeepsThenDrops — образец для теста Directed), спека trial-replay.md (абзац T110h6) и trial-gesture-menu.md («Указывающая рука»). Запущен базовый прогон dotnet test решения в фоне (числа «до»).
+- 22:22 — прочитаны CursorMetrics.cs, место в MainWindow.cs (строка 9840), CursorMetricsTests.cs, GestureTests.cs (тест PointAt_HoldOnShowsCursor_HoldOffKeepsThenDrops — образец для теста Directed), спека replay.md (абзац T110h6) и gesture-menu.md («Указывающая рука»). Запущен базовый прогон dotnet test решения в фоне (числа «до»).
 - Замечание по пункту 1: переменная `armDirected` в Update при `hand == None` равна `dirR` (тернарник), то есть во время набора HoldOnSec она истина при None-руке. По контракту Directed при `Hand` равном `None` ложь, поэтому в вызов конструктора передаю `hand != PointingHand.None && armDirected` — иначе тест из пункта 5 («до HoldOnSec — ложь») не проходил бы.
 - T110h6: база получена — Core 376, View 218, Capture 55, Voice 9 (+1 пропуск), все зелёные (в брифе ожидалось View 217 до правок — фактически 218). Правки внесены по всем пяти пунктам: GestureTracker.cs (свойство Directed, 12-й параметр полного конструктора, цепочка конструкторов передаёт ложь), CursorMetrics.cs (CursorFrameSample.directed, блок «(д)» по парам направленных кадров, ElevationDeg, удалены массивы rawAz/rawSpeed, комментарии), MainWindow.cs (передача Directed), CursorMetricsTests.cs (Frame с directed, HoldFrame, два теста), GestureTests.cs (тест Directed). Запущена сборка решения.
 - T110h6: сборка решения — 0 ошибок, 0 предупреждений.

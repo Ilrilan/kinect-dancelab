@@ -4,7 +4,7 @@ E11: старт 2026-11-22 12:58
 
 ## Ход работы
 
-- 12:58 — старт, читаю брифы (trial.md T13, release-player-audit P0.1), Canonicalizer.cs, шапку canonical_export.py, CanonicalTests.cs.
+- 12:58 — старт, читаю брифы (player.md T13, release-player-audit P0.1), Canonicalizer.cs, шапку canonical_export.py, CanonicalTests.cs.
 - 13:00 — правка Canonicalizer.cs: ось вверх строится от середины плеч (оба валидны), fallback Neck → грудь; doc-комментарий обновлён.
 - 13:01 — тесты добавлены: NeckJointAboveShouldersDoesNotAffectTorsoFrame, WithoutShouldersUpAxisFallsBackToNeckJoint. Прежние фигуры проверил аналитически: в Figure/FigureLean Neck лежит на луче корень→середина плеч, ожидания не меняются.
 - 13:01 — запуск dotnet build DanceLab.sln.

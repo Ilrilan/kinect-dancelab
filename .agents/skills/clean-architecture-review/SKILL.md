@@ -17,7 +17,7 @@ Reviews are read-only. The reviewer edits nothing, proposes directions in one se
 
 ## Read first
 
-1. **The yardstick.** The architecture spec named in the brief (default `specs/player/trial-architecture.md`). It defines the parts, each part's single responsibility, which part may depend on which, the file layout, and the size limits. A review without the yardstick is a matter of taste.
+1. **The yardstick.** The architecture spec named in the brief (default `specs/player/architecture.md`). It defines the parts, each part's single responsibility, which part may depend on which, the file layout, and the size limits. A review without the yardstick is a matter of taste.
 2. `specs/decisions.md` — the owner's direction (Д21 and later entries).
 3. The brief — what exactly is in scope, and the report file to write.
 

@@ -20,7 +20,7 @@ media 13, ui 30 — все PASS; снимки game-duo.png и game-duo-no-video.
 
 (по ходу работы; время исполнителя было по часам машины, строки без времени)
 
-- Сначала прочитаны спека trial-duel.md, факты кода (duo-game-code-facts.md,
+- Сначала прочитаны спека duel.md, факты кода (duo-game-code-facts.md,
   duel-code-facts.md), отчёты T107ab/T107c/T107d, MainWindow.cs (OnTick,
   UpdateLive/UpdateLiveDuo/StepUserBody, ApplyVideoLayout, SetUiMode, LoadRecord,
   RunDuoRegression, ApplyStartup, ApplyGameStateForShot, ShotIfRequested),

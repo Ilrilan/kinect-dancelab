@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 20:01 — Начало: бриф прочитан, копия `C:/work/dancelab-wt/t109za` на месте. Читаю спеку `specs/player/trial-reference-views.md` (Contract «Ядро: настройка вида», S130) и образец `src/DanceLab.Core/Scene/SceneStore.cs`.
+- 20:01 — Начало: бриф прочитан, копия `C:/work/dancelab-wt/t109za` на месте. Читаю спеку `specs/player/reference-views.md` (Contract «Ядро: настройка вида», S130) и образец `src/DanceLab.Core/Scene/SceneStore.cs`.
 - 20:03 — Образцы изучены (`SceneStore`, `ProfileStore` и его тесты). Написан `src/DanceLab.Core/Profiles/AppearanceStore.cs` (новый файл, больше ничего в коде не тронуто) и `tests/DanceLab.Core.Tests/AppearanceStoreTests.cs` (9 тестов). Нормализация вне диапазона — в конструкторе `AppearanceSettings`, поэтому работает и при загрузке файла, и при прямом создании. Запускаю сборку решения и тесты.
 - 20:05 — Сборка решения: 0 предупреждений, 0 ошибок. Тесты решения все пройдены (Core 288, View 87, Capture 45, Voice 6 + 1 пропущен). Отдельный прогон по фильтру AppearanceStore: 9 из 9 пройдено.
 
@@ -21,4 +21,4 @@
 - `dotnet test C:/work/dancelab-wt/t109za/DanceLab.sln -p:NuitrackNet=...`: не пройдено 0; по проектам — DanceLab.Core.Tests 288 пройдено (из них 9 новых по AppearanceStore), DanceLab.View.Tests 87 пройдено, DanceLab.Capture.Tests 45 пройдено, DanceLab.Voice.Tests 6 пройдено, 1 пропущен (фикстурный, был пропущен и раньше).
 - Отдельный прогон фильтра `FullyQualifiedName~AppearanceStore`: 9 пройдено, 0 не пройдено.
 
-Расхождений со спекой нет: сигнатуры соответствуют Contract «Ядро: настройка вида» (`specs/player/trial-reference-views.md`), S130 учтён (ViewCount 1 или 2).
+Расхождений со спекой нет: сигнатуры соответствуют Contract «Ядро: настройка вида» (`specs/player/reference-views.md`), S130 учтён (ViewCount 1 или 2).

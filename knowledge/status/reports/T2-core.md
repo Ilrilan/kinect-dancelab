@@ -3,14 +3,14 @@
 Статус: в работе.
 
 ## План
-1. Прочитать specs/player/trial.md (Contract), specs/core/canonical-pose.md (S1-S9), существующие Types.cs, PoseReconstructor.cs, SkeletonRecord.cs, тесты.
+1. Прочитать specs/player/player.md (Contract), specs/core/canonical-pose.md (S1-S9), существующие Types.cs, PoseReconstructor.cs, SkeletonRecord.cs, тесты.
 2. Реализовать namespace DanceLab.Core.Canonical: CanonicalFrame, CanonicalTrack, TrialParams, TrialComparer, TrialScorer, Canonicalizer.
 3. Юнит-тесты в tests/DanceLab.Core.Tests.
 4. dotnet build DanceLab.sln; dotnet test tests/DanceLab.Core.Tests.
 
 ## Лог
 - 22:12 создан файл статуса, читаю входные документы.
-- 22:20 прочитаны trial.md (Contract, S1-S11), canonical-pose.md (S1-S13), Types.cs, PoseReconstructor.cs, SkeletonRecord.cs, тесты. Решение: System.Text.Json 8.0.5 (транзитивно из Capture), net48, LangVersion 10, nullable enable, TreatWarningsAsErrors. Базовая сборка sln запущена фоном.
+- 22:20 прочитаны player.md (Contract, S1-S11), canonical-pose.md (S1-S13), Types.cs, PoseReconstructor.cs, SkeletonRecord.cs, тесты. Решение: System.Text.Json 8.0.5 (транзитивно из Capture), net48, LangVersion 10, nullable enable, TreatWarningsAsErrors. Базовая сборка sln запущена фоном.
 - Решения по семантике: TrialComparison держит сырые углы костей (без мёртвой зоны) — иначе ErrorThreshold 0.8 недостижим при насыщении 1.0 и мёртвой зоне 0.35; мёртвая зона/насыщение применяются в TrialScorer. Валидность кости = все её суставы Origin != Invalid (S3). Имена суставов принимаются в трёх конвенциях: Kinect (ShoulderLeft), Nuitrack (LeftShoulder), канонические (shoulder_l).
 - 22:38 написаны src/DanceLab.Core/Canonical/: Vec3.cs, CanonicalFrame.cs, CanonicalTrack.cs, TrialComparer.cs, TrialScorer.cs, Canonicalizer.cs; тесты tests/DanceLab.Core.Tests/CanonicalTests.cs (16 кейсов, лаг — теория на ±0.2). Запущены сборка и тесты.
 - 22:45 первый прогон: 27/32 прошло, 5 упало. Причины: (1) ParseFrame искал lean/turn/tilt прямо в кадре, а не в подобъектах torso/head — исправлен CanonicalTrack (в реальном файле эталона они в torso/head); (2) два теста брали Track(1,60) (живой кадр движения) как «статичный» эталон — заменён на StaticTrack() из Tilted(0); (3) в тесте инвариантности ошибочно ждал heading π/2 после чистого переноса (heading там 0, перенос не вращает танцора) — ожидание исправлено. Повторный прогон: 32/32 прошло, 0 упало.

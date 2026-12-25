@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 05:42 — старт: прочитан бриф, создан отчётный файл. Читаю спеку `specs/player/trial-architecture.md` (раздел «Фичи», «Шаблон выноса фичи», принципы 1, 2, 4, 5, 7, 11), образцы TutorialFeature/ProfilesFeature/MediaFeature, файлы области SceneSetup/SceneCheck.
+- 05:42 — старт: прочитан бриф, создан отчётный файл. Читаю спеку `specs/player/architecture.md` (раздел «Фичи», «Шаблон выноса фичи», принципы 1, 2, 4, 5, 7, 11), образцы TutorialFeature/ProfilesFeature/MediaFeature, файлы области SceneSetup/SceneCheck.
 - 05:52 — инвентаризация готова. Область: 34 метода в MainWindow.SceneSetup.cs, 10 методов в MainWindow.SceneCheck.cs. Вызывающие вне области: MainWindow.cs (регистрации событий 1838, 1902-1916), Startup (тики 786-788 и демо-драйверы), Advisor (145), Input (573-575, 84-90), Journal (наблюдатели 51-60), Settings (289: NeedHoldSec), Login/Tutorial (поверхности ILoginHost/ITutorialHost), Solver (SolveSceneSetup — чужой файл), Regression/PreGameRegression.cs, Shots — пусто.
 - 05:58 — скрипт выноса по строкам (`.pm/extract_scenesetup.py`, python -I) прошёл: перенесено 44 метода (34+10), 960 строк блоков (с бланками и док-комментариями), 914 непустых строк; проверка сохранности строк: каждая непустая строка каждого блока есть в файле фичи ровно столько же раз — 0 расхождений (допустимое отличие только private→internal в 44 подписях).
 - 06:00 — первая сборка: 2 недостающие связи (SolveSceneSetup живёт в MainWindow.Solver.cs — заведён в ISceneSetupHost; forwarder SceneCheckPoints). После правки сборка 0 ошибок / 0 предупреждений.

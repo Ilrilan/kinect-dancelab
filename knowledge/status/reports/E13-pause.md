@@ -5,13 +5,13 @@
 Разрешённые файлы: tools/player_trial/MainWindow.cs
 
 ## План
-1. Прочитать specs/player/trial.md (S22, T15, гейт MinCoverageBones).
+1. Прочитать specs/player/player.md (S22, T15, гейт MinCoverageBones).
 2. Прочитать tools/player_trial/MainWindow.cs (TogglePlay, UpdateLive, UpdateHud, TrialParams).
 3. Реализовать: пауза = подгонка позы (мгновенный score01 по текущему кадру, сдвиг заморожен lastScore?.ShiftSec), HUD «поза: NN%» (FontSize +6), гейт Coverage*8 >= MinCoverageBones для краски и процента, скорер на паузе не обновляется.
 4. dotnet build, dotnet test обоих проектов, снимок player_trial --no-sensor.
 
 ## Прогресс
-- Прочитаны specs/player/trial.md (S22, T15), MainWindow.cs, TrialScorer.cs.
+- Прочитаны specs/player/player.md (S22, T15), MainWindow.cs, TrialScorer.cs.
 - Подтверждены сигнатуры: GhostCanvas.SetUser(CanonicalFrame?, double[]?), CanonicalFrame.BoneCount = 8,
   TrialComparison { BoneDeviationRad, MeanDeviationRad, Coverage }, TrialParams { DeadZone 0.35, Saturation 1.0, MinCoverageBones 4 }.
 - Замечание: гуард скорера `!paused` и заморозка сдвига (`lastScore?.ShiftSec ?? 0` для сравнения) уже были в коде

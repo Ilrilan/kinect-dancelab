@@ -1,6 +1,6 @@
 # E30 — T25: GhostCanvas — кадрирование сцены по видео (SceneFollower) + бейсболка
 
-Задача: T25 из `specs/player/trial.md`. Исполнитель: implementer (flash).
+Задача: T25 из `specs/player/player.md`. Исполнитель: implementer (flash).
 Дата: 2026-11-23.
 
 Файлы: только `tools/player_trial/GhostCanvas.cs`. `MainWindow.cs` не трогаем

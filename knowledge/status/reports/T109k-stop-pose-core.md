@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 19:12 — старт: читаю спеку specs/player/trial-dance-flow.md (строки 49-101) и код Canonical.
+- 19:12 — старт: читаю спеку specs/player/dance-flow.md (строки 49-101) и код Canonical.
 - 19:21 — спека и код прочитаны. Ключевые решения: (1) вертикаль мира в системе торса = (basis[1], basis[4], basis[7]) — Y-компоненты осей left/up/fwd из basis (это transpose(basis)·(0,1,0) при чтении осей как столбцов); беру через frame.TorsoFrame(), при отсутствии basis — по lean/roll/heading. (2) «угол с вертикалью» для костей — угол с вертикальной ПРЯМОЙ (acos|dot|): висящие вниз руки стойки 8° дают ~8°, иначе стойка не прошла бы «левое плечо ≤ 30°». (3) Update возвращает Fired ровно один кадр, свойство State держит Fired до Reset. Пишу StopPoseTracker.cs, StopPoseSearch.cs, StopPoseDemo.cs, StopPoseTests.cs.
 - 19:26 — код написан, сборка и тесты прогнаны. Core и View собираются 0/0; Core.Tests 233/233 (14 новых StopPoseTests), Voice.Tests 6 прош/1 пропущен. Сборка sln и sln-тесты падают только на DanceLab.Capture.Nuitrack (в копии нет папки data с nuitrack-sdk) — не чинил, по брифу.
 

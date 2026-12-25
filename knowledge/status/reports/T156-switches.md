@@ -3,7 +3,7 @@
 ## Ход работы
 
 - 05:09 — начато: прочитан бриф, создан отчётный файл. Читаю спеки и код.
-- 05:25 — прочитаны: контракт S156 (trial-gesture-menu-confirmation.md), trial-settings.md,
+- 05:25 — прочитаны: контракт S156 (trial-gesture-menu-confirmation.md), settings.md,
   принципы архитектуры, факты (разделы C-F), TuningSettings/TuningStore, GestureController
   (удержание T154a на месте), PreGameChrome.Settings/Header, VoiceController, wiring окна,
   подсказки, тесты-образцы (GestureHoldTests, GestureHeadTests, SettingsScreenTests,

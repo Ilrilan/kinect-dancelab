@@ -30,8 +30,8 @@
 11. [x] подтверждено — ProfileTests.cs:85-293 (числа, углы 0/180, стороны, невалидная поза, медиана, Mean, Create+20 версий, Similarity: 210/222/233/235, Match 241-260, Restore 264-293); ProfileStoreTests.cs:33-74 (круг), 77-83 (нет файла), 86-101 (повреждённый+formatVersion 99), 104-129 (неизвестное поле), 132-160 (версия без поля), 163-185 (currentId без профиля), 188-203 (двойное сохранение, нет .tmp), 206-229 (WithCurrent/WithProfiles), 238-245 (DefaultPath); RitualTrackerTests.cs:71-116 (полный), 120-130 (раннее опускание), 134-166 (разница сторон), 170-178 (невалидная лодыжка), 182-201 (короткий пропуск), 205-248 (оба таймаута), 252-300 (терминальные+Reset), 304-325 (таймаут при одиночном пропуске), 329-345 (заморозка), 349-367 (ожидание в ArmsOut), 371-383 (плавный подъём 20/50/90)
 12. [x] подтверждено — dotnet build DanceLab.sln: «Сборка успешно завершена. Предупреждений: 0. Ошибок: 0» (exit 0)
 13. [x] подтверждено — dotnet test tests/DanceLab.Core.Tests (без --no-build): «не пройдено 0, пройдено 118, пропущено 0, всего 118» (exit 0)
-14. [x] подтверждено — git status --short: M specs/player/trial-pre-game.md, ?? src/DanceLab.Core/Profiles/ (6 файлов), ?? три тест-файла, ?? T67c-ritual-tracker.md, ?? T67-critic.md; T67a/T67b отчёты уже закоммичены (в списке изменений их нет, ничего вне области)
-15. [x] подтверждено — спека trial-pre-game.md:164,181-190,203-204,222,239 = код BodyMeasures.cs:14, RitualTracker.cs:71-98, ProfileMatcher.cs:25,28, UserProfile.cs:13, ProfileStore.cs:17; правила фаз спеки 249-252 = RitualTracker.cs:221-325
+14. [x] подтверждено — git status --short: M specs/player/pre-game.md, ?? src/DanceLab.Core/Profiles/ (6 файлов), ?? три тест-файла, ?? T67c-ritual-tracker.md, ?? T67-critic.md; T67a/T67b отчёты уже закоммичены (в списке изменений их нет, ничего вне области)
+15. [x] подтверждено — спека pre-game.md:164,181-190,203-204,222,239 = код BodyMeasures.cs:14, RitualTracker.cs:71-98, ProfileMatcher.cs:25,28, UserProfile.cs:13, ProfileStore.cs:17; правила фаз спеки 249-252 = RitualTracker.cs:221-325
 
 ## Итог
 Подтверждено: 15 из 15. Неверно или неточно: нет. Пропущено: нет.

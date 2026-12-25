@@ -3,7 +3,7 @@
 ## Ход работы
 
 - 00:09 (по `date`) — старт: прочитан бриф, создан отчёт, прочитаны контракт «Ядро: автомат состояний»
-  (specs/player/trial-architecture.md:91-141), таблица PlayerFlow.cs, FlowTests.cs, мосты и раздел C
+  (specs/player/architecture.md:91-141), таблица PlayerFlow.cs, FlowTests.cs, мосты и раздел C
   arch-facts-press.md (полный GoBack(), PreGameChrome.cs:4404-4456).
 - Сверка строк Back с GoBack(): все цели `To` в таблице совпадают с ветками GoBack() (включая Record через
   LibraryRequested → Records и Views с secondRowOpen=false → Camera) — правки целей не потребовались,

@@ -1,6 +1,6 @@
 # T74: ядро жестов (GestureTracker / GestureMath / GestureDemo / GestureLeader)
 
-Спека: specs/player/trial-gesture-menu.md, раздел Contract, «Ядро: жесты».
+Спека: specs/player/gesture-menu.md, раздел Contract, «Ядро: жесты».
 Бюджет: 5 файлов, 35 минут.
 
 - [x] A. GestureMath (src/DanceLab.Core/Gestures/GestureMath.cs)

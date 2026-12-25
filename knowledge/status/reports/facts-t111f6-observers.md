@@ -1,7 +1,7 @@
 # facts-t111f6-observers
 
 Разведка ex12: наблюдатели состояний автомата (остаток T111f6) и владельцы строк журнала.
-Дата: 2026-12-25. Только чтение. Папки: tools/player_trial, src/DanceLab.Core/Flow, specs/player/trial-debug-journal.md (журнал по факту: tools/player_trial/SessionJournal.cs, MainWindow.Journal.cs).
+Дата: 2026-12-25. Только чтение. Папки: tools/player_trial, src/DanceLab.Core/Flow, specs/player/debug-journal.md (журнал по факту: tools/player_trial/SessionJournal.cs, MainWindow.Journal.cs).
 
 ## 1. Наблюдатели состояний, вошедших в автомат
 

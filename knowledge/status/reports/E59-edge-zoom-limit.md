@@ -9,7 +9,7 @@
 
 ## Прогресс
 - [2026-11-24] Начало: файл статуса создан, читаю FrameFollower.cs и тесты.
-- [2026-11-24] Спека S46 прочитана (specs/player/trial.md, сценарий и контракт): формула
+- [2026-11-24] Спека S46 прочитана (specs/player/player.md, сценарий и контракт): формула
   брифа эквивалентна контракту. Правки в FrameFollower.cs внесены: константа
   EdgeZoomHeadroom = 1.2, zEdge = min(zFrame*1.2, max(zX,zY)), z = clamp(max(zFrame, zEdge)),
   XML-комментарии дополнены.

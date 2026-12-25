@@ -6,12 +6,12 @@
 Начато: 17.12.2026, 23:41 МСК
 
 ## Бриф
-- Спека: `specs/player/trial-duel.md` (Contract → 4. Окно, «Вход» с уточнением первого контура, «Демонстрация без сенсора», раздел 5, Tasks).
+- Спека: `specs/player/duel.md` (Contract → 4. Окно, «Вход» с уточнением первого контура, «Демонстрация без сенсора», раздел 5, Tasks).
 - Файлы: `tools/player_trial/MainWindow.cs`, `PreGameChrome.cs`, `Program.cs`.
 - 7 пунктов: живой вход по числу людей, смена режима, результат места, выбор/новый профиль для места, колонка сцены, регрессия `--regress duo`, снимок `login-duo-result`.
 
 ## Ход работы
-- Прочитаны спека trial-duel.md, отчёт T107c, MainWindow.cs (поля duo, ShowLogin/ResetDuoLogin,
+- Прочитаны спека duel.md, отчёт T107c, MainWindow.cs (поля duo, ShowLogin/ResetDuoLogin,
   UpdateRitual/DuoLoginEngaged, StepRitualDuo/DuoLineText, EnterDuo/EnterSolo/StartDuoDemo,
   ApplyStartup, RunDuoRegression), PreGameChrome.cs (сцена входа вдвоём 640+12margin,
   SetLoginDuo/SetRitualDuo/UpdateLoginDuo/MakeDuoSideRow, RebuildLoginButtons, Show),

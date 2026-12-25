@@ -14,7 +14,7 @@
 
 1: подтверждено, diff `git diff 99f93a7^ 99f93a7 -- src/DanceLab.Core/Flow/FlowModel.cs`: после `PauseScreensClosed` добавлены `Elapsed`, `SceneSolved`, `SceneCheckPoint`, `TutorialStepDone`, `LoginOutcome` (текущие строки 74-78 файла FlowModel.cs); кроме них в диффе только дополнение комментария над enum (строки 52-54).
 
-2: подтверждено, `src/DanceLab.Core/Flow/PreGameSteps.cs`:20,23,64,70,89 (All, Screens, Of, Has, State), статический конструктор 29-33; части: Camera 2 (PreGameSteps.Record.cs:10), Login 11 в том же порядке (PreGameSteps.Login.cs:12-25), Profiles 4 / Profile 2 / ProfileEdit 4 (PreGameSteps.Profiles.cs:10,13,16), SceneSetup 7 / SceneCheck 6 / SceneParams 3 (PreGameSteps.Scene.cs:10-33), Tutorial 7 / Settings 2 (PreGameSteps.Misc.cs:10-22); итого 48 шагов на 10 экранах, состав и порядок совпадают с таблицей спеки specs/player/trial-pregame-states.md:29-64.
+2: подтверждено, `src/DanceLab.Core/Flow/PreGameSteps.cs`:20,23,64,70,89 (All, Screens, Of, Has, State), статический конструктор 29-33; части: Camera 2 (PreGameSteps.Record.cs:10), Login 11 в том же порядке (PreGameSteps.Login.cs:12-25), Profiles 4 / Profile 2 / ProfileEdit 4 (PreGameSteps.Profiles.cs:10,13,16), SceneSetup 7 / SceneCheck 6 / SceneParams 3 (PreGameSteps.Scene.cs:10-33), Tutorial 7 / Settings 2 (PreGameSteps.Misc.cs:10-22); итого 48 шагов на 10 экранах, состав и порядок совпадают с таблицей спеки specs/player/pregame-states.md:29-64.
 
 3: подтверждено, src/DanceLab.Core/Flow/PlayerFlow.PreGameSteps.cs: (а) неизвестный шаг, InvalidOperationException с именем состояния, строки 29-33; (б) копия строки экрана на каждый шаг, поверх клетки шага из таблицы, замена клетки целиком и добавление нового ключа, результат под состоянием шага, строки 36-58; CopyRow копирует словарь, списки вариантов те же объекты (PlayerFlow.PreGame.cs:45-51); (в) строка экрана не пишется, цикл только по PreGame-экранам; (г) нет строки, InvalidOperationException с именем экрана, строки 39-42; порядок: сначала проверка всех состояний (27-34), потом разлив (36-58).
 
@@ -28,7 +28,7 @@
 
 8: подтверждено частично, таблица чисел есть: knowledge/status/reports/T111f4a-pre-game-steps.md:53-64 (Core 985 → 996, View 1364 → 1365, состояния и ключи 38 → 86, варианты 390 → 841). Неточно: секций не три, а четыре («Сделал» 5, «Прогнал» 47, «Неверно или неточно» 66, «Пропущено» 76).
 
-Проверка известной неточности: подтверждено, knowledge/status/reports/arch-critic-pregame-states.md:30: «49 новых состояний-шагов (SceneSetup 7, SceneCheck 7, SceneParams 3, Tutorial 7, Settings 2, Camera 2, Profiles 4, Profile 2, ProfileEdit 4, Login 11)», сумма 49 и SceneCheck 7 расходятся с таблицей контракта (SceneCheck 6, specs/player/trial-pregame-states.md:36-39; всего 48). В facts-t111f4-*.md таких мест нет: «SceneCheck 7» 0 вхождений, standalone «49» только в ссылках на строки кода (:49-67, :47-49, :49-51).
+Проверка известной неточности: подтверждено, knowledge/status/reports/arch-critic-pregame-states.md:30: «49 новых состояний-шагов (SceneSetup 7, SceneCheck 7, SceneParams 3, Tutorial 7, Settings 2, Camera 2, Profiles 4, Profile 2, ProfileEdit 4, Login 11)», сумма 49 и SceneCheck 7 расходятся с таблицей контракта (SceneCheck 6, specs/player/pregame-states.md:36-39; всего 48). В facts-t111f4-*.md таких мест нет: «SceneCheck 7» 0 вхождений, standalone «49» только в ссылках на строки кода (:49-67, :47-49, :49-51).
 
 Неверно или неточно:
 

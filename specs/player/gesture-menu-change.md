@@ -1,7 +1,7 @@
-# Изменение: подтверждение второй рукой в сторону (эксперимент) в [trial-gesture-menu.md](trial-gesture-menu.md)
+# Изменение: подтверждение второй рукой в сторону (эксперимент) в [gesture-menu.md](gesture-menu.md)
 
 > Status: done
-> Revision of: [trial-gesture-menu.md](trial-gesture-menu.md)
+> Revision of: [gesture-menu.md](gesture-menu.md)
 
 Изменение выполнено 21-24.12.2026 (T110ah1, T110ah2, T110ah2b, T110ah3) и слито в оригинал 24.12.2026 (редакция 5). Этот файл остаётся краткой справкой: на него ссылаются комментарии кода и отчёты проверок. Полным текстом контракта он больше не является.
 
@@ -15,12 +15,12 @@
 
 | Что было в этом файле | Где живёт теперь |
 | --- | --- |
-| Сценарий подтверждения второй рукой | [trial-gesture-menu.md](trial-gesture-menu.md), S152, дополнения S76 и S77 |
-| Ядро: `SideArmOut`, `SideArmConfirmCount`, константы, правило, `GestureDemo.WithSideArm`, тесты | [trial-gesture-menu.md](trial-gesture-menu.md), раздел «Способы подтверждения», часть «Ядро: подтверждение второй рукой» |
+| Сценарий подтверждения второй рукой | [gesture-menu.md](gesture-menu.md), S152, дополнения S76 и S77 |
+| Ядро: `SideArmOut`, `SideArmConfirmCount`, константы, правило, `GestureDemo.WithSideArm`, тесты | [gesture-menu.md](gesture-menu.md), раздел «Способы подтверждения», часть «Ядро: подтверждение второй рукой» |
 | Слой жестов и источник: `GestureController`, `GestureInput`, тесты без окна, шаги регрессии 8b и 9b | там же, часть «Слой жестов и источник» |
-| Включатель способа, шаг обучения, отмена жестом | [trial-gesture-menu.md](trial-gesture-menu.md), S156, S157, Out of scope |
-| Строка ввода `side-arm` и суффикс источника в `activate` | [trial-debug-journal.md](trial-debug-journal.md), раздел «Ввод» |
+| Включатель способа, шаг обучения, отмена жестом | [gesture-menu.md](gesture-menu.md), S156, S157, Out of scope |
+| Строка ввода `side-arm` и суффикс источника в `activate` | [debug-journal.md](debug-journal.md), раздел «Ввод» |
 
 ## История
 
-Полный текст изменения (сценарий, контракт-дельта, варианты, задачи): `git show f60b5a6:specs/player/trial-gesture-menu-change.md`. Вторые контуры: `knowledge/status/reports/critic-night1.md`, `critic-night3.md`, `critic-batch59.md`; слияние: `critic-batch63.md`.
+Полный текст изменения (сценарий, контракт-дельта, варианты, задачи): `git show f60b5a6:specs/player/gesture-menu-change.md`. Вторые контуры: `knowledge/status/reports/critic-night1.md`, `critic-night3.md`, `critic-batch59.md`; слияние: `critic-batch63.md`.

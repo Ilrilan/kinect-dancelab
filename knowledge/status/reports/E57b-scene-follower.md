@@ -6,7 +6,7 @@
 
 ## Ход работы
 
-- Прочитана спека specs/player/trial.md (S44, S45, Contract «Доведения по финальному туру»), SceneFollower.cs, SceneFollowerTests.cs, FrameFollower.cs (read-only), ScreenBox.cs (read-only).
+- Прочитана спека specs/player/player.md (S44, S45, Contract «Доведения по финальному туру»), SceneFollower.cs, SceneFollowerTests.cs, FrameFollower.cs (read-only), ScreenBox.cs (read-only).
 - База до правок: dotnet build tests/DanceLab.View.Tests — 0 предупреждений, 0 ошибок; dotnet test — 34/34.
 - Замечена проблема брифа: tests/DanceLab.View.Tests.csproj содержит ProjectReference на tools/player_trial/PlayerTrial.csproj (для MediaQuirksTests), а GhostCanvas.cs:301 вызывает старую сигнатуру SceneFollower.Update. Править GhostCanvas запрещено → команда проверки из брифа упрётся в чужой файл. Проверю отдельно и отражу в отчёте.
 - Найдено grep-ом: FollowerGain используется только внутри SceneFollower.cs (ни src, ни tests больше не ссылаются) → удаляю, заменяю документацией правила gain.

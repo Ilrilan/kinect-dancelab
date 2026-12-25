@@ -263,7 +263,7 @@
 | PreGameRitualProfilesRegression.cs (195 строк) | 21 | :102 LastRitualStateForChecks.Phase; :141-143 window.preGame.HeadAnswer.Yes/No != null |
 | DuoRegression.cs (1346 строк) | 131 | :156-159 preGame.HeadAnswer.Yes/No != null; :551-553 Assert(preGame.HeadAnswer.Yes != null && ...) |
 
-## 6. Имена контракта против кода (таблица «Вход (экран Login)», specs/player/trial-pregame-states.md:255-293)
+## 6. Имена контракта против кода (таблица «Вход (экран Login)», specs/player/pregame-states.md:255-293)
 
 Колонка «Команда»:
 

@@ -47,7 +47,7 @@
 ### Подтверждено
 
 - Контракт подтверждён: строки ProfileEdit.New, DuoNew, NewFromList, Edit и три строки
-  «все шаги» сделаны по таблице (specs/player/trial-pregame-states.md), включая порядок
+  «все шаги» сделаны по таблице (specs/player/pregame-states.md), включая порядок
   вариантов сохранения (TutorialDue в Tutorial.Point, иначе Menu) и правило 3
   (NewFromList ведёт на экран Profiles без шага).
 - Код: PlayerFlow.PreGame.Profiles.cs (строка экрана без мостов, клетка перезаписи

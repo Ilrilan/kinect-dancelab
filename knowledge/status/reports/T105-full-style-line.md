@@ -61,7 +61,7 @@
 с комментарием про T105b); отступ под строкой длительности `duration.Margin` снизу 6 вместо 10
 (строка ~1933). Перенос строки стиля (`TextWrapping = Wrap`, T105) сохранён, у связок
 15/10/10 не тронуты, другой код не менялся (`git diff` по файлу — только T105 + T105b;
-правка `specs/player/trial-catalog.md` в рабочем дереве сделана не исполнителем T105b).
+правка `specs/player/catalog.md` в рабочем дереве сделана не исполнителем T105b).
 Сборка 0 ошибок / 0 предупреждений; тесты 259/259; регрессии pregame (83 ASSERT PASS) и
 catalog (17 ASSERT PASS) — PASS, 0 FAIL. Снимки (исполнителем не оценивались — вердикт за ПМ):
 `data/preview/music/record-jazz-t105b.png`, `data/preview/music/record-cc-t105b.png`,

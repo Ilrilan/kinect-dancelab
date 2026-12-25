@@ -5,15 +5,15 @@
 Бюджет: 1 файл кода (tools/aist_import/canonical_export.py), 40 минут.
 
 ## План
-1. Прочитать canonical_export.py, smpl_fk.py, safe_pickle.py, trial.md (Contract, «Прогон по жанрам»), trial-set.txt.
+1. Прочитать canonical_export.py, smpl_fk.py, safe_pickle.py, player.md (Contract, «Прогон по жанрам»), set.txt.
 2. Добавить --batch, --source auto, export_one(), batch-summary.tsv, stdout-итог, код возврата.
 3. Проверка: batch из 3 записей (smpl, smpl, coco), одиночный прогон, ошибки argparse.
 4. Удалить временные артефакты, обновить docstring.
 
 ## Ход работы
 - 2026-11-24: задача получена, файл статуса создан.
-- Прочитаны canonical_export.py, smpl_fk.py, safe_pickle.py, trial.md (Contract
-  «Прогон по жанрам»), trial-set.txt.
+- Прочитаны canonical_export.py, smpl_fk.py, safe_pickle.py, player.md (Contract
+  «Прогон по жанрам»), set.txt.
 - Окружение: системный python без scipy; найден venv
   tools/aist_import/.venv (Python 3.13, numpy 2.5.4, scipy 1.18.1) — как в
   T1-importer. Модель SMPL на месте. Данные для проверки: motions есть для

@@ -198,7 +198,7 @@ private void CloseProfiles()                                               // Ma
 ```csharp
 PreviewKeyDown += (s, e) =>
 {
-    // клавиатурный фокус-гард (specs/player/trial-pre-game.md, S100, T109a): при фокусе
+    // клавиатурный фокус-гард (specs/player/pre-game.md, S100, T109a): при фокусе
     // в текстовом поле клавиша уходит полю, горячие клавиши окна молчат; Esc как раньше
     if (e.Key != Key.Escape
         && (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase
@@ -231,7 +231,7 @@ PreviewKeyDown += (s, e) =>
     }
     else if (e.Key == Key.F11)
     {
-        e.Handled = true; // полный экран по F11 в обе стороны, в любом оформлении и на любой ступени (specs/player/trial-fullscreen.md, S2)
+        e.Handled = true; // полный экран по F11 в обе стороны, в любом оформлении и на любой ступени (specs/player/fullscreen.md, S2)
         ApplyFullScreen(!(WindowStyle == WindowStyle.None));
     }
     else if (e.Key == Key.G && uiMode == UiMode.Game)

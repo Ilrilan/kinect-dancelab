@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 18:03 — задача получена, отчётный файл создан. Читаю спеку `specs/player/trial-play-states.md` и код ядра/окна.
+- 18:03 — задача получена, отчётный файл создан. Читаю спеку `specs/player/play-states.md` и код ядра/окна.
 - 18:07 — прочитаны: спека (редакция 3), PlayerFlow.Play.cs / PlayerFlow.cs / PlayLens.cs / PlaySteps.cs / Targets.cs / FlowModel.cs / FlowMachine.cs, FlowTests / PlayTableTests, GameChrome.NoButton.cs, MainWindow.Input.cs, UserInput.cs, FlowCoordinator.cs, UiRegression.cs (место правки), FlowCoordinatorTests / UserInputTests / MainWindowFlowWiringTests / NoButtonTests.
 - 18:08 — сверка веток моста LegacyShake со строками таблицы: все три ветки покрыты строками Cancel, зарегистрированными в T111f3a2 (детали в итогах).
 - 18:09 — план изменения для пункта 6: FlowStep получает AlsoTo (передаёт FlowMachine.Send из строки), иначе координатору пришлось бы искать строку в таблице заново (дублировал бы подбор по префиксу) или лезть в PlayerFlow.Table мимо машины с чужой таблицей. Отступление от проекта опишу в отчёте.

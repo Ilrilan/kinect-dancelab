@@ -5,7 +5,7 @@
 ## Ход работы
 
 - 2026-12-14: прочитаны MainWindow.cs, GameChrome.cs, Program.cs; спека сверена
-  (S54, S57, строки 446 и 453 specs/player/trial.md совпадают с брифом).
+  (S54, S57, строки 446 и 453 specs/player/player.md совпадают с брифом).
 - 2026-12-14: все три блока внесены — ShotIfRequested ждёт 600 мс после ApplyGameStateForShot;
   GameChrome: поле _pausePaused, UpdatePausePill (учитывает _countdown и _finalCard),
   вызовы на всех выходах ShowCountdown/ShowFinal, HideAllOverlays не тронут;

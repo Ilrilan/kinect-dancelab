@@ -1,6 +1,6 @@
 # T77 — жесты на паузе игрового экрана, состояние gesture-pause, шаг регрессии
 
-Задача спеки `specs/player/trial-gesture-menu.md`. Бюджет: 4 файла, 25 минут.
+Задача спеки `specs/player/gesture-menu.md`. Бюджет: 4 файла, 25 минут.
 Файлы: `tools/player_trial/GameChrome.cs`, `tools/player_trial/MainWindow.cs`,
 `tools/player_trial/Program.cs`, `tools/player_trial/GestureOverlay.cs`.
 Код берётся дословно из `C:\Users\ilril\AppData\Local\Temp\t77_code.txt` (части 1-7).

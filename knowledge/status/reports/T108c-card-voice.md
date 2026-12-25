@@ -9,8 +9,8 @@ ViewStepSelected, SetViewCamera; MainWindow — доступные положе�
 
 - 12:18 МСК. Начало: читаю спеки и код факты.
 - (Время в файле московское; метки исполнителя после 12:18 шли вперёд реальных часов и поправлены ведущим проекта по времени снимков и отчёта: работа 12:18-12:35.)
-- 12:26 МСК. Прочитаны: view-angle-code-facts.md, trial-catalog.md раздел 13 и S7,
-  trial-voice-menu.md S93/маршрутизация/регрессия, trial-labels.md строки 141-143 и 192.
+- 12:26 МСК. Прочитаны: view-angle-code-facts.md, catalog.md раздел 13 и S7,
+  voice-menu.md S93/маршрутизация/регрессия, labels.md строки 141-143 и 192.
   Код: PreGameChrome (RebuildRecord 3119-3230, MakeSpeedSegment/PlayersSegment 1469-1519,
   свойства 620-737, события 431-508), MainWindow (OnVoiceCommand 4113+, SwitchAngle 5888-5963,
   PopulateAngles 5797, SetUiMode 5424, OpenRecord 1574, подписки 1230-1285, pregame 8493-8605,

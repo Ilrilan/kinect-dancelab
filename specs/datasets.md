@@ -56,7 +56,7 @@ _(заполняется после подтверждения сценарие�
 
 ### Размещение на диске (вне git)
 
-- data/aist/: annotations, audio/wav (60 музыкальных пьес `mXXN.wav`, 48 кГц, стерео 24 бита, по одной на номер связки; архивы после распаковки удалены 2026-12-16, звук записи — [player/trial-sound.md](player/trial-sound.md)), lists, extracted, video/10M, video/_extra.
+- data/aist/: annotations, audio/wav (60 музыкальных пьес `mXXN.wav`, 48 кГц, стерео 24 бита, по одной на номер связки; архивы после распаковки удалены 2026-12-16, звук записи — [player/sound.md](player/sound.md)), lists, extracted, video/10M, video/_extra.
 - data/finedance/: finedance.rar, extracted/finedance (motion, music_wav, music_npy, label_json), summary.csv.
 - data/motorica/: архив, extracted/motorica_dance_dataset (bvh, wav).
 - data/smpl/: модель SMPL.

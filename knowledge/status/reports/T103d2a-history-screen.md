@@ -4,7 +4,7 @@
 чтение истории в окне, демонстрационная история, состояние снимка
 `profile-history`, шаги регрессии, снимки.
 
-Спека: `specs/player/trial-history.md` (S4-S7, S12; Contract 3, 6, 7 (1,3), 8).
+Спека: `specs/player/history.md` (S4-S7, S12; Contract 3, 6, 7 (1,3), 8).
 Файлы: `tools/player_trial/MainWindow.cs`, `PreGameChrome.cs`, `Program.cs`
 (список состояний), новый `DemoHistory.cs`.
 

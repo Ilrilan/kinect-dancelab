@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 13:44 — читаю контракт `specs/player/trial-scene-change.md` (S124, S125, S126, T110ac1); создан отчётный файл.
+- 13:44 — читаю контракт `specs/player/scene-change.md` (S124, S125, S126, T110ac1); создан отчётный файл.
 - 13:48 — пункт 1 сделан: `OnGestureShake` ветка SceneSetup пустая с комментарием (S124); комментарий `AbandonSceneSetup` поправлен (зовёт выход кнопкой шапки). Пункт 2: `SceneSetupRayHoldSec` = 3.0 с комментарием (S125).
 - 13:55 — пункт 3: PreGameChrome — событие `SceneSetupFinishRequested`, поле и аксессор `SceneSetupDoneButton`, ветка шага `Done` в `RebuildSceneSetup` (кнопка «Готов», HeadAnswer = (готово, null)). MainWindow — константа `SceneSetupDoneSec` 4.0, поле `sceneSetupDoneUntil`, метод `ShowSceneSetupDone` (порядок вызовов как в брифе), вызовы в `SolveSceneSetup` (успех) и `KeepSceneSetupAsIs`, ветка автоухода в `StepSceneSetup`, подписка рядом с прочими, сбросы в `StartSceneSetup`/`AbandonSceneSetup`.
 - 13:52 — пункт 4: константа `SceneCheckDoneSec` 3.0, поле `sceneCheckDoneUntil`; в `FinishSceneCheck` успех вместо немедленного меню ставит срок; в `StepSceneCheck` первой проверкой ветка простоя итога (часы идут, по сроку меню, затем return); в `OnPreGameScreenShown` уход с проверки сбрасывает `sceneCheckDoneUntil`.

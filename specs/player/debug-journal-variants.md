@@ -1,4 +1,4 @@
-# Варианты: [trial-debug-journal.md](trial-debug-journal.md)
+# Варианты: [debug-journal.md](debug-journal.md)
 
 Вынесены из спеки при переходе в `done` 20.12.2026 (T110ad закрыт: критик — `knowledge/status/reports/T110ad-critic.md`).
 

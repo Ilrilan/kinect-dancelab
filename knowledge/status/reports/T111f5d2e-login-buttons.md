@@ -4,7 +4,7 @@
 
 ## План
 
-1. Прочитать бриф-контекст: specs/player/trial-architecture.md (пункт T111f5d2 и пункт d), факты raise и gesture-paths, отчёт a3.
+1. Прочитать бриф-контекст: specs/player/architecture.md (пункт T111f5d2 и пункт d), факты raise и gesture-paths, отчёт a3.
 2. Перевести кнопки Login/вдвоём/пропуск обучения на команды (PreGameChrome.Login.cs, PreGameChrome.cs панель вдвоём и пропуск обучения).
 3. Окно: MainWindow.Flow.Login.cs, MainWindow.Flow.Misc.cs (снять подписки где не осталось подъёмов).
 4. Объявления событий PreGameChrome.cs без подъёмов и читателей.
@@ -13,7 +13,7 @@
 
 ## Прогресс
 
-- Бриф прочитан; прочитаны пункт d спеки (specs/player/trial-architecture.md:341), факты
+- Бриф прочитан; прочитаны пункт d спеки (specs/player/architecture.md:341), факты
   raise (разделы 1 и 3) и gesture-paths, отчёты a2-login и a3.
 - PreGameChrome.Login.cs: кнопки ряда входа («Это я» x3, «Новый профиль» x2, «Войти
   вдвоём»), кнопки мест (RebuildDuoExtraRow через MakeDuoSlotButton с целью вместо

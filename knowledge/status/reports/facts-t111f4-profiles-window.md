@@ -162,7 +162,7 @@ CancelEditor(): tools/player_trial/PreGameChrome.Navigation.cs:300 (ветка P
 - tests/DanceLab.View.Tests/PreGameStepRowsCoverage.cs:15-51: общая проверка шага: Check(MainWindow, PreGameScreen screen, string step, params CommandKind[] answered) :23; Assert.Equal(step, window.stepReaders.Read(screen)) :25; machine.Jump(PreGame(screen, step)) :27; каждая видимая Press-цель имеет непустую строку :36-44; каждый названный вид строки имеет строку :46-49.
 - tests/DanceLab.View.Tests/PreGameStepRowsCoverageTests.cs:58: пример вызова: PreGameStepRowsCoverage.Check(window, PreGameScreen.SceneParams, "Diagonal"); отказ на чужом шаге :74; с видом строки :90.
 
-## 8. Расхождения таблицы контракта (строки 180-195 specs/player/trial-pregame-states.md) с кодом
+## 8. Расхождения таблицы контракта (строки 180-195 specs/player/pregame-states.md) с кодом
 
 - 180-181: шаги Profiles.Plain с условиями ProfilesReturnLogin / ProfilesReturn<Экран>: шагов списка нет: RegisterProfilesFlowGuards пуст (tools/player_trial/MainWindow.Flow.Profiles.cs:56-58); адрес возврата: одно значение вида ProfileReturnScreen (tools/player_trial/PreGameChrome.cs:513), пишет Show (tools/player_trial/PreGameChrome.Navigation.cs:90-93).
 - 180-184, 187, 190: действие Profiles.Close: действия с именем Profiles.Close нет; мост: цель Profile.Close: клетки на Login и Profiles (src/DanceLab.Core/Flow/PlayerFlow.PreGame.Profiles.cs:25, 34), регистрация зовёт CloseProfiles (tools/player_trial/MainWindow.Flow.Profiles.cs:67); Cancel/Back идут строками LegacyCloseProfiles -> GoBack -> ProfileClosed -> CloseProfiles (src/DanceLab.Core/Flow/PlayerFlow.Screens.cs:55-56; tools/player_trial/MainWindow.Input.cs:515).

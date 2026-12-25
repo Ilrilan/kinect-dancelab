@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 16:50 — бриф прочитан, отчётный файл создан. Начинаю: читаю спеку `specs/player/trial-dance-flow.md` и текущий код `GameChrome.cs` / `MainWindow.cs` в копии `C:\work\dancelab-wt\t110win3`.
+- 16:50 — бриф прочитан, отчётный файл создан. Начинаю: читаю спеку `specs/player/dance-flow.md` и текущий код `GameChrome.cs` / `MainWindow.cs` в копии `C:\work\dancelab-wt\t110win3`.
 - 16:55 — прочитал спеку (S107, пункт «Индикатор позы», регрессия ui, T110p в Tasks), `GameChrome.cs` (кольцо отсчёта, ShowCountdown/ShowFinal/ShowFinalDuo/HideAllOverlays), `MainWindow.cs` (UpdateStopPoseTick 7744, FireStopPose 7783, ResetStopPoseTrackers 7801, вызовы 2813/8304/8971), `StopPoseTracker.cs` (State, HeldSec, StopPoseParams.HoldSec 4.0), RunUiRegression (блоки позы остановки 11496-11658 и ожидания начальной позы 11867-11987), тесты DanceLab.View.Tests (StaRunner, LayoutFitsTests с `new GameChrome()`), InternalsVisibleTo есть.
 - 16:55 — проверил по коду, где состояния вне удержания сбрасывают трекеры: пауза/отсчёт/итог — ветка 7751-7755 в UpdateStopPoseTick (тик зовётся при каждом кадре, включая паузу); загрузка записи — 2813; показ — StartPreview 8304 и EndPreview → HideAllOverlays 8353; рестарт и ожидание начальной позы — RestartFromZero 8971; уход в библиотеку — BackToLibrary → HideAllOverlays 2187. Одного добавления `SetStopPoseHold(false, 0)` в ResetStopPoseTrackers достаточно, отдельных строк в точки входа состояний не нужно.
 - 16:55 — начинаю правки GameChrome.cs: StopPoseSecondsLeft, SetStopPoseHold, плашка 220x140 с силуэтом и числом, свойства для тестов, скрытие в ShowFinal/ShowFinalDuo/HideAllOverlays.

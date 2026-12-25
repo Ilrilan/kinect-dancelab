@@ -11,6 +11,6 @@
 
 ## Ход работы
 
-- [x] Спека S47 (specs/player/trial.md:101, контракт «Доведения по финальному туру, продолжение» :286) и T52 прочитаны; ScreenBox.cs, FrameFollower.cs, оба теста прочитаны.
+- [x] Спека S47 (specs/player/player.md:101, контракт «Доведения по финальному туру, продолжение» :286) и T52 прочитаны; ScreenBox.cs, FrameFollower.cs, оба теста прочитаны.
 - [x] Правки сделаны: ScreenBox.cs (CurTop/CurBottom/CurFeetY + 3 необязательных параметра конструктора), FrameFollower.cs (curNearestVMin/VMax + curVMaxPad/curBottom/curTop/curFeetY при построении ScreenBox), ScreenBoxTests.cs (+ScreenBox_CurrentFrame_DefaultIsNaN), FrameFollowerTests.cs (RoundedTimesTrack + lowerFromFrame/lowerRows, +CurrentFrameBoxFollowsCurrentFrame).
 - [ ] Прогон dotnet build DanceLab.sln и dotnet test tests/DanceLab.View.Tests.

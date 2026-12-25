@@ -4,7 +4,7 @@
 
 15:24 — прочитал бриф, копия `C:\work\dancelab-wt\t110lib` на месте. Читаю спеки и факты.
 
-15:33 — прочитал спеки (trial-scene.md S120 и контракт, trial-voice-menu.md S87), T110-facts.md
+15:33 — прочитал спеки (scene.md S120 и контракт, voice-menu.md S87), T110-facts.md
 (пункты 1 и 6), слова владельца. Прочитал SceneSettings.cs, ScreenPlane.cs, GestureDemo.cs,
 SceneTests.cs, VoicePhraseTable.cs, VoiceTests.cs, VoiceListener.cs. Прикинул числа: центр и
 азимуты из S120 сходятся (360→0, 270→−90); ширина 65" = 1,439, высота 0,809 сходятся; ширина

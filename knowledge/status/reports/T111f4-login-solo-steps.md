@@ -37,7 +37,7 @@
 
 Неверно или неточно:
 - бриф называл RitualOutcomes internal, но ядро открывает internals только тестам ядра (src/DanceLab.Core/CoreTestsVisibility.cs), а константы зовёт фича входа в другом проекте (tools/player_trial); класс сделан публичным, как PreGameGuards и Targets;
-- общая клетка LoginOutcome по брифу ведёт вариант RitualRestart на Login.Counting и с шага Question тоже; контракт (specs/player/trial-pregame-states.md:266) для Question записывает Login.Question; сделал по брифу: машина уходит на Counting, шаг читателю продолжает давать данные вида, пока показан вопрос;
+- общая клетка LoginOutcome по брифу ведёт вариант RitualRestart на Login.Counting и с шага Question тоже; контракт (specs/player/pregame-states.md:266) для Question записывает Login.Question; сделал по брифу: машина уходит на Counting, шаг читателю продолжает давать данные вида, пока показан вопрос;
 - бриф не предполагал нового поля у фичи: кадр сцены был локальной переменной StepRitual, а калибровка перезаписи переехала в действие строки после события, поэтому добавлено поле ritualFrameScene.
 
 Пропущено:

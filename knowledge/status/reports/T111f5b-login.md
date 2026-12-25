@@ -3,7 +3,7 @@
 ## Ход работы
 
 - 01:42 — задача начата. Прочитан бриф целиком. Создан отчётный файл. Читал спеку
-  `specs/player/trial-architecture.md`: раздел «Фичи (`tools/player_trial/Features/`)» целиком
+  `specs/player/architecture.md`: раздел «Фичи (`tools/player_trial/Features/`)» целиком
   с «Шаблоном выноса фичи», принципы 1, 2, 4, 5, 7, 11; инвентаризацию
   `knowledge/status/reports/arch-facts-areas.md`.
 - 01:45–04:00 — анализ (скрипт в temp, потерян при перезагрузке, результаты сохранены в отчёте):

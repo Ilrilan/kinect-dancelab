@@ -1,4 +1,4 @@
-# T106g: ссылки на trial-sound-change.md → разделы specs/player/trial-sound.md
+# T106g: ссылки на trial-sound-change.md → разделы specs/player/sound.md
 
 Начато: 2026-12-18 05:17 МСК
 Статус: принята первым контуром ведущего проекта 18.12.2026 (раздел «Приёмка первым контуром»)
@@ -10,7 +10,7 @@
 2. grep-проверка: 0 вхождений trial-sound-change в трёх файлах.
 3. dotnet build DanceLab.sln (0 warn / 0 err), dotnet test DanceLab.sln.
 4. Регрессия music (--regress music --no-sensor) — 24 PASS.
-5. music_speed.py render --help — код 0, в выводе «trial-sound.md, раздел 9».
+5. music_speed.py render --help — код 0, в выводе «sound.md, раздел 9».
 6. git status --short, tasklist — чисто.
 
 ## Ход работы
@@ -19,12 +19,12 @@
 - 05:23 МСК: dotnet build-server shutdown ок; dotnet build DanceLab.sln — 0 предупреждений, 0 ошибок.
 - 05:23 МСК: dotnet test DanceLab.sln — exit 0; View 81/81, Core 219/219, Capture 45/45, Voice 7/7 (вывод консоли в CP866, расшифрован побайтово). Запускаю регрессию music.
 - 05:24 МСК: регрессия music (--regress music --no-sensor, одно окно, exit 0): после последней строки «старт (» 24 PASS, 0 FAIL, последняя строка «RESULT: PASS» (вхождение 25 — сама строка RESULT). Проверяю render --help.
-- 05:25 МСК: render --help — exit 0, но строка «trial-sound.md, раздел 9» в выводе ОТСУТСТВУЕТ: argparse в справке подкоманды печатает только usage/options, описание парсера не выводится. Замена в исходнике точная (music_speed.py:561). Корневая справка music_speed.py --help (тоже только справка): exit 0, ссылка в выводе ЕСТЬ, но argparse перенёс её внутри слова: «(specs/player/trial-⏎sound.md, раздел 9)». Фиксирую как «не подтвердил» для буквальной проверки из брифа.
+- 05:25 МСК: render --help — exit 0, но строка «sound.md, раздел 9» в выводе ОТСУТСТВУЕТ: argparse в справке подкоманды печатает только usage/options, описание парсера не выводится. Замена в исходнике точная (music_speed.py:561). Корневая справка music_speed.py --help (тоже только справка): exit 0, ссылка в выводе ЕСТЬ, но argparse перенёс её внутри слова: «(specs/player/trial-⏎sound.md, раздел 9)». Фиксирую как «не подтвердил» для буквальной проверки из брифа.
 - 05:25 МСК: git status --short — ровно 3 файла кода (M) + файл статуса (??); tasklist: player_trial.exe и MSBuild.exe отсутствуют. Временные файлы анализа удалены.
 
 ## Итог
 - Выполнено: 9/9 замен; grep trial-sound-change = 0/0/0; build 0/0; тесты Core 219, View 81, Capture 45, Voice 7 — все PASS; регрессия music 24 PASS / 0 FAIL, RESULT: PASS, exit 0.
-- Не подтверждено: наличие строки «trial-sound.md, раздел 9» в выводе `render --help` — argparse не печатает description в справке подкоманды (код выхода 0). Компенсировано: точная строка в исходнике music_speed.py:561; в корневом `--help` ссылка присутствует (с переносом внутри «trial-sound.md»).
+- Не подтверждено: наличие строки «sound.md, раздел 9» в выводе `render --help` — argparse не печатает description в справке подкоманды (код выхода 0). Компенсировано: точная строка в исходнике music_speed.py:561; в корневом `--help` ссылка присутствует (с переносом внутри «sound.md»).
 - Статус: завершена, принята первым контуром (ниже).
 
 ## Приёмка первым контуром (ведущий проекта, 18.12.2026, 05:34)

@@ -9,7 +9,7 @@
 
 ## План
 
-1. Прочитать спеку `specs/player/trial-duel.md`, факты кода, файлы tools/player_trial.
+1. Прочитать спеку `specs/player/duel.md`, факты кода, файлы tools/player_trial.
 2. Состояние пары в окне: `duo`, `PlayerRun[2]`.
 3. Вход вдвоём: PlayerSlots, два RitualTracker, строки «Слева/Справа», кнопки «Играть вдвоём»/«Войти одному».
 4. Шапка до трека с двумя именами.
@@ -21,7 +21,7 @@
 
 ## Ход работы
 
-- Прочитаны спека specs/player/trial-duel.md, факты кода (duel-code-facts.md,
+- Прочитаны спека specs/player/duel.md, факты кода (duel-code-facts.md,
   duo-game-code-facts.md, T107ab-slots-layout.md), MainWindow.cs, PreGameChrome.cs,
   Program.cs, ядро (PlayerSlots, RitualTracker, ProfileMatcher, RitualDemo, Topology,
   DemoProfiles, GhostCanvas API).

@@ -1,6 +1,6 @@
 # T76a: слой жестов на экранах до трека (tools/player_trial)
 
-Спека: specs/player/trial-gesture-menu.md, раздел Contract, подраздел «Проба: слой жестов».
+Спека: specs/player/gesture-menu.md, раздел Contract, подраздел «Проба: слой жестов».
 Бюджет: 5 файлов, 30 минут. Исполнитель: implementer (flash), старт 2026-12-15.
 
 - [x] A. Gesture.cs (новый)
@@ -41,7 +41,7 @@
 
 # T76b (снимки и регрессия)
 
-Спека: specs/player/trial-gesture-menu.md. Бюджет: 2 файла (MainWindow.cs, Program.cs), 25 минут.
+Спека: specs/player/gesture-menu.md. Бюджет: 2 файла (MainWindow.cs, Program.cs), 25 минут.
 Исполнитель: implementer (flash), старт 2026-12-15. Код берётся дословно из Temp-файла t76b_code.txt.
 
 - [x] A. UpdateGestures заморозка

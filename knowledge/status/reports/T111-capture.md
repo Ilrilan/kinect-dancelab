@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-16:05 — читаю спеку `specs/player/trial-replay.md`, `Frames.cs`, `SkeletonRecord.cs`, тесты.
+16:05 — читаю спеку `specs/player/replay.md`, `Frames.cs`, `SkeletonRecord.cs`, тесты.
 
 16:07 — написаны `src/DanceLab.Capture/ReplayPoseSource.cs` (класс целиком: конструктор с чтением записи, реальные часы на фоновом потоке, ручные часы с `Pump`/`ManualTime`, loop кругами) и `tests/DanceLab.Capture.Tests/ReplayPoseSourceTests.cs` (10 тестов).
 
@@ -17,7 +17,7 @@
 ## Итог
 
 Сделано (только файлы из брифа, только в копии `C:\work\dancelab-wt\t111lib`):
-- `src/DanceLab.Capture/ReplayPoseSource.cs` — новый файл, класс `ReplayPoseSource : IPoseSource` по контракту спеки `specs/player/trial-replay.md`, блок «Захват».
+- `src/DanceLab.Capture/ReplayPoseSource.cs` — новый файл, класс `ReplayPoseSource : IPoseSource` по контракту спеки `specs/player/replay.md`, блок «Захват».
 - `tests/DanceLab.Capture.Tests/ReplayPoseSourceTests.cs` — новый файл, 10 тестов.
 - Другие файлы не трогал, игру не трогал (ключи --replay — T111b).
 
@@ -39,7 +39,7 @@
 
 ## Ход работы
 
-17:32 — читаю спеку `specs/player/trial-replay.md` (раздел «Игра») и кусочки `Program.cs`, `PlayerSession.cs`, `MainWindow.cs` из копии `C:\work\dancelab-wt\t110win3`.
+17:32 — читаю спеку `specs/player/replay.md` (раздел «Игра») и кусочки `Program.cs`, `PlayerSession.cs`, `MainWindow.cs` из копии `C:\work\dancelab-wt\t110win3`.
 
 17:36 — правки написаны: Program.cs (свойства Options Replay/ReplaySpeed/ReplayLoop/ParseError, разбор в Parse с ошибками в ParseError, выход с кодом 2 в Main до окна, копия в WithSeq), PlayerSession.cs (CreateReplay), MainWindow.cs (ветка CreateReplay в StartAsync, строка отладки в статусной строке с троттлингом 4 Гц, guard сторожа nuitrack против рестарта по концу записи), tests/DanceLab.View.Tests/ReplayOptionsTests.cs (6 тестов). Запускаю сборку.
 

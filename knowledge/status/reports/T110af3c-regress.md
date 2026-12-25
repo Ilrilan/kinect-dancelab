@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-18:29 — старт. Прочитаны спека `specs/player/trial-scene-change.md` (S112, S113, S121, S127, S128, S130, Contract, Integration), отчёт предшественника `T110af3b-window.md`, код копии `C:\work\dancelab-wt\t110af4`: логика настройки (`SolveSceneSetup`, `StepSceneSetupPlace`, `StepSceneSetupPoints`, зоны входа 0,40 / приёма 0,30 с гистерезисом, выдержка 1,0 с), помощники `DriveSceneSetupPass` / `DriveSceneSetupLowShot`, шаги регрессии pregame, состояния снимков. Дополнение ПМ принято (пункт 15: `GestureHintArmOnly` + безоконный тест; бюджет 47 минут).
+18:29 — старт. Прочитаны спека `specs/player/scene-change.md` (S112, S113, S121, S127, S128, S130, Contract, Integration), отчёт предшественника `T110af3b-window.md`, код копии `C:\work\dancelab-wt\t110af4`: логика настройки (`SolveSceneSetup`, `StepSceneSetupPlace`, `StepSceneSetupPoints`, зоны входа 0,40 / приёма 0,30 с гистерезисом, выдержка 1,0 с), помощники `DriveSceneSetupPass` / `DriveSceneSetupLowShot`, шаги регрессии pregame, состояния снимков. Дополнение ПМ принято (пункт 15: `GestureHintArmOnly` + безоконный тест; бюджет 47 минут).
 
 18:47 — правки написаны. По пункту 10: мест с ручным построением луча через `GestureMath.FromScreen` в `MainWindow.cs` нет ни в одной из 12 последних ревизий (ровно 1 упоминание — комментарий у быстрой проверки; «смещённый на полметра игрок» в коде не находится ни в одной ревизии). Луч проверки всюду строится через `GestureDemo.PointAt`, который после T110af1 сам ведёт луч от точки глаз — правка свелась к устаревшему комментарию «луч из плеча» у быстрой проверки; сам пункт 10 в исходной постановке — «не подтвердил».
 

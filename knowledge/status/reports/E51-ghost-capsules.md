@@ -7,7 +7,7 @@
 ## Ход работы
 
 - [x] Прочитан GhostCanvas.cs (DrawGhost, OnRender, DrawFloor, ReferenceBounds)
-- [x] Прочитана спека specs/player/trial.md (S41, S43, Contract «Доведения по прогону (S40-S43)», GhostCanvas, 3-й пункт)
+- [x] Прочитана спека specs/player/player.md (S41, S43, Contract «Доведения по прогону (S40-S43)», GhostCanvas, 3-й пункт)
 - [x] Добавлен ConeGeometry (после Quad, замкнутая фигура, Freeze; вырожденный случай — эллипс)
 - [x] Капсулы конечностей переведены на ConeGeometry: ободок ×1.0 + зад/перед ×FrontBackWidthFrac со смещением ±off по fwdT; радиусы суставов: 0.17T, среднее(0.17T,0.12S), 0.12S; 0.17U, среднее(0.17U,0.14L), 0.14L; пиксельный радиус конца = r·scale·DepthFactor(конца); RimWidthFrac удалён (ободок теперь полнорадиусный)
 - [x] ReferenceBounds: Bone принимает радиусы проксимального и дистального концов (те же числа)

@@ -1,6 +1,6 @@
 # Факты для T111f9: имена со словом trial
 
-Дата снятия: 2026-12-25. Копия репозитория: C:/work/dancelab-wt/ex9. Контекстная строка: specs/player/trial-architecture.md:388 (T111f9). Все счётчики ниже сняты на текущем состоянии копии (HEAD).
+Дата снятия: 2026-12-25. Копия репозитория: C:/work/dancelab-wt/ex9. Контекстная строка: specs/player/architecture.md:388 (T111f9). Все счётчики ниже сняты на текущем состоянии копии (HEAD).
 
 ## 1. Отслеживаемые файлы со словом trial в пути (git ls-files, без учёта регистра)
 
@@ -17,7 +17,7 @@
 
 E35-trial-set-download.md
 T111f8ah-trial-scorer-split.md
-T111f8sa6-trial-history.md
+T111f8sa6-history.md
 T111f8sg2-trial-scorer.md
 
 Полные списки по папкам (пути внутри своей папки, по одному в строке):
@@ -398,35 +398,35 @@ VoiceStatus.cs
 ZoomControl.cs
 
 ### specs/player (29 файлов)
-trial-architecture-change.md
-trial-architecture.md
-trial-catalog.md
-trial-dance-flow.md
-trial-debug-journal-change.md
-trial-debug-journal-variants.md
-trial-debug-journal.md
-trial-duel.md
-trial-fullscreen.md
-trial-gesture-menu-change.md
-trial-gesture-menu.md
-trial-gesture-targets.md
-trial-ghost-sides.md
-trial-history.md
-trial-labels.md
-trial-layout-gesture.md
-trial-play-states.md
-trial-pre-game.md
-trial-pregame-states.md
-trial-reference-views.md
-trial-replay.md
-trial-scene-change.md
-trial-scene.md
-trial-scoring-motion.md
-trial-set.txt
-trial-settings.md
-trial-sound.md
-trial-voice-menu.md
-trial.md
+architecture-change.md
+architecture.md
+catalog.md
+dance-flow.md
+debug-journal-change.md
+debug-journal-variants.md
+debug-journal.md
+duel.md
+fullscreen.md
+gesture-menu-change.md
+gesture-menu.md
+gesture-targets.md
+ghost-sides.md
+history.md
+labels.md
+layout-gesture.md
+play-states.md
+pre-game.md
+pregame-states.md
+reference-views.md
+replay.md
+scene-change.md
+scene.md
+scoring-motion.md
+set.txt
+settings.md
+sound.md
+voice-menu.md
+player.md
 
 ### src/DanceLab.Core (12 файлов)
 Canonical/TrialComparer.cs
@@ -465,7 +465,7 @@ TrialStatisticsTests.cs
 ### knowledge/status (4 файлов)
 reports/E35-trial-set-download.md
 reports/T111f8ah-trial-scorer-split.md
-reports/T111f8sa6-trial-history.md
+reports/T111f8sa6-history.md
 reports/T111f8sg2-trial-scorer.md
 
 ## 2. Типы с Trial/trial в имени
@@ -553,39 +553,39 @@ DanceLab.View.Tests 526, PlayerTrial 373, DanceLab.Core.Tests 252, DanceLab.Core
 
 ## 6. Документы и ссылки
 
-Спецификации specs/player/trial-*: 29 файлов (28 md + trial-set.txt). Число файлов, ссылающихся на каждый (grep -rl "<имя файла>" specs knowledge .agents AGENTS.md CLAUDE.md):
+Спецификации specs/player/trial-*: 29 файлов (28 md + set.txt). Число файлов, ссылающихся на каждый (grep -rl "<имя файла>" specs knowledge .agents AGENTS.md CLAUDE.md):
 
 | Файл | Ссылающихся файлов |
 |---|---|
-| trial-architecture-change.md | 21 |
-| trial-architecture.md | 76 |
-| trial-catalog.md | 32 |
-| trial-dance-flow.md | 25 |
-| trial-debug-journal-change.md | 6 |
-| trial-debug-journal-variants.md | 2 |
-| trial-debug-journal.md | 25 |
-| trial-duel.md | 25 |
-| trial-fullscreen.md | 9 |
-| trial-gesture-menu-change.md | 6 |
-| trial-gesture-menu.md | 49 |
-| trial-gesture-targets.md | 10 |
-| trial-ghost-sides.md | 6 |
-| trial-history.md | 19 |
-| trial-labels.md | 51 |
-| trial-layout-gesture.md | 31 |
-| trial-play-states.md | 24 |
-| trial-pre-game.md | 32 |
-| trial-pregame-states.md | 15 |
-| trial-reference-views.md | 7 |
-| trial-replay.md | 15 |
-| trial-scene-change.md | 10 |
-| trial-scene.md | 34 |
-| trial-scoring-motion.md | 8 |
-| trial-set.txt | 19 |
-| trial-settings.md | 11 |
-| trial-sound.md | 25 |
-| trial-voice-menu.md | 28 |
-| trial.md | 88 |
+| architecture-change.md | 21 |
+| architecture.md | 76 |
+| catalog.md | 32 |
+| dance-flow.md | 25 |
+| debug-journal-change.md | 6 |
+| debug-journal-variants.md | 2 |
+| debug-journal.md | 25 |
+| duel.md | 25 |
+| fullscreen.md | 9 |
+| gesture-menu-change.md | 6 |
+| gesture-menu.md | 49 |
+| gesture-targets.md | 10 |
+| ghost-sides.md | 6 |
+| history.md | 19 |
+| labels.md | 51 |
+| layout-gesture.md | 31 |
+| play-states.md | 24 |
+| pre-game.md | 32 |
+| pregame-states.md | 15 |
+| reference-views.md | 7 |
+| replay.md | 15 |
+| scene-change.md | 10 |
+| scene.md | 34 |
+| scoring-motion.md | 8 |
+| set.txt | 19 |
+| settings.md | 11 |
+| sound.md | 25 |
+| voice-menu.md | 28 |
+| player.md | 88 |
 
 Число вхождений слова trial без учёта регистра (grep -io trial, вхождения):
 
@@ -652,9 +652,9 @@ tools/aist_import/canonical_export.py:847: ap.add_argument("--out", default="dat
 2. Опция CLI --trial в tools/aist_import/music_pick.py (каталог записей игрока; функции motion_accents, first_accent, args.trial): строки 56, 81, 93, 559, 563, 570, 579, 587, 1051, 1265, 1399, 1849, 1875, 1885.
 
 3. Ссылки на документы specs/player в docstring и комментариях:
-tools/aist_import/music_speed.py: строки 2, 14, 159, 561 (specs/player/trial-sound.md)
-tools/aist_import/canonical_export.py: строки 1, 24, 35, 65, 100, 156, 159, 223, 710, 801, 831 (trial.md, specs/player/trial-catalog.md)
-specs/datasets.md:59: звук записи со ссылкой [player/trial-sound.md](player/trial-sound.md)
+tools/aist_import/music_speed.py: строки 2, 14, 159, 561 (specs/player/sound.md)
+tools/aist_import/canonical_export.py: строки 1, 24, 35, 65, 100, 156, 159, 223, 710, 801, 831 (player.md, specs/player/catalog.md)
+specs/datasets.md:59: звук записи со ссылкой [player/sound.md](player/sound.md)
 
 Ложное совпадение: жанр "industrial" (music_pick.py:292) содержит буквосочетание trial.
 
@@ -692,7 +692,7 @@ grep -rnwE "<Кандидат>" src tools tests --include=*.cs. Формат: и
 
 ## Неверно или неточно
 
-Замер в строке T111f9 (specs/player/trial-architecture.md:388, на 8ae5c92 от 24.12.2026) не совпадает с текущим состоянием копии: там 255 файлов, 205 в tools/player_trial, 28 в specs/player, 10 в src/DanceLab.Core, 9 в tests/DanceLab.Core.Tests, 3 в отчётах, namespace PlayerTrial в 203 файлах; сейчас 436, 373, 29, 12, 18, 4, 373 соответственно. Числа в спеке устарели: после замера шли волны переносов и разборок файлов.
+Замер в строке T111f9 (specs/player/architecture.md:388, на 8ae5c92 от 24.12.2026) не совпадает с текущим состоянием копии: там 255 файлов, 205 в tools/player_trial, 28 в specs/player, 10 в src/DanceLab.Core, 9 в tests/DanceLab.Core.Tests, 3 в отчётах, namespace PlayerTrial в 203 файлах; сейчас 436, 373, 29, 12, 18, 4, 373 соответственно. Числа в спеке устарели: после замера шли волны переносов и разборок файлов.
 
 Regex из брифа для членов типов даёт ложные срабатывания: tools/player_trial/GhostSkin.cs:25 (поле Paint без trial в имени, тип TrialParams) и вызовы new TrialX(...). В таблицу раздела 4 включены только объявления членов.
 

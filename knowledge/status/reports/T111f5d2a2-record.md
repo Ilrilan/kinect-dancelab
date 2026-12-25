@@ -5,7 +5,7 @@
 
 ## Ход работы
 
-- Прочитаны бриф, контракт (T111f5d2a2, specs/player/trial-architecture.md:338), факты
+- Прочитаны бриф, контракт (T111f5d2a2, specs/player/architecture.md:338), факты
   facts-t111f5d2-raise.md (разделы 1 и 3).
 - Образцы изучены: Targets.cs (PauseCameraPrefix, PauseCamera, Number, AfterColon),
   PlayerFlow.Screens.cs, PlayerFlow.PlayScreens.cs (PauseAngleCell), PlayerFlowPreGameTests.cs,

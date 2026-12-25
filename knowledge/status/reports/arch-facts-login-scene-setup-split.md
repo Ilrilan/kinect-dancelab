@@ -2,7 +2,7 @@
 
 **Вердикт: оба файла резать предложенным ниже образом (LoginFeature — 2 задачи, SceneSetupFeature — 3 задачи); остаток обеих фич не резать до T111f4 — это связки без собственного состояния, их ужимает автомат состояний, а не дробление.**
 
-Дата 22.12.2026. Копия arch_login, HEAD 46a7dda. База: .agents/skills/clean-architecture-review; yardstick specs/player/trial-architecture.md (правило размеров 150-200 строк кода, раздел «Размеры и размещение»; шаблон выноса, п. 2, 3, 9, 10; принцип 10 — код проверок и снимков вне рабочих классов); specs/decisions.md Д21. Образцы: tools/player_trial/Attempt/AttemptPlayback.cs + Attempt/IPlaybackOwner.cs (тело слово в слово, узкий контракт владельца), Login/DuoLoginText.cs (тексты), Regression/ScreenZones.cs (код проверок вне рабочего класса, T111f8o). Числа — строки кода (без пустых и чисто-комментарных), счётчик и поиск вызывателей — скрипты в .pm/ копии (scan.cjs, fields.cjs, members.cjs).
+Дата 22.12.2026. Копия arch_login, HEAD 46a7dda. База: .agents/skills/clean-architecture-review; yardstick specs/player/architecture.md (правило размеров 150-200 строк кода, раздел «Размеры и размещение»; шаблон выноса, п. 2, 3, 9, 10; принцип 10 — код проверок и снимков вне рабочих классов); specs/decisions.md Д21. Образцы: tools/player_trial/Attempt/AttemptPlayback.cs + Attempt/IPlaybackOwner.cs (тело слово в слово, узкий контракт владельца), Login/DuoLoginText.cs (тексты), Regression/ScreenZones.cs (код проверок вне рабочего класса, T111f8o). Числа — строки кода (без пустых и чисто-комментарных), счётчик и поиск вызывателей — скрипты в .pm/ копии (scan.cjs, fields.cjs, members.cjs).
 
 ## 1. Инвентаризация
 

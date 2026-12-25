@@ -61,7 +61,7 @@
 
 ### 7. specs/player/trial-voice*.md
 
-Один файл: specs/player/trial-voice-menu.md, строка 1: «# Player: проба голосовых команд в меню и на паузе (voice menu)», строка 2: «> Status: realisation».
+Один файл: specs/player/voice-menu.md, строка 1: «# Player: проба голосовых команд в меню и на паузе (voice menu)», строка 2: «> Status: realisation».
 
 ## Неверно или неточно
 
@@ -73,4 +73,4 @@
 
 - Список голосовых команд с русскими фразами (src/DanceLab.Voice/VoicePhraseTable.cs) и метод MainWindow, принимающий Command, — вне списка чтения; не подтвердил.
 - Каким именно жестом нажимаются «Играть вдвоём»/«Войти одному» (потребители LoginDuoPlayButton/LoginDuoSideButton) — MainWindow.cs не читал по брифу.
-- TutorialSpeaker.cs (в имени нет Voice/Speech — не входил в список чтения); содержимое data/voice-fixtures не читал (только имена wav); specs/player/trial-voice-menu.md прочитан до строки 2 по брифу.
+- TutorialSpeaker.cs (в имени нет Voice/Speech — не входил в список чтения); содержимое data/voice-fixtures не читал (только имена wav); specs/player/voice-menu.md прочитан до строки 2 по брифу.

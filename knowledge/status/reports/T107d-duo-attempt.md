@@ -17,7 +17,7 @@ duo 53 из 53, pregame 132, music 9, media 13, ui 30 — повторено в�
 ## Ход работы
 (пополняется по мере работы)
 
-- 00:05-00:40: прочитаны спека trial-duel.md, факты кода (duo-game-code-facts.md,
+- 00:05-00:40: прочитаны спека duel.md, факты кода (duo-game-code-facts.md,
   duel-code-facts.md), отчёты T107ab/T107c/T107c3, MainWindow.cs (UpdateLive,
   CollectCalibration, CollectFloorSample, RestartFromZero, ShowFinalOverlay,
   AppendAttempt, StartAttempt/CountdownTick, EnterDuo/FillDemoPlayer,

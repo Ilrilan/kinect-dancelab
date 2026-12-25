@@ -5,7 +5,7 @@
 Бюджет: 70 минут
 
 ## План
-1. Прочитать контекст (trial.md T22, MainWindow.cs, DanceLab.View, Core.Tests)
+1. Прочитать контекст (player.md T22, MainWindow.cs, DanceLab.View, Core.Tests)
 2. FrameFollower.cs в src/DanceLab.View (чистая математика, без WPF)
 3. MainWindow делегирует FrameFollower, CamTrack в View
 4. tests/DanceLab.View.Tests (xunit, net48), 6 тестов (а)-(е)

@@ -6,7 +6,7 @@
 
 ## Задача
 
-По контракту `specs/player/trial-history.md` (разделы Contract: 1 Файлы, 2 Запись попытки, 3 Показатели танца и сводка, 8 Тесты — первый пункт):
+По контракту `specs/player/history.md` (разделы Contract: 1 Файлы, 2 Запись попытки, 3 Показатели танца и сводка, 8 Тесты — первый пункт):
 
 - `src/DanceLab.Core/Profiles/TrialAttempt.cs` — неизменяемая попытка;
 - `src/DanceLab.Core/Profiles/TrialHistory.cs` — Load / Append, DanceHistory (показатели танца), сводка по стилям;

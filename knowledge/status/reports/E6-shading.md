@@ -1,10 +1,10 @@
 # E6: старт 2026-11-22 (цветовая разметка переда/зада призраков)
 
-Задача: T10 из specs/player/trial.md, S20 финальная редакция.
+Задача: T10 из specs/player/player.md, S20 финальная редакция.
 Разрешённые файлы: только tools/player_trial/GhostCanvas.cs. Бюджет 50 минут. Не коммитить.
 
 ## План
-1. Прочитать specs/player/trial.md (S20, T10) и tools/player_trial/GhostCanvas.cs.
+1. Прочитать specs/player/player.md (S20, T10) и tools/player_trial/GhostCanvas.cs.
 2. Реализовать: (a) трёхслойная раскраска капсул (перед/зад), (b) бейсболка на голове, (c) стрелка направления на полу.
 3. Верификация: dotnet build DanceLab.sln; dotnet test tests/DanceLab.Core.Tests; снимки front/c07-side/c01-back.
 

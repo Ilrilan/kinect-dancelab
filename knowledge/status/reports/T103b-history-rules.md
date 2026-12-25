@@ -6,7 +6,7 @@
 
 ## Шаги
 
-1. [x] Прочитать спеку specs/player/trial-history.md (S8, S9, S11, Contract пп. 4, 5, 8)
+1. [x] Прочитать спеку specs/player/history.md (S8, S9, S11, Contract пп. 4, 5, 8)
 2. [x] Прочитать TrialAttempt.cs и TrialHistory.cs (стиль, публичные методы)
 3. [x] Создать src/DanceLab.Core/Profiles/Recommendations.cs
 4. [x] Создать src/DanceLab.Core/Profiles/AdvisorPrompts.cs

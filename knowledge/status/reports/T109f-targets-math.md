@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 19:12 — прочитана спека `specs/player/trial-gesture-targets.md` (раздел Contract, «Ядро: размеры целей»). Начат осмотр проекта (DanceLab.Core, тесты).
+- 19:12 — прочитана спека `specs/player/gesture-targets.md` (раздел Contract, «Ядро: размеры целей»). Начат осмотр проекта (DanceLab.Core, тесты).
 - 19:16 — осмотрен стиль проекта: net48, LangVersion 10, Nullable enable, TreatWarningsAsErrors, xunit 2.7; в `DanceLab.Core/Gestures/` уже лежат GestureMath и др., типа `Zone` в ядре нет. Написаны три новых файла: `Zone.cs`, `GestureTargetsMath.cs`, `GestureTargetsTests.cs` (12 тестов).
 - 19:20 — сборка решения падает только на `DanceLab.Capture.Nuitrack`: в копии нет папки `data` (не в гите), не резолвится `nuitrack.net.dll` из `data/third_party/nuitrack-sdk`. По брифу не чиню, помечаю «не подтвердил: нет данных». Остальные проекты собираются.
 - 19:21 — три замечания анализатора xUnit2013 (`Assert.Equal(1, zones.Count)` → `Assert.Single`), исправлены. Проект `DanceLab.Core.Tests` собирается с 0 предупреждений и 0 ошибок (транзитивно Core и Capture).
@@ -11,7 +11,7 @@
 
 ## Итог
 
-**Сигнатуры** (все числа и правила — по спеке `specs/player/trial-gesture-targets.md`, раздел Contract):
+**Сигнатуры** (все числа и правила — по спеке `specs/player/gesture-targets.md`, раздел Contract):
 
 - `DanceLab.Core.Gestures.Zone` — неизменяемая `readonly struct` с `X, Y, Width, Height` (только чтение) и служебными `Right, Bottom, CenterX, CenterY`; собственная запись вместо `System.Windows.Rect`, ядро на WPF не ссылается.
 - `DanceLab.Core.Gestures.GestureTargetsMath` (статический класс):
@@ -40,7 +40,7 @@
 
 ### Ход
 
-- 19:29 — прочитаны спеки (`specs/player/trial-gesture-targets.md`, строка 221 `specs/player/trial-gesture-menu.md`), `GestureTargetsMath.cs`, `GestureTargetsTests.cs`. Дефект подтверждён чтением кода: `SeparatePair` выбирает главную ось до проверки и смотрит зазор только по ней.
+- 19:29 — прочитаны спеки (`specs/player/gesture-targets.md`, строка 221 `specs/player/gesture-menu.md`), `GestureTargetsMath.cs`, `GestureTargetsTests.cs`. Дефект подтверждён чтением кода: `SeparatePair` выбирает главную ось до проверки и смотрит зазор только по ней.
 - 19:31 — правка `SeparatePair`: зазор считается по обеим осям со знаком; если хотя бы по одной оси он не меньше зазора (с допуском Eps), пара уже разведена — выход без отодвигания. Иначе отодвигание вдоль главной оси как раньше. Комментарий метода дополнен.
 - 19:33 — добавлены три теста в `GestureTargetsTests`. Прогон: `dotnet test .../DanceLab.Core.Tests.csproj` — 234 пройдено, 0 не пройдено; фильтр `GestureTargetsTests` — 15 пройдено (12 прежних + 3 новых), 0 не пройдено. Сборка проекта без предупреждений и ошибок.
 

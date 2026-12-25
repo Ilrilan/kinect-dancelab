@@ -1,4 +1,4 @@
-# E31-wiring — T28: сцена получает рамку танцора из окна (specs/player/trial.md S26/T28)
+# E31-wiring — T28: сцена получает рамку танцора из окна (specs/player/player.md S26/T28)
 
 Дата: 2026-11-23
 Исполнитель: implementer (flash), бриф от ПМ.

@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 00:08 Старт: читаю спеки (specs/core/scoring.md S15/S20, specs/player/trial-scoring-motion.md), ищу существующие тесты скорера.
+- 00:08 Старт: читаю спеки (specs/core/scoring.md S15/S20, specs/player/scoring-motion.md), ищу существующие тесты скорера.
 - 00:16 Прочитаны TrialScorer.cs, TrialComparer.cs, CanonicalFrame.cs, CanonicalTrack.cs и соседние тесты
   (TrialScorerMotionTests.cs, CanonSynth). Сравнение идёт только по 8 костям; мёртвая зона 0,35 рад,
   насыщение 1,0 — амплитуды фикстур выбраны так, чтобы недоворот 0,5 выходил из мёртвой зоны:

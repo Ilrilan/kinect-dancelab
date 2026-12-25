@@ -3,7 +3,7 @@
 E7: старт 2026-11-22, ~начало сессии
 
 ## План
-1. Прочитать specs/player/trial.md (S20), tools/player_trial/GhostCanvas.cs, E6-designer.md, E6-critic.md.
+1. Прочитать specs/player/player.md (S20), tools/player_trial/GhostCanvas.cs, E6-designer.md, E6-critic.md.
 2. Перекрасить слои: эталон — непрозрачные янтарь #FFC85C / графит #22344A, пользователь — 0.75, #FFB74D / #37474F.
 3. Базовая капсула -> тонкий нейтральный ободок (30% толщины), слои ~85% прежней базовой, смещение fwd*(r*0.75).
 4. Панели торса по той же схеме.
@@ -11,7 +11,7 @@ E7: старт 2026-11-22, ~начало сессии
 
 ## Лог
 - (старт) файл создан.
-- Прочитаны trial.md (S20), GhostCanvas.cs, E6-designer, E6-critic. Причина провала: общая непрозрачность эталон-призрака 0.4 (PushOpacity в DrawGhost) мыла и без того слабый контраст слоёв.
+- Прочитаны player.md (S20), GhostCanvas.cs, E6-designer, E6-critic. Причина провала: общая непрозрачность эталон-призрака 0.4 (PushOpacity в DrawGhost) мыла и без того слабый контраст слоёв.
 - Правки GhostCanvas.cs: GhostSkin + Rim/PanelFrontOpacity/PanelBackOpacity; ReferenceSkin — перед #FFC85C, зад #22344A, ободок #8E99A3, всё 1.0; UserSkin — #FFB74D/#37474F, слои 0.75, панели 0.75/0.7, ободок #E0E0E0; FrontBackOffsetFrac 0.6→0.75, FrontBackWidthFrac 0.6→0.85, новый RimWidthFrac 0.3; эталон рисуется с непрозрачностью 1.0 (было 0.4); краска отклонений переехала на тонкий ободок + просвечивает сквозь слои 0.75; стрелка, бейсболка, сетка, HUD не тронуты.
 - Далее: dotnet build DanceLab.sln, dotnet test tests/DanceLab.Core.Tests, три снимка.
 - Сборка 0/0, тесты 33/33. Первый прогон снимков был по устаревшему exe: в DanceLab.sln PlayerTrial маппится в Debug|x64 (bin/x64/Debug/net48), а я запускал вчерашний bin/Debug/net48/player_trial.exe — снимки показали старый рендер. Переснял тремя прогонами свежего x64 exe, все exit 0.

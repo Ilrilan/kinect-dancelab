@@ -70,7 +70,7 @@ T110af5 (часть «критик», обещания строк 164-165 спе
 
 ### Неверно или неточно
 
-T110af1: переходные свойства Shoulder/Wrist/StillShoulder/StillWrist/RawShoulder/RawWrist в сегодняшнем коде отсутствуют: grep «public Vec3 (Shoulder|Wrist|StillShoulder|StillWrist|RawShoulder|RawWrist)» по src/DanceLab.Core/Gestures/GestureTracker.cs - 0 вхождений; PointingState (GestureTracker.cs:95-159) содержит только Origin/Tip/StillOrigin/StillTip/RawOrigin/RawTip, тесты на новых именах (GestureCalmTests.cs:721-754, RawOrigin/RawTip). Это не ошибка отчёта на день сдачи: удаление переходных свойств - последующая задача T110af2 по спеке (specs/player/trial-scene-change.md:167), выполненная после партии на этом же коде (прогон партии 52 зелёный). Для сегодняшнего кода утверждение неверно, но ожидаемо по спеке.
+T110af1: переходные свойства Shoulder/Wrist/StillShoulder/StillWrist/RawShoulder/RawWrist в сегодняшнем коде отсутствуют: grep «public Vec3 (Shoulder|Wrist|StillShoulder|StillWrist|RawShoulder|RawWrist)» по src/DanceLab.Core/Gestures/GestureTracker.cs - 0 вхождений; PointingState (GestureTracker.cs:95-159) содержит только Origin/Tip/StillOrigin/StillTip/RawOrigin/RawTip, тесты на новых именах (GestureCalmTests.cs:721-754, RawOrigin/RawTip). Это не ошибка отчёта на день сдачи: удаление переходных свойств - последующая задача T110af2 по спеке (specs/player/scene-change.md:167), выполненная после партии на этом же коде (прогон партии 52 зелёный). Для сегодняшнего кода утверждение неверно, но ожидаемо по спеке.
 
 ### Пропущено
 

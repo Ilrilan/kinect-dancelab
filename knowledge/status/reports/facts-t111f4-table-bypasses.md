@@ -16,7 +16,7 @@
 | MainWindow.Input.cs:775 | Profile на Записях | OpenProfiles() (776) | клетка Profile.Open на Records (PlayerFlow.PreGame.Profiles.cs:28; действие MainWindow.Flow.Profiles.cs:66), обход |
 | MainWindow.Input.cs:778 | Start на карточке | StartFromCard() (779) | Press Record.Start с условиями (Record.cs:61-64; действие Record.cs:135), обход |
 | MainWindow.Input.cs:781 | Back на карточке | preGame.Show(Records) (782) | строки Cancel ShowRecords и Back HeaderBack экрана Record (PlayerFlow.Screens.cs:32-33), обход |
-| MainWindow.Input.cs:784, 787, 790 | SpeedDown/Up/Normal | ступени скорости (785, 788, 791) | строк нет; вне объёма контракта: ступени скорости карточки записи в Out of scope (specs/player/trial-pregame-states.md:345) |
+| MainWindow.Input.cs:784, 787, 790 | SpeedDown/Up/Normal | ступени скорости (785, 788, 791) | строк нет; вне объёма контракта: ступени скорости карточки записи в Out of scope (specs/player/pregame-states.md:345) |
 | MainWindow.Input.cs:793 | ViewAngle N на карточке | VoiceViewAngle(N, onPause: false) (794) | клеток Press Camera:N на карточке нет (Camera.Pick: только на экране Camera, Record.cs:98), обход без строки |
 | MainWindow.Input.cs:796, 799 | ViewsTwo/ViewsOne на карточке | SetViewsCount(2/1) (797, 800) | клетки Views.Count: есть на экране Views (Record.cs:107); на Record строк нет; на паузе голос уже идёт таблицей (VoiceInput.cs:119-123), обход частичный |
 | MainWindow.Input.cs:802 | Back на экранах профиля | preGame.GoBack() (803) | строки Back экранов профилей (PlayerFlow.Screens.cs:54-68: HeaderBack, LegacyCloseProfiles), обход |
@@ -61,7 +61,7 @@
 Осиротевшие (регистрация есть, строк в таблице нет):
 - LegacyTutorialShake (MainWindow.Input.cs:507): мост снят T111f4f (PlayerFlow.Screens.cs:85, покачивание ведёт строка шага Shake, PlayerFlow.PreGame.Misc.cs:59-61).
 - LegacyCameraRowBack (MainWindow.Input.cs:514): мосты сняты T111f4c (PlayerFlow.Screens.cs:34-36; строки шагов Camera объявлены в PlayerFlow.PreGame.Record.cs:122-127).
-- Обе снимает задача k: «задачу k снимает осиротевшие регистрации» (specs/player/trial-pregame-states.md:303).
+- Обе снимает задача k: «задачу k снимает осиротевшие регистрации» (specs/player/pregame-states.md:303).
 
 Названы строками таблицы (по одной и более на каждое имя):
 - LegacyHeadYes (регистрация MainWindow.Input.cs:495): PlayerFlow.Screens.cs:23, 41, 45.
@@ -93,7 +93,7 @@
 - TutorialFeature.cs:423 FinishTutorial (403) → Show(Menu): покрыто клеткой Press Tutorial.Skip без условия → S(Menu), действие TutorialFinish (PlayerFlow.PreGame.Misc.cs:53; регистрация MainWindow.Flow.Misc.cs:118); комментарий таблицы: путь после FinishTutorial решает прежний код (Misc.cs:40-44).
 - ProfilesFeature.cs:145 OpenProfiles (141) → Show(Profiles): эффект клеток Profile.Open (PlayerFlow.PreGame.Profiles.cs:24-69).
 - ProfilesFeature.cs:169 CreateProfile (155) и 210 EditProfile (185) → Show(Login): перезапись мерок (T111f4i), строк нет.
-- ProfilesFeature.cs:270 ApplyProfiles (248) → Show(Menu): действия входа зовут ApplyProfiles и Show(Menu) по спеке (specs/player/trial-pregame-states.md:295).
+- ProfilesFeature.cs:270 ApplyProfiles (248) → Show(Menu): действия входа зовут ApplyProfiles и Show(Menu) по спеке (specs/player/pregame-states.md:295).
 - ProfilesFeature.cs:302 CloseProfiles (295) → Show(Profile или ProfileReturnScreen): мосты LegacyCloseProfiles и Profile.Close.
 - SceneSetupFeature.cs:170 StartSceneSetup (136) → Show(SceneSetup): эффект клеток SceneSetup.Requested (Scene.cs:29, 33, 38; цель шаг Diagonal).
 - SceneSetupFeature.cs:178 OpenScene3d (175) → Show(Scene3d): клетка Scene3D.Open (Scene.cs:30; регистрация MainWindow.Flow.Scene.cs:146).

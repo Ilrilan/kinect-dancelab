@@ -2,7 +2,7 @@
 
 E4: старт 2026-11-22 09:49
 
-- Бюджет: 100 минут. Спек: specs/player/trial.md S13, S18, S19 (T8, T9).
+- Бюджет: 100 минут. Спек: specs/player/player.md S13, S18, S19 (T8, T9).
 - Разрешено: только tools/player_trial/ (MainWindow.cs, GhostCanvas.cs, Program.cs --camera). Core/тесты не тронуты.
 - Шаги: чтение кода → кольцо кнопок камер → 3D-проекция GhostCanvas → связка S19 → сборка/тесты → снимки.
 

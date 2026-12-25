@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-18:31 — начал: читаю спеку specs/player/trial-play-states.md (ред. 3), переходники папки Input, MainWindow.cs, тесты View.Tests.
+18:31 — начал: читаю спеку specs/player/play-states.md (ред. 3), переходники папки Input, MainWindow.cs, тесты View.Tests.
 
 18:37 — код написан по проекту и сверка (пункт 4) сделана:
 - новый `tools/player_trial/Input/KeyboardInput.cs` (31 строка кода без комментариев и пустых строк): `PlayPause` → `Press(PlayPause, Keyboard)`, `Restart` → `Submit(Restart, Keyboard)`, строку ввода `key` = Space/R пишет переходник; проверка null обеих зависимостей, как у соседей; подписок на события нет.

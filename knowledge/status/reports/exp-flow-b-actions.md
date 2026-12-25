@@ -1,7 +1,7 @@
 # Разведка этапа B: карта тел действий ступени Play
 
 Копия репозитория C:/work/dancelab-wt/exp-flowb, ветка main, HEAD 5fb980a (git log -1). Дата: 2026-12-22.
-Бриф: .pm/task.md. Спек: specs/player/trial-architecture-change.md, этап B «идемпотентные действия» (Contract (дельта) — строки 71+, Этапы — строки 142-147).
+Бриф: .pm/task.md. Спек: specs/player/architecture-change.md, этап B «идемпотентные действия» (Contract (дельта) — строки 71+, Этапы — строки 142-147).
 
 Метод: прочитаны файлы из брифа; grep по tools/player_trial (без Regression/ и Shots/) по 24 именам из вопроса 2; счётчики по tests/DanceLab.View.Tests и tools/player_trial/Regression; карта Emit grep-ом «Emit(»; писателей StartGate grep-ом. Проверено: IRecordCardHost и IViewsHost внутри Features/AttemptFeature.cs не находятся (grep по файлу — 0); их реализации — в MainWindow.Card.cs (интерфейсы чужих фич).
 

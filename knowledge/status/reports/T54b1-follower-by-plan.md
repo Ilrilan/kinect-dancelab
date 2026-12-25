@@ -1,7 +1,7 @@
 # T54b-1: следящий кадр по плану (S48)
 
 План:
-- [x] Прочитать спеку specs/player/trial.md (раздел «Кадрирование по плану трека (S48, S49)») и FramingPlan.cs, текущие FrameFollower.cs и FrameFollowerTests.cs
+- [x] Прочитать спеку specs/player/player.md (раздел «Кадрирование по плану трека (S48, S49)») и FramingPlan.cs, текущие FrameFollower.cs и FrameFollowerTests.cs
 - Проверено: HeadShiftFrac/EdgeZoomHeadroom/MaxTotalZoom вне двух правимых файлов не используются (SceneFollower — AutoZoomFallback, FramingPlan — ShoePadRows, MainWindow — конструктор/Reset/Update/LastTarget: сигнатуры не меняются).
 - [x] A. CamTrack: IndexOfNearest → public + XML; добавить RootU(int)
 - [x] B. FrameFollower: константы (добавить CentreGainAtSlider1, удалить HeadShiftFrac, EdgeZoomHeadroom), MaxTotalZoom = 12.0

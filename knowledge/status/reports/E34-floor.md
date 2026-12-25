@@ -1,4 +1,4 @@
-# E34-floor (T31, specs/player/trial.md S32)
+# E34-floor (T31, specs/player/player.md S32)
 
 Задача: убрать «висящего» эталонного призрака и заниженную линию пола сцены.
 Дата: 2026-11-23. Исполнитель: implementer (flash).

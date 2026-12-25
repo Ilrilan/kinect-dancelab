@@ -93,7 +93,7 @@ Voice 23 (22 прошло, 1 пропущен); View 1270, отказов 0; tes
 
 ## Ход работы
 
-- Прочитан бриф; контракт (trial-architecture.md:341, пункт d, задача m); факты raise
+- Прочитан бриф; контракт (architecture.md:341, пункт d, задача m); факты raise
   (разделы 1 и 3) и gesture-paths; регистрации a3 (MainWindow.Flow.Scene.cs / Misc.cs,
   образец FlowSceneButtonsTests.cs от задачи g).
 - Состояние к началу задачи: задачи d, f, g, h слиты. Задача g уже сняла подписку
@@ -117,7 +117,7 @@ Voice 23 (22 прошло, 1 пропущен); View 1270, отказов 0; tes
 
 ## План
 
-1. Прочитать контракт (specs/player/trial-architecture.md, пункт d, T111f5d2), факты raise и gesture-paths, отчёты a2-menu и a3-integration.
+1. Прочитать контракт (specs/player/architecture.md, пункт d, T111f5d2), факты raise и gesture-paths, отчёты a2-menu и a3-integration.
 2. Прочитать файлы задачи: PreGameChrome.Menu.cs, образцы Band.cs / GameChrome.NoButton.cs, объявления PreGameChrome.cs (~900-1020), окна MainWindow.Flow.Scene.cs / MainWindow.Flow.Misc.cs.
 3. Перевести кнопки на команды, снять обработчики.
 4. Новый тест FlowMenuButtonsTests.cs.

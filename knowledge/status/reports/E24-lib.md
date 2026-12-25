@@ -1,4 +1,4 @@
-# E24: Удалить дубликаты DanceLab.View (остаток T21, specs/player/trial.md)
+# E24: Удалить дубликаты DanceLab.View (остаток T21, specs/player/player.md)
 
 E24: старт 2026-11-22 (исполнитель E24, бюджет 25 мин)
 

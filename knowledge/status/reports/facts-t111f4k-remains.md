@@ -1,5 +1,5 @@
 # Разведка ex13: остаток T111f4k
-Файлы: src/DanceLab.Core/Flow, tools/player_trial, tests. Спека: specs/player/trial-pregame-states.md, строки задачи 403 (T111f4h) и 406 (T111f4k).
+Файлы: src/DanceLab.Core/Flow, tools/player_trial, tests. Спека: specs/player/pregame-states.md, строки задачи 403 (T111f4h) и 406 (T111f4k).
 
 ## 1. Пары ответов вида (HeadAnswer)
 Объявление: tools/player_trial/PreGameChrome.cs:544 (Action? Yes, Action? No); HasHeadAnswer: PreGameChrome.cs:547.

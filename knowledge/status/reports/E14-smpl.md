@@ -7,7 +7,7 @@
 ## Лог
 
 - [старт] Создан файл статуса.
-- Прочитаны: specs/player/trial.md (Вариант B, T16), specs/core/canonical-pose.md (S12,
+- Прочитаны: specs/player/player.md (Вариант B, T16), specs/core/canonical-pose.md (S12,
   таблица суставов Вариант A), docs/aist-format-findings.md (формула FK, масштаб, пол),
   tools/aist_import/{canonical_export,smpl_check,bench_cache,safe_pickle}.py.
 - Модель найдена: data/smpl/SMPL_python_v.1.1.0/smpl/models/basicmodel_neutral_lbs_10_207_0_v1.1.0.pkl.

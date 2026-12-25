@@ -2,7 +2,7 @@
 
 Статус: в работе.
 
-- Спека: specs/player/trial.md, S42.
+- Спека: specs/player/player.md, S42.
 - Файлы: src/DanceLab.View/FrameFollower.cs, tests/DanceLab.View.Tests/FrameFollowerTests.cs.
 
 ## План

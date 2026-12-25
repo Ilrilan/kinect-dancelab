@@ -1,6 +1,6 @@
 # T54a: план кадра FramingPlan (S48)
 
-Спека: specs/player/trial.md, раздел «Кадрирование по плану трека (S48, S49)», правила 1-6.
+Спека: specs/player/player.md, раздел «Кадрирование по плану трека (S48, S49)», правила 1-6.
 
 ## План
 - [x] Прочитать спеку и соседние файлы (FrameFollower.cs, ScreenBox.cs, CameraRing.cs, тесты)
@@ -12,7 +12,7 @@
 
 ## Ход работы
 - Начато 2026-12-14.
-- Прочитаны specs/player/trial.md (правила 1-6 совпадают с брифом), FrameFollower.cs,
+- Прочитаны specs/player/player.md (правила 1-6 совпадают с брифом), FrameFollower.cs,
   ScreenBox.cs, тесты FrameFollowerTests.cs. Особенности: net48 (double.IsFinite нет —
   приватный IsFinite как в TourSchedule.cs), TreatWarningsAsErrors, ShoePadRows = 75
   берётся из FrameFollower.

@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 22:45 — бриф прочитан, копия `C:\work\dancelab-wt\t111f1` на месте. Читаю спеку `specs/player/trial-architecture.md` (Principles 1, 5, 7, 8, 12; Contract «Ядро: автомат состояний»; «Проверки») и `arch-facts.md` раздел B.
+- 22:45 — бриф прочитан, копия `C:\work\dancelab-wt\t111f1` на месте. Читаю спеку `specs/player/architecture.md` (Principles 1, 5, 7, 8, 12; Contract «Ядро: автомат состояний»; «Проверки») и `arch-facts.md` раздел B.
 - 22:45 — спека и факты прочитаны. Выбор по неясности: спека в разделе Contract содержит `FlowTarget`, стек возврата и `Jump(state, clearReturn)` — бриф прямо запрещает их (принцип 12), реализую по контракту брифа: все цели именованные, `Jump(FlowState)` без стека. `Targets` и `Retry`-строки не ввожу (Retry остаётся в CommandKind без строк таблицы).
 - 22:45 — установлено: `Stage` — private enum в классе MainWindow (строка 944), используется только внутри MainWindow.cs; `PreGameScreen` — internal enum в PlayerTrial (PreGameChrome.cs 52-115), используется в MainWindow.cs, PreGameChrome.cs и 12 тестах DanceLab.View.Tests. Конфликтов имён `Stage`/`FlowState`/`CommandKind` в src и tools нет. TreatWarningsAsErrors=true, net48, шим IsExternalInit в Core есть (records уже используются в Scene).
 - 22:50 — написаны новые файлы ядра: `src/DanceLab.Core/Flow/Screens.cs` (Stage + 24 члена PreGameScreen в прежнем порядке, док-комментарии членов перенесены как есть), `FlowModel.cs` (FlowState с фабриками, CommandKind 11, FlowSource 5, FlowCommand, FlowEdge, FlowStep — по контракту брифа), `FlowMachine.cs` (чистая машина: Send по паре (состояние, вид команды), Jump без действий), `PlayerFlow.cs` (таблица 22 ключа по брифу, Actions собран из таблицы, States — 24 экрана шагом "").

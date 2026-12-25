@@ -3,13 +3,13 @@
 статус: начато
 
 - Бриф: `C:\Users\ilril\AppData\Local\Temp\pg_longdance\t95b_brief.md`
-- Задача T95 спеки `specs/player/trial-catalog.md` (S3, S4, S7), часть 2: интерфейс.
+- Задача T95 спеки `specs/player/catalog.md` (S3, S4, S7), часть 2: интерфейс.
 - Файлы: `tools/player_trial/PreGameChrome.cs`, `tools/player_trial/MainWindow.cs`, `tools/player_trial/RecordCatalog.cs` (один новый член `RecordEntry.HasVideo`).
 - Бюджет: 50 минут.
 
 ## Ход работы
 
-- Прочитал бриф, спеку trial-catalog.md, RecordCatalog.cs целиком, навигацию PreGameChrome.cs (SetRecords/SetGenre/SetRecord/SetLevelFilter/RecordOfType/FilterRecords/RebuildLibrary/MakeRecordCard/RebuildRecord) и раскладку библиотеки.
+- Прочитал бриф, спеку catalog.md, RecordCatalog.cs целиком, навигацию PreGameChrome.cs (SetRecords/SetGenre/SetRecord/SetLevelFilter/RecordOfType/FilterRecords/RebuildLibrary/MakeRecordCard/RebuildRecord) и раскладку библиотеки.
 - Прочитал MainWindow.cs: OpenRecord, StartFromCard, OnVoiceCommand, ApplyStartup (состояния снимков), RunPreGameRegression (голос «связка пять», «быстрее/медленнее»), фикстуры голоса через VoiceFixturePath/manifest.json.
 - Сверка с брифом: в RunPreGameRegression шагов, зовущих SetLevelFilter/«Все», не нашлось (SetLevelFilter зовётся только из OnVoiceCommand); переписывать, видимо, нечего — проверю по числу проверок 81 после правок.
 - Проверил данные: game-catalog.txt 298 записей (298 без комментариев), рядом game-catalog-finedance.txt (203 полных) и game-catalog-motorica.txt (121 полных) — их исключает фильтр Full; таблица data/derived/trial/stats.tsv есть (299 строк); видео data/aist/video/10M — 3878 файлов, камеры c01…c09, имена с c01 на месте cAll.

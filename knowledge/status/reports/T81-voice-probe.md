@@ -3,7 +3,7 @@
 Статус: в работе
 Исполнитель: implementer (ZCode flash)
 Бриф: C:\Users\ilril\AppData\Local\Temp\t81_brief.txt
-Спека: specs/player/trial-voice-menu.md (S91, ## Contract, «Инструмент пробы»)
+Спека: specs/player/voice-menu.md (S91, ## Contract, «Инструмент пробы»)
 
 ## Чек-лист
 

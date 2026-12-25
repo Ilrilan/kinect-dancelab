@@ -2,7 +2,7 @@
 
 Статус: завершена
 
-- Прочитан контракт: specs/player/trial.md, подразделы «Доведения по туру run3» и «Кадрирование по плану трека (S48, S49)».
+- Прочитан контракт: specs/player/player.md, подразделы «Доведения по туру run3» и «Кадрирование по плану трека (S48, S49)».
 - Прочитаны FrameFollower.cs, FrameFollowerTests.cs, FrameScan.cs.
 - Блок 1 (CamTrack.TryGetMoment) — сделан: пустой трек false, соседи по IndexOfNearest, одно обнаружение — крайнее, доля f с клампом 0..1 (нулевой шаг времени — рамка prev), корень — интерполяция конечных, один конечный — он, ни одного — NaN.
 - Блок 2 (FrameFollower.Update) — сделан: после шага 2 вызов TryGetMoment; шаги 6 и 10 используют mUMin/mVMin/mUMax/mVMax/momentRootU; объединённая рамка, bottom, feetY не тронуты; комментарии дополнены.
@@ -11,7 +11,7 @@
 - Проверка 1 (dotnet build DanceLab.sln) — 0 ошибок, 0 предупреждений.
 - Проверка 2 (dotnet test tests/DanceLab.View.Tests), первый прогон — 55 из 56 прошло, упал ScreenBox_UnionAndCurrentBySameMapping (CurLeft): тест кодировал прежнее поведение «Cur-рамка = кадр i», заменённое контрактом с 2026-12-14 на интерполяцию. Ожидания CurLeft/CurRight/RootX пересчитаны по доле f = 0.375 (момент uMin 650, uMax 750, корень 700); CurTop/CurBottom/CurFeetY не менялись (vMin/vMax обоих кадров равны).
 - Проверка 2 — повторный прогон: не пройдено 0, пройдено 56.
-- Проверка 3 (player_trial --scan data/preview/scan-run3 --tour-set specs/player/trial-set.txt --tour-zooms 1,3 из bin/x64/Debug/net48) — код возврата 0; tail -3 scan.log: cut 0 на zoom 1 по всем записям, RESULT: PASS; лог записан этим прогоном (свежая метка времени).
+- Проверка 3 (player_trial --scan data/preview/scan-run3 --tour-set specs/player/set.txt --tour-zooms 1,3 из bin/x64/Debug/net48) — код возврата 0; tail -3 scan.log: cut 0 на zoom 1 по всем записям, RESULT: PASS; лог записан этим прогоном (свежая метка времени).
 
 Итог: рамка момента в следящем кадре интерполируется между соседними обнаружениями; все три проверки брифа пройдены.
 

@@ -26,7 +26,7 @@ canonical.json (164-167).
 4: подтверждено — скриптом check1.py: строк без # ровно 203; счёт BR 13, JS 21,
 LO 3, PO 21, MH 18, UR 6, KP 35, MX 10, CC 48, CF 28 — точь-в-точь; порядок
 стилей BR,JS,LO,PO,MH,UR,KP,MX,CC,CF = порядок словаря
-specs/player/trial-labels.md:99-117 (JB…CA, фильтрованный); токен
+specs/player/labels.md:99-117 (JB…CA, фильтрованный); токен
 music=data/finedance/extracted/finedance/music_wav/<номер>.wav у всех 203,
 все 203 wav существуют; название непустое у всех (прочерк "-"
 предусмотрен); нумерация m<i> с единицы внутри стиля, нарушений 0.
@@ -47,7 +47,7 @@ sole = 6.4 * нога_файла / (нога_модели * 100) (300); build_tr
 пишется только canonical.json (305-308).
 7: подтверждено — строк без # ровно 121; KR 8, LH 31, LO 6, PO 17, JZ 16,
 CH 17, TP 4, CA 22 — точь-в-точь; порядок KR,LH,LO,PO,JZ,CH,TP,CA (словарь
-trial-labels.md, фильтрованный; спека import-motorica.md:79); music= ровно
+labels.md, фильтрованный; спека import-motorica.md:79); music= ровно
 в 74 строках, все файлы существуют; песня или "-" у всех; нумерация с единицы,
 нарушений 0.
 8: подтверждено — kth*.canonical.json 121; batch-summary-motorica.tsv 121

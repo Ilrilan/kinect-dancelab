@@ -1,6 +1,6 @@
 # T72d-login-fixes
 
-Задача: исправления входа по разбору менеджера (спека specs/player/trial-pre-game.md, S58-S63, S71).
+Задача: исправления входа по разбору менеджера (спека specs/player/pre-game.md, S58-S63, S71).
 Файлы: tools/player_trial/MainWindow.cs, tools/player_trial/PreGameChrome.cs, tools/player_trial/Program.cs.
 
 - [x] A. поля

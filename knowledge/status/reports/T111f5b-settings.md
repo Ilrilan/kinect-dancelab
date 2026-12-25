@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 06:18 Задача начата. Прочитаны: спека `specs/player/trial-architecture.md` (раздел «Фичи»,
+- 06:18 Задача начата. Прочитаны: спека `specs/player/architecture.md` (раздел «Фичи»,
   «Шаблон выноса фичи», принципы 1, 2, 4, 5, 7, 11), образцы `TutorialFeature.cs`,
   `ProfilesFeature.cs`, `MediaFeature.cs`, файлы пересылок `MainWindow.Profiles.cs`,
   `MainWindow.Media.cs`, файл области `MainWindow.Settings.cs`, вид `PreGameChrome.Settings.cs`.
@@ -152,7 +152,7 @@ ApplyTuning в Input даёт пусто); единственные подпис
 7. ApplyTuning_SaveFailure_ReportsStatusForBothUiModes — неудача записи: сообщение статуса
    в обоих режимах (короткое на игровом, с путём в отладке), настройка применена;
 8. ApplyFullScreen_TurnsOnAndOff_WindowProperties — полный экран включается и выключается
-   (specs/player/trial-fullscreen.md);
+   (specs/player/fullscreen.md);
 9. CreateDarkButtonStyle_BuildsTemplateWithTriggers (STA) — стиль кнопки: кисти окна,
    шаблон, три триггера (наведение 0.12, нажатие 0.24 на hover; отключение 0.4 на bg);
 10. CreateDarkComboBoxStyles_ParseToStyles (STA) — тёмные ComboBox/ComboBoxItem разбираются

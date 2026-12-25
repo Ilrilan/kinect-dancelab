@@ -12,7 +12,7 @@
 
 ## Ход работы
 
-- 02:46 МСК: задача начата. Прочитаны спека trial-duel.md (S8, S12, Contract 4 «Ход попытки»,
+- 02:46 МСК: задача начата. Прочитаны спека duel.md (S8, S12, Contract 4 «Ход попытки»,
   «Демонстрация без сенсора», состояния, раздел 5, Tasks T107f/T107f2), отчёт T107f с приёмкой,
   код MainWindow.cs (PlayerRun, LoadRecord, ApplyStartup, StartDuoAttempt, UpdateLiveDuo,
   UpdateZones/UpdateZoneSide, AttemptBodySpots, RestartFromZero, SendKey, шаги 14-15 регрессии

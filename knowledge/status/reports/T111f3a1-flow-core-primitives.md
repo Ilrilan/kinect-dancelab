@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 16:57 — прочитал спеку `specs/player/trial-play-states.md`, `FlowModel.cs`, `FlowMachine.cs`, `FlowTests.cs`; концы строк CRLF подтверждены. Начал правки ядра.
+- 16:57 — прочитал спеку `specs/player/play-states.md`, `FlowModel.cs`, `FlowMachine.cs`, `FlowTests.cs`; концы строк CRLF подтверждены. Начал правки ядра.
 - 17:06 — создал `PlaySteps.cs` (10 констант шагов, `StopSuffix`, `All` на 14 имён, `IsPlayStep`, `IsPauseStep`, `HasStopSuffix`, `WithStop`, `BaseOf`, `State`) и `Targets.cs` (8 простых констант, 4 префикса, 4 функции составных целей). В `FlowModel.cs` добавил 4 вида-события в `CommandKind` и третий член `AlsoTo` в `FlowEdge`; в `FlowMachine.Send` — подбор строки `Press` по префиксу цели (до последнего двоеточия включительно). Точные ключи имеют приоритет, не-Press по префиксу не ищется, команда в шаге не меняется.
 - 17:06 — написал 4 тестовых файла: `PlayStepsTests` (8 фактов), `TargetsTests` (3 факта), `FlowMachineTargetsTests` (5 фактов), `FlowEdgeTests` (3 факта). Все новые файлы переведены в CRLF. Запускаю сборку решения.
 

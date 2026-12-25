@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 21:53 старт: создан отчётный файл; прочитана спека specs/player/trial-architecture.md (T111f8, T111f8m), образец PauseCameraScreens.cs и его подключение в GameChrome.cs.
+- 21:53 старт: создан отчётный файл; прочитана спека specs/player/architecture.md (T111f8, T111f8m), образец PauseCameraScreens.cs и его подключение в GameChrome.cs.
 - 21:55 замер: GameChrome.cs — 1049 строк кода (совпадает с брифом); частичные файлы GameChrome.*.cs трогают имена полос только в комментариях — конфликтов выноса нет.
 - 22:00 написаны подвиды: TopBand.cs, BottomBand.cs, ProgressTrack.cs, ZoomControl.cs; тела перенесены слово в слово; новые — только связь (конструктор BottomBand с подвидами дорожки/ползунка и Func-читателями состояния вида, SetPreviewStopVisible, внутренние свойства для тестов).
 - 22:01 GameChrome.cs: поля полос удалены, конструктор строит подвиды (верхняя, нижняя, оверлей — порядок прежний; AttachNoButton остался на виде сразу после Build), BuildTop/BuildBottom удалены (226 строк), сеттеры и свойства полос — тонкие пересылки, события полос вид переподнимает; SetPreview остался у вида (плашка «Совпадение» — TopBand, «Показ» и кнопка остановки — вид/BottomBand); SetPauseMenu и SetFinalBandVisible зовут UpdateBottomVisibility(bottomBand.GameUiShown) — признак видимости переехал в BottomBand.

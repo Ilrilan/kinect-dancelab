@@ -16,7 +16,7 @@
 - `tests/DanceLab.View.Tests/StubAttemptHost.cs` — новый файл: класс `StubAttemptHost` целиком.
 - `tests/DanceLab.View.Tests/AttemptBodyStubs.cs` — новый файл: `StubAttemptBody`, `StubAttemptDuoRun`, `StubAttemptClock` в прежнем порядке.
 - `tests/DanceLab.View.Tests/AttemptActionsStubs.cs` — новый файл: `StubAttemptCard`, `StubAttemptMedia`, `StubAttemptHistory`, `StubAttemptLogin`, `StubAttemptViews`, `StubAttemptScene` в прежнем порядке.
-- Каждый новый файл: шапка-комментарий `// T111f8s (T111f8, specs/player/trial-architecture.md): заглушки тестов фичи попытки — вынесены из AttemptFeatureTests.cs слово в слово.`, пустая строка, только нужные using, пустая строка, `namespace DanceLab.View.Tests`, затем текст заглушек слово в слово.
+- Каждый новый файл: шапка-комментарий `// T111f8s (T111f8, specs/player/architecture.md): заглушки тестов фичи попытки — вынесены из AttemptFeatureTests.cs слово в слово.`, пустая строка, только нужные using, пустая строка, `namespace DanceLab.View.Tests`, затем текст заглушек слово в слово.
 - `tests/DanceLab.View.Tests/AttemptFeatureTests.cs` — заглушки и их комментарии удалены; класс фактов, 22 факта, помощники и порядок не тронуты; все 15 using сохранены (компилятор предупреждений не даёт — убирать ничего не потребовалось).
 
 Таблица «файл — строки кода» (код = непустые строки, кроме чисто-комментарных):

@@ -1,6 +1,6 @@
 # E27-view: T24 — SceneFollower, CameraRing, ScreenBox в FrameFollower
 
-- Задача: T24 из specs/player/trial.md — SceneFollower, CameraRing, ScreenBox в FrameFollower
+- Задача: T24 из specs/player/player.md — SceneFollower, CameraRing, ScreenBox в FrameFollower
 - Дата: 2026-11-23
 - Исполнитель: implementer (ZCode, flash)
 - Файлы:

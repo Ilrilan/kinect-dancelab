@@ -1,13 +1,13 @@
 Отчёт критика T91 (T91, T91b, T91c) — музыка файлом для записей без видео
 Дата: 2026-12-16. Второй контур: только чтение и независимые прогоны. Регрессии запускались свежей сборкой (dotnet run собирает проект сам), журналы читались как UTF-8 (node), счёт — после последней строки «…: старт».
 
-1: ✅ FindMusic — MainWindow.cs:3673 регэксп (?:^|_)(m[A-Z]{2}\d)(?:_|$); :3679 путь data/aist/audio/wav/mXXN.wav от RepoRoot() (поиск корня по DanceLab.sln, :3683-3691); нет токена — null :3674-3677, нет файла — null :3680. Совпадает со спекой specs/player/trial-sound.md:57.
+1: ✅ FindMusic — MainWindow.cs:3673 регэксп (?:^|_)(m[A-Z]{2}\d)(?:_|$); :3679 путь data/aist/audio/wav/mXXN.wav от RepoRoot() (поиск корня по DanceLab.sln, :3683-3691); нет токена — null :3674-3677, нет файла — null :3680. Совпадает со спекой specs/player/sound.md:57.
 
 2: ✅ LoadRecord — сброс: mediaOk=false :1112, videoOk=false :1113, currentMusicFile=null :1114, mediaGeneration++ :1115. Музыка: путь в локальной musicPath :1170,:1186, Source+Play :1189-1190, строка в двух формах :1192-1194 (игра «Видео танцора недоступно: показан только призрак, музыка идёт файлом.», отладка + путь). После заключительного RestartFromZero :1207 — currentMusicFile=musicPath :1210 и сторож с текущим mediaGeneration :1213. Ветка без музыки: :1199-1201 (игра «…показан только призрак, без музыки.»).
 
 3: ✅ mediaOk=true только в MediaOpened — единственное присваивание :550. Использования: ClockSeconds :2945; TogglePlay :2961; RestartFromZero :3310 (+ ветка отказа музыки :3319); StartAttempt :3025; BackToLibrary :995; OnSpeedChanged :3265; SwitchAngle :3202 (videoOk) и pendingRestore :3226 (mediaOk); ApplyGameStateForShot :3718,:3732,:3742; тур hasVideo :4123 (mediaOk и videoOk); рисование видео/StepVideoFrame :1518 (videoOk+mediaOk); кольцо ракурсов строится только в ветке видео :1175, выбор ракурса — под videoOk :3202; конец в тике :1464 (mediaOk && !videoOk); выход сторожа :1230,:1246.
 
-4: ✅ MediaOpened :554-559: при videoOk && !media.HasAudio строка (игра «У видео нет звуковой дорожки.», отладка + имя файла). Спека trial-sound.md:79.
+4: ✅ MediaOpened :554-559: при videoOk && !media.HasAudio строка (игра «У видео нет звуковой дорожки.», отладка + имя файла). Спека sound.md:79.
 
 5: ✅ FinishPlayback :3001-3012: media.Pause() при mediaOk && !paused :3003-3006, paused=true :3008, finalDurationSec=ClockSeconds() :3009, итоговый экран :3010, кнопка воспроизведения :3011. Вызовы: из MediaEnded :591 и из тика :1464-1468 при mediaOk && !videoOk && !paused && !finalShown && track.Frames.Count>0 && t >= времени последнего кадра эталона.
 

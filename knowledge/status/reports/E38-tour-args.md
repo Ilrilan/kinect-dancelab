@@ -1,12 +1,12 @@
 # E38: аргументы тура и ReferenceBounds (T35, часть 1)
 
-- Задача: specs/player/trial.md (S34), часть 1 T35 — аргументы тура в командной строке плеера и два метода GhostCanvas (ResetFrame, ReferenceBounds).
+- Задача: specs/player/player.md (S34), часть 1 T35 — аргументы тура в командной строке плеера и два метода GhostCanvas (ResetFrame, ReferenceBounds).
 - Файлы: tools/player_trial/Program.cs, tools/player_trial/GhostCanvas.cs (только эти два).
 - Статус: начата 2026-11-24.
 
 ## Ход работы
 
-- [x] Прочитаны Program.cs, GhostCanvas.cs, раздел Contract спеки trial.md (строки 179-213)
+- [x] Прочитаны Program.cs, GhostCanvas.cs, раздел Contract спеки player.md (строки 179-213)
 - [x] Program.cs: Options.Tour, Options.TourTimes, Options.TourZooms, NoSensor при --tour, хелпер ParseDoubleList
 - [x] GhostCanvas.cs: ResetFrame(), ReferenceBounds(), вынос UpdateCameraTarget() (вызывается в OnRender и ReferenceBounds)
 - [x] dotnet build DanceLab.sln — 0 предупреждений, 0 ошибок

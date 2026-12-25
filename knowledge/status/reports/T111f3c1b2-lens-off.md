@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-[21:20] Начало: читаю спеку (specs/player/trial-play-states.md, этап T111f3c1 и «Изменения
+[21:20] Начало: читаю спеку (specs/player/play-states.md, этап T111f3c1 и «Изменения
 существующего API») и код: FlowCoordinator, AttemptFlow, FlowMachine, PlayLens, фрагменты
 AttemptFeature (IAttemptActions, StepTo/StepByFlags), ReadFlowState, все тесты координатора.
 

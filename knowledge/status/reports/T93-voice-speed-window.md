@@ -3,7 +3,7 @@
 статус: начато
 
 Бриф: `C:\Users\ilril\AppData\Local\Temp\pg_longdance\t93_brief.md`.
-Задача: T93 спеки `specs/player/trial-voice-menu.md`; имена — `specs/player/trial-labels.md`.
+Задача: T93 спеки `specs/player/voice-menu.md`; имена — `specs/player/labels.md`.
 Файлы: `tools/player_trial/PreGameChrome.cs`, `tools/player_trial/MainWindow.cs`, `tools/player_trial/GameChrome.cs` (только пункт 1).
 
 ## Ход работы
@@ -19,7 +19,7 @@
   событие `SpeedSelected`, метод `SetSpeed`; MainWindow — подписка, `SetSpeed` при построении карточки
   и в `OnSpeedChanged`, маршрутизация голоса, регрессия (метод «фраза → файл» + 5 проверок).
 - Код написан по всем пяти пунктам брифа. В новой регрессии pregame 80 Assert (75 + 5), как в брифе.
-  Замечание: в рабочем дереве есть чужие несcommitted правки (specs/player/trial-catalog.md,
+  Замечание: в рабочем дереве есть чужие несcommitted правки (specs/player/catalog.md,
   specs/studio/import-*.md, src/DanceLab.Voice/VoicePhraseTable.cs, tests/DanceLab.Voice.Tests/VoiceTests.cs) —
   я их не трогал и не читаю как свою область.
 - `dotnet build DanceLab.sln` — 0 ошибок, 0 предупреждений.

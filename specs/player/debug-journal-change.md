@@ -1,7 +1,7 @@
-# Изменение: курсор жеста и голова игрока в журнале в [trial-debug-journal.md](trial-debug-journal.md)
+# Изменение: курсор жеста и голова игрока в журнале в [debug-journal.md](debug-journal.md)
 
 > Status: done
-> Revision of: [trial-debug-journal.md](trial-debug-journal.md)
+> Revision of: [debug-journal.md](debug-journal.md)
 
 Изменение выполнено 21-24.12.2026 (T110ai1, T110ai2) и слито в оригинал 24.12.2026 (редакция 3). Этот файл остаётся краткой справкой: на него ссылаются комментарии кода и отчёты проверок. Полным текстом контракта он больше не является.
 
@@ -15,11 +15,11 @@
 
 | Что было в этом файле | Где живёт теперь |
 | --- | --- |
-| Сценарий о курсоре и голове в журнале | [trial-debug-journal.md](trial-debug-journal.md), сценарии S3, S4, S5 |
-| `Heartbeat` с возвратом, наблюдатель `hover`, строки ввода, `JournalCursor` и `JournalHead`, такт `sensor` | [trial-debug-journal.md](trial-debug-journal.md), раздел «Contract» |
-| Шаг 3b и дополнение последнего шага регрессии `pregame` | [trial-debug-journal.md](trial-debug-journal.md), раздел «Регрессия» |
-| Вне изменения | [trial-debug-journal.md](trial-debug-journal.md), Out of scope |
+| Сценарий о курсоре и голове в журнале | [debug-journal.md](debug-journal.md), сценарии S3, S4, S5 |
+| `Heartbeat` с возвратом, наблюдатель `hover`, строки ввода, `JournalCursor` и `JournalHead`, такт `sensor` | [debug-journal.md](debug-journal.md), раздел «Contract» |
+| Шаг 3b и дополнение последнего шага регрессии `pregame` | [debug-journal.md](debug-journal.md), раздел «Регрессия» |
+| Вне изменения | [debug-journal.md](debug-journal.md), Out of scope |
 
 ## История
 
-Полный текст изменения (сценарий, контракт-дельта, задачи): `git show f60b5a6:specs/player/trial-debug-journal-change.md`. Второй контур: `knowledge/status/reports/critic-batch59.md`; слияние: `critic-batch63.md`.
+Полный текст изменения (сценарий, контракт-дельта, задачи): `git show f60b5a6:specs/player/debug-journal-change.md`. Второй контур: `knowledge/status/reports/critic-batch59.md`; слияние: `critic-batch63.md`.

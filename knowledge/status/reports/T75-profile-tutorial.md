@@ -1,6 +1,6 @@
 # T75: профиль помнит, что обучение жестам пройдено
 
-Спека: `specs/player/trial-gesture-menu.md`, подраздел «Ядро: профиль помнит обучение».
+Спека: `specs/player/gesture-menu.md`, подраздел «Ядро: профиль помнит обучение».
 
 - [x] A. UserProfile: свойство TutorialDoneUtc, параметр конструктора, Create null, Restore optional, With-методы переносят, WithTutorialDone (только TutorialDoneUtc, Unspecified → UTC)
 - [x] B. ProfileStore: ProfileDto.TutorialDoneUtc, ParseProfile читает необязательное поле (нет/null → null, строка → TryDate, другое → InvalidDataException), RestoreProfile + ToDto

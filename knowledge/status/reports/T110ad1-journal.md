@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 14:04 — прочитана спека `specs/player/trial-debug-journal.md` (разделы «Журнал» и «Ключи»). Начало: чтение соседних файлов `tools/player_trial` и тестов.
+- 14:04 — прочитана спека `specs/player/debug-journal.md` (разделы «Журнал» и «Ключи»). Начало: чтение соседних файлов `tools/player_trial` и тестов.
 - 14:12 — написан `tools/player_trial/SessionJournal.cs` (SessionJournal + JournalLine, часы через `Func<double>`, внутренний ctor/перегрузка Start для тестов через InternalsVisibleTo); ключи в `Program.cs` (`--journal`, `--no-journal`, `--journal-print <путь>`, свойство Options, копирование в WithSeq, ветка Main до создания Application); тесты `SessionJournalTests.cs` (14 фактов). Начата сборка.
 - 14:13 — сборка прошла (0 ошибок, 0 предупреждений после двух правок: забытый `using System.IO`, инициализация локальных переменных в `JournalLine.Parse`). Тесты журнала: первый прогон 9/14 не прошли — `File.ReadAllLines` на net48 не открывает файл рядом с живым писателем; тесты переведены на `FileStream` с `FileShare.ReadWrite`. Второй прогон: 14/14.
 - 14:13 — полный прогон решения: Core 405, Capture 55, Voice 9 и 1 пропуск, View 288 (274 прежних + 14 новых). Числа прежних не изменились.

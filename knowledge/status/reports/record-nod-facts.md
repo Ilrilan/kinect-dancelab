@@ -2,7 +2,7 @@
 
 ## Ход
 - 20.12.2026: старт сбора фактов, только чтение указанных файлов.
-- Прочитаны: trial-catalog.md, trial-layout-gesture.md, trial-gesture-menu.md, trial-duel.md,
+- Прочитаны: catalog.md, layout-gesture.md, gesture-menu.md, duel.md,
   GestureController.cs (целиком), PreGameChrome.cs (RebuildRecord, SetBand, SetContentRow,
   шапка, MakeBandButton, RebuildProfilePlate), MainWindow.cs (подписки жестов 1854-1879,
   OnGestureShake 5874-5948, AnswerHead 5850-5866, OnGestureActivated 6095-6107, ButtonLabel

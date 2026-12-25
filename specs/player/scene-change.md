@@ -1,8 +1,8 @@
-# Справка: луч указания от точки глаз, настройка сцены в трёх местах и шаг «Точность низка» без мыши (слито в [trial-scene.md](trial-scene.md))
+# Справка: луч указания от точки глаз, настройка сцены в трёх местах и шаг «Точность низка» без мыши (слито в [scene.md](scene.md))
 
 > Status: done
-> Revision of: [trial-scene.md](trial-scene.md) (редакция 3), [trial-gesture-menu.md](trial-gesture-menu.md), [trial-replay.md](trial-replay.md), [trial-debug-journal.md](trial-debug-journal.md), [trial-labels.md](trial-labels.md)
-> Слито 24.12.2026. Полный текст изменения (сценарии, разбор, варианты, контракт, задачи): `git show f60b5a6:specs/player/trial-scene-change.md`.
+> Revision of: [scene.md](scene.md) (редакция 3), [gesture-menu.md](gesture-menu.md), [replay.md](replay.md), [debug-journal.md](debug-journal.md), [labels.md](labels.md)
+> Слито 24.12.2026. Полный текст изменения (сценарии, разбор, варианты, контракт, задачи): `git show f60b5a6:specs/player/scene-change.md`.
 
 ## Что было сделано (20.12.2026)
 
@@ -14,11 +14,11 @@
 
 ## Куда перенесено
 
-- Сценарии S112, S113, S115, S118, S119, S121, S122, S124, новые S127-S130, Out of scope, «Вариант D» с таблицей лучей, контракт и задачи T110af1-T110af6: [trial-scene.md](trial-scene.md).
-- Правила трекера жестов («Направление», «Спокойный курсор», «Подтягивание к центру дрожания»), `GestureDemo.Eye()` и `PointAt(…, shiftXM)`, тесты: [trial-gesture-menu.md](trial-gesture-menu.md).
-- Метрики курсора по записи «pointing» на луче указания: [trial-replay.md](trial-replay.md).
-- Заметки журнала настройки с кругом и местом, наблюдатель `scene-setup`: [trial-debug-journal.md](trial-debug-journal.md).
-- Надписи шага места, шага готовности и шага «Точность низка»: [trial-labels.md](trial-labels.md).
+- Сценарии S112, S113, S115, S118, S119, S121, S122, S124, новые S127-S130, Out of scope, «Вариант D» с таблицей лучей, контракт и задачи T110af1-T110af6: [scene.md](scene.md).
+- Правила трекера жестов («Направление», «Спокойный курсор», «Подтягивание к центру дрожания»), `GestureDemo.Eye()` и `PointAt(…, shiftXM)`, тесты: [gesture-menu.md](gesture-menu.md).
+- Метрики курсора по записи «pointing» на луче указания: [replay.md](replay.md).
+- Заметки журнала настройки с кругом и местом, наблюдатель `scene-setup`: [debug-journal.md](debug-journal.md).
+- Надписи шага места, шага готовности и шага «Точность низка»: [labels.md](labels.md).
 
 ## Проверки
 

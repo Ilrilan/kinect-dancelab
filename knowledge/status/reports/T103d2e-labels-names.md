@@ -4,7 +4,7 @@
 
 ## План
 
-1. Прочитать контракт: `specs/player/trial-labels.md` (разделы 3, 6), `specs/player/trial-history.md` (разделы 5, 6, Revision 3).
+1. Прочитать контракт: `specs/player/labels.md` (разделы 3, 6), `specs/player/history.md` (разделы 5, 6, Revision 3).
 2. Ядро: `src/DanceLab.Core/Profiles/AdvisorPrompts.cs` — `RecommendationName` в новый вид + перегрузка по частям.
 3. Окно: `tools/player_trial/PreGameChrome.cs` — три места через функцию ядра; чистка `DanceName`/`HistoryDance.Name`.
 4. Регрессия: `tools/player_trial/MainWindow.cs` — проверки на новые тексты (не меньше 129).

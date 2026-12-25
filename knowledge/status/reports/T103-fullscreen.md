@@ -3,7 +3,7 @@
 статус: завершено
 
 Бриф: `C:\Users\ilril\AppData\Local\Temp\pg_longdance\t103_brief.md`
-Спека: `specs/player/trial-fullscreen.md` (S1-S4, Контракт)
+Спека: `specs/player/fullscreen.md` (S1-S4, Контракт)
 Файлы задачи: `tools/player_trial/MainWindow.cs`, `tools/player_trial/Program.cs`
 
 ## Ход работы
@@ -29,4 +29,4 @@
 
 Всё по пунктам 1-6 брифа подтверждено, «не подтвердил» нет. Изменённые файлы:
 `tools/player_trial/MainWindow.cs`, `tools/player_trial/Program.cs`. Статус файла спеки
-`specs/player/trial-fullscreen.md` не менял (файлы спек править запрещено брифом).
+`specs/player/fullscreen.md` не менял (файлы спек править запрещено брифом).

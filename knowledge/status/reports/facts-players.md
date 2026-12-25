@@ -90,5 +90,5 @@
 ## Пропущено / не подтвердил
 
 - Фильтр по confidence или «доле tracked» в слое захвата — не нашёл (Kinect передаёт состояние сустава строкой, Nuitrack — Confidence, но никто его не отсекает; отсечения по длине кости/дрожанию выключены по решению pose_eval — см. AGENTS.md, код не проверял).
-- `trial-debug-journal-change.md` и `trial-gesture-menu-change.md`: упоминаний «T110n» в этих файлах не нашёл (grep пуст); T110n живёт в `specs/player/trial-scene.md:235` и `specs/player/trial-replay.md:67`.
+- `debug-journal-change.md` и `gesture-menu-change.md`: упоминаний «T110n» в этих файлах не нашёл (grep пуст); T110n живёт в `specs/player/scene.md:235` и `specs/player/replay.md:67`.
 - Поле `SessionJournal` не смотрел (по брифу не нужен).

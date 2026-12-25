@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 19:38 — старт: прочитана спека `specs/player/trial-scene.md` (строки 145-151, S115, S119) и текущий код `Gestures/` и `Scene/` в копии `C:\work\dancelab-wt\t109r`.
+- 19:38 — старт: прочитана спека `specs/player/scene.md` (строки 145-151, S115, S119) и текущий код `Gestures/` и `Scene/` в копии `C:\work\dancelab-wt\t109r`.
 - 19:41 — правки кода в копии: `GestureTracker.cs` (`PointingState`: перегрузка конструктора + свойства `Vec3 Shoulder`, `Vec3 Wrist`; трекер заполняет их из суставов указывающей руки), `GestureMath.cs` (`ToScreen(AimRay, ScreenPlane, width, height)` с ограничением −0,1..1,1 и null при отсутствии пересечения; `FromScreen(x, y, ScreenPlane, Vec3 shoulder)` — луч из плеча в точку экрана), `GestureDemo.cs` (`Scene` — экран 65", 16:9, центр (0; 1,2; −2,5), нулевые азимут и наклон; `PointAt(x, y, width, height)` — правая рука лучом в точку окна; старый `PointAt(yawRad, pitchRad)` и угловые константы на месте).
 - 19:43 — добавлены тесты в `tests/DanceLab.Core.Tests/GestureTests.cs`. Сборка: 0 предупреждений, 0 ошибок.
 - 19:45 — первый прогон: 2 падения, оба разобраны. (1) Моя ошибка в clamp-тесте: лишняя проверка 660 вместо 1,1·width = 1452 — код по спеке верен, исправлено ожидание. (2) Сдвинутый игрок: сдвиг всех суставов на 1 м переносит и луч, попадание уходило на x = 1117,32 px (проверено ручным пересчётом) — луч должен строиться из нового плеча; добавлена перегрузка `GestureDemo.PointAt(x, y, width, height, Vec3 shoulderShift)`.

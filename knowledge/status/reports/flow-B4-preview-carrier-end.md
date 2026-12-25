@@ -2,7 +2,7 @@
 
 Статус: выполнено
 
-- Задача: строки PlaybackEnded шагов Countdown, Prepare, Playing, Final и все строки шага Preview в автомате (specs/player/trial-architecture-change.md, этап B).
+- Задача: строки PlaybackEnded шагов Countdown, Prepare, Playing, Final и все строки шага Preview в автомате (specs/player/architecture-change.md, этап B).
 - Ход работы: правки ядра (PlayerFlow.PlayStart.cs), вида (AttemptPlayback, AttemptFeature, AttemptRestart, MainWindow.Input), тестов ядра, тесты вида (новые факты), проверки.
 - Точки правок найдены (grep): строки контракта Final/Preview в PlayTableContract.cs 258-264; метод CountdownEnd в AttemptRestart.cs 173-181; факт 8 в AttemptPlaybackTests.cs 137-152; стенд координатора изучен (Handle при отсутствии строки не пишет ничего - факт (г) совместим).
 - Все правки внесены: ядро (Final без PlaybackEnded, Preview 8 клеток), вид (ShowFinalCore/AttemptFinish/PreviewEndByCarrier/FinishPlayback, PreviewEndByPose, PreviewCountdownEnd, реестр окна), тесты ядра (контракт 235 строк, факт (р), числа 284/58/235), новые факты вида (2+1+1) и новый файл FlowCoordinatorPreviewCarrierFamilyTests.cs (11 фактов). Далее: eol, сборка, тесты.

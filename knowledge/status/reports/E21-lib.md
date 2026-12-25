@@ -6,7 +6,7 @@
 
 ## План
 
-1. Прочитать specs/player/trial.md (T21) и все перечисленные файлы двух инструментов.
+1. Прочитать specs/player/player.md (T21) и все перечисленные файлы двух инструментов.
 2. Сверить diff дубликатов: Topology, MultiUserReconstructor, GhostCanvas vs SkeletonCanvas, PlayerSession vs LiveSession, прочие дубли (StreamStats и т.п.).
 3. Создать src/DanceLab.View (net48, UseWPF, ProjectReference на Capture+Core), перенести общее.
 4. Переподключить оба инструмента через ProjectReference, удалить локальные копии.

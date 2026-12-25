@@ -5,8 +5,8 @@
 ## Ход работы
 
 - Начал: читаю спеку и файлы ядра.
-- Прочитаны: бриф, спека trial-architecture.md (строка 342, T111f5d2a4), спека
-  trial-debug-journal.md (строка 100, правило моста «действие начинается с Legacy»),
+- Прочитаны: бриф, спека architecture.md (строка 342, T111f5d2a4), спека
+  debug-journal.md (строка 100, правило моста «действие начинается с Legacy»),
   FlowModel.cs, PlayerFlow.PreGame.cs, пять файлов семейств, PlayerFlow.cs (Row),
   PlayerFlow.Screens.cs, FlowCoordinator.cs (Transition, строка 143: StartsWith("Legacy")),
   отчёты a2 record и login.

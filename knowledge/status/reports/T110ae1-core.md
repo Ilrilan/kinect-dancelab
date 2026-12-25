@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 14:23 старт; спека `specs/player/trial-settings.md` (раздел «Ядро») и факты `T110ae-facts.md` прочитаны.
+- 14:23 старт; спека `specs/player/settings.md` (раздел «Ядро») и факты `T110ae-facts.md` прочитаны.
 - Прочитаны: StopPoseTracker, RitualTracker, RitualLeader, EdgePager, GestureTracker (PageHoldSec), AppearanceStore (образец), RitualDemo, места MainWindow.cs, тесты RitualTrackerTests, RitualDemoTests, StopPoseTests, EdgePagerTests, AppearanceStoreTests.
 - Решения по неясностям контракта:
   - `Load` вне границ даёт `Default` (2,5), а не прижимание к границе — прижимание делает только конструктор `TuningSettings`;

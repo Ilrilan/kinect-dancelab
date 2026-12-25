@@ -5,7 +5,7 @@
 - Бриф прочитан. Область: RecordCatalog.cs, StatsTable.cs, MainWindow.cs (пункты 5-6).
 - Поправка ПМ: в регрессии pregame ожидается 81 ASSERT PASS и RESULT: PASS (в брифе было 75).
 - План: 1) RecordEntry новые поля (Dancer, Title, Music, Full, ленивый Track, ReleaseTrack) → 2) RecordCatalog (стили UR..CA, сортировка, LoadGame, EnsureStats с таблицей, LoadTrack) → 3) StatsTable.Load → 4) MainWindow (выбор каталога game, поиск музыки) → 5) проверки (build, tests, время старта до/после, regress pregame/ui/media/music).
-- Факты: game-catalog.txt 298 строк AIST++ без music=; game-catalog-finedance.txt 203 полных танца с music= и названием; в trial-set.txt дублей (жанр, класс, тип) нет — новая сортировка порядок набора регрессии не меняет. TrackStats — src/DanceLab.Core/Canonical/TrackStats.cs, конструктор с пятью числами публичный.
+- Факты: game-catalog.txt 298 строк AIST++ без music=; game-catalog-finedance.txt 203 полных танца с music= и названием; в set.txt дублей (жанр, класс, тип) нет — новая сортировка порядок набора регрессии не меняет. TrackStats — src/DanceLab.Core/Canonical/TrackStats.cs, конструктор с пятью числами публичный.
 - Правки готовы: RecordCatalog.cs (пункты 1-2, 4), StatsTable.cs (пункт 3), MainWindow.cs (пункты 5-6: ветка game без --regress читает LoadGame + таблица stats.tsv, pregame-регрессия — по-старому; музыка без видео — FindMusic, иначе токен music= каталога).
 - dotnet build DanceLab.sln: 0 ошибок, 0 предупреждений.
 - Время старта ДО правок: 13,5789 с (снимок data/preview/pre-game/t95a-before.png).

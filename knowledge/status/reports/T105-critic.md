@@ -14,7 +14,7 @@
    (строки 1920-1926, в диффе — контекст, не менялись). `git diff tools/player_trial/PreGameChrome.cs`
    показывает только эти четыре правки (тернарник размера, блок Wrap, два тернарника отступов)
    и комментарии; прочий код карточки — контекст диффа без изменений.
-2. ✅ Спека соответствует коду: `specs/player/trial-catalog.md`, раздел 12 (строка 153):
+2. ✅ Спека соответствует коду: `specs/player/catalog.md`, раздел 12 (строка 153):
    «строка „Полный танец · <стиль>“ не обрезается: длинное имя стиля … переносится на вторую
    строку», «строка стиля набирается размером 13, отступы под названием и под длительностью
    равны 6». Совпадает с кодом из пункта 1. Дифф спеки — только это предложение и строка
@@ -26,7 +26,7 @@
    `data/preview/trial-regress-catalog.log`: 17 ASSERT PASS, 0 FAIL,
    «[05:09:55.383] RESULT: PASS».
 4. ✅ Область правок: `git status --short` —
-   ` M specs/player/trial-catalog.md`, ` M tools/player_trial/PreGameChrome.cs`,
+   ` M specs/player/catalog.md`, ` M tools/player_trial/PreGameChrome.cs`,
    `?? knowledge/status/reports/T105-full-style-line.md`; код тронут только в
    PreGameChrome.cs. `git log -3`: ef4920f (HEAD), 6f7f661, b0c71ba — коммитов исполнителей
    нет, ожидаемые ef4920f и 6f7f661 на месте.

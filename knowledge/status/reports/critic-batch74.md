@@ -31,7 +31,7 @@
 
 Неверно или неточно
 
-2 (подпункт). Неверно: «пятно палитры с ProfileColours на ProfileEdit». В коде клетка Profile.Colour стоит на экране ProfileEdit и ведёт на ProfileEdit (PlayerFlow.PreGame.Profiles.cs:50; тест PlayerFlowPreGameProfilesRowsTests.cs:44). Пятна в виде рендерятся на экране цветов (PreGameChrome.Profiles.cs:845 RebuildProfileColours, Pick :855), и спека (specs/player/trial-architecture.md:345) говорит «пятно палитры экрана цветов». В таблице клетка стоит не на том экране.
+2 (подпункт). Неверно: «пятно палитры с ProfileColours на ProfileEdit». В коде клетка Profile.Colour стоит на экране ProfileEdit и ведёт на ProfileEdit (PlayerFlow.PreGame.Profiles.cs:50; тест PlayerFlowPreGameProfilesRowsTests.cs:44). Пятна в виде рендерятся на экране цветов (PreGameChrome.Profiles.cs:845 RebuildProfileColours, Pick :855), и спека (specs/player/architecture.md:345) говорит «пятно палитры экрана цветов». В таблице клетка стоит не на том экране.
 
 7б. Неточно: FlowPreGameActionsTests.cs по locfile.cjs вырос с 204 до 213, а не с 202 до 213 (старая версия через git show fcebef8^, узел .pm/locfile.cjs).
 

@@ -2,7 +2,7 @@
 
 Задача: причина расхождения позиции второго элемента после «Сначала» на ступени 0.5
 (проверка «ступень0.5-R» регрессии `music`), устранение по контракту
-`specs/player/trial-sound.md` раздел 4, S9. Код — только `tools/player_trial/MainWindow.cs`.
+`specs/player/sound.md` раздел 4, S9. Код — только `tools/player_trial/MainWindow.cs`.
 
 ## Ход работы
 

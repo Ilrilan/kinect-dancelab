@@ -30,5 +30,5 @@
   SpeedRatio 2.0 на лету и обратно 1.0, ratio замеров 2.02; MediaEnded на 7.00 с; RESULT: PASS);
   скриншот data/preview/trial-regress-media.png (1282x742, пауза, Время 00:01, скорость x1.0).
 - [прогон 2] повторный запуск: exit 0, RESULT: PASS (0.284/0.290 с, ratio 2.02) — стабильно.
-- [статус] готово, отчёт ПМ. Примечание: чекбокс T23 в specs/player/trial.md и --regress в его Contract
+- [статус] готово, отчёт ПМ. Примечание: чекбокс T23 в specs/player/player.md и --regress в его Contract
   не правлю (specs вне разрешённых файлов) — отметить при приёмке.

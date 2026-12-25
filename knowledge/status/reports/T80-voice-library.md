@@ -3,7 +3,7 @@
 Статус: завершена
 Исполнитель: implementer (flash)
 Бриф: C:\Users\ilril\AppData\Local\Temp\t80_brief.txt
-Спека: specs/player/trial-voice-menu.md, ## Contract → «Библиотека распознавания»
+Спека: specs/player/voice-menu.md, ## Contract → «Библиотека распознавания»
 
 ## Пункты
 

@@ -35,7 +35,7 @@
 - Константа: `public const double HeadTopM = 0.11;` — src/DanceLab.Core/Profiles/BodyMeasures.cs:14; все обращения: doc-комментарий BodyMeasures.cs:16 и формула `var heightM = head.Y - floorYm + HeadTopM;` — BodyMeasures.cs:104-105. Других обращений в коде нет (grep HeadTopM по src/tools/tests).
 - Пол в формулу приходит аргументом floorYm из MainWindow.Ritual.cs:46 и 207 (`var floor = ritualDemo ? 0.0 : floorYm;`) — то есть из поверхностного пола кадра (п. A.1), НЕ из сцены FloorInfo. Сдвиг пола сцены сам по себе рост не изменит; изменит только сдвиг floorYm.
 - Показ роста: строка «Рост N см …» — `MeasuresText` tools/player_trial/PreGameChrome.Profiles.cs:473-477; таблица мерок профиля — PreGameChrome.Profiles.cs:687 (`AddMeasureRow(table, "Рост", Cm(reference.HeightM))`); округление `Cm` до целого см — PreGameChrome.Profiles.cs:479-480 (комментарий «Метры в сантиметрах с округлением до целого (S67, T71)»).
-- Правка константы по спеке: S134 — specs/player/trial-scene-height.md:18 («плюс 0,18 метра (прежде 0,11)»); старое значение в таблице specs/player/trial-pre-game.md:169. Обоснование — specs/player/trial-scene-height.md:10.
+- Правка константы по спеке: S134 — specs/player/trial-scene-height.md:18 («плюс 0,18 метра (прежде 0,11)»); старое значение в таблице specs/player/pre-game.md:169. Обоснование — specs/player/trial-scene-height.md:10.
 
 ## C. Сцена
 

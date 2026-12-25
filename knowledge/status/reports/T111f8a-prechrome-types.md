@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- 12:29 — отчётный файл создан. Спека прочитана (specs/player/trial-architecture.md, «Размеры и размещение», T111f8a в списке T111f8).
+- 12:29 — отчётный файл создан. Спека прочитана (specs/player/architecture.md, «Размеры и размещение», T111f8a в списке T111f8).
 - 12:33 — границы типов сверены по файлу: BandItem 61-100 (вложен), RootGrid 2480-2510 с комментарием (вложен), CameraRowsBuilder 2740-2944 (уже на уровне namespace, internal static), PlayArea 2946-2971 (там же). Замены `PreGameChrome.BandItem`: 10 в CameraRowsBuilder (2763-2837), 1 в GameChrome.cs:2032. `PreGameChrome.RootGrid`/`PreGameChrome.PlayArea` в коде не встречаются; единственное упоминание — doc-комментарий Features/SettingsFeature.cs:180 (файл вне разрешённого списка, комментарий — на компиляцию не влияет, не правлю, см. Итог). RecordCard (998-1005) не трогаю. Коллизий имён RootGrid/BandItem/PlayArea/CameraRowsBuilder в namespace PlayerTrial нет.
 - 12:36 — снапшоты блоков и исходников в .pm (snap-BandItem/RootGrid/CameraRowsBuilder/PlayArea-before.txt, PreGameChrome-before.cs, GameChrome-before.cs). CRLF исходника подтверждён (file: CRLF).
 - 12:37 — созданы 4 новых файла (BandItem.cs 50 строк, RootGrid.cs 43, CameraRowsBuilder.cs 218, PlayArea.cs 34; все CRLF, заголовочный комментарий с «вынесен из PreGameChrome.cs, задача T111f8a, правило о размерах файлов», using только нужные). Из PreGameChrome.cs удалены строки 61-101, 2480-2511, 2740-2971 (2972 → 2667 строк); в GameChrome.cs заменена ровно строка 2032. Попутный инцидент: MSYS sed -i перевёл оба правленых файла на LF — восстановлено unix2dos, проверено tr-подсчётом CR (2667/2667 и 2233/2233).

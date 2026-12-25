@@ -22,8 +22,8 @@
 | Регрессии pregame/duo/catalog/media запускаются с --ui game | knowledge/zettel/general-working-rules.md:124 |
 | Регрессия ui пишется из отладки, окно само ставит Debug перед первым шагом, F4 включает игру и возвращает отладку | Regression/UiRegression.cs:116-118, 153, 156, 1252, 1255; knowledge/zettel/dev-environment-pitfalls.md:23 |
 | Регрессия pregame переключает оформление сама: шаг «F4: отладка», возврат в игру | Regression/PreGameRegression.cs:240-249 |
-| Тур всегда Debug перед каждым снимком | Shots/GameShots.cs:302; specs/player/trial.md:123 (S57) |
-| Снимки до игры: --ui game + --game-state из PreGameShotStates (пример команды) | MainWindow.Startup.cs:57-67; specs/player/trial-fullscreen.md:44 |
+| Тур всегда Debug перед каждым снимком | Shots/GameShots.cs:302; specs/player/player.md:123 (S57) |
+| Снимки до игры: --ui game + --game-state из PreGameShotStates (пример команды) | MainWindow.Startup.cs:57-67; specs/player/fullscreen.md:44 |
 | --tour-set: очередь окон того же процесса, копия Options | Options.cs:97-98, 154-160 |
 
 Читатели Options.Mode (полный перечень по tools, src, tests): writer MainWindow.Input.cs:912; читатели Input/GestureInput.cs:47, 60, 75, 100, 118, 138; Input/VoiceInput.cs:58; tests/UserInputTests.cs:185.
@@ -93,8 +93,8 @@
 
 1. Заградительный клапан жеста один и живёт в переходнике: все команды жеста подаются только при UiMode.Game (Input/GestureInput.cs:47, 60, 75, 100, 118, 138); UserInput проверок режима не имеет (Input/UserInput.cs:30-85), тот же клапан у голоса (Input/VoiceInput.cs:58), у мыши его сознательно нет (Input/PointerInput.cs:5-6).
 2. Сегодня жест нажимает кнопку в отладке мостом контроллера: Activate поднимает Click или зовёт Gesture.Action до всякой проверки режима (GestureController.cs:757-770), а GestureInput.Activated выходит рано (75-84).
-3. Если кнопки получат FlowDecl.Kind, а GestureInput останется как есть: Activate завершится на 758-761, то есть ни команды (режим не Game), ни Click: в отладочном оформлении жест по таким кнопкам молча перестанет работать; это вопрос 1 владельцу, решено по умолчанию «ничего не делает» (specs/player/trial-architecture.md:343, К3).
+3. Если кнопки получат FlowDecl.Kind, а GestureInput останется как есть: Activate завершится на 758-761, то есть ни команды (режим не Game), ни Click: в отладочном оформлении жест по таким кнопкам молча перестанет работать; это вопрос 1 владельцу, решено по умолчанию «ничего не делает» (specs/player/architecture.md:343, К3).
 4. В игровом оформлении путь меняется с обработчика Click на строку таблицы; пока строки семейств не добавлены (задачи d…h), координатор отвечает «строки нет: команда ничего не делает» (Flow/FlowCoordinator.cs:120-124), и кнопки до игры, нажимаемые кивком в регрессии pregame (запуск с --ui game, knowledge/zettel/general-working-rules.md:124), перестанут нажиматься до появления строк.
-5. Регрессии, жмущие кнопки подъёмом ClickEvent (CatalogBrowseRegression.cs:87, 126, 321; Shots/GameShots.cs:234), начнут кормить и PointerInput (handledEventsToo, без проверки режима, Input/PointerInput.cs:29, 39-49): при живом собственном обработчике Click действие исполнится дважды, риск прямо назван в задаче b (specs/player/trial-architecture.md:339).
-6. Строка журнала «activate» останется (окно подписано на Activated, MainWindow.cs:1647; MainWindow.Input.cs:654-656), но без действия; строки flow изменятся (нажатие жестом теперь Press/Back в таблице, FlowCoordinator.cs:157-166), базели регрессий перезаписываются в задаче z (specs/player/trial-architecture.md:342).
+5. Регрессии, жмущие кнопки подъёмом ClickEvent (CatalogBrowseRegression.cs:87, 126, 321; Shots/GameShots.cs:234), начнут кормить и PointerInput (handledEventsToo, без проверки режима, Input/PointerInput.cs:29, 39-49): при живом собственном обработчике Click действие исполнится дважды, риск прямо назван в задаче b (specs/player/architecture.md:339).
+6. Строка журнала «activate» останется (окно подписано на Activated, MainWindow.cs:1647; MainWindow.Input.cs:654-656), но без действия; строки flow изменятся (нажатие жестом теперь Press/Back в таблице, FlowCoordinator.cs:157-166), базели регрессий перезаписываются в задаче z (specs/player/architecture.md:342).
 7. Кивок и покачивание на экранах-вопросах (AnswerHead через Confirm/Cancel и мосты LegacyHeadYes/No) от перевода кнопок не зависят, но в Debug по-прежнему молчат (MainWindow.Input.cs:435-451, 492-503; Input/GestureInput.cs:60).

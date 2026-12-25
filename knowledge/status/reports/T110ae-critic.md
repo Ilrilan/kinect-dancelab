@@ -19,7 +19,7 @@
 9: подтверждено — ui: RESULT: PASS (17:58:56.450), PASS=176 FAIL=0; duo: RESULT: PASS (17:59:48.929), PASS=123 FAIL=0.
 10: подтверждено — t110ae-settings.png 88392 Б, t110ae-main-menu.png 91933 Б (17:59), снимки не открывал.
 11: подтверждено — git show --stat пяти коммитов: только src/DanceLab.Core/, tests/, tools/player_trial/.
-12: подтверждено с оговоркой — S1-S7 и контракты соответствуют коду (семь удержаний читают настройку: sceneSetupAccept, sceneCheckAccept, stopPoseParams -> обучение/двое/кольцо 8533/StopPoseSearch 8580, ворота 8698, ритуал 1244-1245 и 9640-9643, курсор обучения 5736, EdgePager 9637). Словарь specs/player/trial-labels.md ещё не обновлён: строка 243 «...пять кнопок», строка 282 «Держите 4 секунды», строк «Настройки»/«Удержание позы и жеста»/«−»/«+»/«N,N с» нет — это шаг Integration, задача T110ae6 (Слияние) в Tasks спеки не выполнена.
+12: подтверждено с оговоркой — S1-S7 и контракты соответствуют коду (семь удержаний читают настройку: sceneSetupAccept, sceneCheckAccept, stopPoseParams -> обучение/двое/кольцо 8533/StopPoseSearch 8580, ворота 8698, ритуал 1244-1245 и 9640-9643, курсор обучения 5736, EdgePager 9637). Словарь specs/player/labels.md ещё не обновлён: строка 243 «...пять кнопок», строка 282 «Держите 4 секунды», строк «Настройки»/«Удержание позы и жеста»/«−»/«+»/«N,N с» нет — это шаг Integration, задача T110ae6 (Слияние) в Tasks спеки не выполнена.
 
 Полный прогон: dotnet build DanceLab.sln (копия) — 0 предупреждений, 0 ошибок; dotnet test DanceLab.sln --no-build — Core 427 passed, Capture 55 passed, View 292 passed, Voice 9 passed + 1 skipped; итого 783 passed, 0 failed, 1 skipped.
 Проверка завершена в 16:07

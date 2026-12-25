@@ -6,13 +6,13 @@
 
 ## План
 
-1. Прочитать canonical_export.py и спеку trial.md (раздел Contract, «Формат эталона, версия 2 (S39)»).
+1. Прочитать canonical_export.py и спеку player.md (раздел Contract, «Формат эталона, версия 2 (S39)»).
 2. Правка export_one: двухпроходная схема (raw-азимут/надёжность → разворот heading → запись), formatVersion 2, сводка solveErr.
 3. Проверка на трёх записях (_e44-check.txt), отчёт, уборка временных файлов.
 
 ## Ход работы
 
-- [x] Спек trial.md S39 прочитан (строки 217-244), формулы совпадают с брифом.
+- [x] Спек player.md S39 прочитан (строки 217-244), формулы совпадают с брифом.
 - [x] canonical_export.py прочитан, правки внесены: docstring v2, wrap_rad,
       двухпроходный export_one (pre -> разворот heading -> запись),
       formatVersion 2, solveErr p99/max в сводке и stdout, roll/solveErr

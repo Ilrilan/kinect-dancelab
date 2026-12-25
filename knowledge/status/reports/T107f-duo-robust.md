@@ -9,7 +9,7 @@
 
 ## Журнал
 
-- Прочитаны спека trial-duel.md (S5, S6, S8, S10, Contract 2/4/5), trial-labels.md (строка
+- Прочитаны спека duel.md (S5, S6, S8, S10, Contract 2/4/5), labels.md (строка
   «Игровой экран вдвоём»), отчёты T107e (приёмка: три отступления), duo-game-code-facts
   (пункты 3, 9), T107ab (PlayerSlots), T107d (ход попытки), код: ZoneProjection.cs,
   ZoneProjectionTests.cs, MainWindow.cs (UpdateZones/UpdateZoneSide/UpdateLiveDuo/

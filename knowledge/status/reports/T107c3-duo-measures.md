@@ -2,7 +2,7 @@
 
 Статус: сделано (18.12.2026, 00:13-00:21 МСК; принято первым контуром в 00:24: сборка 0/0, тесты 347, duo 35 из 35, pregame 132 из 132)
 
-Бриф: микрозадача T107c3 по спеке `specs/player/trial-duel.md` (Contract → «4. Окно», «Вход», Tasks).
+Бриф: микрозадача T107c3 по спеке `specs/player/duel.md` (Contract → «4. Окно», «Вход», Tasks).
 Файлы: `tools/player_trial/MainWindow.cs`, при необходимости `PreGameChrome.cs`.
 
 План:
@@ -13,7 +13,7 @@
 
 ## Ход работы
 
-- Прочитаны спека trial-duel.md (раздел 4, строка «Вход», Tasks T107c3), отчёт
+- Прочитаны спека duel.md (раздел 4, строка «Вход», Tasks T107c3), отчёт
   T107c2, MainWindow.cs (EnterDuo/EnterSolo/EnterAs, CreateProfile/SelectProfile/
   CloseProfiles/ResetDuoLogin, RunDuoRegression), PreGameChrome.cs (карточка
   правки профиля, Show/ProfileReturnScreen, свойства для регрессии),

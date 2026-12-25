@@ -1,10 +1,10 @@
 # Факты: расчёт роста в мерках
 
 ## Ход
-- 2026-12-20: сбор фактов, только чтение. Прочитаны src/DanceLab.Core/Profiles (BodyMeasures, RitualTracker, RitualDemo, UserProfile), floor-логика tools/player_trial/MainWindow.cs, экран мерок tools/player_trial/PreGameChrome.cs, спека specs/player/trial-pre-game.md (140-180), тесты ProfileTests/RitualDemoTests/ProfileStoreTests.
+- 2026-12-20: сбор фактов, только чтение. Прочитаны src/DanceLab.Core/Profiles (BodyMeasures, RitualTracker, RitualDemo, UserProfile), floor-логика tools/player_trial/MainWindow.cs, экран мерок tools/player_trial/PreGameChrome.cs, спека specs/player/pre-game.md (140-180), тесты ProfileTests/RitualDemoTests/ProfileStoreTests.
 
 ## Подтверждено
-1. Формула: `heightM = head.Y - floorYm + HeadTopM` (BodyMeasures.cs:105), `HeadTopM = 0.11` (BodyMeasures.cs:14; спека trial-pre-game.md:169). Суставы: Head + плечи/локти/запястья/таз/колени/лодыжки обеих сторон (BodyMeasures.cs:64-76); любой Invalid — все числа NaN (88-97).
+1. Формула: `heightM = head.Y - floorYm + HeadTopM` (BodyMeasures.cs:105), `HeadTopM = 0.11` (BodyMeasures.cs:14; спека pre-game.md:169). Суставы: Head + плечи/локти/запястья/таз/колени/лодыжки обеих сторон (BodyMeasures.cs:64-76); любой Invalid — все числа NaN (88-97).
 2. Фазы: образцы собираются в Settle (RitualTracker.cs:237) и ArmsOut (271); в Done — медиана ArmsOut (275, 326-327), fallback — медиана стойки; в TimedOut — медиана стойки при >=5 образцах (103, 225). Медиана покомпонентная (BodyMeasures.cs:120-153).
 3. Верх головы — сустав «Head» (BodyMeasures.cs:64). Пол — аргумент floorYm: FloorY Kinect приоритетен (сглаживание alpha 0.3), fallback — 2-й перцентиль Y лодыжек (MainWindow.cs:1170-1188, 4923-4927, 4941-4959). Ankle/Foot в формулу роста не входят.
 4. Константы: HeadTopM 0.11 (спека, происхождение не указано); FloorSampleCap 300, FloorMinSamples 30, FloorRecalcTicks 30, KinectFloorAlpha 0.3 (MainWindow.cs:1172-1175, отсылки S15/T17); перцентиль 0.02 (MainWindow.cs:4925). Демо-поза: FloorYm 0.0, Head 1.70, Ankle 0.09, Foot 0.02 (RitualDemo.cs:24, 45-59).

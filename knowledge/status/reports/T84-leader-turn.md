@@ -2,7 +2,7 @@
 
 Задача: развернуть наставника обучения на 3/4 (45°, взгляд π + TurnRad),
 правая рука в мире смотрит на зрителя (в системе торса −TurnRad).
-Спека: `specs/player/trial-gesture-menu.md`, S81, `GestureLeader` / `GestureLeader.PoseAt`.
+Спека: `specs/player/gesture-menu.md`, S81, `GestureLeader` / `GestureLeader.PoseAt`.
 Бюджет: 2 файла, 20 минут. Код заготовлен в `C:\Users\ilril\AppData\Local\Temp\t84_code.txt`.
 
 - [x] A. GestureLeader — часть 1 в `src/DanceLab.Core/Gestures/GestureLeader.cs` (константа TurnRad, HeadingRad = π + TurnRad, RightArmDir с −TurnRad, доки)

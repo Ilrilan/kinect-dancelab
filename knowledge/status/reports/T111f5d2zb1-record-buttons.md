@@ -3,7 +3,7 @@
 Статус: в работе.
 
 ## План
-- Спека: specs/player/trial-architecture.md, строки 345 (T111f5d2z1) и 346 (T111f5d2z, хвосты).
+- Спека: specs/player/architecture.md, строки 345 (T111f5d2z1) и 346 (T111f5d2z, хвосты).
 - Файлы: PreGameChrome.Styles.cs, PreGameChrome.Camera.cs, PreGameChrome.Card.cs, новый тест FlowRecordExtraButtonsTests.cs.
 - Проверка читателей Gesture.GetAction перед переводом каждой кнопки.
 

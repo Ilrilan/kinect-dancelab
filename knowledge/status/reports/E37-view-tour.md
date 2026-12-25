@@ -10,7 +10,7 @@
 
 Ход:
 - [старт] Файл статуса создан. Читаю код.
-- Код прочитан: FrameFollower.cs, FrameFollowerTests.cs, SceneFollowerTests.cs (стиль), спека trial.md раздел Contract «Прогон по жанрам», абзац DanceLab.View. csproj: net48, xUnit 2.7 → readonly struct ок, double.IsFinite нет (использую IsNaN/IsInfinity).
+- Код прочитан: FrameFollower.cs, FrameFollowerTests.cs, SceneFollowerTests.cs (стиль), спека player.md раздел Contract «Прогон по жанрам», абзац DanceLab.View. csproj: net48, xUnit 2.7 → readonly struct ок, double.IsFinite нет (использую IsNaN/IsInfinity).
 - Число тестов до: 21 [Fact] (FrameFollowerTests 11, SceneFollowerTests 3, MediaQuirksTests 3, CameraRingTests 4), [Theory] 0.
 - Сделано: FrameFollower.cs — struct FrameTarget (поля ZAutoTarget/MaxPanX/MaxPanY + конструктор), свойство LastTarget, заполнение в конце Update (только запись трёх чисел); новый TourSchedule.cs с Times(durationSec, count).
 - Осталось: тесты (FrameFollowerTests +2, TourScheduleTests 6 кейсов), прогон build + test.

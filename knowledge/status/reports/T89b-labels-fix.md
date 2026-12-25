@@ -3,7 +3,7 @@
 статус: завершено
 
 - Бриф: C:\Users\ilril\AppData\Local\Temp\pg_longdance\t89b_brief.md
-- Спека: specs/player/trial-labels.md, раздел 5
+- Спека: specs/player/labels.md, раздел 5
 - Файлы: tools/player_trial/PreGameChrome.cs, tools/player_trial/MainWindow.cs
 
 ## Сделал

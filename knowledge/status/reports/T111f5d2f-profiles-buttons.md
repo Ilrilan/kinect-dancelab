@@ -4,7 +4,7 @@
 
 Ход работы:
 - старт: создан этот файл отчёта.
-- Прочитан бриф, контракт (trial-architecture.md:336-343, пункт d), факты raise (разделы 1 и 3)
+- Прочитан бриф, контракт (architecture.md:336-343, пункт d), факты raise (разделы 1 и 3)
   и gesture-paths, отчёт a3 (интеграция; раздела «Неверно или неточно» в файле нет, заглушки
   видны в коде MainWindow.Flow.Profiles.cs: SaveProfile и DeleteSelectedProfile пусты).
 - Состояние ветки: p, a2, a3 слиты (6a03794); задачи d и e ещё не сделаны; BandItem и Band.SetBand

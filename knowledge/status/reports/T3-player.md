@@ -4,14 +4,14 @@
 Бюджет: 90 минут. Статус: выполнено, ~70 мин.
 
 ## План
-- [x] Прочитать specs/player/trial.md, tools/sensor_view/, src/DanceLab.Core/Canonical
+- [x] Прочитать specs/player/player.md, tools/sensor_view/, src/DanceLab.Core/Canonical
 - [x] Создать tools/player_trial (csproj, Program, MainWindow, GhostCanvas, PlayerSession, MultiUserReconstructor, Topology)
 - [x] Зарегистрировать в DanceLab.sln (dotnet sln add)
 - [x] dotnet build DanceLab.sln — 0 предупреждений, 0 ошибок
 - [x] player_trial --no-sensor --shot data/preview/trial-shot.png --shot-after 3 — png 264862 байт, выход 0
 
 ## Прогресс
-- прочитаны: trial.md, sensor_view (все файлы), Canonical (Frame/Track/Canonicalizer/TrialComparer/TrialScorer/Vec3), Capture Frames.cs, Reconstruction (Types/Conversion/PoseReconstructor)
+- прочитаны: player.md, sensor_view (все файлы), Canonical (Frame/Track/Canonicalizer/TrialComparer/TrialScorer/Vec3), Capture Frames.cs, Reconstruction (Types/Conversion/PoseReconstructor)
 - эталон data/derived/trial/gLO_sBM_cAll_d14_mLO5_ch02.canonical.json существует (T1/T2 готовы), видео data/aist/video/10M/gLO_sBM_c05_d14_mLO5_ch02.mp4 есть
 - написаны 7 файлов tools/player_trial; сборка после 3 фиксов (using System, ErrorException, double*GhostVec)
 - скриншот 1: призрак и видео работают, но кнопка сенсора по умолчанию «Стоп сенсора» и статус «Загрузка...» при --no-sensor — исправлено

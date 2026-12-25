@@ -44,7 +44,7 @@ Compare member lists of enums with different names; same members in two namespac
 ```bash
 grep -n "^using " <file> | sort | uniq -c | sort -rn     # namespaces used by a file
 grep -rn "using System.Windows" src/DanceLab.Core       # must be empty
-grep -rn "DanceLab.Core" tools/player_trial --include=*.cs -l | wc -l
+grep -rn "DanceLab.Core" tools/player --include=*.cs -l | wc -l
 ```
 
 For the window project: list which files reference `Microsoft.Kinect`, `DanceLab.Capture`, `DanceLab.Voice`, `System.Windows`. Only the files the yardstick names as adapters may.
@@ -68,8 +68,8 @@ grep -c "+= " <file>
 For a concern (cursor, journal, voice, gestures):
 
 ```bash
-grep -rln "<concern keyword>" tools/player_trial src | wc -l     # how many files touch it
-grep -rn "journal?\.\(Input\|Note\|Heartbeat\)" tools/player_trial | wc -l   # journal call sites
+grep -rln "<concern keyword>" tools/player src | wc -l     # how many files touch it
+grep -rn "journal?\.\(Input\|Note\|Heartbeat\)" tools/player | wc -l   # journal call sites
 ```
 
 The owner's rule: one owner class per concern. Journal lines about a concern are written by its owner only.
@@ -86,7 +86,7 @@ Rough; confirm by reading.
 
 ```bash
 grep -rn "костыль\|правка по прогону\|чтобы не сломал\|TODO\|HACK\|FIXME" <dirs> | wc -l
-grep -rn "правка первого контура\|T110[a-z]*[0-9]*" tools/player_trial --include=*.cs | wc -l
+grep -rn "правка первого контура\|T110[a-z]*[0-9]*" tools/player --include=*.cs | wc -l
 ```
 
 Task tags in comments are fine as history; patch markers that explain a workaround are findings.
@@ -100,7 +100,7 @@ grep -n "Regress\|--shot\|ApplyGameState\|Say(" <file> | wc -l
 ## Test dependencies
 
 ```bash
-grep -rn "data/sessions\|data/captures\|data/profiles" tests tools/player_trial --include=*.cs
+grep -rn "data/sessions\|data/captures\|data/profiles" tests tools/player --include=*.cs
 ```
 
 Real personal data must not be read by tests or executors; only `data/preview` fixtures.

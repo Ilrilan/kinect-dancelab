@@ -4,7 +4,7 @@
 
 ## Подтверждено
 
-- Контракт подтверждён: `specs/player/trial-architecture.md:345`, цель `Profile.Colour:<номер>` описана как пятно палитры экрана цветов, ведёт на «Изменить».
+- Контракт подтверждён: `specs/player/architecture.md:345`, цель `Profile.Colour:<номер>` описана как пятно палитры экрана цветов, ведёт на «Изменить».
 - `src/DanceLab.Core/Flow/PlayerFlow.PreGame.Profiles.cs:50` прежняя клетка снята со строки ProfileEdit; строка ProfileColours (с 50-й) получила её второй клеткой: `PressCell(Targets.ProfileColourPrefix, S(PreGameScreen.ProfileEdit), Targets.ProfileColourPrefix)`, теперь в строке две клетки (ProfileOpen и ProfileColourPrefix); добавлен короткий комментарий. Суммарные числа таблицы не менялись.
 - `tests/DanceLab.Core.Tests/PlayerFlowPreGameProfilesRowsTests.cs:44` ожидаемая клетка заменена на `(Targets.ProfileColourPrefix, PreGameScreen.ProfileColours, PreGameScreen.ProfileEdit)`; других счётчиков по экранам в файле нет, остальные числа не тронуты.
 - Новый факт: 1, метод `ProfileColourPress_FindsRowOnColoursScreen_LeadsToEdit` в том же файле (строк кода в файле осталось меньше 200): Press `Profile.Colour:1` через `FlowMachine.Rows` в состоянии ProfileColours находит одну строку без guard, ведущую на ProfileEdit, в состоянии ProfileEdit строк не находит.

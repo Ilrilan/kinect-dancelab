@@ -2,7 +2,7 @@
 
 ## Ход работы
 
-- (старт) Спека specs/player/trial-settings.md (разделы «Окно» и «Экран»), факты T110ae-facts.md (В, Г, Д, Е) прочитаны; карта MainWindow/PreGameChrome/Program собрана грепами.
+- (старт) Спека specs/player/settings.md (разделы «Окно» и «Экран»), факты T110ae-facts.md (В, Г, Д, Е) прочитаны; карта MainWindow/PreGameChrome/Program собрана грепами.
 - Правки: SceneSetupShowAccept (NeedHoldSec), RitualDemo (перегрузка PoseAt с наставником), PreGameChrome (экран Settings, события, SetTuning, аксессоры, сброс аксессоров в Show — замечание критика T110ac-6), MainWindow (tuning/tuningPath, конструктор, ApplyTuning, подписки, все потребители, снимок settings, покачивание), Program.cs (состояние settings), duo-строка «адресата два».
 - Тесты: новые SettingsScreenTests (2 факта), факт NeedHoldSec в SceneSetupShowAcceptTests, строка Settings в GestureHeadTests.HeadAnswer_ByScreens, RitualDemoTests переведён на PoseAt(t, Leader) (число фактов прежнее).
 - Сборка 0/0. Первый прогон View: 3 отказа — тесты раскладки ждали 5 кнопок меню, по спеке полоса заполнена до шести (T110ae3); пересчитал по StripMath (шесть слотов: поля 0,046 H = 35,88, X 35.88/246.39/456.90/667.41/877.92/1088.43, целей с плашкой 7) — LayoutFitsTests (2), LayoutBandTests (1). Повтор View 291/0.

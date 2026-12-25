@@ -1,4 +1,4 @@
-# Разведка кода для контракта specs/player/trial-history.md
+# Разведка кода для контракта specs/player/history.md
 
 Статус: ГОТОВО (2026-12-17). Только чтение, код не менялся. Все пути абсолютные,
 в тексте ниже — от корня репозитория C:\work\dancelab.
@@ -178,7 +178,7 @@
 - Пар «состояние → файл снимка» в репозитории НЕТ: файл снимка задаётся только
   аргументом `--shot <файл>` (Program.cs:335 ShotPath, :336 --shot-after), снимки
   лежат в data/ вне репозитория. Будущих состояний profile-history и
-  profile-recommend в коде нет (grep: только specs/player/trial-history.md:55).
+  profile-recommend в коде нет (grep: только specs/player/history.md:55).
 - Демо-данные: `DemoProfiles.Build(withDemo, demoCurrent)` —
   tools/player_trial/DemoProfiles.cs:29-41 («Демо» с мерками синтетической позы,
   «Аня», «Гость»; в памяти, на диск не пишется — заголовок файла :1-3). Выбор

@@ -28,7 +28,7 @@
 - «образцов»: PreGameChrome.cs:1305 — комментарий doc (литералов нет).
 - Строки-подсказки «Выберите профиль или создайте новый» — ровно две: PreGameChrome.cs:440, 1285 (брифом не дефект).
 
-13: подтверждено — git status --short: M = 5 файлов задачи (TrackStats.cs, DifficultyScaleTests.cs, GameChrome.cs, MainWindow.cs, PreGameChrome.cs) + STATUS.md (ведущий); ?? = 3 файла отчётов + specs/player/trial-catalog.md (работа ведущего в specs).
+13: подтверждено — git status --short: M = 5 файлов задачи (TrackStats.cs, DifficultyScaleTests.cs, GameChrome.cs, MainWindow.cs, PreGameChrome.cs) + STATUS.md (ведущий); ?? = 3 файла отчётов + specs/player/catalog.md (работа ведущего в specs).
 
 
 ## Независимые прогоны (по очереди, 2026-12-16)

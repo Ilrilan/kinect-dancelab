@@ -1,4 +1,4 @@
-# E28-scene-canvas (T27, specs/player/trial.md)
+# E28-scene-canvas (T27, specs/player/player.md)
 
 - Задача: T27 — подписи панелей и шкалы видов в `tools/player_trial/SceneCanvas.cs`
 - Дата: 2026-11-23

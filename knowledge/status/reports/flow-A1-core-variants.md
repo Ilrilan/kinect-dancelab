@@ -2,7 +2,7 @@
 
 - Дата: 2026-12-22, исполнитель: implementer (A1).
 - Копия: C:\work\dancelab-wt\flowa1, ветка flowa1, база 0394f40.
-- Контракт: specs/player/trial-architecture-change.md, этап A, задача A1.
+- Контракт: specs/player/architecture-change.md, этап A, задача A1.
 - Статус: ЗАВЕРШЕНА (в пределах задачи), отчёт дан ПМ в ответе задачи.
 
 ## Сделано

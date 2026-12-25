@@ -1,10 +1,10 @@
 # T1 импортёр: старт 2026-11-21 22:12
 
-Задача: canonical_export.py по контракту specs/player/trial.md, прогон на gLO_sBM_cAll_d14_mLO5_ch02.
+Задача: canonical_export.py по контракту specs/player/player.md, прогон на gLO_sBM_cAll_d14_mLO5_ch02.
 
 ## Ход работы
 
-- 22:12 — старт, читаю бриф-файлы (trial.md Contract, aist-format-findings.md, safe_pickle.py, inspect_pkl.py, floor_stats.py).
+- 22:12 — старт, читаю бриф-файлы (player.md Contract, aist-format-findings.md, safe_pickle.py, inspect_pkl.py, floor_stats.py).
 - 22:15 — данные на месте (1408 pkl, эталон есть); системный python без scipy, нашёл venv tools/aist_import/.venv (Python 3.13, numpy 2.5.4, scipy 1.18.1) — им и запускаю.
 - 22:17 — написан tools/aist_import/canonical_export.py: safe_pickle, keypoints3d_optim, торс-фрейм up=neck-root / left=линия бёдер / forward=cross(left,up), lean/turn/tilt, root в долях ноги, пол по правилу из findings (p2 − 6.4 см, guard 10 см), NaN-кадры пропускаются, stdout-контроль + санити.
 - 22:18 — прогон на эталоне: 443 кадра всего, 0 пропущено, нога 71.11 см, кости 18.2–38.3 см, единичность 3.3e-16. Выход data/derived/trial/gLO_sBM_cAll_d14_mLO5_ch02.canonical.json (345.6 КБ).

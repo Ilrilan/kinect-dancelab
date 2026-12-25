@@ -92,7 +92,7 @@ View: tests/DanceLab.View.Tests/FlowPreGameActionsTests.cs - see section 2 (regi
 
 ## 6. Contract table vs code (visible differences)
 
-Contract: specs/player/trial-pregame-states.md :178-211 (section "Profiles and editor").
+Contract: specs/player/pregame-states.md :178-211 (section "Profiles and editor").
 1. Contract rows are keyed by steps (:180-209); code rows are screen-level only (section 1); step names exist (PreGameSteps.Profiles.cs) but are unused in the table. The translation task must create step rows.
 2. :180-181 Close conditions ProfilesReturnLogin / ProfilesReturn<screen>: no guards registered today (RegisterProfilesFlowGuards empty, MainWindow.Flow.Profiles.cs:56-58); Profiles Cancel/Back are unconditional LegacyCloseProfiles bridges (Screens.cs:55-56; Input.cs:515).
 3. :182 Profile.New -> ProfileEdit.NewFromList and :185 FromLogin -> ProfileEdit.New: one Profile.New cell to S(ProfileEdit) today (PreGame.Profiles.cs:35); variant decided by OpenNewProfileFromList (Chrome:202), no step distinction.

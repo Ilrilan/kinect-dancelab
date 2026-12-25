@@ -1,7 +1,7 @@
 # Полный экран игрового режима
 
 > Status: realisation
-> Parent: [index.md](index.md), [trial.md](trial.md)
+> Parent: [index.md](index.md), [player.md](player.md)
 > Источник: задание владельца 2026-12-16, дословно: «ещё из моментов - при старте в игровом режиме пусть приложение переходит в полноэкранный вид, без обрезки панели окна и прочего». Клавиша переключения (F11) — предложение ведущего проекта, доложено владельцу 16.12.2026.
 
 ## Scenarios
@@ -36,9 +36,9 @@
 
 ## Contract
 
-- `tools/player_trial/MainWindow.cs`: метод `ApplyFullScreen(bool on)`: при истине `WindowStyle = None`, `ResizeMode = NoResize`, `WindowState = Maximized`; при лжи `WindowStyle = SingleBorderWindow`, `ResizeMode = CanResize`, `WindowState = Normal`, ширина и высота — как в конструкторе.
+- `tools/player/MainWindow.cs`: метод `ApplyFullScreen(bool on)`: при истине `WindowStyle = None`, `ResizeMode = NoResize`, `WindowState = Maximized`; при лжи `WindowStyle = SingleBorderWindow`, `ResizeMode = CanResize`, `WindowState = Normal`, ширина и высота — как в конструкторе.
 - Полный экран при старте включается в конце `ApplyStartup` в ветке обычного запуска игры: `opts.Ui == "game"`, состояние снимка, регрессия, тур и снимок не заданы. Порядок: после первого показа экранов до трека, чтобы раскладка построилась на размер экрана.
-- `tools/player_trial/Program.cs`: флаг `--fullscreen` (без значения) — полный экран при любом запуске со снимком; комментарий над разбором аргументов дополняется.
+- `tools/player/Program.cs`: флаг `--fullscreen` (без значения) — полный экран при любом запуске со снимком; комментарий над разбором аргументов дополняется.
 - Клавиша F11 — в общем обработчике `PreviewKeyDown`, в любом оформлении и на любой ступени.
 - Регрессия `--regress pregame` получает две последние проверки: после F11 окно без стиля, без изменения размера, развёрнуто; после второго F11 — стиль, изменение размера и нормальное состояние, как до переключения (всего 83 проверки).
 - Снимки: `--fullscreen --ui game --game-state library --no-sensor --shot-after 2 --shot data/preview/pre-game/fullscreen-library.png`; `--fullscreen --ui game --game-state pause --seq gLO_sBM_cAll_d14_mLO5_ch01 --no-sensor --shot-after 2 --shot data/preview/pre-game/fullscreen-game.png`.
@@ -55,5 +55,5 @@
 
 | Spec | What describes |
 | --- | --- |
-| [trial.md](trial.md) | игровой экран пробы, клавиши окна |
-| [trial-pre-game.md](trial-pre-game.md) | экраны до начала трека в игровом оформлении |
+| [player.md](player.md) | игровой экран пробы, клавиши окна |
+| [pre-game.md](pre-game.md) | экраны до начала трека в игровом оформлении |

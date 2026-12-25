@@ -22,7 +22,7 @@
 
 - Сверка синхронизации движения и музыки по ударам: отдельное измерение, пока открытым вопросом в [../../specs/datasets.md](../../datasets.md).
 - Нарезка танца на элементы для разучивания ([index.md](index.md), S7).
-- Показ танца в окне и голосовые фразы новых стилей: [../player/trial-catalog.md](../player/trial-catalog.md), [../player/trial-labels.md](../player/trial-labels.md).
+- Показ танца в окне и голосовые фразы новых стилей: [../player/catalog.md](../player/catalog.md), [../player/labels.md](../player/labels.md).
 - Пальцы, носки, ключицы: в каноническую позу не входят.
 
 ---
@@ -89,7 +89,7 @@
 | gTP | TP | 4 |
 | gCA | CA | 22 |
 
-Песня — часть имени между `chNN_` и последним `_NNN`; у файлов вида `cAll_d01_mCA_ch0` без песни — прочерк. Названия новых стилей и голосовые фразы — в [../player/trial-labels.md](../player/trial-labels.md), раздел 2.
+Песня — часть имени между `chNN_` и последним `_NNN`; у файлов вида `cAll_d01_mCA_ch0` без песни — прочерк. Названия новых стилей и голосовые фразы — в [../player/labels.md](../player/labels.md), раздел 2.
 
 ### 6. Отчёт импорта
 
@@ -97,7 +97,7 @@
 
 ### 7. Проверки приёмки
 
-- 121 эталон; таблица показателей `player_trial.exe --stats data/derived/trial/stats-full.tsv --tour-set specs/player/game-catalog-motorica.txt` (вместе с FineDance в одном файле списка): код возврата 0.
+- 121 эталон; таблица показателей `player.exe --stats data/derived/trial/stats-full.tsv --tour-set specs/player/game-catalog-motorica.txt` (вместе с FineDance в одном файле списка): код возврата 0.
 - Кости стабильны (разброс меньше одного процента) во всех 121 записях.
 - Порядок суставов и лево-право: в первом кадре каждого файла левое плечо лежит в стороне от правого не меньше чем на 25 см, бёдра — 10-35 см; ни в одном кадре левое и правое запястья не меняются местами относительно соответствующих локтей больше чем на 40 см навстречу телу.
 - Скачки: `boneJumpFrames` в медиане по каталогу не выше, чем у связок AIST++ на точках.
@@ -118,9 +118,9 @@
 | Spec | What describes |
 | --- | --- |
 | [import-finedance.md](import-finedance.md) | Общая функция построения эталона и импортёр FineDance |
-| [../player/trial-catalog.md](../player/trial-catalog.md) | Каталог в окне: файлы каталога, вкладки класса, карточки полных танцев |
-| [../player/trial-sound.md](../player/trial-sound.md) | Токен `music=` в строке каталога и звук записи без видео |
-| [../player/trial-labels.md](../player/trial-labels.md) | Названия стилей, в том числе новых |
+| [../player/catalog.md](../player/catalog.md) | Каталог в окне: файлы каталога, вкладки класса, карточки полных танцев |
+| [../player/sound.md](../player/sound.md) | Токен `music=` в строке каталога и звук записи без видео |
+| [../player/labels.md](../player/labels.md) | Названия стилей, в том числе новых |
 | [../core/canonical-pose.md](../core/canonical-pose.md) | Каноническая поза: состав кадра, система торса, пол |
 | [../../docs/long-dance-registry.md](../../docs/long-dance-registry.md) | Состав Motorica, сцепка движения и музыки по именам |
 | [../../specs/datasets.md](../../datasets.md) | Открытый вопрос: синхронизация музыки Motorica |

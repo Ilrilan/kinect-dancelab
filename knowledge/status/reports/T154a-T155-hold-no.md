@@ -119,6 +119,6 @@
 
 Дополнительно пройдены числа целей паузы в UiRegression.cs (см. раздел «Правка после перебазирования», п. 3): :184 = 6, :243 = 3/4, :417 = 5, :444 ≤ 13, :456 = 5; итоги :912 = 2 остаётся (после фикса п. 5 честно).
 
-8. Комментарии MediaFeature.cs: восстановлены имена файлов спеки, испорченные заменой history → host.History при выносе носителей: tools/player_trial/Features/MediaFeature.cs:123 и :633 — «trial-host.Catalog.md» → specs/player/trial-catalog.md; :327 — «trial-host.History, раздел 6» → [trial-history.md](trial-history.md), раздел 6. Поиском по файлу: других «trial-host» не осталось (0 вхождений), код не менялся, сборка после правки 0 ошибок.
+8. Комментарии MediaFeature.cs: восстановлены имена файлов спеки, испорченные заменой history → host.History при выносе носителей: tools/player_trial/Features/MediaFeature.cs:123 и :633 — «trial-host.Catalog.md» → specs/player/catalog.md; :327 — «trial-host.History, раздел 6» → [history.md](history.md), раздел 6. Поиском по файлу: других «trial-host» не осталось (0 вхождений), код не менялся, сборка после правки 0 ошибок.
 
 Проверка: сборка всего решения 0 ошибок, 0 предупреждений; `dotnet test DanceLab.sln --no-build` одним вызовом: Voice 9/10 (1 пропуск), Core 491/493 (2 пропуска), Capture 55/55, View 448/448 — всё зелёное, 977/980, пропуски прежние (нет data). Живые прогоны — за ведущим.

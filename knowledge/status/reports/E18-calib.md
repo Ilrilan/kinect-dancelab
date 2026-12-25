@@ -1,4 +1,4 @@
-# E18 — Статус калибровки длин ног в HUD (T18, specs/player/trial.md, аудит P1.7)
+# E18 — Статус калибровки длин ног в HUD (T18, specs/player/player.md, аудит P1.7)
 
 - Статус: в работе
 - Начато: 2026-11-22
@@ -7,7 +7,7 @@
 
 ## План
 
-1. Прочитать specs/player/trial.md (T18) и MainWindow.cs (CollectCalibration, UpdateHud).
+1. Прочитать specs/player/player.md (T18) и MainWindow.cs (CollectCalibration, UpdateHud).
 2. Добавить строку HUD «нога: калибрую N с» / «нога: X.XX м, готово» в обе ветки с живым пользователем.
 3. Сборка + тесты + скриншот --no-sensor.
 

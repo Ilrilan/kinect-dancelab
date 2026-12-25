@@ -11,7 +11,7 @@ E1: старт 2026-11-22 00:38
 6. Space/R работают, текст кнопки синхронен.
 
 ## Ход работы
-- 00:38 прочитаны specs/player/trial.md (S12-S14, S17, T5, T7), tools/player_trial/MainWindow.cs.
+- 00:38 прочитаны specs/player/player.md (S12-S14, S17, T5, T7), tools/player_trial/MainWindow.cs.
 - 00:45 все правки внесены в tools/player_trial/MainWindow.cs: фикс RestartFromZero (Stop перед Zero/Play),
   вторая строка тулбара (Плей/Пауза, Рестарт, Попытка, Отсчёт 3/4/5, Ракурс c01..c09, Скорость 0.2..2.0 + x-лейбл),
   отсчёт-оверлей поверх сцены (DispatcherTimer 1 с, повторный клик перезапускает), ракурсы с сохранением позиции

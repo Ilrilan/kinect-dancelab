@@ -5,7 +5,7 @@
 
 ## Задача
 
-По `specs/player/trial-history.md` раздел «Contract» → «5. Модель (S9-S10)»:
+По `specs/player/history.md` раздел «Contract» → «5. Модель (S9-S10)»:
 класс `AdvisorClient` в `tools/player_trial` (internal, IDisposable) — запуск/
 остановка `llama-server.exe`, готовность по `/health`, разогрев, запрос
 `/v1/chat/completions`; события статуса в поток интерфейса. Режим

@@ -28,7 +28,7 @@
 
 ## Неверно или неточно
 
-- **7** (частично): строка `PauseCamera* | Press: PauseCamera:<cNN>` в коде идёт только в `PauseMenu*` без «(+ тот же шаг)» — `src/DanceLab.Core/Flow/PlayerFlow.PlayScreens.cs:26` (`Cell(Press, Targets.PauseCameraPrefix, "SwitchAngle", PlaySteps.PauseMenu + "*")`, без SameStep), и в спеке (`specs/player/trial-play-states.md:141`) тоже только «PauseMenu (тот же суффикс)»; запасной исход «тот же шаг» лежит в строке `Press: Camera:<cNN>` (PlayScreens.cs:30, спека:145). Остальные 9 строк пункта 7 подтверждены по тем же файлам (PlayScreens.cs:24, 25, 27, 28, 29, 31, 32, 41, 42, 40; PlayPause.cs — не содержат перечисленных строк, строки PauseViewsCount:25/34 относятся к Paused/PauseMenu).
+- **7** (частично): строка `PauseCamera* | Press: PauseCamera:<cNN>` в коде идёт только в `PauseMenu*` без «(+ тот же шаг)» — `src/DanceLab.Core/Flow/PlayerFlow.PlayScreens.cs:26` (`Cell(Press, Targets.PauseCameraPrefix, "SwitchAngle", PlaySteps.PauseMenu + "*")`, без SameStep), и в спеке (`specs/player/play-states.md:141`) тоже только «PauseMenu (тот же суффикс)»; запасной исход «тот же шаг» лежит в строке `Press: Camera:<cNN>` (PlayScreens.cs:30, спека:145). Остальные 9 строк пункта 7 подтверждены по тем же файлам (PlayScreens.cs:24, 25, 27, 28, 29, 31, 32, 41, 42, 40; PlayPause.cs — не содержат перечисленных строк, строки PauseViewsCount:25/34 относятся к Paused/PauseMenu).
 
 ## Пропущено
 

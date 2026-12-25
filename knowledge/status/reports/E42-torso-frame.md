@@ -6,7 +6,7 @@
 
 ## План
 
-1. Прочитать спеку specs/player/trial.md, раздел Contract, подраздел «Формат эталона, версия 2 (S39)».
+1. Прочитать спеку specs/player/player.md, раздел Contract, подраздел «Формат эталона, версия 2 (S39)».
 2. Прочитать CanonicalFrame.cs, Vec3.cs, CanonicalTests.cs.
 3. Создать TorsoFrame.cs (readonly struct, Left/Up/Forward).
 4. Править CanonicalFrame.cs: TorsoRollRad, TorsoBasis, HasTorsoBasis, конструктор (+2 параметра), метод TorsoFrame().
@@ -16,7 +16,7 @@
 ## Ход работы
 
 - 2026-11-24: файл статуса создан, читаю спеку и исходники.
-- Спека S39 прочитана (specs/player/trial.md, строки 217-244): формулы совпадают с брифом.
+- Спека S39 прочитана (specs/player/player.md, строки 217-244): формулы совпадают с брифом.
 - Тестов до: 22 [Fact]/[Theory] в CanonicalTests.cs + 15 в PoseReconstructorTests.cs = 37, сходится с брифом.
 - Отклонение от брифа (3 файла): Vec3 объявлен internal; `public readonly struct TorsoFrame` с полями
   `public readonly Vec3` не компилируется (CS0052 inconsistent accessibility), тесты в отдельной сборке

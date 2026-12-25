@@ -3,8 +3,8 @@
 ## Ход работы
 
 - 23:09 (по часам) — старт: прочитан бриф, создан отчёт. Прочитаны спеки целиком
-  (specs/player/trial-architecture.md, Contract: «Ядро: автомат состояний», «Переходники:
-  один вход команд», задачи T111f2b1 и T111f2b2; specs/player/trial-debug-journal.md,
+  (specs/player/architecture.md, Contract: «Ядро: автомат состояний», «Переходники:
+  один вход команд», задачи T111f2b1 и T111f2b2; specs/player/debug-journal.md,
   Contract, пункт про строку `flow`) и существующий код: FlowModel.cs, PlayerFlow.cs,
   FlowMachine.cs, FlowTests.cs, SessionJournal.cs, SessionJournalTests.cs,
   GestureHeadTests.cs, GameChrome.cs (UiMode).

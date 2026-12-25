@@ -2,7 +2,7 @@
 
 статус: начато
 
-Задача: спека `specs/player/trial-ghost-sides.md`, файл `tools/player_trial/GhostCanvas.cs`.
+Задача: спека `specs/player/ghost-sides.md`, файл `tools/player_trial/GhostCanvas.cs`.
 Цвета сторон капсул по Контракту спеки, центр эталона → фиолетовый, проверки и снимки по брифу.
 
 ## Ход

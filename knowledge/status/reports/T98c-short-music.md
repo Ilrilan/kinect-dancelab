@@ -5,8 +5,8 @@
 ## Ход работы
 
 - 16.12.2026 23:39 MSK — старт. Читаю спеки и код.
-- 16.12.2026 23:46 MSK — прочитаны: trial-sound.md (S4, контракт 1-8, T98c), trial-catalog.md (разделы 1-12),
-  trial-labels.md (раздел 3), trial-voice-menu.md (контракт, правило «Полные танцы»), отчёты T98a и T98b;
+- 16.12.2026 23:46 MSK — прочитаны: sound.md (S4, контракт 1-8, T98c), catalog.md (разделы 1-12),
+  labels.md (раздел 3), voice-menu.md (контракт, правило «Полные танцы»), отчёты T98a и T98b;
   код MainWindow.cs (MediaEnded, ClockSeconds, тик, FinishPlayback, TogglePlay, RestartFromZero,
   OnSpeedChanged, StopwatchLike — только Restart/SetRate/TotalSeconds, остановки нет; GameTrackTitle,
   LoadRecord, OpenRecord, RunMusicRegression, RunCatalogRegression), GameChrome.cs (CameraTextElement,
