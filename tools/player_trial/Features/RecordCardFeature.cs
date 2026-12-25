@@ -3,6 +3,10 @@
 // слово в слово, поведение не меняется (принцип 11). Зависимости — две узкие поверхности
 // (IRecordCardView — PreGameChrome, IRecordCardGameView — GameChrome) и поверхность окна
 // IRecordCardHost на время переноса; устройства и ядро фича получает напрямую.
+// T111f8sl3 (правило размеров файлов): изолированные части вынесены в свои типы —
+// RecordCardTakes (ряд исполнений), RecordCardStart (старт попытки и предложение показа),
+// RecordCardLoader (чтение записи), RecordCardTitles (заголовок трека); здесь прежние имена
+// и сигнатуры — обёртки над сущностями, поведение не меняется.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -174,6 +178,9 @@ namespace PlayerTrial
         private readonly Func<IHistoryActions> historyFactory; // лениво: история зовёт карточку в ответ (правило 9, T111f5b3-2)
         private readonly Func<IViewsActions> viewsFactory;     // лениво: ракурсы зовут карточку в ответ (правило 9, T111f5b3-2)
         private readonly Func<ILoginActions> loginFactory;     // лениво: вход зовёт карточку в ответ (правило 9, T111f5b3-2)
+        private readonly RecordCardTakes takes;   // ряд исполнений связки (T111f8sl3)
+        private readonly RecordCardStart start;   // старт попытки и предложение показа (T111f8sl3)
+        private readonly RecordCardLoader loader; // чтение записи (T111f8sl3)
 
         /// <summary>Фича хода танца: resolving в момент вызова, не в конструкторе (как Func&lt;IProfilesActions&gt;).</summary>
         private IAttemptActions Attempt => attemptFactory();
@@ -200,6 +207,9 @@ namespace PlayerTrial
             this.loginFactory = login;
             fallbackClock = host.FallbackClock;
             musicTailClock = host.MusicTailClock;
+            takes = new RecordCardTakes(() => host.Catalog);
+            loader = new RecordCardLoader(host, game, attempt, media, views, TitleEntry);
+            start = new RecordCardStart(host, preGame, attempt, history, login, LoadRecord);
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3-2): методы
@@ -210,90 +220,44 @@ namespace PlayerTrial
 
         RecordEntry? IRecordCardActions.TitleEntry(string seq) => TitleEntry(seq);
 
-        // --- члены окна вне области, чьи имена зовёт перенесённый код (через поверхности host) ---
+        // --- члены окна вне области, чьи имена зовёт перенесённый код (через поверхности host);
+        // члены для сущностей «ряд исполнений», «старт попытки», «чтение записи» переехали
+        // в свои типы (T111f8sl3) ---
         private TextBlock status => host.Status;
         private TextBlock speedValue => host.SpeedValue;
-        private Options opts { get => host.Opts; set => host.Opts = value; }
         private List<RecordEntry> catalog { get => host.Catalog; set => host.Catalog = value; }
-        private TrialScorer? scorer { get => host.Scorer; set => host.Scorer = value; }
-        private TrialScore? lastScore { get => host.LastScore; set => host.LastScore = value; }
-        private bool attemptOpen { get => host.AttemptOpen; set => host.AttemptOpen = value; }
-        private double coverageSum { get => host.CoverageSum; set => host.CoverageSum = value; }
-        private int coverageCount { get => host.CoverageCount; set => host.CoverageCount = value; }
-        private double lastScoredT { get => host.LastScoredT; set => host.LastScoredT = value; }
-        private GhostLengths ghostLen { get => host.GhostLen; set => host.GhostLen = value; }
         private IRecordCardClock fallbackClock;
         private IRecordCardClock musicTailClock;
-        private IRecordCardDuoRun[] duoPlayers => host.DuoPlayers;
 
         // --- поля окна вне области, чьи имена зовёт перенесённый код (через host) ---
         private string cardSeq { get => host.CardSeq; set => host.CardSeq = value; }
         private double speedFactor { get => host.SpeedFactor; set => host.SpeedFactor = value; }
-        private string? previewOfferShownSeq { get => host.PreviewOfferShownSeq; set => host.PreviewOfferShownSeq = value; }
-        private int secondViewCorrections { get => host.SecondViewCorrections; set => host.SecondViewCorrections = value; }
-        private string? currentVideoFile2 { get => host.CurrentVideoFile2; set => host.CurrentVideoFile2 = value; }
-        private string? currentVideoFile { get => host.CurrentVideoFile; set => host.CurrentVideoFile = value; }
         private int viewCount => host.ViewCount;
-        private double referenceGroundShift { get => host.ReferenceGroundShift; set => host.ReferenceGroundShift = value; }
-        private IReadOnlyList<TrialAttempt> history => host.History;
-        private CanonicalTrack? track { get => host.Track; set => host.Track = value; }
-        private Dictionary<string, CamTrack> camTracks { get => host.CamTracks; set => host.CamTracks = value; }
-        private FrameFollower follower { get => host.Follower; set => host.Follower = value; }
-        private TrialParams trialParams => host.TrialParams;
-        private string? currentMusicFile { get => host.CurrentMusicFile; set => host.CurrentMusicFile = value; }
         private bool musicEnded { get => host.MusicEnded; set => host.MusicEnded = value; }
         private int mediaGeneration { get => host.MediaGeneration; set => host.MediaGeneration = value; }
-        private double lastVideoSeconds { get => host.LastVideoSeconds; set => host.LastVideoSeconds = value; }
         private Slider speedSlider => host.SpeedSlider;
         private MediaElement media => host.Media;
         private MediaElement media2 => host.Media2;
         private MediaElement speedMedia => host.SpeedMedia;
-        private GhostCanvas ghost => host.Ghost;
-        private GhostCanvas secondGhost => host.SecondGhost;
-        private GhostCanvas zoneGhostLeft => host.ZoneGhostLeft;
-        private GhostCanvas zoneGhostRight => host.ZoneGhostRight;
         private bool carrierHalted => Attempt.CarrierHalted; // данные носителя «стоит или идёт» у владельца — AttemptFeature (C1c-2), только чтение: охраны носителя и часы хвоста музыки
         private bool mediaOk { get => host.MediaOk; set => host.MediaOk = value; }
-        private bool videoOk { get => host.VideoOk; set => host.VideoOk = value; }
         private bool media2Ok { get => host.Media2Ok; set => host.Media2Ok = value; }
         private string? speedSoundFile => host.SpeedSoundFile;
-        private string? currentCamera { get => host.CurrentCamera; set => host.CurrentCamera = value; }
-        private string? viewCamera => host.ViewCamera;
-        private UiMode uiMode => host.UiMode;
         private DateTime restartClockGuardUtc { get => host.RestartClockGuardUtc; set => host.RestartClockGuardUtc = value; }
 
         // --- методы окна вне области, чьи имена зовёт перенесённый код (через host) ---
         private void EnsureHistory() => History.EnsureHistory();
         private void UpdateCardViewCamera() => Views.UpdateCardViewCamera();
-        private void PopulateAngles(string? videoPath) => Views.PopulateAngles(videoPath);
         private void UpdatePlayButton() => Attempt.UpdatePlayButton();
         private void ShowPreGame(bool on) => Login.ShowPreGame(on);
-        private void StartAttempt() => Attempt.StartAttempt();
         private double ClockSeconds() => host.ClockSeconds();
         private void AppendAttemptsForAll(bool done, double sec) => History.AppendAttemptsForAll(done, sec);
-        private void HideFinalOverlay() => Attempt.HideFinalOverlay();
         private void RecomputeStopPoseIntervals() => Attempt.RecomputeStopPoseIntervals();
-        private void ApplySecondViewSource() => Views.ApplySecondViewSource();
-        private void ApplyVideoLayout() => Media.ApplyVideoLayout();
-        private void RestartFromZero() => Attempt.RestartFromZero();
-        private Task EnsureMusicOpenedAsync(int generation, string musicPath) => Media.EnsureMusicOpenedAsync(generation, musicPath);
         private void ApplySpeedSound() => Media.ApplySpeedSound();
-        private void RemoveSpeedSound() => Media.RemoveSpeedSound();
-        private string? FindVideo(string? fileName) => Media.FindVideo(fileName);
-        private string? FindMusic(string seq) => Media.FindMusic(seq);
-        private string? MusicFromCatalog(string seq) => Media.MusicFromCatalog(seq);
-        private Dictionary<string, CamTrack> LoadCamRoot(string path) => host.LoadCamRoot(path);
         private string RepoRoot() => host.RepoRoot();
-        private bool DuoAttemptOn() => host.DuoAttemptOn();
-        private string HistoryPath(string profileId) => History.HistoryPath(profileId);
 
-        // --- поля области (перенесены из MainWindow.cs слово в слово) ---
-        // --- поля области карточки (перенесены из MainWindow.cs слово в слово) ---
-        // --- поля области (перенесены из MainWindow.cs слово в слово) ---
-        /// <summary>Запомненное исполнение связки «стиль, класс, номер → имя» на время запуска окна
-        /// (specs/player/trial-catalog.md, раздел 5, T95): открытие связки из библиотеки берёт его,
-        /// иначе первое.</summary>
-        internal readonly Dictionary<string, string> takeSelection = new Dictionary<string, string>();
+        // --- поля области (перенесены из MainWindow.cs слово в слово); выбор исполнений
+        // переехал в RecordCardTakes (T111f8sl3) ---
         internal List<RecordEntry>? gameCatalog; // каталог игры для заголовков записей мимо библиотеки (T98c): снимки --game-state, отладка
         // --- методы области (перенесены из MainWindow.Card.cs слово в слово) ---
         /// <summary>
@@ -318,131 +282,34 @@ namespace PlayerTrial
             }
 
             cardSeq = seq; // «Старт» карточки грузит эту запись (S66, T70)
-            takeSelection[TakeKey(entry)] = seq;
+            takes.Remember(entry, seq); // выбор исполнений запоминается в ряде исполнений (T95, T111f8sl3)
             preGame.SetRecord(entry);
             preGame.SetTakes(TakesOf(entry), entry);
             preGame.Show(PreGameScreen.Record);
             preGame.SetSpeed(speedFactor); // подсветка ряда «Скорость» на карточке (S92, T93)
             UpdateCardViewCamera(); // строка «Ракурс» карточки по исполнению cardSeq (раздел 13, T108c)
         }
-        /// <summary>Исполнения связки записи (T95, раздел 5): тот же стиль, класс и номер,
-        /// порядок CompareTakes — с видео сначала, затем по номеру танцора, затем по имени.
-        /// Полный танец — единственное исполнение сам, а не связки того же номера
-        /// (specs/player/trial-catalog.md, раздел 12, поправка первого контура T98a).</summary>
-        internal List<RecordEntry> TakesOf(RecordEntry entry)
-        {
-            if (entry.Full)
-            {
-                return new List<RecordEntry> { entry };
-            }
-
-            var takes = catalog.Where(e => !e.Full
-                && e.GenreCode == entry.GenreCode
-                && e.Advanced == entry.Advanced
-                && e.TypeNo == entry.TypeNo).ToList();
-            takes.Sort(PreGameChrome.CompareTakes);
-            return takes;
-        }
-        /// <summary>Ключ связки в takeSelection (T95, раздел 9): стиль, класс, номер.</summary>
-        private static string TakeKey(RecordEntry entry)
-        {
-            return entry.GenreCode + "|" + (entry.Full ? "full" : entry.Advanced ? "advanced" : "basic")
-                + "|" + entry.TypeNo;
-        }
-        /// <summary>Открытие связки из библиотеки (T95, раздел 5): запомненное исполнение,
-        /// если оно есть, иначе первое — Seq из цели команды Record.Open.</summary>
-        internal string ResolveTake(string seq)
-        {
-            var entry = catalog.FirstOrDefault(e => e.Seq == seq);
-            if (entry != null && takeSelection.TryGetValue(TakeKey(entry), out var remembered))
-            {
-                return remembered;
-            }
-
-            return seq;
-        }
+        /// <summary>Исполнения связки записи (T95, раздел 5) — сущность RecordCardTakes
+        /// (T111f8sl3): имя и сигнатура прежние, тело в ряде исполнений.</summary>
+        internal List<RecordEntry> TakesOf(RecordEntry entry) => takes.TakesOf(entry);
+        /// <summary>Открытие связки из библиотеки (T95, раздел 5) — сущность RecordCardTakes
+        /// (T111f8sl3): имя и сигнатура прежние, тело в ряде исполнений.</summary>
+        internal string ResolveTake(string seq) => takes.ResolveTake(seq);
         /// <summary>Запись карточки для чтения вне загрузки (T111f4h): условие строки
         /// «Старта» вычисляется до действия, когда запись ещё не загружена.</summary>
         internal string CardSeq => cardSeq;
-        /// <summary>«Старт» на карточке записи (S66): грузится запись карточки; при первом
-        /// прохождении (S106, T109o2) открывается предложение показа, иначе игровой экран
-        /// с отсчётом попытки. T111f4h: ветвь снята строками таблицы с условиями
-        /// (specs/player/trial-pregame-states.md, «Записи и показ (старт попытки)»), строки
-        /// зовут OfferPreview и StartRecord; метод остался для пути вне таблицы — голосовой
-        /// «старт» карточки (MainWindow.Input.cs, VoiceAction.Start) — и прежних тестов
-        /// фичи: то же решение предикатом предложения.</summary>
-        internal void StartFromCard()
-        {
-            if (PreviewOfferWanted(CardSeq))
-            {
-                OfferPreview();
-                return;
-            }
-
-            StartRecord();
-        }
-        /// <summary>Общая часть старта с карточки (T111f4h): запись карточки грузится до
-        /// тела действия; пустая карточка — «окно осталось»
-        /// (specs/player/trial-pregame-states.md, «Отличия от поведения до таблицы»).</summary>
-        private bool LoadCardRecord()
-        {
-            if (cardSeq.Length == 0) { return false; }
-            opts = opts.WithSeq(cardSeq);
-            LoadRecord(opts.Seq);
-            return true;
-        }
+        /// <summary>«Старт» на карточке записи (S66) — сущность RecordCardStart (T111f8sl3):
+        /// имя и сигнатура прежние, тело в старте попытки.</summary>
+        internal void StartFromCard() => start.StartFromCard();
         /// <summary>Действие Record.OfferPreview строки «Старт» под условием предложения
-        /// показа (S106, T109o2, T111f4h): экран предложения вместо попытки; носитель,
-        /// открывшийся за экраном, ставится на нуль и стоит (ветка MediaOpened держит и
-        /// более позднее открытие). Предложение один раз на запись за запуск окна.</summary>
-        internal void OfferPreview()
-        {
-            if (!LoadCardRecord()) { return; }
-            previewOfferShownSeq = opts.Seq;
-            if (mediaOk && !carrierHalted) { media.Pause(); Attempt.Hold(); } // пауза — команда хода (T111f3-lite)
-            if (viewCount == 2 && media2Ok) { media2.Pause(); }
-            if (speedSoundFile != null) { speedMedia.Pause(); }
-            UpdatePlayButton();
-            preGame.Show(PreGameScreen.PreviewOffer);
-        }
+        /// показа (S106, T109o2, T111f4h) — сущность RecordCardStart (T111f8sl3).</summary>
+        internal void OfferPreview() => start.OfferPreview();
         /// <summary>Действие Record.Start строк «Старта», «Сразу танцевать» и «Танцевать»
-        /// после показа без условия (T111f4h): попытка из окна; шаг до тела (ожидание
-        /// начальной позы или отсчёт) пишет StartAttempt, тот же, что цель строки.</summary>
-        internal void StartRecord()
-        {
-            if (!LoadCardRecord()) { return; }
-            ShowPreGame(false);
-            StartAttempt();
-        }
-        /// <summary>Предложение показа (S106, trial-dance-flow.md, T109o2): в истории профиля нет
-        /// ни строки попытки, ни показа с этой записью; предложение за запуск окна для записи
-        /// показывают один раз (уход с экрана или «Сразу танцевать» его больше не открывают).
-        /// Вдвоём — у обоих игроков. T111f4h: запись передаётся аргументом — условие строки
-        /// вычисляется до действия, когда запись ещё не загружена (opts.Seq ещё прежний).</summary>
-        internal bool PreviewOfferWanted(string seq)
-        {
-            if (previewOfferShownSeq == seq)
-            {
-                return false;
-            }
-
-            if (DuoAttemptOn())
-            {
-                foreach (var run in duoPlayers)
-                {
-                    var profileId = run.ProfileId;
-                    if (string.IsNullOrEmpty(profileId)
-                        || TrialHistory.HasRowWithSeq(TrialHistory.Load(HistoryPath(profileId!)), seq))
-                    {
-                        return false; // пусто или строка с этим seq есть: предложение не нужно
-                    }
-                }
-
-                return true;
-            }
-
-            return !TrialHistory.HasRowWithSeq(history, seq);
-        }
+        /// после показа без условия (T111f4h) — сущность RecordCardStart (T111f8sl3).</summary>
+        internal void StartRecord() => start.StartRecord();
+        /// <summary>Предложение показа (S106, trial-dance-flow.md, T109o2) — сущность
+        /// RecordCardStart (T111f8sl3): имя и сигнатура прежние, тело в старте попытки.</summary>
+        internal bool PreviewOfferWanted(string seq) => start.PreviewOfferWanted(seq);
         /// <summary>«К трекам» (S66, S140): носитель на паузу и назад в главное меню (T109lb);
         /// сенсор не трогается. Уход прерывает попытку: неоконченная пишется в историю, если
         /// протанцована треть танца (trial-history, раздел 2).</summary>
@@ -460,146 +327,10 @@ namespace PlayerTrial
             preGame.Show(PreGameScreen.Menu); // «К трекам» открывает главное меню (S140, T109lb)
             ShowPreGame(true);
         }
-        /// <summary>Загрузка записи: эталон, камеры, видео (specs/player/trial-pre-game.md, S66, T70).
-        /// Общий путь старта отладки и «Старта» из карточки; смена записи перезагружает эталон, видео,
-        /// камеры и оценку, сенсор не трогается (S66).</summary>
-        internal void LoadRecord(string seq)
-        {
-            // сброс состояния прежней записи (S66): часы, оценка, следящий кадр и оверлеи — с чистого листа
-            media.Close();
-            RemoveSpeedSound(); // запись сменилась: второй элемент останавливается и закрывается (T106b)
-            media2Ok = false; // носитель второго вида: источник выбирает ApplySecondViewSource ниже (T109zb)
-            currentVideoFile2 = null;
-            secondViewCorrections = 0;
-            media2.Stop();
-            media2.Close();
-            media2.Source = null;
-            mediaOk = false;
-            videoOk = false;
-            musicEnded = false; // новая запись: часы трека от носителя, а не от конца прежней музыки (S4, T98c)
-            currentMusicFile = null;
-            mediaGeneration++;
-            track = null;
-            scorer = null;
-            camTracks = new Dictionary<string, CamTrack>();
-            follower = new FrameFollower(camTracks);
-            lastScore = null;
-            lastScoredT = double.NaN;
-            attemptOpen = false; // новая запись — прежняя попытка не в ходу (trial-history, раздел 2)
-            coverageSum = 0;
-            coverageCount = 0;
-            fallbackClock.Restart();
-            lastVideoSeconds = 0;
-            Attempt.ResetForNewRecord(); // новая запись: пауза снята, меню, отметка отката и отсчёт сброшены (T111f3-lite)
-            ghost.SetUser(null, null);
-            ghost.ResetFrame();
-            HideFinalOverlay();
-            game.HideAllOverlays(); // меню паузы и экраны ракурсов закрыты (S103, S148, T109le)
-
-            game.SetTrack(GameTrackTitle(seq, uiMode == UiMode.Game, TitleEntry(seq))); // форма текущего оформления (specs/player/trial-labels.md, раздел 3)
-            var canonicalPath = Path.Combine(RepoRoot(), "data", "derived", "trial", seq + ".canonical.json");
-            try
-            {
-                track = CanonicalTrack.Load(canonicalPath);
-                scorer = new TrialScorer(track, trialParams);
-                ghostLen = GhostLengths.FromLeg(track.LegLengthM);
-                ghost.SetLengths(ghostLen);
-                secondGhost.SetLengths(ghostLen); // призрак второго вида тех же пропорций (T109zb)
-                // поправка высоты корня эталона (S32): в долях длины ноги — остаётся верной при калибровке костей;
-                // та же поправка зонам, чтобы бледный эталон стоял на той же высоте ног, что в центре (T107e)
-                var groundShift = GhostCanvas.ComputeGroundShift(track);
-                referenceGroundShift = groundShift; // демонстрационным кадрам игроков (DemoFrameOnFloor, T107f2)
-                ghost.SetGroundShift(groundShift);
-                secondGhost.SetGroundShift(groundShift);
-                zoneGhostLeft.SetGroundShift(groundShift);
-                zoneGhostRight.SetGroundShift(groundShift);
-            }
-            catch (Exception ex)
-            {
-                SetStatus("Эталон не загрузился (" + canonicalPath + "): " + ex.Message);
-            }
-
-            // следящий кадр (S21, T12): пиксели корня танцора по камерам, рядом с canonical.json;
-            // словарь хранится отдельно — тур (S34) берёт из него рамки cur* и длительность
-            camTracks = LoadCamRoot(Path.Combine(Path.GetDirectoryName(canonicalPath)!, seq + ".cams.json"));
-            follower = new FrameFollower(camTracks);
-
-            // Интервалы эталона, где позу остановки держит сам танцор записи (контракт «Замер
-            // по каталогу», trial-dance-flow.md): на них распознавание у игрока не работает
-            RecomputeStopPoseIntervals();
-
-            var videoPath = FindVideo(track?.Video);
-            var wanted = viewCamera ?? opts.Camera; // выбор игрока сильнее --camera (раздел 13, T108b)
-            if (videoPath != null && wanted != null)
-            {
-                // стартовый ракурс (--camera cXX, S13; выбор игрока, раздел 13): сразу нужный файл,
-                // кольцо и сцена стартуют согласованно
-                var name = Path.GetFileName(videoPath);
-                var m = Regex.Match(name, "c\\d\\d");
-                if (m.Success && m.Value != wanted)
-                {
-                    var candidate = Path.Combine(Path.GetDirectoryName(videoPath)!, name.Remove(m.Index, m.Length).Insert(m.Index, wanted));
-                    if (File.Exists(candidate))
-                    {
-                        videoPath = candidate;
-                    }
-                }
-            }
-
-            string? musicPath = null;
-            if (videoPath != null)
-            {
-                videoOk = true;
-                currentVideoFile = videoPath;
-                PopulateAngles(videoPath);
-                media.Source = new Uri(videoPath);
-                media.Play();
-            }
-            else
-            {
-                videoOk = false;
-                currentCamera = wanted ?? "c01"; // ракурс записи без видео: выбор игрока, --camera или умолчание «актёр лицом в камеру» c01 (раздел 13, T108b, T109b)
-                PopulateAngles(null);
-                fallbackClock.Restart();
-                // музыка записи без видео (specs/player/trial-sound.md, раздел 1, T91): часть имени
-                // вида mXXN даёт data/aist/audio/wav/mXXN.wav от корня репозитория; файла нет —
-                // музыка из строки каталога игры (specs/player/trial-catalog.md, раздел 1, токен music=);
-                // и там нет — резервные часы, как раньше
-                musicPath = FindMusic(seq) ?? MusicFromCatalog(seq);
-                if (musicPath != null)
-                {
-                    media.Source = new Uri(musicPath);
-                    media.Play();
-                    // в игре путь не служебный (specs/player/trial-labels.md, раздел 5), в отладке с путём к музыке
-                    SetStatus(uiMode == UiMode.Game
-                        ? "Видео танцора недоступно: показан только призрак, музыка идёт файлом."
-                        : "Видео танцора недоступно: показан только призрак, музыка идёт файлом. " + musicPath);
-                }
-                else
-                {
-                    // в игре путь и причина не служебные (specs/player/trial-labels.md, раздел 5), в отладке с путём
-                    SetStatus(uiMode == UiMode.Game
-                        ? "Видео танцора недоступно: показан только призрак, без музыки."
-                        : "Видео " + (track?.Video ?? "?") + " не найдено в data/aist/video: призраки идут по реальным часам, без звука.");
-                }
-            }
-
-            // RestartFromZero подходит для свежей записи: носитель не ставит на паузу (mediaOk ещё false,
-            // ветка fallback-часов), сенсор не трогает, скорер пересоздаёт заново
-            ApplySecondViewSource(); // источник второго вида новой записи: файл камеры или призрак (S132, S133)
-            ApplyVideoLayout();
-            RestartFromZero();
-            // путь музыки и сторож — после RestartFromZero (T91b): при загрузке currentMusicFile ещё
-            // null, ветка else рестарта не считает свежую запись «музыка так и не открылась»
-            currentMusicFile = musicPath;
-            if (musicPath != null)
-            {
-                _ = EnsureMusicOpenedAsync(mediaGeneration, musicPath);
-            }
-
-            ApplySpeedSound(); // подготовленный звук новой записи: имя считает уже по её музыке (T106b)
-            UpdatePlayButton();
-        }
+        /// <summary>Загрузка записи: эталон, камеры, видео (specs/player/trial-pre-game.md,
+        /// S66, T70) — сущность RecordCardLoader (T111f8sl3): имя и сигнатура прежние,
+        /// тело в чтении записи.</summary>
+        internal void LoadRecord(string seq) => loader.LoadRecord(seq);
         /// <summary>Запись для заголовка трека (T98c): в текущем каталоге окна; нет — в каталоге игры
         /// (specs/player/game-catalog*.txt), читаемом один раз: полный танец открывают и мимо библиотеки
         /// (снимки --game-state, отладка --seq), а заголовок строится по записи каталога. Ни там, ни там —
@@ -619,54 +350,11 @@ namespace PlayerTrial
 
             return gameCatalog.FirstOrDefault(e => e.Seq == seq);
         }
-        /// <summary>
-        /// Название трека для игрового экрана (specs/player/trial-labels.md, раздел 3): у полного
-        /// танца из каталога игры — «Брейк · AlphaTeam» (стиль и песня), без песни «Локинг · Танец 3»
-        /// (T98c, specs/player/trial-catalog.md, раздел 12); форма оформления не важна — в отладке
-        /// то же. У связок в игре «Локинг · базовая связка 5» — название стиля через
-        /// RecordCatalog.GenreName по коду из имени записи (gLO…), класс «базовая связка» (sBM) или
-        /// «продвинутая связка» (sFM), номер связки — цифры части mXXN (mLO5 даёт 5); чужой формат
-        /// имени остаётся как есть. В отладке «LO · базовый · mLO5» по имени
-        /// gLO_sBM_cAll_d14_mLO5_ch02 (S52).
-        /// </summary>
+        /// <summary>Название трека для игрового экрана (specs/player/trial-labels.md, раздел 3) —
+        /// сущность RecordCardTitles (T111f8sl3): имя и сигнатура прежние, тело в заголовке трека
+        /// (зовут MainWindow.Card.cs и прежние тесты).</summary>
         internal static string GameTrackTitle(string seq, bool gameForm, RecordEntry? entry)
-        {
-            // полный танец, открытый из каталога: заголовок по записи, а не по имени файла (T98c)
-            if (entry is { Full: true })
-            {
-                var dance = entry.Title.Length > 0
-                    ? entry.Title
-                    : "Танец " + entry.TypeNo.TrimStart('m'); // номер танца в стиле, без буквы m
-                return entry.GenreName + " · " + dance;
-            }
-
-            var parts = seq.Split('_');
-            if (parts.Length < 5)
-            {
-                return seq;
-            }
-
-            if (!gameForm)
-            {
-                var level = parts[1] == "sBM" ? "базовый" : "продвинутый";
-                return parts[0].TrimStart('g') + " · " + level + " · " + parts[4];
-            }
-
-            // другой класс или номер без цифр — чужое имя, остаётся как есть
-            if (parts[1] != "sBM" && parts[1] != "sFM")
-            {
-                return seq;
-            }
-
-            var number = Regex.Match(parts[4], @"\d+");
-            if (!number.Success)
-            {
-                return seq;
-            }
-
-            return RecordCatalog.GenreName(parts[0].TrimStart('g')) + " · "
-                + (parts[1] == "sBM" ? "базовая связка " : "продвинутая связка ") + number.Value;
-        }
+            => RecordCardTitles.GameTrackTitle(seq, gameForm, entry);
         /// <summary>Скорость (S17): SpeedRatio видео и коэффициент резервных часов, действует и во время воспроизведения.</summary>
         internal void OnSpeedChanged()
         {
