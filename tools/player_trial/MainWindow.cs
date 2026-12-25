@@ -1230,13 +1230,15 @@ namespace PlayerTrial
         // Кадры приходят из фонового потока ReplayPoseSource, поэтому строка протокола и буфер
         // курсора копятся под captureSync, а журнал и пиксели окна отдаёт тик окна (снимок
         // плоскости — SnapshotCapturePlane, выемку событий — PumpCaptureProtocol в регрессии)
-        private readonly GestureTracker captureGestures = new GestureTracker();
-        internal readonly object captureSync = new object(); // internal: Regression/CaptureRunRegression (T111f8sr)
-        private readonly List<CaptureCursorSample> captureCursorBuffer = new List<CaptureCursorSample>();
-        private readonly List<CursorFrameSample> captureCursorFrames = new List<CursorFrameSample>(); // честные метрики курсора, T110h5
-        private readonly List<double> captureNodSecs = new List<double>();
-        private readonly List<double> captureShakeSecs = new List<double>();
-        internal long captureLastFrameTicks; // internal: Regression/CaptureRunRegression (T111f8sr) // DateTime.UtcNow.Ticks последнего кадра записи: конец записи — 3 секунды тишины
+        // --- T111f8sv1: личные данные трекера протокола переехали в Features/CaptureGestureTracker.cs
+        // (тело TrackCaptureGestures тоже); регрессиям оставлены переходники с прежними именами,
+        // типом и доступностью internal; captureSync отдаёт тот же объект замка ---
+        internal object captureSync => tracker.captureSync; // internal: Regression/CaptureRunRegression (T111f8sr): регрессия блокируется на том же объекте замка
+        internal List<CaptureCursorSample> captureCursorBuffer => tracker.captureCursorBuffer; // internal: Regression/CaptureRegression (T111f8sv1)
+        internal List<CursorFrameSample> captureCursorFrames => tracker.captureCursorFrames; // честные метрики курсора, T110h5; internal: Regression/CaptureRegression (T111f8sv1)
+        internal List<double> captureNodSecs => tracker.captureNodSecs; // internal: Regression/CaptureRegression (T111f8sv1)
+        internal List<double> captureShakeSecs => tracker.captureShakeSecs; // internal: Regression/CaptureRegression (T111f8sv1)
+        internal long captureLastFrameTicks => tracker.captureLastFrameTicks; // internal: Regression/CaptureRunRegression (T111f8sr); DateTime.UtcNow.Ticks последнего кадра записи: конец записи — 3 секунды тишины
     }
 }
 
