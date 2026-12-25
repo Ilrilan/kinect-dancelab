@@ -43,6 +43,13 @@ namespace PlayerTrial
             // подписка TutorialSkipRequested снята (T111f5d2e): единственный подъём был на
             // кнопке «Пропустить», она подаёт команду Tutorial.Skip (реестр ниже)
             preGame.TutorialSpeakerToggled += ToggleTutorialSpeaker; // кнопка звука (S81, T78)
+            // Условия следующего включённого шага плана (T111f4f, часть b, правило связки):
+            // события шага ведут строками шагов обучения, строка выбирает следующий включённый
+            // шаг условием на фиче; без новых членов IMiscFlowNode
+            guards.Register(PreGameGuards.TutorialNextNod, step => tutorial.NextPlannedTutorialStep() == TutorialStep.Nod);
+            guards.Register(PreGameGuards.TutorialNextSideArm, step => tutorial.NextPlannedTutorialStep() == TutorialStep.SideArm);
+            guards.Register(PreGameGuards.TutorialNextFoot, step => tutorial.NextPlannedTutorialStep() == TutorialStep.Foot);
+            guards.Register(PreGameGuards.TutorialNextHold, step => tutorial.NextPlannedTutorialStep() == TutorialStep.Hold);
             // читатель шага экрана обучения (T111f4f): линза берёт шаг из фичи — семь значений
             // TutorialStep по имени равны семи шагам экрана (PreGameSteps.TutorialSteps)
             stepReaders.Register(PreGameScreen.Tutorial, () => tutorialStep.ToString());
@@ -99,10 +106,10 @@ namespace PlayerTrial
 
         /// <summary>Условия строк шагов семейства Misc до игры (T111f4f) регистрируются здесь:
         /// условия цели «Вход» общие для нескольких семейств, имена — PreGameGuards.Misc.cs;
-        /// регистрирует их только это семейство, один раз.</summary>
+        /// регистрирует их только это семейство, один раз. Поправка T111f4f: TutorialDue
+        /// снято с таблицы (у фичи остался метод TutorialDue, S80).</summary>
         internal static void RegisterMiscFlowGuards(FlowGuards guards, IMiscFlowNode node)
         {
-            guards.Register(PreGameGuards.TutorialDue, step => node.TutorialDue());
             guards.Register(PreGameGuards.SceneCheckNoScreen, step => node.SceneCheckNoScreen());
             guards.Register(PreGameGuards.SceneCheckWanted, step => node.SceneCheckWanted());
         }
@@ -128,8 +135,10 @@ namespace PlayerTrial
         void IMiscFlowNode.ShowSettingsScreen() => ShowSettingsScreen();
         void IMiscFlowNode.FinishTutorial() => FinishTutorial();
         bool IMiscFlowNode.TutorialDue() => TutorialDue();
-        bool IMiscFlowNode.SceneCheckNoScreen() => session != null && preGame.CurrentScreen == PreGameScreen.Menu && scene.Screen == null;
-        bool IMiscFlowNode.SceneCheckWanted() => session != null && preGame.CurrentScreen == PreGameScreen.Menu && scene.Screen != null;
+        // Условия сцены читаются до действия строки, экран ещё прежний, требования меню нет
+        // (поправка T111f4f: вариант TutorialDue у «Пропустить» и StopPoseFired снят)
+        bool IMiscFlowNode.SceneCheckNoScreen() => session != null && scene.Screen == null;
+        bool IMiscFlowNode.SceneCheckWanted() => session != null && scene.Screen != null;
         void IMiscFlowNode.StartTutorialStep(string step) => tutorial.StartTutorialStep((TutorialStep)Enum.Parse(typeof(TutorialStep), step));
         void IMiscFlowNode.ShowSettingsMethodsPage() => preGame.ShowMethodsPage(); // страница способов внутри экрана, без Show (T111f5d2h)
         void IMiscFlowNode.ShowSettingsHoldPage() => preGame.ShowHoldPage(); // страница удержания внутри экрана, без Show (T111f5d2h)

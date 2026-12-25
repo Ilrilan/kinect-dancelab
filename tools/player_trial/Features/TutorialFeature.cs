@@ -106,6 +106,7 @@ namespace PlayerTrial
         private readonly Func<IProfilesActions> profilesFactory; // лениво: профили зовут обучение в ответ (T111f5b3)
         private readonly ISettingsActions settings;              // маска способов — владелец SettingsFeature
         private readonly ISceneCheckActions sceneCheck;          // открытие проверки — владелец SceneCheckFeature
+        private readonly IPreGameFlow flow;                      // раковина событий до игры: шаги ведут событиями (T111f4f, часть b)
 
         /// <summary>Фича профилей: resolving в момент вызова, не в конструкторе (T111f5b3).</summary>
         private IProfilesActions Profiles => profilesFactory();
@@ -137,10 +138,13 @@ namespace PlayerTrial
         internal CanonicalFrame? tutorialDemoFrame;            // кадр вместо сенсора на шаге остановки (регрессия подаёт его)
 
         /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2) и
-        /// подписывается на нажатия целей: шаги «да» новых способов засчитывает фича (S157).</summary>
+        /// подписывается на нажатия целей: шаги «да» новых способов засчитывает фича (S157).
+        /// Раковина событий до игры обязательна (T111f4f, часть b): переходы между шагами
+        /// идут событиями, фича шаг сама не меняет.</summary>
         public TutorialFeature(ITutorialHost host, ITutorialView preGame, SessionJournal? journal,
             GestureController gestures, StopPoseTracker tutorialStopTracker,
-            Func<IProfilesActions> profiles, ISettingsActions settings, ISceneCheckActions sceneCheck)
+            Func<IProfilesActions> profiles, ISettingsActions settings, ISceneCheckActions sceneCheck,
+            IPreGameFlow flow)
         {
             this.host = host;
             this.preGame = preGame;
@@ -150,6 +154,7 @@ namespace PlayerTrial
             this.profilesFactory = profiles;
             this.settings = settings;
             this.sceneCheck = sceneCheck;
+            this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
             gestures.Activated += OnTutorialMethodActivated;
         }
 
@@ -321,7 +326,7 @@ namespace PlayerTrial
                 tutorialPointSec = gestures.CursorVisible ? tutorialPointSec + dt : 0.0;
                 if (tutorialPointSec >= tuning.HoldSec)
                 {
-                    NextTutorialStep();
+                    flow.Emit(CommandKind.Elapsed, null); // выдержка наведения истекла: шаг ведёт строка таблицы (T111f4f, часть b)
                 }
             }
             else if (tutorialStep == TutorialStep.Stop)
@@ -332,21 +337,17 @@ namespace PlayerTrial
                 if (tutorialStopTracker.Update(tutorialStopWallSec, tutorialT, TutorialUserFrame())
                     == StopPoseState.Fired)
                 {
-                    NextTutorialStep();
+                    flow.Emit(CommandKind.StopPoseFired, null); // поза остановки сработала: шаг ведёт строка таблицы (T111f4f, часть b)
                 }
             }
         }
 
 
-        /// <summary>Шаг засчитан (S80): следующий по плану обучения (S157, T157); последний шаг
-        /// плана (всегда Stop) завершает обучение (редакция 3, S137-S138).</summary>
-        internal void NextTutorialStep()
+        /// <summary>Следующий включённый шаг плана после текущего (T111f4f, часть b): условие
+        /// строки шага выбирает цель события шага; текущего нет в плане или после него
+        /// включённых шагов нет — покачивание (Shake), как у безусловного варианта строки.</summary>
+        internal TutorialStep NextPlannedTutorialStep()
         {
-            if (!tutorialOn)
-            {
-                return;
-            }
-
             var index = -1;
             for (var i = 0; i < tutorialPlan.Count; i++)
             {
@@ -357,14 +358,19 @@ namespace PlayerTrial
                 }
             }
 
-            if (index < 0 || index + 1 >= tutorialPlan.Count)
-            {
-                journal?.Reason("обучение пройдено"); // последний шаг засчитан, завершение не от ввода (T110ad4)
-                FinishTutorial();
-                return;
-            }
+            return index < 0 || index + 1 >= tutorialPlan.Count
+                ? TutorialStep.Shake
+                : tutorialPlan[index + 1];
+        }
 
-            StartTutorialStep(tutorialPlan[index + 1]);
+
+        /// <summary>Шаг засчитан вводом (S80, S157): фича подаёт событие, шаг ведёт строка
+        /// таблицы (T111f4f, часть b). Кивок считает окно (S82), нажатия учебной кнопки
+        /// шагов «да» — фича (OnTutorialMethodActivated); наведение и поза остановки подают
+        /// свои события сами (StepTutorial).</summary>
+        internal void StepDone()
+        {
+            flow.Emit(CommandKind.TutorialStepDone, null);
         }
 
 
@@ -394,7 +400,7 @@ namespace PlayerTrial
                 return;
             }
 
-            NextTutorialStep();
+            StepDone();
         }
 
 

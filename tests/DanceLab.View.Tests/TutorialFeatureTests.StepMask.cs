@@ -36,7 +36,7 @@ namespace DanceLab.View.Tests
             // шаг наведения: маска — из настроек, любое включённое нажатие (удержание в том числе)
             AssertMask(controller.Methods, host.SettingsActions.MethodsMask(), "шаг наведения");
 
-            feature.NextTutorialStep(); // шаг кивка
+            StepByRow(feature); // шаг кивка
 
             // шаг кивка: только кивок, хотя покачивание и удержание включены в настройках
             Assert.True(controller.Methods.Nod, "шаг кивка: кивок включён");
@@ -67,8 +67,8 @@ namespace DanceLab.View.Tests
             var settingsMask = host.SettingsActions.MethodsMask();
 
             feature.OpenTutorial(); // шаг наведения: маска не сужена, подсказка как раньше
-            feature.NextTutorialStep(); // шаг кивка
-            feature.NextTutorialStep(); // шаг второй руки
+            StepByRow(feature); // шаг кивка
+            StepByRow(feature); // шаг второй руки
 
             Assert.Equal(3, view.ConfirmMethodsCalls.Count);
             AssertMask(view.ConfirmMethodsCalls[0], settingsMask, "шаг наведения: вид");
@@ -90,11 +90,15 @@ namespace DanceLab.View.Tests
             var host = HostWithOpenProfile();
             host.Tuning = Tuning(nod: true, shake: true, sideArm: true, foot: true, cursorHold: true);
             var view = new TutorialViewStub();
-            var feature = MakeFeature(host, view);
+            var feature = MakeFeature(host, view, out var flow);
             feature.OpenTutorial();
             feature.tutorialStep = TutorialStep.Stop;
+            feature.tutorialDemoFrame = StopPoseDemo.Pose(); // кадр вместо сенсора (T109ze)
 
-            feature.NextTutorialStep(); // последний шаг плана — обучение завершено
+            TickUntilEmit(feature, flow); // трекер позы досчитал HoldSec: событие StopPoseFired
+            Assert.Equal(TutorialStep.Stop, feature.tutorialStep); // фича шаг не меняет
+
+            feature.FinishTutorial(); // действие строки шага Stop: последний шаг — обучение завершено
 
             Assert.False(feature.tutorialOn);
             Assert.Equal(2, view.ConfirmMethodsCalls.Count);

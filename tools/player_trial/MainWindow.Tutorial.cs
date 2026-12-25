@@ -21,7 +21,7 @@ namespace PlayerTrial
         /// лениво через Func, фичи профилей и обучения зовут друг друга в ответ.</summary>
         private TutorialFeature tutorial => _tutorial ??= new TutorialFeature(
             this, preGame, journal, gestures, tutorialStopTracker,
-            () => Profiles, settingsFeature, sceneCheckFeature);
+            () => Profiles, settingsFeature, sceneCheckFeature, preGameFlow);
 
         // Пересылки (шаблон выноса, п. 5): зовутся из других областей окна (Profiles, Input, Startup),
         // из подписок окна и из проверок (Regression/, Shots/).
@@ -30,7 +30,10 @@ namespace PlayerTrial
         internal void OpenTutorial() => tutorial.OpenTutorial(); // internal: Regression/PreGameTutorialStepsRegression (К16-j)
         private void OpenTutorialFromHeader() => tutorial.OpenTutorialFromHeader();
         internal void StepTutorial(double dt) => tutorial.StepTutorial(dt); // internal: Regression/PreGameTutorialStepsRegression (К16-j)
-        private void NextTutorialStep() => tutorial.NextTutorialStep();
+        // Имя сохранено: обёртку зовут MainWindow.Input.cs (шаг кива и мост LegacyTutorialShake,
+        // S82), тот файл не правится; тело подаёт событие шага — переход ведёт строка таблицы
+        // (T111f4f, часть b).
+        private void NextTutorialStep() => tutorial.StepDone();
         private void FinishTutorial() => tutorial.FinishTutorial();
         private void ToggleTutorialSpeaker() => tutorial.ToggleTutorialSpeaker();
 

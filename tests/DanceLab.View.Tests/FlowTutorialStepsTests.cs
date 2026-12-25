@@ -1,9 +1,9 @@
 // T111f4f (часть a), шаг 2b: тесты окна — обучение идёт строками состояния шага
 // (specs/player/trial-pregame-states.md, «Обучение»): читатель шага зарегистрирован
 // и даёт имя шага фичи; на каждом из семи шагов PreGameStepRowsCoverage.Check
-// проходит (вид для проверки: Cancel только на шаге Shake); условия TutorialDue,
-// SceneCheckNoScreen и SceneCheckWanted дают истину и ложь по данным: обучение
-// назначено или нет, у сцены есть экран или нет; действие Tutorial.Step с целью Stop
+// проходит (вид для проверки: Cancel только на шаге Shake); условия сцены
+// SceneCheckNoScreen и SceneCheckWanted дают истину и ложь по данным, у «Пропустить»
+// нет варианта с TutorialDue (поправка T111f4f); действие Tutorial.Step с целью Stop
 // переводит фичу на шаг Stop. Окно без Show, по образцу FlowSceneSetupStepsTests:
 // SetUiMode и ShowPreGame частными методами, поля и фича — отражением.
 
@@ -38,7 +38,17 @@ namespace DanceLab.View.Tests
             typeof(MainWindow).GetMethod("SetUiMode", Private)!.Invoke(window, new object[] { UiMode.Game });
             typeof(MainWindow).GetMethod("ShowPreGame", Private)!.Invoke(window, new object[] { true });
             preGame = (PreGameChrome)typeof(MainWindow).GetField("preGame", Private)!.GetValue(window)!;
+            MuteSpeaker(window); // наставник молчит (S6): речевой поток не держит testhost
             return window;
+        }
+
+        /// <summary>Голос обучения выключен: Speak с выключенным звуком синтезатор
+        /// не создаёт, testhost выгружается без речевого потока (T111f4f, часть b).</summary>
+        private static void MuteSpeaker(MainWindow window)
+        {
+            var tutorial = typeof(MainWindow).GetProperty("tutorial", Private)!.GetValue(window)!;
+            var speaker = typeof(TutorialFeature).GetField("tutorialSpeaker", Private)!.GetValue(tutorial)!;
+            speaker.GetType().GetProperty("Enabled")!.SetValue(speaker, false);
         }
 
         /// <summary>Шаг обучения выставляется полю фичи отражением (без побочных
@@ -64,19 +74,6 @@ namespace DanceLab.View.Tests
         {
             typeof(MainWindow).GetField("session", Private)!.SetValue(
                 window, new PlayerSession("kinect", new FakeSource(), () => null, () => "test"));
-        }
-
-        /// <summary>Профиль в окне: done — обучение пройдено, иначе не пройдено.</summary>
-        private static void ProfileInto(MainWindow window, bool done)
-        {
-            var profile = UserProfile.Create(
-                "Аня", "#FFC24A", new DateTime(2026, 12, 15, 10, 40, 0, DateTimeKind.Utc));
-            if (done)
-            {
-                profile = profile.WithTutorialDone(new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc));
-            }
-
-            window.profiles = new ProfileStoreState(new List<UserProfile> { profile }, profile.Id);
         }
 
         /// <summary>Сцена окна: hasScreen — с экраном, иначе без.</summary>
@@ -153,9 +150,10 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(3) Три условия по данным: обучение не пройдено — TutorialDue
-        /// истина, пройдено — ложь; без экрана сцены NoScreen истина и Wanted ложь,
-        /// с экраном наоборот.</summary>
+        /// <summary>(3) Два условия сцены по данным и поправка контракта (T111f4f):
+        /// у «Пропустить» нет варианта с TutorialDue, варианты идут только по сцене и
+        /// меню, в Tutorial.Point не ведут; условия сцены читают данные, экран меню не
+        /// требуют: без экрана сцены NoScreen истина и Wanted ложь, с экраном наоборот.</summary>
         [Fact]
         public void Guards_TrueAndFalse_ByData()
         {
@@ -163,21 +161,25 @@ namespace DanceLab.View.Tests
             {
                 var window = WindowInGame(out var preGame);
                 var guards = (FlowGuards)typeof(MainWindow).GetField("guards", Private)!.GetValue(window)!;
-                Assert.True(guards.IsRegistered(PreGameGuards.TutorialDue));
                 Assert.True(guards.IsRegistered(PreGameGuards.SceneCheckNoScreen));
                 Assert.True(guards.IsRegistered(PreGameGuards.SceneCheckWanted));
                 SessionInto(window);
-                var from = PreGameSteps.State(PreGameScreen.Tutorial, "Point");
-                var due = new FlowStep(from,
-                    new FlowCommand(CommandKind.Press, Targets.TutorialSkip, FlowSource.Gesture),
-                    PreGameSteps.State(PreGameScreen.Tutorial, "Point"),
-                    Targets.TutorialFinish, PreGameGuards.TutorialDue);
-                ProfileInto(window, done: false);
-                Assert.True(guards.Pass(due), "обучение не пройдено: назначено");
-                ProfileInto(window, done: true);
-                Assert.False(guards.Pass(due), "обучение пройдено: не назначено");
 
-                preGame.Show(PreGameScreen.Menu);
+                // поправка T111f4f: у клеток «Пропустить» варианты только по сцене и меню,
+                // варианта TutorialDue -> Tutorial.Point нет
+                var skip = new FlowKey(CommandKind.Press, Targets.TutorialSkip);
+                foreach (var step in Steps)
+                {
+                    foreach (var edge in PlayerFlow.Table[PreGameSteps.State(PreGameScreen.Tutorial, step)][skip])
+                    {
+                        Assert.True(
+                            edge.Guard == null || edge.Guard == PreGameGuards.SceneCheckNoScreen
+                            || edge.Guard == PreGameGuards.SceneCheckWanted,
+                            step + ": " + edge.Guard);
+                    }
+                }
+
+                var from = PreGameSteps.State(PreGameScreen.Tutorial, "Point");
                 var noScreen = new FlowStep(from,
                     new FlowCommand(CommandKind.Press, Targets.TutorialSkip, FlowSource.Gesture),
                     PreGameSteps.State(PreGameScreen.SceneCheck, "NoScreen"),

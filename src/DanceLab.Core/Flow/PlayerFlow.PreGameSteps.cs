@@ -155,8 +155,9 @@ namespace DanceLab.Core.Flow
 
         /// <summary>Объявлены ли для экрана строки шагов семейством (T111f4b4, часть 1):
         /// истинно, если AddStepRow строил строку хотя бы одного шага экрана; копии строк
-        /// экрана в шагах (ExpandStepRows) признак не ставят.</summary>
-        public static bool HasDeclaredStepRows(PreGameScreen screen)
+        /// экрана в шагах (ExpandStepRows) признак не ставят. Читают только тесты ядра
+        /// (T111f4b4, хвост: открытая поверхность не нужна).</summary>
+        internal static bool HasDeclaredStepRows(PreGameScreen screen)
         {
             lock (DeclaredLock)
             {

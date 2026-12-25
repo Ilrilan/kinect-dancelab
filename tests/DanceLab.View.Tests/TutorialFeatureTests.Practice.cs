@@ -39,9 +39,9 @@ namespace DanceLab.View.Tests
             host.Tuning = Tuning(nod: true, shake: true, sideArm: true, foot: true, cursorHold: true);
             var view = new TutorialViewStub();
             var controller = new GestureController();
-            var feature = MakeFeature(host, view, controller);
+            var feature = MakeFeature(host, view, controller, out var flow);
             feature.OpenTutorial();
-            feature.NextTutorialStep(); // шаг кивка
+            StepByRow(feature); // шаг кивка
             Assert.Equal(TutorialStep.Nod, feature.tutorialStep);
 
             StaRunner.Run(() =>
@@ -57,6 +57,7 @@ namespace DanceLab.View.Tests
 
                 Assert.Empty(clicks); // на шаге кивка удержание кнопку не нажимает
                 Assert.Equal(0.0, controller.HoldElapsedSec); // накопление не велось
+                Assert.Single(flow.Events); // событие только от сетапа: шаг не засчитан
                 Assert.Equal(TutorialStep.Nod, feature.tutorialStep); // шаг не засчитан
             });
         }
@@ -71,12 +72,12 @@ namespace DanceLab.View.Tests
             host.Tuning = Tuning(nod: true, shake: true, sideArm: true, foot: true, cursorHold: true);
             var view = new TutorialViewStub();
             var controller = new GestureController();
-            var feature = MakeFeature(host, view, controller);
+            var feature = MakeFeature(host, view, controller, out var flow);
             feature.OpenTutorial();
-            feature.NextTutorialStep(); // Nod
-            feature.NextTutorialStep(); // SideArm
-            feature.NextTutorialStep(); // Foot
-            feature.NextTutorialStep(); // Hold
+            StepByRow(feature); // Nod
+            StepByRow(feature); // SideArm
+            StepByRow(feature); // Foot
+            StepByRow(feature); // Hold
             Assert.Equal(TutorialStep.Hold, feature.tutorialStep);
 
             StaRunner.Run(() =>
@@ -95,6 +96,11 @@ namespace DanceLab.View.Tests
 
                 Assert.Single(clicks); // удержание нажало кнопку — шаг засчитан
                 Assert.Equal("hold", controller.LastConfirmSource);
+                Assert.Equal(5, flow.Events.Count); // четыре от сетапа и одно от нажатия
+                Assert.Equal(CommandKind.TutorialStepDone, flow.Events[flow.Events.Count - 1].Kind);
+                Assert.Equal(TutorialStep.Hold, feature.tutorialStep); // фича шаг не меняет
+
+                feature.StartTutorialStep(feature.NextPlannedTutorialStep()); // действие строки
                 Assert.Equal(TutorialStep.Shake, feature.tutorialStep); // следующий шаг плана
             });
         }
@@ -108,10 +114,10 @@ namespace DanceLab.View.Tests
             host.Tuning = Tuning(nod: true, shake: true, sideArm: true, foot: true, cursorHold: true);
             var view = new TutorialViewStub();
             var controller = new GestureController();
-            var feature = MakeFeature(host, view, controller);
+            var feature = MakeFeature(host, view, controller, out var flow);
             feature.OpenTutorial();
-            feature.NextTutorialStep(); // шаг кивка
-            feature.NextTutorialStep(); // шаг второй руки
+            StepByRow(feature); // шаг кивка
+            StepByRow(feature); // шаг второй руки
             Assert.Equal(TutorialStep.SideArm, feature.tutorialStep);
 
             StaRunner.Run(() =>
@@ -125,6 +131,11 @@ namespace DanceLab.View.Tests
 
                 Assert.Single(clicks); // вторая рука нажала учебную кнопку
                 Assert.Equal("side-arm", controller.LastConfirmSource);
+                Assert.Equal(3, flow.Events.Count); // два от сетапа и одно от нажатия
+                Assert.Equal(CommandKind.TutorialStepDone, flow.Events[flow.Events.Count - 1].Kind);
+                Assert.Equal(TutorialStep.SideArm, feature.tutorialStep); // фича шаг не меняет
+
+                feature.StartTutorialStep(feature.NextPlannedTutorialStep()); // действие строки
                 Assert.Equal(TutorialStep.Foot, feature.tutorialStep); // следующий шаг плана
             });
         }

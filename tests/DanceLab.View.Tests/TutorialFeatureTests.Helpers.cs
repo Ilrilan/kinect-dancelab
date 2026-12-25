@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using DanceLab.Capture;
 using System.Windows;
 using System.Windows.Controls;
@@ -158,14 +159,45 @@ namespace DanceLab.View.Tests
 
         private static TutorialFeature MakeFeature(TutorialHostStub host, TutorialViewStub view)
         {
-            return MakeFeature(host, view, new GestureController());
+            return MakeFeature(host, view, new GestureController(), out _);
+        }
+
+        private static TutorialFeature MakeFeature(TutorialHostStub host, TutorialViewStub view, out RecordingPreGameFlow flow)
+        {
+            return MakeFeature(host, view, new GestureController(), out flow);
         }
 
         private static TutorialFeature MakeFeature(TutorialHostStub host, TutorialViewStub view, GestureController controller)
         {
+            return MakeFeature(host, view, controller, out _);
+        }
+
+        private static TutorialFeature MakeFeature(
+            TutorialHostStub host, TutorialViewStub view, GestureController controller, out RecordingPreGameFlow flow)
+        {
             controller.HoldSec = HoldSec;
+            flow = new RecordingPreGameFlow(); // раковина событий до игры (T111f4f, часть b)
             return new TutorialFeature(host, view, null, controller, new StopPoseTracker(new StopPoseParams()),
-                () => host.ProfilesActions, host.SettingsActions, host.SceneCheckActions); // правило 9, T111f5b3
+                () => host.ProfilesActions, host.SettingsActions, host.SceneCheckActions, flow); // правило 9, T111f5b3
+        }
+
+        /// <summary>Тики обучения до первого события (T111f4f, часть b): таймер точки и трекер
+        /// позы подают события из StepTutorial; фича шаг сама не меняет, цикл до записи события
+        /// (не больше 40 тиков по 0,1 с, выдержки из настроек меньше).</summary>
+        private static void TickUntilEmit(TutorialFeature feature, RecordingPreGameFlow flow)
+        {
+            for (var i = 0; i < 40 && flow.Events.Count == 0; i++)
+            {
+                feature.StepTutorial(0.1);
+            }
+        }
+
+        /// <summary>Курсор контроллера всегда виден: счётчик наведения фичи копит время
+        /// (S80); поле читает показ шага наведения, настоящий тик контроллера не зовётся.</summary>
+        private static void CursorAlwaysVisible(GestureController controller)
+        {
+            typeof(GestureController).GetField("cursorVisible", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(controller, true);
         }
 
         /// <summary>Включатели настройки (полный конструктор TuningSettings, S156).</summary>

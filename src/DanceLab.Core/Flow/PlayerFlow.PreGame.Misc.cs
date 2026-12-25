@@ -39,27 +39,58 @@ namespace DanceLab.Core.Flow
             // Экран обучения (T111f4f, specs/player/trial-pregame-states.md, таблица
             // «Обучение»): строки шагов. «Пропустить» на каждом из семи шагов ведёт целью
             // «Вход» (псевдоцель «Вход», спека строка 72): варианты в порядке таблицы —
-            // обучение назначено (открывается заново с шага наведения), сцена без экрана
-            // (предложение настройки), сцена с экраном (проверка точками), без условия главное
-            // меню; путь после FinishTutorial решает прежний код (TutorialFeature.cs:403-425).
+            // сцена без экрана (предложение настройки), сцена с экраном (проверка точками),
+            // без условия главное меню; путь после FinishTutorial решает прежний код
+            // (TutorialFeature.cs:403-425). Поправка контракта (T111f4f): вариант с
+            // TutorialDue снят — обучение только что пройдено или пропущено, FinishTutorial
+            // показывает меню и зовёт OpenSceneCheckAfterLogin, заново оно не открывается.
             // Покачивание («нет») ведёт в шаг Stop только на шаге Shake, действием
             // Tutorial.Step. Клетка Back (Menu, HeaderBack) остаётся в строке экрана
             // (PlayerFlow.Screens.cs) и действует на всех шагах: её копирует в шаги
             // сборщик (ExpandStepRows).
+            // T111f4f (часть b): переходы между шагами идут событиями — фича подаёт Elapsed
+            // (таймер точки), TutorialStepDone (шаги «да») и StopPoseFired (поза остановки
+            // на шаге Stop), строка шага условиями TutorialNext* выбирает следующий
+            // включённый шаг плана, без условия — Shake (действие всех вариантов шага
+            // Tutorial.Step). На Shake клетку события не получают: покачивание («нет»)
+            // ведёт строкой Cancel, других источников шага нет.
             var tutorialSkip = StepCell(CommandKind.Press, Targets.TutorialSkip,
-                (PreGameGuards.TutorialDue, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), Targets.TutorialFinish),
                 (PreGameGuards.SceneCheckNoScreen, PreGameSteps.State(PreGameScreen.SceneCheck, "NoScreen"), Targets.TutorialFinish),
                 (PreGameGuards.SceneCheckWanted, PreGameSteps.State(PreGameScreen.SceneCheck, "Point1"), Targets.TutorialFinish),
                 (null, S(PreGameScreen.Menu), Targets.TutorialFinish));
-            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), tutorialSkip);
-            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Nod"), tutorialSkip);
-            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "SideArm"), tutorialSkip);
-            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Foot"), tutorialSkip);
-            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Hold"), tutorialSkip);
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), tutorialSkip,
+                StepCell(CommandKind.Elapsed, null,
+                    (PreGameGuards.TutorialNextNod, PreGameSteps.State(PreGameScreen.Tutorial, "Nod"), Targets.TutorialStep),
+                    (PreGameGuards.TutorialNextSideArm, PreGameSteps.State(PreGameScreen.Tutorial, "SideArm"), Targets.TutorialStep),
+                    (PreGameGuards.TutorialNextFoot, PreGameSteps.State(PreGameScreen.Tutorial, "Foot"), Targets.TutorialStep),
+                    (PreGameGuards.TutorialNextHold, PreGameSteps.State(PreGameScreen.Tutorial, "Hold"), Targets.TutorialStep),
+                    (null, PreGameSteps.State(PreGameScreen.Tutorial, "Shake"), Targets.TutorialStep)));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Nod"), tutorialSkip,
+                StepCell(CommandKind.TutorialStepDone, null,
+                    (PreGameGuards.TutorialNextSideArm, PreGameSteps.State(PreGameScreen.Tutorial, "SideArm"), Targets.TutorialStep),
+                    (PreGameGuards.TutorialNextFoot, PreGameSteps.State(PreGameScreen.Tutorial, "Foot"), Targets.TutorialStep),
+                    (PreGameGuards.TutorialNextHold, PreGameSteps.State(PreGameScreen.Tutorial, "Hold"), Targets.TutorialStep),
+                    (null, PreGameSteps.State(PreGameScreen.Tutorial, "Shake"), Targets.TutorialStep)));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "SideArm"), tutorialSkip,
+                StepCell(CommandKind.TutorialStepDone, null,
+                    (PreGameGuards.TutorialNextFoot, PreGameSteps.State(PreGameScreen.Tutorial, "Foot"), Targets.TutorialStep),
+                    (PreGameGuards.TutorialNextHold, PreGameSteps.State(PreGameScreen.Tutorial, "Hold"), Targets.TutorialStep),
+                    (null, PreGameSteps.State(PreGameScreen.Tutorial, "Shake"), Targets.TutorialStep)));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Foot"), tutorialSkip,
+                StepCell(CommandKind.TutorialStepDone, null,
+                    (PreGameGuards.TutorialNextHold, PreGameSteps.State(PreGameScreen.Tutorial, "Hold"), Targets.TutorialStep),
+                    (null, PreGameSteps.State(PreGameScreen.Tutorial, "Shake"), Targets.TutorialStep)));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Hold"), tutorialSkip,
+                StepCell(CommandKind.TutorialStepDone, null,
+                    (null, PreGameSteps.State(PreGameScreen.Tutorial, "Shake"), Targets.TutorialStep)));
             AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Shake"), tutorialSkip,
                 StepCell(CommandKind.Cancel, null,
                     (null, PreGameSteps.State(PreGameScreen.Tutorial, "Stop"), Targets.TutorialStep)));
-            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Stop"), tutorialSkip);
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Tutorial, "Stop"), tutorialSkip,
+                StepCell(CommandKind.StopPoseFired, null,
+                    (PreGameGuards.SceneCheckNoScreen, PreGameSteps.State(PreGameScreen.SceneCheck, "NoScreen"), Targets.TutorialFinish),
+                    (PreGameGuards.SceneCheckWanted, PreGameSteps.State(PreGameScreen.SceneCheck, "Point1"), Targets.TutorialFinish),
+                    (null, S(PreGameScreen.Menu), Targets.TutorialFinish)));
 
             // Экран настроек (T111f4c, specs/player/trial-pregame-states.md, «Настройки, ряд
             // ракурса»): кнопки страниц и кнопки страниц ведут именованными шагами (строки

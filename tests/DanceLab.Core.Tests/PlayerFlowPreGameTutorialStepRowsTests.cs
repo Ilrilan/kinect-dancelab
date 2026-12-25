@@ -1,11 +1,13 @@
 // T111f4f (часть a), шаг 2b: тесты ядра — строки шагов обучения
 // (specs/player/trial-pregame-states.md, «Обучение»): на каждом из семи шагов клетка
-// Press Tutorial.Skip с четырьмя вариантами в порядке таблицы (TutorialDue ->
-// Tutorial.Point; SceneCheckNoScreen -> SceneCheck.NoScreen; SceneCheckWanted ->
-// SceneCheck.Point1; без условия -> Menu), у всех действие Tutorial.Finish; на шаге
-// Shake ещё Cancel -> шаг Stop с действием Tutorial.Step, на остальных шагах Cancel
-// нет; строка экрана Tutorial без Cancel и Tutorial.Skip, с Back (Menu, HeaderBack);
-// клетка Tutorial.Open строки Menu ведёт в состояние шага Tutorial.Point.
+// Press Tutorial.Skip с тремя вариантами в порядке таблицы (SceneCheckNoScreen ->
+// SceneCheck.NoScreen; SceneCheckWanted -> SceneCheck.Point1; без условия -> Menu),
+// у всех действие Tutorial.Finish; вариант с TutorialDue снят поправкой контракта
+// (T111f4f): обучение только что пройдено или пропущено, заново не открывается;
+// на шаге Shake ещё Cancel -> шаг Stop с действием Tutorial.Step, на остальных шагах
+// Cancel нет; строка экрана Tutorial без Cancel и Tutorial.Skip, с Back
+// (Menu, HeaderBack); клетка Tutorial.Open строки Menu ведёт в состояние шага
+// Tutorial.Point.
 
 using DanceLab.Core.Flow;
 using Xunit;
@@ -29,7 +31,6 @@ namespace DanceLab.Core.Tests
         {
             return new (string?, FlowState, string)[]
             {
-                (PreGameGuards.TutorialDue, Step("Point"), Targets.TutorialFinish),
                 (PreGameGuards.SceneCheckNoScreen, PreGameSteps.State(PreGameScreen.SceneCheck, "NoScreen"), Targets.TutorialFinish),
                 (PreGameGuards.SceneCheckWanted, PreGameSteps.State(PreGameScreen.SceneCheck, "Point1"), Targets.TutorialFinish),
                 (null, FlowState.PreGame(PreGameScreen.Menu), Targets.TutorialFinish),

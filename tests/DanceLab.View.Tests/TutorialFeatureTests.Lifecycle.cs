@@ -64,36 +64,51 @@ namespace DanceLab.View.Tests
             Assert.Empty(view.SpeakerStates);
         }
 
-        /// <summary>Шаг засчитан (S80): Point → Nod; вид снова показал шаг обучения.</summary>
+        /// <summary>Шаг наведения засчитан таймером (S80): фича подаёт Elapsed и сама шаг
+        /// не меняет; действие строки таблицы ведёт на следующий включённый шаг — кивок,
+        /// вид снова показал шаг обучения.</summary>
         [Fact]
-        public void NextTutorialStep_FromPoint_AdvancesToNodAndShows()
+        public void StepEvent_AtPoint_AdvancesToNodAndShows()
         {
             var host = HostWithOpenProfile();
             var view = new TutorialViewStub();
-            var feature = MakeFeature(host, view);
+            var controller = new GestureController();
+            var feature = MakeFeature(host, view, controller, out var flow);
             feature.OpenTutorial();
+            CursorAlwaysVisible(controller); // наведение на кнопке: счётчик точки копит время (S80)
 
-            feature.NextTutorialStep();
+            TickUntilEmit(feature, flow); // выдержка из настроек истекла
+
+            Assert.Equal(new[] { (CommandKind.Elapsed, (string?)null) }, flow.Events);
+            Assert.Equal(TutorialStep.Point, feature.tutorialStep); // фича шаг не меняет
+
+            feature.StartTutorialStep(feature.NextPlannedTutorialStep()); // действие строки таблицы
 
             Assert.Equal(TutorialStep.Nod, feature.tutorialStep);
             Assert.Equal(new[] { PreGameScreen.Tutorial, PreGameScreen.Tutorial }, view.Shown);
-            Assert.Equal(2, view.Tutorials.Count);
-            Assert.Equal(TutorialStep.Nod, view.Tutorials[1].Step);
+            Assert.Equal(TutorialStep.Nod, view.Tutorials[view.Tutorials.Count - 1].Step); // вид снова показал шаг обучения
         }
 
-        /// <summary>Последний шаг засчитан (редакция 3, S137-S138, T110ad4): обучение завершается
-        /// без ввода — профиль получает TutorialDoneUtc, хранилище пишется, вид показывает главное
+        /// <summary>Последний шаг засчитан позой остановки (редакция 3, S137-S138, T110ad4):
+        /// фича подаёт StopPoseFired и сама шаг не меняет; действие строки — Tutorial.Finish:
+        /// профиль получает TutorialDoneUtc, хранилище пишется, вид показывает главное
         /// меню (S140), за ним окно открывает быструю проверку сцены (S114, T110d).</summary>
         [Fact]
-        public void NextTutorialStep_FromStop_FinishesAndMarksProfile()
+        public void StepEvent_AtStop_FinishesAndMarksProfile()
         {
             var host = HostWithOpenProfile();
             var view = new TutorialViewStub();
-            var feature = MakeFeature(host, view);
+            var feature = MakeFeature(host, view, out var flow);
             feature.OpenTutorial();
             feature.tutorialStep = TutorialStep.Stop;
+            feature.tutorialDemoFrame = StopPoseDemo.Pose(); // кадр вместо сенсора (T109ze)
 
-            feature.NextTutorialStep();
+            TickUntilEmit(feature, flow); // трекер позы досчитал HoldSec из настройки
+
+            Assert.Equal(new[] { (CommandKind.StopPoseFired, (string?)null) }, flow.Events);
+            Assert.Equal(TutorialStep.Stop, feature.tutorialStep); // фича шаг не меняет
+
+            feature.FinishTutorial(); // действие строки шага Stop
 
             Assert.False(feature.tutorialOn);
             var updated = host.Profiles.Current;

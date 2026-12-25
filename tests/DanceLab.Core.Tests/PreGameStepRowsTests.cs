@@ -177,7 +177,9 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(14, stepless); // раскладка экранов: 24 экрана, 10 с шагами
+            // правило без числа (T111f4b4): экранов без шагов — все экраны перечисления
+            // минус экраны с шагами
+            Assert.Equal(Enum.GetValues(typeof(PreGameScreen)).Length - PreGameSteps.All.Count, stepless);
 
             var playStates = 0;
             foreach (var state in PlayerFlow.Table.Keys)

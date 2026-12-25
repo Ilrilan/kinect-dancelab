@@ -26,7 +26,7 @@ namespace DanceLab.View.Tests
             var host = HostWithOpenProfile();
             host.Tuning = Tuning(nod: true, shake: true, sideArm: true, foot: true, cursorHold: true);
             var view = new TutorialViewStub();
-            var feature = MakeFeature(host, view);
+            var feature = MakeFeature(host, view, out var flow);
 
             feature.OpenTutorial();
 
@@ -46,16 +46,27 @@ namespace DanceLab.View.Tests
             Assert.Single(view.Plans); // план передан виду при открытии (S157, T157)
             Assert.Equal(feature.tutorialPlan, view.Plans[0]);
 
-            feature.NextTutorialStep();
+            StepByRow(feature); // Nod
             Assert.Equal(TutorialStep.Nod, feature.tutorialStep);
-            feature.NextTutorialStep();
+            StepByRow(feature); // SideArm
             Assert.Equal(TutorialStep.SideArm, feature.tutorialStep);
-            feature.NextTutorialStep();
+            StepByRow(feature); // Foot
             Assert.Equal(TutorialStep.Foot, feature.tutorialStep);
-            feature.NextTutorialStep();
+            StepByRow(feature); // Hold
             Assert.Equal(TutorialStep.Hold, feature.tutorialStep);
-            feature.NextTutorialStep();
+            StepByRow(feature); // Shake
             Assert.Equal(TutorialStep.Shake, feature.tutorialStep);
+            Assert.Equal(5, flow.Events.Count); // событие на каждый засчитанный шаг
+            Assert.All(flow.Events, e => Assert.Equal(CommandKind.TutorialStepDone, e.Kind));
+            Assert.Equal(TutorialStep.Stop, feature.NextPlannedTutorialStep()); // после Shake строка ведёт в Stop
+        }
+
+        /// <summary>S157: шаг «да» засчитан и действие строки ведёт на следующий включённый
+        /// шаг плана (T111f4f, часть b): событие подаёт StepDone, переход зовёт тест.</summary>
+        private static void StepByRow(TutorialFeature feature)
+        {
+            feature.StepDone();
+            feature.StartTutorialStep(feature.NextPlannedTutorialStep());
         }
 
         /// <summary>S157: кивок и нога выключены — их шагов в плане нет; порядок остальных сохранён.</summary>
@@ -89,17 +100,25 @@ namespace DanceLab.View.Tests
             var host = HostWithOpenProfile();
             host.Tuning = Tuning(nod: false, shake: false, sideArm: false, foot: false, cursorHold: false);
             var view = new TutorialViewStub();
-            var feature = MakeFeature(host, view);
+            var feature = MakeFeature(host, view, out var flow);
 
             feature.OpenTutorial();
             Assert.Equal(new[] { TutorialStep.Point, TutorialStep.Stop }, feature.tutorialPlan);
 
-            feature.NextTutorialStep();
+            feature.StepDone();
+            Assert.Single(flow.Events); // событие подано
+            Assert.Equal(TutorialStep.Point, feature.tutorialStep); // фича шаг не меняет
+
+            feature.StartTutorialStep(feature.NextPlannedTutorialStep()); // действие строки
 
             Assert.Equal(TutorialStep.Stop, feature.tutorialStep); // из шагов остался только шаг остановки танца
             Assert.True(feature.tutorialOn);
 
-            feature.NextTutorialStep();
+            feature.StepDone();
+            Assert.Equal(2, flow.Events.Count);
+            Assert.Equal(TutorialStep.Stop, feature.tutorialStep); // фича шаг не меняет
+
+            feature.FinishTutorial(); // действие строки шага Stop
 
             Assert.False(feature.tutorialOn); // последний шаг плана засчитан — обучение завершено
             Assert.NotNull(host.Profiles.Current!.TutorialDoneUtc);

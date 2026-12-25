@@ -46,7 +46,7 @@ namespace DanceLab.Core.Tests
             new("Measures", 3, 0),
             new("PreviewOffer", 6, 1),
             new("PreviewDone", 6, 1),
-            new("Tutorial", 45, 7),
+            new("Tutorial", 56, 12),
             new("SceneCheck", 42, 0),
             new("SceneParams", 48, 0),
             new("SceneSetup", 37, 1),
