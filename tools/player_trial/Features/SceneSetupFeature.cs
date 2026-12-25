@@ -6,7 +6,10 @@
 // передано конструктором — его инициализатор зовёт константу окна (T110ae2). Быстрая проверка
 // и параметры сцены — отдельная фича SceneCheckFeature (T111f5b-SceneCheck): запись сцены
 // настройка зовёт через узкую поверхность ISceneCheckActions. Вид реализует ISceneSetupView
-// в частях PreGameChrome (SceneSetup, Scene, Navigation, PreGameChrome.cs).
+// в частях PreGameChrome (SceneSetup, Scene, Navigation, PreGameChrome.cs). T111f8sl18: из
+// фичи вынесены состояние хода (SceneSetupRoundState), шаг места (SceneSetupPlaceStep), шаг
+// показов (SceneSetupPointsStep) и раунды с исходами решателя (SceneSetupRoundSteps);
+// внутренняя поверхность фичи прежняя — методы ведут к вынесенным типам.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -36,27 +39,18 @@ namespace PlayerTrial
         private readonly IPreGameFlow flow;                     // раковина событий до игры: часы подают Elapsed (T111f4d, часть b1)
         // === Поля области, переехавшие из MainWindow.cs: их читают и пишут только методы этой области. ===
 
-        /// <summary>Часы быстрой проверки (S114, T110s3): ведут кадры трекера руки и удержания
-        /// приёма — те же часы, что копят удержание.</summary>
         /// <summary>Трекер руки быстрой проверки (S114, T110s3): тот же GestureTracker, что на
         /// шаге показов полной настройки (T110s2); даёт признак остановки и точку остановки.</summary>
-        /// <summary>Момент входа игрока в зону места на часах настройки (S128, T110af3b);
-        /// игрок вне зоны — null.</summary>
-        private double? sceneSetupZoneSince;
-
-        /// <summary>Текущее смещение игрока от центра настройки, м со знаком: плюс — в сторону
-        /// левой руки игрока (S128, T110af3b); человека нет или центр не определён — NaN.</summary>
-        private double sceneSetupPlayerOffsetM = double.NaN;
-
-        /// <summary>До каких часов настройки шаг итога стоит на экране, затем меню само
-        /// (S126, T110ac); итога нет — −1.</summary>
-        private double sceneSetupDoneUntil = -1.0;
-
         /// <summary>Свой отслеживатель луча руки полной настройки: независим от часов слоя жестов.</summary>
         private readonly GestureTracker sceneSetupTracker = new GestureTracker();
 
-        /// <summary>До каких часов настройки показывается «Принято» (S112, на глаз: 1,2 с).</summary>
-        private double sceneSetupAcceptedUntil = -1.0;
+        // Части области, вынесенные типами (T111f8sl18): состояние хода (круг, пауза, итог,
+        // «Принято», выдержка зоны, смещение игрока), шаг места, шаг показов точек, раунды
+        // и исходы решателя. Внутренняя поверхность фичи прежняя.
+        private readonly SceneSetupRoundState roundState;
+        private readonly SceneSetupPlaceStep placeStep;
+        private readonly SceneSetupPointsStep pointsStep;
+        private readonly SceneSetupRoundSteps roundSteps;
 
         // Имена исходов решателя полной настройки (T111f4d, часть b2): решатель подаёт их в
         // TargetId события SceneSolved, условия строк шага Points их читают
@@ -76,6 +70,10 @@ namespace PlayerTrial
             this.sceneSetupAccept = sceneSetupAccept;
             this.sceneCheck = sceneCheck;
             this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
+            roundState = new SceneSetupRoundState(host);
+            placeStep = new SceneSetupPlaceStep(host, preGame, journal, sceneSetupAccept, flow, roundState);
+            pointsStep = new SceneSetupPointsStep(host, preGame, journal, sceneSetupAccept, sceneSetupTracker, roundState);
+            roundSteps = new SceneSetupRoundSteps(host, preGame, roundState, placeStep, sceneCheck);
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): метод
@@ -151,24 +149,16 @@ namespace PlayerTrial
             sceneSetupStage = SceneSetupStage.Diagonal;
             sceneSetupDiagonal = null;
             preGame.ResetSetupDiagonal(); // по умолчанию — ступень текущей сцены, не выбор прошлых входов
-            sceneSetupAims.Clear();
-            sceneSetupPassAims.Clear();
-            sceneSetupRound = 1;
-            sceneSetupPlace = SceneSetupPlace.Center;
-            sceneSetupCenterX = double.NaN;
-            sceneSetupCenterZ = double.NaN;
-            sceneSetupCenterSamples.Clear();
-            sceneSetupZoneSince = null;
-            sceneSetupZoneAsked = false;
+            roundState.ResetProgress(); // показы пусты, первый круг с центра, центр измеряется заново (T111f8sl18)
             sceneSetupAccuracyLowOpenedAt = double.NaN;
             sceneSetupPoint = 0;
             sceneSetupActing = null;
             sceneSetupSolved = null;
             sceneSetupLastMeanM = double.NaN;
             sceneSetupPauseUntil = -1.0;
-            sceneSetupDoneUntil = -1.0; // шага итога ещё нет (S126, T110ac)
+            roundState.SceneSetupDoneUntil = -1.0; // шага итога ещё нет (S126, T110ac)
             sceneSetupAccept.Reset();
-            sceneSetupAcceptedUntil = -1.0;
+            roundState.SceneSetupAcceptedUntil = -1.0;
             // T110i2: новый заход настройки — трекер луча с нуля: унаследованная остановка
             // (Still) приняла бы первый показ, пока луч ещё едет к новой позе
             sceneSetupTracker.Reset();
@@ -223,15 +213,7 @@ namespace PlayerTrial
                 return;
             }
 
-            sceneSetupAims.Clear();
-            sceneSetupPassAims.Clear();
-            sceneSetupRound = 1;
-            sceneSetupPlace = SceneSetupPlace.Center;
-            sceneSetupCenterX = double.NaN; // центр измеряется заново по показам центра (S128, T110af3b)
-            sceneSetupCenterZ = double.NaN;
-            sceneSetupCenterSamples.Clear();
-            sceneSetupZoneSince = null;
-            sceneSetupZoneAsked = false;
+            roundState.ResetProgress(); // показы пусты, центр измеряется заново по показам центра (S128, T110af3b; T111f8sl18)
             sceneSetupActing = scene.Screen ?? scene.AssumedScreen();
             BeginSceneSetupPoints();
         }
@@ -258,72 +240,22 @@ namespace PlayerTrial
         /// <summary>Начало шага места (S128, T110af3b): игра требует сместиться в зону места;
         /// выдержка зоны с нуля, приём показа сброшен, подсказка места ставится по текущему
         /// кадру. Кивок и покачивание на шаге ничего не делают (S121, в PreGameChrome уже так).</summary>
-        internal void BeginSceneSetupPlace(SceneSetupPlace place)
-        {
-            sceneSetupPlace = place;
-            sceneSetupStage = SceneSetupStage.Place;
-            sceneSetupPoint = 0;
-            sceneSetupZoneSince = null;
-            sceneSetupZoneAsked = false;
-            sceneSetupAccept.Reset();
-            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Place);
-            preGame.SetSceneSetupPassLine(SceneSetupPassLine());
-            preGame.SetSceneSetupHold(0.0);
-            preGame.SetSceneSetupResult(string.Empty);
-            preGame.SetSceneSetupStatus(string.Empty); // подсказку места ведёт панель поля содержания
-            UpdateSceneSetupPlaceHint(SceneSetupPlayerOffset());
-            SayDebug("Настройка сцены: шаг места, круг "
-                + sceneSetupRound.ToString(CultureInfo.InvariantCulture)
-                + ", место " + SceneSetupPlaceName(sceneSetupPlace));
-        }
+        internal void BeginSceneSetupPlace(SceneSetupPlace place) => placeStep.BeginSceneSetupPlace(place); // тело — в SceneSetupPlaceStep (T111f8sl18)
 
         /// <summary>Тик шага места (S128, T110af3b): смещение игрока от центра считается по
         /// кадру; в зоне время выдержки копится, вне зоны и без человека — сбрасывается;
         /// подсказка места обновляется каждый тик. Непрерывные SetupPlaceSettleSec в зоне —
         /// заметка журнала и показы точек этого места с первой точки.</summary>
-        internal void StepSceneSetupPlace()
-        {
-            var offset = SceneSetupPlayerOffset();
-            sceneSetupPlayerOffsetM = offset ?? double.NaN;
-            if (offset is { } inZoneOffset && SceneSetupZoneEnter(inZoneOffset))
-            {
-                sceneSetupZoneSince ??= sceneSetupClock; // вошёл в зону: выдержка пошла
-            }
-            else
-            {
-                sceneSetupZoneSince = null; // вне зоны или человека нет — выдержка с начала
-            }
-
-            UpdateSceneSetupPlaceHint(offset);
-            if (sceneSetupZoneSince is { } since && sceneSetupClock - since >= SetupPlaceSettleSec)
-            {
-                journal?.Note("event", "место: круг " + sceneSetupRound.ToString(CultureInfo.InvariantCulture)
-                    + ", " + SceneSetupPlaceName(sceneSetupPlace)
-                    + ", игрок в зоне, смещение "
-                    + offset!.Value.ToString("0.00", CultureInfo.InvariantCulture) + " м"); // зона выдержана (T110af3b, контракт «Явные причины»)
-                flow.Emit(CommandKind.Elapsed, null); // выдержка места истекла: шаг ведёт действие строки (T111f4d, часть b1)
-            }
-        }
+        internal void StepSceneSetupPlace() => placeStep.StepSceneSetupPlace(); // тело — в SceneSetupPlaceStep (T111f8sl18)
 
         /// <summary>Подсказка шага места (S128, T110af3b): заголовок — куда сместиться; вторая
         /// строка — «Стойте на месте» в зоне, иначе «Осталось N см» (N округлён вверх до пяти
         /// сантиметров); человека нет — остаётся вся дистанция места. Тело — в
         /// SceneSetupPlaceHint (T111f8sl2).</summary>
-        internal void UpdateSceneSetupPlaceHint(double? offsetM)
-        {
-            var (title, line) = SceneSetupPlaceHint.Lines(sceneSetupPlace, offsetM);
-            preGame.SetSceneSetupPlaceHint(title, line);
-        }
+        internal void UpdateSceneSetupPlaceHint(double? offsetM) => placeStep.UpdateSceneSetupPlaceHint(offsetM); // тело — в SceneSetupPlaceStep (T111f8sl18)
 
         /// <summary>Подсветка точки, счётчик и строка круга (S112, T110s2; строка круга T110af3b).</summary>
-        internal void UpdateSceneSetupUi()
-        {
-            preGame.SetSceneSetupPoint(sceneSetupPoint);
-            preGame.SetSceneSetupCounter(sceneSetupPoint + 1, SceneSetupTargets.Length);
-            preGame.SetSceneSetupPassLine(SceneSetupPassLine());
-            preGame.SetSceneSetupStatus("Точка " + (sceneSetupPoint + 1).ToString(CultureInfo.InvariantCulture)
-                + " из " + SceneSetupTargets.Length.ToString(CultureInfo.InvariantCulture));
-        }
+        internal void UpdateSceneSetupUi() => pointsStep.UpdateSceneSetupUi(); // тело — в SceneSetupPointsStep (T111f8sl18)
 
         /// <summary>«Повторить показ» (S113, T110s2): решатель не сошёлся — показы этого места
         /// уже сброшены, место идёт заново с первой точки; действующий экран прежний.</summary>
@@ -385,11 +317,7 @@ namespace PlayerTrial
 
         /// <summary>Прошла ли задержка кива без выбранной кнопки на шаге «Точность низка»
         /// (S130, T110af3b): от открытия шага прошло не меньше AccuracyLowNodDelaySec.</summary>
-        internal bool SceneSetupAccuracyLowNodAllowed()
-        {
-            return !double.IsNaN(sceneSetupAccuracyLowOpenedAt)
-                && sceneSetupClock - sceneSetupAccuracyLowOpenedAt >= AccuracyLowNodDelaySec;
-        }
+        internal bool SceneSetupAccuracyLowNodAllowed() => roundState.SceneSetupAccuracyLowNodAllowed(); // тело — в SceneSetupRoundState (T111f8sl18)
 
         /// <summary>«Повторить настройку» при низкой точности (S113, T110s2): все показы
         /// сбрасываются, настройка сначала — шаг готовности, диагональ остаётся выбранной.</summary>
@@ -400,15 +328,7 @@ namespace PlayerTrial
                 return;
             }
 
-            sceneSetupAims.Clear();
-            sceneSetupPassAims.Clear();
-            sceneSetupRound = 1;
-            sceneSetupPlace = SceneSetupPlace.Center;
-            sceneSetupCenterX = double.NaN;
-            sceneSetupCenterZ = double.NaN;
-            sceneSetupCenterSamples.Clear();
-            sceneSetupZoneSince = null;
-            sceneSetupZoneAsked = false;
+            roundState.ResetProgress(); // показы пусты, первый круг с центра (T111f8sl18)
             sceneSetupAccuracyLowOpenedAt = double.NaN;
             sceneSetupActing = null;
             sceneSetupSolved = null;
@@ -427,38 +347,13 @@ namespace PlayerTrial
 
         /// <summary>«Сохранить как есть» при низкой точности (S113, T110s2): последний экран и
         /// последнее среднее смещение пишутся в сцену, показывается шаг итога (S126, T110ac).</summary>
-        internal void KeepSceneSetupAsIs()
-        {
-            if (!sceneSetupActive || sceneSetupStage != SceneSetupStage.AccuracyLow || sceneSetupSolved == null)
-            {
-                return;
-            }
-
-            scene = scene.WithDiagonal(sceneSetupDiagonal ?? SceneSettings.DefaultDiagonalIn)
-                .WithScreen(sceneSetupSolved, DateTime.UtcNow)
-                .WithCheck(sceneSetupLastMeanM, DateTime.UtcNow);
-            SaveScene();
-            ShowSceneSetupDone("Сцена сохранена как есть",
-                "Среднее смещение "
-                + (sceneSetupLastMeanM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
-        }
+        internal void KeepSceneSetupAsIs() => roundSteps.KeepSceneSetupAsIs(); // тело — в SceneSetupRoundSteps (T111f8sl18)
 
         /// <summary>Шаг итога настройки (S126, T110ac): экран настройки остаётся с итогом,
         /// в полосе кнопка «Готов»; меню открывается по кивку, голосу или кнопке, а без них
         /// само через SceneSetupDoneSec. Сначала SetSceneSetupStep — он перестраивает экран
         /// и ставит кнопку, иначе перестройка сотрёт тексты (как в StartSceneSetup).</summary>
-        internal void ShowSceneSetupDone(string hint, string result)
-        {
-            sceneSetupStage = SceneSetupStage.Done;
-            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Done);
-            preGame.SetSceneSetupHint(hint);
-            preGame.SetSceneSetupCounter(0, SceneSetupTargets.Length);
-            preGame.SetSceneSetupPassLine(string.Empty);
-            preGame.SetSceneSetupHold(0.0);
-            preGame.SetSceneSetupResult(result);
-            preGame.SetSceneSetupStatus("Кивните или нажмите «Готов»");
-            sceneSetupDoneUntil = sceneSetupClock + SceneSetupDoneSec;
-        }
+        internal void ShowSceneSetupDone(string hint, string result) => roundSteps.ShowSceneSetupDone(hint, result); // тело — в SceneSetupRoundSteps (T111f8sl18)
 
         /// <summary>Тик полной настройки (S112, S113, T110s2; место T110af3b): шаг места, приём
         /// показов и пауза между кругами; на шагах диагонали и готовности делать нечего.</summary>
@@ -471,14 +366,14 @@ namespace PlayerTrial
             }
 
             sceneSetupClock += dt;
-            if (sceneSetupAcceptedUntil > 0 && sceneSetupClock > sceneSetupAcceptedUntil
+            if (roundState.SceneSetupAcceptedUntil > 0 && sceneSetupClock > roundState.SceneSetupAcceptedUntil
                 && preGame.SceneSetupResultText == "Принято")
             {
                 preGame.SetSceneSetupResult(string.Empty); // «Принято» гаснет (S112)
-                sceneSetupAcceptedUntil = -1.0;
+                roundState.SceneSetupAcceptedUntil = -1.0;
             }
 
-            if (sceneSetupStage == SceneSetupStage.Done && sceneSetupClock >= sceneSetupDoneUntil)
+            if (sceneSetupStage == SceneSetupStage.Done && sceneSetupClock >= roundState.SceneSetupDoneUntil)
             {
                 journal?.Reason("часы: итог настройки"); // автоуход итога не от ввода (T110ad4)
                 flow.Emit(CommandKind.Elapsed, null); // итог простоял SceneSetupDoneSec: шаг ведёт действие строки (T111f4d, часть b1)
@@ -516,25 +411,12 @@ namespace PlayerTrial
         /// <summary>Пауза круга назначена и часы настройки дошли до её конца (T111f4d,
         /// часть b1): условие строки Elapsed шага Points и предикат действия
         /// SceneSetup.SecondRound читают одни данные.</summary>
-        internal bool SceneSetupPauseOver()
-        {
-            return sceneSetupPauseUntil > 0.0 && sceneSetupClock >= sceneSetupPauseUntil;
-        }
+        internal bool SceneSetupPauseOver() => roundState.SceneSetupPauseOver(); // тело — в SceneSetupRoundState (T111f8sl18)
 
         /// <summary>Действие строки Elapsed шага Points, цель Place второго круга (T111f4d,
         /// часть b1): событие подаётся каждым тиком, пока действие не отработало, поэтому
         /// проверка конца паузы повторяется.</summary>
-        internal void StartSecondRound()
-        {
-            if (!SceneSetupPauseOver())
-            {
-                return;
-            }
-
-            sceneSetupPauseUntil = -1.0;
-            sceneSetupRound++;
-            BeginSceneSetupPlace(SceneSetupPlace.Center);
-        }
+        internal void StartSecondRound() => roundSteps.StartSecondRound(); // тело — в SceneSetupRoundSteps (T111f8sl18)
 
         // --- Шаги после исхода решателя (T111f4d, часть b2): решатель подаёт SceneSolved
         // с исходом, действия строк шага Points зовут эти методы — тексты и значения те же,
@@ -543,62 +425,24 @@ namespace PlayerTrial
         /// <summary>Шаг повтора после неудачи решателя (S113, T110s2): стадия Retry,
         /// подсказка, счётчик с нуля, пустые строки полосы и хода, статус с отклонением
         /// последнего не сошедшегося решателя (sceneSetupLastDeviationM).</summary>
-        internal void BeginSceneSetupRetry()
-        {
-            sceneSetupStage = SceneSetupStage.Retry;
-            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry);
-            preGame.SetSceneSetupHint(SceneSetupHintRetry);
-            preGame.SetSceneSetupCounter(0, SceneSetupTargets.Length);
-            preGame.SetSceneSetupPassLine(string.Empty);
-            preGame.SetSceneSetupHold(0.0);
-            preGame.SetSceneSetupResult(string.Empty);
-            preGame.SetSceneSetupStatus("Кивните: показать точки ещё раз\nОтклонение "
-                + (double.IsNaN(sceneSetupLastDeviationM) ? 0.0 : sceneSetupLastDeviationM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
-        }
+        internal void BeginSceneSetupRetry() => roundSteps.BeginSceneSetupRetry(); // тело — в SceneSetupRoundSteps (T111f8sl18)
 
         /// <summary>Шаг места следующего места круга (S113, T110af3b): порядок внутри
         /// круга — центр, лево, право.</summary>
-        internal void BeginNextSceneSetupPlace()
-        {
-            BeginSceneSetupPlace(sceneSetupPlace == SceneSetupPlace.Center
-                ? SceneSetupPlace.Left
-                : SceneSetupPlace.Right);
-        }
+        internal void BeginNextSceneSetupPlace() => roundSteps.BeginNextSceneSetupPlace(); // тело — в SceneSetupRoundSteps (T111f8sl18)
 
         /// <summary>Шаг итога после сохранения сцены (S126, T110ac): «Сцена настроена»
         /// со средним смещением последнего круга (sceneSetupLastMeanM).</summary>
-        internal void ShowSceneSetupSolved()
-        {
-            ShowSceneSetupDone("Сцена настроена",
-                "Среднее смещение "
-                + (sceneSetupLastMeanM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
-        }
+        internal void ShowSceneSetupSolved() => roundSteps.ShowSceneSetupSolved(); // тело — в SceneSetupRoundSteps (T111f8sl18)
 
         /// <summary>Пауза круга (S113, T110af3b): строка результата «Поправка внесена…»
         /// и конец паузы на часах настройки; после паузы — место центра второго круга.</summary>
-        internal void StartRoundPause()
-        {
-            preGame.SetSceneSetupResult("Поправка внесена. Среднее смещение "
-                + (sceneSetupLastMeanM * 100.0).ToString("0.0", CultureInfo.InvariantCulture)
-                + " см. Пройдите круг ещё раз: центр, влево, вправо");
-            sceneSetupPauseUntil = sceneSetupClock + SceneSetupPauseSec; // после паузы — Place(Center) второго круга
-        }
+        internal void StartRoundPause() => roundSteps.StartRoundPause(); // тело — в SceneSetupRoundSteps (T111f8sl18)
 
         /// <summary>Шаг «Точность низка» после последнего круга вне допуска (S130,
         /// T110af3b): задержка кива ведётся от открытия шага, поле содержания — только
         /// «Точность низка» и инструкция.</summary>
-        internal void BeginSceneSetupAccuracyLow()
-        {
-            sceneSetupAccuracyLowOpenedAt = sceneSetupClock; // задержка кива без цели ведётся от открытия шага (S130, T110af3b)
-            sceneSetupStage = SceneSetupStage.AccuracyLow;
-            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
-            preGame.SetSceneSetupHint(string.Empty); // поле содержания — только «Точность низка» и инструкция (S130, снимок T110af3c)
-            preGame.SetSceneSetupPassLine(string.Empty);
-            preGame.SetSceneSetupHold(0.0);
-            preGame.SetSceneSetupResult("Точность низка ("
-                + (sceneSetupLastMeanM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см)");
-            preGame.SetSceneSetupStatus("Кивните: повторить настройку\nПокачайте головой: сохранить как есть");
-        }
+        internal void BeginSceneSetupAccuracyLow() => roundSteps.BeginSceneSetupAccuracyLow(); // тело — в SceneSetupRoundSteps (T111f8sl18)
 
         /// <summary>
         /// Тик шага показов (S112, T110s2; зона места S128, T110af3b): рука читается из кадра
@@ -611,77 +455,7 @@ namespace PlayerTrial
         /// остановки; сигнал «Принято» (акцент и звук, 1,2 с); кольцо заполнения — по накоплению.
         /// Пять принятых показов — решатель места (SolveSceneSetup).
         /// </summary>
-        internal void StepSceneSetupPoints()
-        {
-            var pose = gestureDemoPose ?? NearestPoseForGestures();
-            var frame = sceneSetupTracker.Update(sceneSetupClock, pose);
-            var pointing = frame.Pointing;
-            var still = pointing.Hand != PointingHand.None && pointing.Still;
-            var stopDir = still
-                ? (pointing.StillTip - pointing.StillOrigin).Normalized()
-                : new DanceLab.Core.Scene.Vec3(0.0, 0.0, 1.0);
-
-            // Зона места (S128, T110af3b): первое место — центр первого круга — без зоны,
-            // игрок стоит, где показывал; остальные места принимают показы только в зоне
-            var offset = SceneSetupPlayerOffset();
-            sceneSetupPlayerOffsetM = offset ?? double.NaN;
-            if (!(sceneSetupRound == 1 && sceneSetupPlace == SceneSetupPlace.Center))
-            {
-                if (offset is { } inZoneOffset && SceneSetupZoneAccept(inZoneOffset))
-                {
-                    if (sceneSetupZoneAsked)
-                    {
-                        sceneSetupZoneAsked = false;
-                        UpdateSceneSetupUi(); // вернулся в зону: строка состояния снова «Точка N из 5»
-                    }
-                }
-                else
-                {
-                    sceneSetupZoneAsked = true;
-                    sceneSetupAccept.Reset(); // приём не кормится, удержание после возвращения с начала (S128)
-                    preGame.SetSceneSetupHold(0.0); // кольцо удержания нулевое
-                    preGame.SetSceneSetupStatus(SceneSetupZoneReturnText());
-                    return;
-                }
-            }
-
-            var accepted = sceneSetupAccept.Feed(sceneSetupClock, still, stopDir);
-            preGame.SetSceneSetupHold(sceneSetupAccept.Progress); // кольцо заполнения (S112)
-            if (!accepted)
-            {
-                return;
-            }
-
-            var (u, v) = SceneSetupTargets[sceneSetupPoint];
-            var aim = new ScreenAim(u, v, new AimRay(
-                pointing.StillOrigin, (pointing.StillTip - pointing.StillOrigin).Normalized()));
-            sceneSetupAims.Add(aim);
-            sceneSetupPassAims.Add(aim);
-            // центр настройки (S128, T110af3b): середина плеч кадра принятого показа центра первого круга
-            if (sceneSetupRound == 1 && sceneSetupPlace == SceneSetupPlace.Center
-                && SceneSetupPlayerPosition() is { } player)
-            {
-                sceneSetupCenterSamples.Add((player.X, player.Z));
-            }
-
-            var tip = pointing.StillTip - pointing.StillOrigin;
-            var offsetM = sceneSetupActing is { } actingPlane ? ScreenSolver.ResidualM(actingPlane, aim) : double.NaN;
-            var report = SceneSetupPointReport.Lines(tip, sceneSetupRound, sceneSetupPlace, sceneSetupPoint,
-                SceneSetupTargets.Length, offsetM);
-            SayDebug(report.Debug);
-            journal?.Note("event", report.Journal); // приём точки (T110ad2, контракт «Явные причины»)
-            preGame.SetSceneSetupResult("Принято");
-            sceneSetupAcceptedUntil = sceneSetupClock + 1.2;
-            System.Media.SystemSounds.Asterisk.Play();
-            sceneSetupPoint++;
-            if (sceneSetupPoint < SceneSetupTargets.Length)
-            {
-                UpdateSceneSetupUi();
-                return;
-            }
-
-            SolveSceneSetup();
-        }
+        internal void StepSceneSetupPoints() => pointsStep.StepSceneSetupPoints(); // тело — в SceneSetupPointsStep (T111f8sl18)
 
         /// <summary>Полная настройка закончена (успех или выход): экран закрывается, главное меню.</summary>
         internal void FinishSceneSetup()
@@ -703,7 +477,7 @@ namespace PlayerTrial
         {
             sceneSetupActive = false;
             sceneSetupPauseUntil = -1.0;
-            sceneSetupDoneUntil = -1.0; // шага итога нет (S126, T110ac)
+            roundState.SceneSetupDoneUntil = -1.0; // шага итога нет (S126, T110ac)
             sceneSetupAccept.Reset();
         }
 
