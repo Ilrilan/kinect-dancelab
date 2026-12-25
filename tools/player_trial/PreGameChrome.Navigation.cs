@@ -402,5 +402,9 @@ namespace PlayerTrial
             breadcrumbs.Text = ScreenTitles.For(CurrentScreen, stubTitle, genreCode,
                 currentRecord == null ? null : RecordTitle(currentRecord));
         }
+
+        // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
+        /// <summary>Экран, с которого открыты профили: «Назад» возвращает на него (S67, T72a).</summary>
+        public PreGameScreen ProfileReturnScreen { get; private set; } = PreGameScreen.Records;
     }
 }

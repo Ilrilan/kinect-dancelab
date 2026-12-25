@@ -159,5 +159,12 @@ namespace PlayerTrial
             HeaderPlateOffsets.Apply(root, noButton, backButton, profileButton, headerGearButton, headerRightPanel, header);
         }
 
+
+        // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
+        // Шапка называет обоих игроков (specs/player/trial-duel.md, S2, T107c): текст плашки
+        // профиля — «Аня и Михаил» вместо имени текущего профиля.
+        private bool duoHeaderOn;
+        private string duoHeaderText = string.Empty;
+        private string profilePlateText = string.Empty;
     }
 }

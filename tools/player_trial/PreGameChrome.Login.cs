@@ -856,5 +856,68 @@ namespace PlayerTrial
             button.Click += (s, e) => onClick();
             loginButtons.Children.Add(button);
         }
+
+        // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
+        /// <summary>Сенсор запущен из последнего SetSensor: доступна кнопка «Перезаписать мерки» (S67, T71).</summary>
+        private bool sensorRunning;
+        /// <summary>Сцены входа (S122, T110g): холст панели «Эталон» и холст панели «Вы», оба одним
+        /// статичным видом; в панели «Вы» эталон невидим (ReferenceOpacity 0) и задаёт камеру.</summary>
+        private readonly GhostCanvas loginLeaderScene;
+        private readonly GhostCanvas loginUserScene;
+        /// <summary>Заголовок блока состояния входа (S63, T72a).</summary>
+        private readonly TextBlock loginHeading;
+        /// <summary>Строка пояснения под заголовком входа (S63, T72a).</summary>
+        private readonly TextBlock loginNote;
+        /// <summary>Полоса прогресса человека: заполнение меняет UpdateLoginState (S63, T72a).</summary>
+        private readonly Border loginProgress;
+        /// <summary>Ряд кнопок входа с переносом по ширине блока состояния (T110g3):
+        /// перестраивает UpdateLoginState (S63, T72a).</summary>
+        private readonly WrapPanel loginButtons;
+        /// <summary>Ключ состояния ряда кнопок входа (T110z4): ряд перестраивается только при смене
+        /// состояния, иначе кнопка под мышью заменяется новой между нажатием и отпусканием и клик
+        /// не завершается. Show сбрасывает ключ при показе экрана входа.</summary>
+        private string? loginButtonsKey;
+        /// <summary>Спокойный текст «Встаньте перед сенсором» поверх холста панели «Вы» (S122, T110g):
+        /// виден, только когда кадра игрока нет; строится в BuildLoginUserSceneHost.</summary>
+        private TextBlock loginStandText = null!;
+        /// <summary>Руководитель последнего SetRitualScene (S122, T110g): после смены ширины панелей
+        /// статичный вид переигрывается, если руководитель уже подан.</summary>
+        private CanonicalFrame? ritualLeader;
+        private readonly TextBlock duoLeftLine = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
+        private readonly TextBlock duoRightLine = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
+        /// <summary>Вход вдвоём показан: сцена и блок состояния на две строки.</summary>
+        private bool duoLoginOn;
+        private string duoHeading = string.Empty;
+        private string duoNote = string.Empty;
+        private string duoLeftLineText = string.Empty;
+        private string duoRightLineText = string.Empty;
+        private double duoLeftProgress01;
+        private double duoRightProgress01;
+        private DuoSlotButtons duoLeftButtons = DuoSlotButtons.None;
+        private DuoSlotButtons duoRightButtons = DuoSlotButtons.None;
+        /// <summary>«Играть вдвоём» показана: за обоими местами закреплены профили (T107c2).</summary>
+        private bool duoPlayVisible;
+        /// <summary>«Войти вдвоём» на одиночном входе: счёт окончен, в кадре два человека и больше (T107c2).</summary>
+        private bool duoJoinOffer;
+        /// <summary>Вопрос «Играем вдвоём?» на одиночном входе (trial-duel-change, T110z1): в кадре
+        /// двое и больше, счёт одного не окончен; вход вдвоём только после явного «да». В режиме
+        /// перезаписи мерок и в режиме вдвоём вопрос не рисуется.</summary>
+        private bool loginDuoConfirmOffer;
+        /// <summary>Состояние ритуала из последнего SetRitual (S63, T72a).</summary>
+        private RitualState ritualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
+        /// <summary>Совпадение мерок с профилями из последнего SetRitual (S63, T72a).</summary>
+        private ProfileMatch ritualMatch = new ProfileMatch(null, 0.0);
+        /// <summary>Подсказка окна из последнего SetRitual: показывается вместо приглашения (S63, T72a).</summary>
+        private string ritualHint = string.Empty;
+        /// <summary>Счёт руководителя из последнего SetRitualScene (S63, T72a).</summary>
+        private int leaderCount;
+        /// <summary>Подпись счёта руководителя из последнего SetRitualScene (S63, T72a).</summary>
+        private string leaderCaption = string.Empty;
+        /// <summary>Режим перезаписи мерок: вход открыт с экрана профиля (S67, T72a).</summary>
+        private bool remeasureMode;
+        /// <summary>Ответ голосом без места на входе вдвоём (T110aa, S23): истина — «да»,
+        /// ложь — «нет»; голос не знает, кто сказал, адресата и однозначность решает окно
+        /// (DuoLoginAnswers.Decide).</summary>
+        public event Action<bool>? DuoAnswerRequested;
     }
 }

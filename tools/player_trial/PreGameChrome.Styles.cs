@@ -275,5 +275,37 @@ namespace PlayerTrial
 
             return cards;
         }
+
+        // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
+        /// <summary>Записи каталога из последнего SetRecords (S64).</summary>
+        private List<RecordEntry> records = new List<RecordEntry>();
+        /// <summary>Выбранный стиль из последнего SetRecords/SetGenre (S64).</summary>
+        private string genreCode = "LO";
+        /// <summary>Выбранная вкладка класса (T95, раздел 6): true — «Продвинутые», false — «Базовые»;
+        /// SetGenre выбор класса сохраняет (раздел 3).</summary>
+        private bool classAdvanced;
+        /// <summary>Выбран класс «Полные» (T95, SetClass; T98, раздел 12): вкладка показывает
+        /// карточки танцев — по одной на запись Full.</summary>
+        private bool classFull;
+        /// <summary>Число карточек записей на странице (S144): пять в ряду 2.</summary>
+        private const int CardsPerPage = 5;
+        /// <summary>Стилей на странице экрана «Стиль» (S143, редакция 3): пять в полосе,
+        /// четыре страницы (5, 5, 5, 4).</summary>
+        private const int StylesPerPage = 5;
+        /// <summary>Показанная страница стилей с нуля (S143): входу на экран открывает первую.</summary>
+        private int stylesPage;
+        /// <summary>Показанная страница карточек записей с нуля (S144, T98): входу на экран,
+        /// смене стиля и класса открывает первую страницу.</summary>
+        private int recordsPage;
+        /// <summary>Заголовки карточек показанной страницы в порядке показа (S144; T98, пункт 10).</summary>
+        private readonly List<string> cardTitles = new List<string>();
+        /// <summary>Кнопка «‹» листания стилей (S143); одной страницы нет — null.</summary>
+        private Button? stylesPrevButton;
+        /// <summary>Кнопка «›» листания стилей (S143); одной страницы нет — null.</summary>
+        private Button? stylesNextButton;
+        /// <summary>Названия кнопок стилей показанной страницы в порядке (S143); перестраивает RebuildStyles.</summary>
+        private readonly List<string> styleButtonTitles = new List<string>();
+        /// <summary>Название выбранной кнопки стиля из последнего RebuildStyles (S143); нет — null.</summary>
+        private string? selectedStyleButtonTitle;
     }
 }

@@ -285,5 +285,49 @@ namespace PlayerTrial
                 sceneCheckLaterButton = FindBandButton("Позже");
             }
         }
+
+        // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
+        /// <summary>Экран быстрой проверки сцены (specs/player/trial-scene.md, S114, T109s;
+        /// сетка жестов T109t4): макет телевизора 16:9 на колонках 1-4 от ряда 1 до ряда 2,
+        /// тексты и «Позже» в колонке 5; шапка общая.</summary>
+        private readonly Grid sceneCheckScreen = new Grid { Visibility = Visibility.Collapsed };
+        /// <summary>Счётчик точек быстрой проверки: «1 из 3»; вне проверки пусто.</summary>
+        private TextBlock sceneCheckCounter = new TextBlock();
+        /// <summary>Строка результата быстрой проверки: средняя ошибка и вердикт.</summary>
+        private TextBlock sceneCheckResult = new TextBlock();
+        /// <summary>Подсказка «Покажите рукой на точки и держите, пока не заполнится кольцо»
+        /// в колонке 5 ряда 1 (T109t4; полный текст — T110s3).</summary>
+        private TextBlock sceneCheckHint = new TextBlock();
+        /// <summary>Область макета проверки: колонки 1-4 от ряда 1 до ряда 2; размер макета
+        /// ведёт UpdateSceneCheckMockSize.</summary>
+        private Grid sceneCheckViewHost = new Grid();
+        /// <summary>Подсвеченная точка в долях макета (S114): запоминается, чтобы пересчитать
+        /// позицию при смене размера макета (T109t4).</summary>
+        private double sceneCheckPointU = 0.5;
+        private double sceneCheckPointV = 0.5;
+        /// <summary>Кнопка «Позже» колонки 5 ряда 2 (S114): размером в ячейку, цель жеста.</summary>
+        private Button? sceneCheckLaterButton;
+        /// <summary>Кнопка «Настроить сцену» колонки 4 ряда 2 в состоянии «экрана сцены нет»
+        /// (S114, T110b): размером в ячейку, цель жеста; вне этого состояния null.</summary>
+        private Button? sceneCheckSetupButton;
+        /// <summary>Экран проверки в состоянии «экрана сцены нет» (S114, T110b): истина —
+        /// предложение «Настроить сцену»/«Позже» с ответом головой; ложь — проверка точками.</summary>
+        private bool sceneCheckNoScreen;
+        /// <summary>Экран проверки в состоянии «ошибка выше допуска» (S114, T110s3): истина —
+        /// те же кнопки «Настроить сцену»/«Позже» и ответ головой, что без экрана; тексты
+        /// подсказки, счётчика и результата проверки остаются.</summary>
+        private bool sceneCheckOverTolerance;
+        /// <summary>Заполнение кольца удержания проверки (S114, T110s3): дуга растёт с
+        /// накоплением, наружный диаметр 48 пикселей; геометрию строит ApplySceneCheckRing.</summary>
+        private readonly Path sceneCheckRing = new Path
+        {
+            StrokeThickness = 6,
+            Visibility = Visibility.Hidden,
+        };
+        /// <summary>Доля заполнения кольца удержания из последнего SetSceneCheckHold, 0..1 (S114, T110s3).</summary>
+        private double sceneCheckRingProgress;
+        /// <summary>Подсказка предложения без экрана в строке состояния (specs/player/trial-labels.md,
+        /// «Ответ головой…», S121, T110b).</summary>
+        internal const string SceneCheckNoScreenHint = "Кивните: настроить. Покачайте головой: позже";
     }
 }

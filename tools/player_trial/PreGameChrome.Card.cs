@@ -493,5 +493,51 @@ namespace PlayerTrial
         private static FrameworkElement MakeStars(int? stars, double size = 22) => RecordCardStars.MakeStars(stars, size);
         /// <summary>Длительность записи «м:сс» из DurationSec (S65, T68).</summary>
         private static string FormatDuration(double seconds) => RecordCardStars.FormatDuration(seconds);
+
+        // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
+        /// <summary>Запись из последнего SetRecord; нет — карточка пуста (S65, T69).</summary>
+        private RecordEntry? currentRecord;
+        /// <summary>Исполнения связки из последнего SetTakes (T95, раздел 7); пусто — ряда нет.</summary>
+        private IReadOnlyList<RecordEntry> takes = new List<RecordEntry>();
+        /// <summary>Текущее исполнение из последнего SetTakes: подсветка ряда (T95, раздел 7).</summary>
+        private RecordEntry? takeCurrent;
+        /// <summary>Скорость из последнего SetSpeed; вне ступеней — null, ни одна кнопка не подсвечена (S92, T93).</summary>
+        private double? shownSpeed;
+        // Переключатель числа игроков на карточке записи (specs/player/trial-duel.md, раздел 4, T107c;
+        // S145, T109lc): цели «Один» и «Вдвоём» ряда 2; видны только при duo (содержание
+        // trial-duel остаётся в силе), выбор действуют на запуск попытки.
+        private bool duoCardOn;
+        private int playersCountShown = 2;
+        private Button? playersOneButton;
+        private Button? playersTwoButton;
+        private Button? cameraCardButton;
+        private Button? takePrevButton;
+        private Button? takeNextButton;
+        /// <summary>Второй ракурс из последнего SetViewsState (S132, T109zc): код камеры «c01»..«c09».</summary>
+        private string shownSecondCamera = "c03";
+        /// <summary>Карточка записи в поле содержания (S145, T110y2): название, сложность,
+        /// число камер, исполнение и ракурс; строит BuildRecordCard.</summary>
+        private Border? recordCard;
+        /// <summary>Доступные положения ракурса из последнего SetCameraPositions (S146, T109lc):
+        /// с видео только положения с файлом; без списка — все девять.</summary>
+        private IReadOnlyList<int> cameraPositions = new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        /// <summary>Текст строки состояния карточки записи или экрана «Ракурс» (S145, S146, T109lc):
+        /// название, сложность по показателям, исполнение и ракурс; для проверок регрессии.</summary>
+        private string recordStatusText = string.Empty;
+        /// <summary>Положение ракурса из последнего SetViewCamera (раздел 13, T108c); применяет
+        /// RebuildRecord, как shownSpeed у ряда «Скорость».</summary>
+        private string shownViewCamera = "c01"; // умолчание «актёр лицом в камеру» (раздел 13, T109b)
+        /// <summary>Число доступных положений из последнего SetViewCamera (T108c): меньше двух —
+        /// обе кнопки выключены.</summary>
+        private int shownViewAvailable = 9;
+        /// <summary>Оформление из последнего SetViewCamera (T108c): игра — «Ракурс 5», отладка —
+        /// «Ракурс c05».</summary>
+        private bool shownViewGameForm;
+        /// <summary>Кнопка ступени ряда «Скорость» на карточке записи (S92, T93): значение ступени.</summary>
+        public event Action<double>? SpeedSelected;
+        /// <summary>Высота площади для строителей содержания (T110y2): до первой разметки окна
+        /// ActualHeight равен нулю — берётся высота окна по умолчанию 780 («Считалка»); шрифты
+        /// карточек пересчитывает перестройка экрана.</summary>
+        private double LayoutHeight => root.ActualHeight > 0 ? root.ActualHeight : 780.0;
     }
 }

@@ -638,5 +638,27 @@ namespace PlayerTrial
                 }
             }
         }
+
+        // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
+        /// <summary>Таблица «Параметров сцены» (specs/player/trial-scene.md, S117, T109t1):
+        /// в ряду 1 двумя блоками по семь строк (T109t4), целей жеста в таблице нет.</summary>
+        private readonly Grid sceneParamsTable = new Grid { Visibility = Visibility.Collapsed };
+        /// <summary>Сцена из последнего SetScene (S110, T109t1): значения таблицы; её ведёт окно.</summary>
+        private SceneSettings sceneData = SceneSettings.Empty;
+        /// <summary>Кнопки ступеней диагонали показанного экрана; перестраивает RebuildSceneParams.</summary>
+        private readonly List<Button> diagonalButtons = new List<Button>();
+        /// <summary>Подписи ступеней диагонали показанного экрана («43», «50», …) — для проверок регрессии.</summary>
+        private readonly List<string> diagonalButtonTitles = new List<string>();
+        /// <summary>Подпись подсвеченной ступени из последнего RebuildSceneParams; нет — null.</summary>
+        private string? selectedDiagonalButtonTitle;
+        /// <summary>Выбранная ступень диагонали в дюймах; до выбора — null: «Сохранить» ничего не пишет.</summary>
+        private double? selectedDiagonal;
+        /// <summary>Кнопка «Сохранить» ряда 2 (S117, T109t1); экрана нет — null.</summary>
+        private Button? sceneParamsSaveButton;
+        /// <summary>Текст таблицы «Параметров сцены» из последнего RebuildSceneParams — для
+        /// проверок регрессии; сцены нет — «Сцена не настроена».</summary>
+        private string sceneParamsText = string.Empty;
+        /// <summary>Шрифт таблицы «Параметров сцены» (T109t4): 0,023 высоты площади.</summary>
+        private double sceneParamsFontPx = 14.0;
     }
 }

@@ -77,13 +77,6 @@ namespace PlayerTrial
         /// StripMath.Slots (подвид `BandFrame`, T111f8l); партиалы вида читают её напрямую.</summary>
         private Grid bandPanel => band.BandPanel;
 
-        /// <summary>Кнопки полосы в порядке SetBand (T110y1) (подвид `BandFrame`, T111f8l).</summary>
-        private List<Button> bandButtons => band.BandButtons;
-
-        /// <summary>Надписи кнопок полосы в порядке (T110y1); перестраивает SetBand
-        /// (подвид `BandFrame`, T111f8l).</summary>
-        private IReadOnlyList<string> bandTitles => band.BandTitles;
-
         /// <summary>Рамка с полосой (T110y1) показана: истина на экранах с жестами, ложь на
         /// входе — там пустая строка подсказки остаётся пустой (T110y1b); ведёт UseBandFrame
         /// (подвид `BandFrame`, T111f8l).</summary>
@@ -96,21 +89,6 @@ namespace PlayerTrial
         /// <summary>Строка состояния (подсказки окна, «Считалка»).</summary>
         private readonly TextBlock statusHint = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
 
-        /// <summary>Экран быстрой проверки сцены (specs/player/trial-scene.md, S114, T109s;
-        /// сетка жестов T109t4): макет телевизора 16:9 на колонках 1-4 от ряда 1 до ряда 2,
-        /// тексты и «Позже» в колонке 5; шапка общая.</summary>
-        private readonly Grid sceneCheckScreen = new Grid { Visibility = Visibility.Collapsed };
-
-        /// <summary>Счётчик точек быстрой проверки: «1 из 3»; вне проверки пусто.</summary>
-        private TextBlock sceneCheckCounter = new TextBlock();
-
-        /// <summary>Строка результата быстрой проверки: средняя ошибка и вердикт.</summary>
-        private TextBlock sceneCheckResult = new TextBlock();
-
-        /// <summary>Подсказка «Покажите рукой на точки и держите, пока не заполнится кольцо»
-        /// в колонке 5 ряда 1 (T109t4; полный текст — T110s3).</summary>
-        private TextBlock sceneCheckHint = new TextBlock();
-
         /// <summary>Макет экрана телевизора 16:9 с подсвеченной точкой (S114, T109s): наибольший
         /// прямоугольник 16:9 области колонок 1-4 от ряда 1 до ряда 2 (T109t4).</summary>
         private Canvas sceneCheckView = new Canvas();
@@ -119,34 +97,8 @@ namespace PlayerTrial
         /// тёмном фоне (T109t4).</summary>
         private Border sceneCheckFrame = new Border();
 
-        /// <summary>Область макета проверки: колонки 1-4 от ряда 1 до ряда 2; размер макета
-        /// ведёт UpdateSceneCheckMockSize.</summary>
-        private Grid sceneCheckViewHost = new Grid();
-
         /// <summary>Подсвеченная точка на макете экрана: круг 24 пикселя акцентного цвета (S114).</summary>
         private Ellipse sceneCheckPoint = new Ellipse();
-
-        /// <summary>Подсвеченная точка в долях макета (S114): запоминается, чтобы пересчитать
-        /// позицию при смене размера макета (T109t4).</summary>
-        private double sceneCheckPointU = 0.5;
-
-        private double sceneCheckPointV = 0.5;
-
-        /// <summary>Кнопка «Позже» колонки 5 ряда 2 (S114): размером в ячейку, цель жеста.</summary>
-        private Button? sceneCheckLaterButton;
-
-        /// <summary>Кнопка «Настроить сцену» колонки 4 ряда 2 в состоянии «экрана сцены нет»
-        /// (S114, T110b): размером в ячейку, цель жеста; вне этого состояния null.</summary>
-        private Button? sceneCheckSetupButton;
-
-        /// <summary>Экран проверки в состоянии «экрана сцены нет» (S114, T110b): истина —
-        /// предложение «Настроить сцену»/«Позже» с ответом головой; ложь — проверка точками.</summary>
-        private bool sceneCheckNoScreen;
-
-        /// <summary>Экран проверки в состоянии «ошибка выше допуска» (S114, T110s3): истина —
-        /// те же кнопки «Настроить сцену»/«Позже» и ответ головой, что без экрана; тексты
-        /// подсказки, счётчика и результата проверки остаются.</summary>
-        private bool sceneCheckOverTolerance;
 
         /// <summary>Кольцо заполнения удержания вокруг подсвеченной точки проверки (S114, T110s3):
         /// контур будущего кольца (наружный диаметр вдвое больше кружка, 48 пикселей), как на
@@ -159,63 +111,11 @@ namespace PlayerTrial
             Visibility = Visibility.Hidden,
         };
 
-        /// <summary>Заполнение кольца удержания проверки (S114, T110s3): дуга растёт с
-        /// накоплением, наружный диаметр 48 пикселей; геометрию строит ApplySceneCheckRing.</summary>
-        private readonly Path sceneCheckRing = new Path
-        {
-            StrokeThickness = 6,
-            Visibility = Visibility.Hidden,
-        };
-
-        /// <summary>Доля заполнения кольца удержания из последнего SetSceneCheckHold, 0..1 (S114, T110s3).</summary>
-        private double sceneCheckRingProgress;
-
-        /// <summary>Таблица «Параметров сцены» (specs/player/trial-scene.md, S117, T109t1):
-        /// в ряду 1 двумя блоками по семь строк (T109t4), целей жеста в таблице нет.</summary>
-        private readonly Grid sceneParamsTable = new Grid { Visibility = Visibility.Collapsed };
-
-        /// <summary>Сцена из последнего SetScene (S110, T109t1): значения таблицы; её ведёт окно.</summary>
-        private SceneSettings sceneData = SceneSettings.Empty;
-
         /// <summary>Ступени диагонали ряда 2 (S117, T109t1). Бриф ведущего проекта называет пять
         /// ступеней 43/50/55/65/75 в четырёх колонках и «Сохранить» в пятой: шесть целей ряда не
         /// помещаются (зоны 0,25 H с зазором 0,10 H — Fits ложь), поэтому ступеней четыре, «75»
         /// отложено до решения ведущего проекта (расхождение — в отчёте T109t1).</summary>
         private static readonly double[] DiagonalSteps = { 43, 50, 55, 65 };
-
-        /// <summary>Кнопки ступеней диагонали показанного экрана; перестраивает RebuildSceneParams.</summary>
-        private readonly List<Button> diagonalButtons = new List<Button>();
-
-        /// <summary>Подписи ступеней диагонали показанного экрана («43», «50», …) — для проверок регрессии.</summary>
-        private readonly List<string> diagonalButtonTitles = new List<string>();
-
-        /// <summary>Подпись подсвеченной ступени из последнего RebuildSceneParams; нет — null.</summary>
-        private string? selectedDiagonalButtonTitle;
-
-        /// <summary>Выбранная ступень диагонали в дюймах; до выбора — null: «Сохранить» ничего не пишет.</summary>
-        private double? selectedDiagonal;
-
-        /// <summary>Кнопка «Сохранить» ряда 2 (S117, T109t1); экрана нет — null.</summary>
-        private Button? sceneParamsSaveButton;
-
-        /// <summary>Кнопка «Готов» шага итога (S126, T110ac); другой шаг или экран — null.</summary>
-        private Button? sceneSetupDoneButton;
-
-        /// <summary>Удержание, поданное окном через SetTuning (specs/player/trial-settings.md,
-        /// T110ae2); текст значения строит RebuildSettings.</summary>
-        private double holdSec = TuningSettings.DefaultHoldSec;
-
-        /// <summary>Кнопки «−» и «+» полосы экрана настроек (S2, T110ae3); другого экрана — null
-        /// (сбрасываются в Show, замечание критика T110ac, пункт 6).</summary>
-        private Button? settingsMinusButton;
-        private Button? settingsPlusButton;
-
-        /// <summary>Текст значения удержания из последнего RebuildSettings (S2) — для проверок.</summary>
-        private string settingsHoldValueText = string.Empty;
-
-        /// <summary>Текст таблицы «Параметров сцены» из последнего RebuildSceneParams — для
-        /// проверок регрессии; сцены нет — «Сцена не настроена».</summary>
-        private string sceneParamsText = string.Empty;
 
         /// <summary>Экран полной настройки сцены (S112, S113, T109t2): макет и колонка текста
         /// стоят парой по центру площади (T109t4), кнопки шагов строит RebuildSceneSetup в ряду 2.</summary>
@@ -232,11 +132,6 @@ namespace PlayerTrial
         /// <summary>Колонка текста полной настройки (подсказка, счётчик, результат): ширина
         /// не меньше 0,34 ширины площади (T109t4).</summary>
         private StackPanel sceneSetupTexts = new StackPanel();
-
-        /// <summary>Пара «макет + колонка текста» полной настройки (S112, T109t4): в рамке с
-        /// полосой стоит по центру поля содержания — пересаживает RebuildSceneSetup (T110y3b);
-        /// на шаге показов скрыта (макет не рисуется, тексты в верхней полосе, S112).</summary>
-        private StackPanel sceneSetupPair = new StackPanel();
 
         /// <summary>Слой точек шага показов (S112, T110s2): кружки пяти точек поверх экрана
         /// в долях игрового поля (та же система координат, что у курсора жеста) и кольцо
@@ -277,79 +172,6 @@ namespace PlayerTrial
             (0.5, 0.5), (0.15, 0.85), (0.85, 0.85), (0.85, 0.15), (0.15, 0.15)
         };
 
-        /// <summary>Номер подсвеченной точки шага показов из последнего SetSceneSetupPoint, 0..4 (S112, T110s2).</summary>
-        private int sceneSetupPointIndex;
-
-        /// <summary>Подсвеченная точка шага показов в долях игровой площади (S112, T110s2):
-        /// запоминается для пересчёта при смене размера.</summary>
-        private double sceneSetupPointU = 0.5;
-
-        private double sceneSetupPointV = 0.5;
-
-        /// <summary>Подсказка шага полной настройки (S112, T109t2); размер 0,03 высоты площади
-        /// полужирным ведёт UpdateSceneSetupMetrics (T109t4); текст ведёт окно.</summary>
-        private readonly TextBlock sceneSetupHint = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.TextColor));
-
-        /// <summary>Счётчик точек полной настройки («Точка 2 из 5», S112, T110s2); размер 0,023
-        /// высоты площади ведёт UpdateSceneSetupMetrics (T109t4); текст ведёт окно.</summary>
-        private readonly TextBlock sceneSetupCounter = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
-
-        /// <summary>Строка прохода («Круг N из 2 · место», S113, T110s2); размер 0,023 высоты площади;
-        /// текст ведёт окно.</summary>
-        private readonly TextBlock sceneSetupPassLine = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
-
-        /// <summary>Строка результата полной настройки акцентом («Принято», «Сцена настроена»,
-        /// «Точность низка (N см)», S112, S113, T109t2); размер 0,026 высоты площади (T109t4);
-        /// текст ведёт окно.</summary>
-        private readonly TextBlock sceneSetupResult = GameStyle.MakeText(string.Empty, 16, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
-
-        /// <summary>Подпись «Точка N из 5» шага показов (S112, T110s2): раздельная строка
-        /// верхней полосы под подсказкой, шрифт 0,023 высоты площади; текст ведёт окно через
-        /// SetSceneSetupStatus — на шаге показов она не занимает строку подсказки (T110y3b).</summary>
-        private readonly TextBlock sceneSetupPointLine = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
-
-        private string sceneSetupPointLineText = string.Empty;
-
-        /// <summary>Верхняя полоса шага показов (S112, T110s2; правка первого контура T110s2,
-        /// T110y3b): подсказка, подписи «Точка N из 5» и «Круг N из 2 · место» и результат стоят
-        /// колонкой в верхних 0,12 высоты площади — ниже шапки, на плашки, заголовок и кружки
-        /// не наезжают; тексты переносит SetSceneSetupStep.</summary>
-        private readonly StackPanel sceneSetupTopStrip = new StackPanel
-        {
-            IsHitTestVisible = false,
-            Visibility = Visibility.Hidden,
-        };
-
-        /// <summary>Доля заполнения кольца удержания из последнего SetSceneSetupHold, 0..1 (S112, T110s2).</summary>
-        private double sceneSetupRingProgress;
-
-        /// <summary>Доля ширины и высоты игровой площади: кружки точек и полоса текстов
-        /// стоят от неё, как курсор жеста (S112, T110s2); ведёт UpdateSceneSetupMetrics.</summary>
-        private double sceneSetupAreaWidth;
-
-        private double sceneSetupAreaHeight;
-
-        /// <summary>Шаг полной настройки из последнего SetSceneSetupStep; ряд 2 строит RebuildSceneSetup.</summary>
-        private SceneSetupStep sceneSetupStep = SceneSetupStep.Diagonal;
-
-        /// <summary>Выбранная ступень диагонали полной настройки в дюймах; до выбора — ступень
-        /// текущей диагонали сцены или 65 (S112, T109t2).</summary>
-        private double? selectedSetupDiagonal;
-
-        /// <summary>Ступени диагонали кнопок полосы шага Diagonal в порядке кнопок (T111f2c3):
-        /// запоминаются при создании в RebuildSceneSetup, подсветка сравнивает значения;
-        /// «Дальше ›» стоит после ступеней и своей ступени не имеет.</summary>
-        private readonly List<double> setupDiagonalSteps = new List<double>();
-
-        /// <summary>Текст подсказки, счётчика, строки прохода и результата полной настройки — для проверок регрессии.</summary>
-        private string sceneSetupHintText = string.Empty;
-
-        private string sceneSetupCounterText = string.Empty;
-
-        private string sceneSetupPassLineText = string.Empty;
-
-        private string sceneSetupResultText = string.Empty;
-
         /// <summary>Панель шага места (S128, T110af3a): заголовок и вторая строка в поле
         /// содержания вместо пары «макет + колонка»; в поле содержания её пересаживает
         /// RebuildSceneSetup, видимость ведёт ApplySceneSetupStepVisuals.</summary>
@@ -364,11 +186,6 @@ namespace PlayerTrial
         /// T110af3a); текст ведёт окно через SetSceneSetupPlaceHint.</summary>
         private readonly TextBlock sceneSetupPlaceRemaining =
             GameStyle.MakeText(string.Empty, 16, GameStyle.Solid(GameStyle.DimColor));
-
-        /// <summary>Тексты заголовка и второй строки шага места — для проверок регрессии (S128, T110af3a).</summary>
-        private string sceneSetupPlaceTitleText = string.Empty;
-
-        private string sceneSetupPlaceRemainingText = string.Empty;
 
         /// <summary>Панель инструкции шага «Точность низка» (S130, T110af3a): три строки
         /// постоянным текстом под строкой результата в колонке текста; видна только на
@@ -385,10 +202,6 @@ namespace PlayerTrial
             GameStyle.MakeText("Можно голосом: „да“ или „нет“", 16, GameStyle.Solid(GameStyle.TextColor)),
         };
 
-        /// <summary>Экран 3D сцены (S118, T109t2): аксонометрия комнаты на SceneCanvas в строках
-        /// 2-4, целей нет, кроме шапки; подпись «Сцена не настроена» без экрана в сцене.</summary>
-        private readonly Grid scene3dScreen = new Grid { Visibility = Visibility.Collapsed };
-
         /// <summary>Холст аксонометрии 3D сцены (S118, T109t2); сцену ставит RebuildScene3d,
         /// живых людей подаёт окно на тиках.</summary>
         private readonly SceneCanvas scene3dCanvas = new SceneCanvas("3D сцена");
@@ -402,9 +215,6 @@ namespace PlayerTrial
 
         /// <summary>Шрифт счётчика и результата быстрой проверки (T109t4): 0,023 высоты площади.</summary>
         private double sceneCheckInfoPx = 18.0;
-
-        /// <summary>Шрифт таблицы «Параметров сцены» (T109t4): 0,023 высоты площади.</summary>
-        private double sceneParamsFontPx = 14.0;
 
         /// <summary>Шрифт «Сцена не настроена» на параметрах сцены (T109t4): 0,028 высоты площади.</summary>
         private double sceneParamsEmptyPx = 20.0;
@@ -427,10 +237,6 @@ namespace PlayerTrial
         /// занимает всё окно, шапки на входе нет.</summary>
         private readonly Grid loginScreen = new Grid { Visibility = Visibility.Collapsed };
 
-        /// <summary>Экран «Мерки» (S147, T109ld): таблица мерок выбранного игрока, целей нет,
-        /// кроме шапки; содержимое перестраивает RebuildMeasures.</summary>
-        private readonly Grid measuresScreen = new Grid { Visibility = Visibility.Collapsed };
-
         /// <summary>Заголовок экрана в центре шапки (S142): между «‹ Назад» и плашкой профиля.</summary>
         private readonly TextBlock breadcrumbs = new TextBlock
         {
@@ -452,23 +258,6 @@ namespace PlayerTrial
         /// входят в подсчёт отступа плашки от края (T109lb2).</summary>
         private readonly Button headerGearButton;
 
-        /// <summary>Записи каталога из последнего SetRecords (S64).</summary>
-        private List<RecordEntry> records = new List<RecordEntry>();
-
-        /// <summary>Выбранный стиль из последнего SetRecords/SetGenre (S64).</summary>
-        private string genreCode = "LO";
-
-        /// <summary>Выбранная вкладка класса (T95, раздел 6): true — «Продвинутые», false — «Базовые»;
-        /// SetGenre выбор класса сохраняет (раздел 3).</summary>
-        private bool classAdvanced;
-
-        /// <summary>Выбран класс «Полные» (T95, SetClass; T98, раздел 12): вкладка показывает
-        /// карточки танцев — по одной на запись Full.</summary>
-        private bool classFull;
-
-        /// <summary>Число карточек записей на странице (S144): пять в ряду 2.</summary>
-        private const int CardsPerPage = 5;
-
         /// <summary>Ступени скорости карточки записи (S145, T109lc): ряд 1, подписи с запятой
         /// по словарю меток (trial-labels.md раздел 1; тексты те же, что у GameChrome.SpeedSteps
         /// игрового экрана, T109le). Значения те же, что у ступеней игрового экрана.</summary>
@@ -480,175 +269,17 @@ namespace PlayerTrial
             ("2×", 2.0),
         };
 
-        /// <summary>Стилей на странице экрана «Стиль» (S143, редакция 3): пять в полосе,
-        /// четыре страницы (5, 5, 5, 4).</summary>
-        private const int StylesPerPage = 5;
-
-        /// <summary>Показанная страница стилей с нуля (S143): входу на экран открывает первую.</summary>
-        private int stylesPage;
-
-        /// <summary>Показанная страница карточек записей с нуля (S144, T98): входу на экран,
-        /// смене стиля и класса открывает первую страницу.</summary>
-        private int recordsPage;
-
-        /// <summary>Заголовки карточек показанной страницы в порядке показа (S144; T98, пункт 10).</summary>
-        private readonly List<string> cardTitles = new List<string>();
-
-        /// <summary>Кнопка «‹» листания стилей (S143); одной страницы нет — null.</summary>
-        private Button? stylesPrevButton;
-
-        /// <summary>Кнопка «›» листания стилей (S143); одной страницы нет — null.</summary>
-        private Button? stylesNextButton;
-
-        /// <summary>Названия кнопок стилей показанной страницы в порядке (S143); перестраивает RebuildStyles.</summary>
-        private readonly List<string> styleButtonTitles = new List<string>();
-
-        /// <summary>Название выбранной кнопки стиля из последнего RebuildStyles (S143); нет — null.</summary>
-        private string? selectedStyleButtonTitle;
-
         /// <summary>Текущий экран из последнего Show (S64, T72a): нужен тику окна.</summary>
         public PreGameScreen CurrentScreen { get; private set; } = PreGameScreen.Login;
 
-        /// <summary>Экран, с которого открыты профили: «Назад» возвращает на него (S67, T72a).</summary>
-        public PreGameScreen ProfileReturnScreen { get; private set; } = PreGameScreen.Records;
-
-        /// <summary>Запись из последнего SetRecord; нет — карточка пуста (S65, T69).</summary>
-        private RecordEntry? currentRecord;
-
-        /// <summary>Исполнения связки из последнего SetTakes (T95, раздел 7); пусто — ряда нет.</summary>
-        private IReadOnlyList<RecordEntry> takes = new List<RecordEntry>();
-
-        /// <summary>Текущее исполнение из последнего SetTakes: подсветка ряда (T95, раздел 7).</summary>
-        private RecordEntry? takeCurrent;
-
-        /// <summary>Скорость из последнего SetSpeed; вне ступеней — null, ни одна кнопка не подсвечена (S92, T93).</summary>
-        private double? shownSpeed;
-
-        /// <summary>Хранилище профилей из последнего SetProfiles (S67, T71).</summary>
-        private ProfileStoreState profileState = ProfileStoreState.Empty;
-
-        /// <summary>Выбранный игрок экранов профилей; хранится, пока такой профиль есть (S67, T71).</summary>
-        private string? selectedProfileId;
-
-        /// <summary>Профиль в режиме правки; null — создаётся новый профиль (S67, T71).</summary>
-        private string? editingProfileId;
-
-        /// <summary>Профиль, для которого открыто подтверждение удаления (S67, T71).</summary>
-        private string? deleteProfileId;
-
         /// <summary>Имя в поле правки: переживает перестроение экрана при выборе цвета (S67, T71).</summary>
         private string editorName = string.Empty;
-
-        /// <summary>Цвет в правке: индекс палитры ProfilePalette (S67, T71).</summary>
-        private int editorColorIndex;
-
-        /// <summary>Сенсор запущен из последнего SetSensor: доступна кнопка «Перезаписать мерки» (S67, T71).</summary>
-        private bool sensorRunning;
-
-        /// <summary>Куда ведёт «‹ Назад» с экрана «Изменить» (S147, T109ld): «Профиль» у правки
-        /// существующего, «Кто играет» у создания со списка, у создания со входа закрытие экрана.</summary>
-        private PreGameScreen editBack = PreGameScreen.Profile;
-
-        /// <summary>Правка открыта со входа или карточки места входа вдвоём (T107c3): «Отмена» и
-        /// «‹ Назад» закрывают экраны профилей, куда ведёт окно (ProfileClosed).</summary>
-        private bool editBackCloses;
-
-        /// <summary>Кнопок на странице полосы «Кто играет» (S147, редакция 3, T110y2):
-        /// карточки игроков и последней кнопкой «Новый профиль», страницы по пять.</summary>
-        private const int ProfilesPerPage = 5;
-
-        /// <summary>Показанная страница «Кто играет» с нуля (S147): входу на экран открывает первую.</summary>
-        private int profilesPage;
-
-        /// <summary>Показанная страница «Истории» с нуля (S147): входу на экран открывает первую.</summary>
-        private int historyPage;
-
-        /// <summary>Показанная страница «Что потренировать» с нуля (S147): входу на экран открывает первую.</summary>
-        private int nextUpPage;
-
-        /// <summary>Строк-карточек на странице «Истории» и «Что потренировать» (S147; рамка
-        /// редакции 3, T110y3a): пять в ряду поля содержания, листание у края (S149).</summary>
-        private const int ListRowsPerPage = 5;
-
-        /// <summary>Имена карточек игроков показанной страницы в порядке показа (S147); перестраивает RebuildProfiles.</summary>
-        private readonly List<string> profileCardNames = new List<string>();
-
-        /// <summary>Кнопки-карточки игроков показанной страницы по имени профиля (S147); для регрессии.</summary>
-        private readonly Dictionary<string, Button> profileCardButtons = new Dictionary<string, Button>();
-
-        /// <summary>Имя карточки текущего игрока из последнего RebuildProfiles (S147): текущий отмечен; нет — null.</summary>
-        private string? markedProfileCard;
-
-        /// <summary>Сводка игрока в строке состояния «Профиля» из последнего RebuildProfile (S147).</summary>
-        private string profileStatusText = string.Empty;
-
-        /// <summary>Тексты строк-карточек «Истории» показанной страницы в порядке показа (S147);
-        /// перестраивает RebuildHistory.</summary>
-        private readonly List<string> historyRowTexts = new List<string>();
-
-        /// <summary>Кнопки-строки «Истории» показанной страницы в порядке показа (S147); для регрессии.</summary>
-        private readonly List<Button> historyRowButtons = new List<Button>();
-
-        /// <summary>Кнопки-строки «Что потренировать» показанной страницы в порядке показа (S147); для регрессии.</summary>
-        private readonly List<Button> nextUpRowButtons = new List<Button>();
-
-        /// <summary>История попыток профиля из последнего SetHistory (trial-history, раздел 6, T103d2a):
-        /// экран «История» и строка карточки записи; порядок времени — как прислало окно.</summary>
-        private IReadOnlyList<TrialAttempt> history = Array.Empty<TrialAttempt>();
-
-        /// <summary>Варианты «Что потренировать дальше» из последнего SetRecommendations (trial-history,
-        /// раздел 6, T103d2b) и каталог танцев для названий строк.</summary>
-        private IReadOnlyList<Recommendation> recommendations = Array.Empty<Recommendation>();
-
-        private readonly List<DanceRef> recommendCatalog = new List<DanceRef>();
-
-        /// <summary>Пояснение под вариантами (trial-history, разделы 5-6, T103d2b): шаблонная фраза или
-        /// текст модели и строка-примечание («Модель загружается…»); держится между сборками экрана,
-        /// чтобы ответ модели пережил перестройку; читает строка состояния «Что потренировать».</summary>
-        private string adviceMain = string.Empty;
-
-        private string? adviceNote;
-
-        /// <summary>Тексты строк-карточек «Что потренировать» последней сборки; проверка регрессии (T103d2b).</summary>
-        private readonly List<string> recommendRowTexts = new List<string>();
-
-        private Button? profileCancelButton;
-
-        /// <summary>Поле имени в панели правки; доступность «Сохранить» ведётся по его тексту (S67, T71).</summary>
-        private TextBox? editorNameField;
-
-        /// <summary>Кнопка «Сохранить» в панели правки (S67, T71).</summary>
-        private Button? editorSaveButton;
-
-        /// <summary>Сцены входа (S122, T110g): холст панели «Эталон» и холст панели «Вы», оба одним
-        /// статичным видом; в панели «Вы» эталон невидим (ReferenceOpacity 0) и задаёт камеру.</summary>
-        private readonly GhostCanvas loginLeaderScene;
-
-        private readonly GhostCanvas loginUserScene;
-
-        /// <summary>Заголовок блока состояния входа (S63, T72a).</summary>
-        private readonly TextBlock loginHeading;
-
-        /// <summary>Строка пояснения под заголовком входа (S63, T72a).</summary>
-        private readonly TextBlock loginNote;
 
         /// <summary>Цифра счёта руководителя (S63, T72a).</summary>
         private readonly TextBlock loginDigit;
 
         /// <summary>Подпись счёта рядом с цифрой (S63, T72a).</summary>
         private readonly TextBlock loginDigitCaption;
-
-        /// <summary>Полоса прогресса человека: заполнение меняет UpdateLoginState (S63, T72a).</summary>
-        private readonly Border loginProgress;
-
-        /// <summary>Ряд кнопок входа с переносом по ширине блока состояния (T110g3):
-        /// перестраивает UpdateLoginState (S63, T72a).</summary>
-        private readonly WrapPanel loginButtons;
-
-        /// <summary>Ключ состояния ряда кнопок входа (T110z4): ряд перестраивается только при смене
-        /// состояния, иначе кнопка под мышью заменяется новой между нажатием и отпусканием и клик
-        /// не завершается. Show сбрасывает ключ при показе экрана входа.</summary>
-        private string? loginButtonsKey;
 
         // Вход вдвоём (specs/player/trial-duel.md, раздел 4, T107c): вторая сцена — человек слева,
         // призрак-руководитель в центре, человек справа; блок состояния на две строки «Слева/Справа»,
@@ -675,14 +306,6 @@ namespace PlayerTrial
         /// вдвоём; в средней колонке, правее сцены входа вдвоём.</summary>
         private readonly StackPanel loginState;
 
-        /// <summary>Спокойный текст «Встаньте перед сенсором» поверх холста панели «Вы» (S122, T110g):
-        /// виден, только когда кадра игрока нет; строится в BuildLoginUserSceneHost.</summary>
-        private TextBlock loginStandText = null!;
-
-        /// <summary>Руководитель последнего SetRitualScene (S122, T110g): после смены ширины панелей
-        /// статичный вид переигрывается, если руководитель уже подан.</summary>
-        private CanonicalFrame? ritualLeader;
-
         private readonly GhostCanvas loginDuoLeft;
 
         private readonly GhostCanvas loginDuoCenter;
@@ -690,10 +313,6 @@ namespace PlayerTrial
         private readonly GhostCanvas loginDuoRight;
 
         private readonly StackPanel loginDuoPanel = new StackPanel { Visibility = Visibility.Collapsed };
-
-        private readonly TextBlock duoLeftLine = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
-
-        private readonly TextBlock duoRightLine = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
 
         private readonly Border duoLeftBar;
 
@@ -715,36 +334,6 @@ namespace PlayerTrial
 
         private readonly StackPanel duoRightExtra = new StackPanel { Orientation = Orientation.Horizontal };
 
-        /// <summary>Вход вдвоём показан: сцена и блок состояния на две строки.</summary>
-        private bool duoLoginOn;
-
-        private string duoHeading = string.Empty;
-
-        private string duoNote = string.Empty;
-
-        private string duoLeftLineText = string.Empty;
-
-        private string duoRightLineText = string.Empty;
-
-        private double duoLeftProgress01;
-
-        private double duoRightProgress01;
-
-        private DuoSlotButtons duoLeftButtons = DuoSlotButtons.None;
-
-        private DuoSlotButtons duoRightButtons = DuoSlotButtons.None;
-
-        /// <summary>«Играть вдвоём» показана: за обоими местами закреплены профили (T107c2).</summary>
-        private bool duoPlayVisible;
-
-        /// <summary>«Войти вдвоём» на одиночном входе: счёт окончен, в кадре два человека и больше (T107c2).</summary>
-        private bool duoJoinOffer;
-
-        /// <summary>Вопрос «Играем вдвоём?» на одиночном входе (trial-duel-change, T110z1): в кадре
-        /// двое и больше, счёт одного не окончен; вход вдвоём только после явного «да». В режиме
-        /// перезаписи мерок и в режиме вдвоём вопрос не рисуется.</summary>
-        private bool loginDuoConfirmOffer;
-
         /// <summary>«Да, вдвоём» вопроса — постоянная кнопка: ряд входа перестраивается каждым
         /// тиком ритуала, клик ведёт событие один раз (trial-duel-change, T110z1).</summary>
         private readonly Button duoConfirmButton;
@@ -756,54 +345,14 @@ namespace PlayerTrial
         /// T107c3): «Отмена» карточки ведёт на вход вдвоём, экран возврата решает окно.</summary>
         private bool loginDuoCreateMode;
 
-        // Переключатель числа игроков на карточке записи (specs/player/trial-duel.md, раздел 4, T107c;
-        // S145, T109lc): цели «Один» и «Вдвоём» ряда 2; видны только при duo (содержание
-        // trial-duel остаётся в силе), выбор действуют на запуск попытки.
-        private bool duoCardOn;
-
-        private int playersCountShown = 2;
-
-        private Button? playersOneButton;
-
-        private Button? playersTwoButton;
-
         // Карточка записи (S145, T109lc): ряд 1 — четыре ступени скорости и «Ракурс ›»; ряд 2 —
         // исполнения «‹»/«›» (больше одного исполнения); сведения читает строка состояния.
         // Ступень хранится рядом с кнопкой (T111f2c3, «текст подписи — не идентификатор»):
         // подсветка ступени идёт по значению, запомненному при создании кнопки.
         private readonly List<(Button Button, double Step)> recordSpeedButtons = new List<(Button Button, double Step)>();
 
-        private Button? cameraCardButton;
-
-        private Button? takePrevButton;
-
-        private Button? takeNextButton;
-
-        /// <summary>Экран «Ракурс» (S146, T109lc): кнопки положений; ключ — номер положения 1-9.</summary>
-        private readonly Dictionary<int, Button> cameraButtons = new Dictionary<int, Button>();
-
         /// <summary>Число ракурсов эталона из последнего SetViewsState (S130, T109zc): 1 или 2.</summary>
         private int shownViewCount = 1;
-
-        /// <summary>Второй ракурс из последнего SetViewsState (S132, T109zc): код камеры «c01»..«c09».</summary>
-        private string shownSecondCamera = "c03";
-
-        /// <summary>Показан ряд второго ракурса на экране «Ракурс» (S146, T109zc2): положения
-        /// второго вида и кнопка «Основной ›»; открывают «Второй ›» экрана «Ракурсы эталона»,
-        /// закрывают «Основной ›» и «‹ Назад» (ведёт в основной ряд).</summary>
-        private bool secondRowOpen;
-
-        /// <summary>Страница экрана «Ракурс» (редакция 3, S146, T110y2): положения страницами
-        /// по пять в полосе; первая при входе (Show).</summary>
-        private int cameraPage;
-
-        /// <summary>Ряд целей над карточкой записи (S145, T110y2): кнопки «Один», «Вдвоём»,
-        /// «‹»/«›» исполнений (подвид `BandFrame`, T111f8l); партиалы вида читают напрямую.</summary>
-        private List<Button> contentRowButtons => band.ContentRowButtons;
-
-        /// <summary>Элементы ряда содержания в порядке слотов (кнопки, подпись-не-цель,
-        /// пустые слоты — null) (подвид `BandFrame`, T111f8l).</summary>
-        private List<FrameworkElement?> contentRowElements => band.ContentRowElements;
 
         /// <summary>Подпись «Исполнение N из M» ряда карточки записи (S145): не цель жеста
         /// (подвид `BandFrame`, T111f8l); партиалы вида сбрасывают её при перестройке.</summary>
@@ -816,68 +365,6 @@ namespace PlayerTrial
         /// <summary>Карточки ряда содержания (T110y3a): «Записи», «История», «Что потренировать»;
         /// слоты StripMath.Row(5, W, H, cardsRowPaged) (подвид `BandFrame`, T111f8l).</summary>
         private List<FrameworkElement> cardsRowElements => band.CardsRowElements;
-
-        /// <summary>Карточка записи в поле содержания (S145, T110y2): название, сложность,
-        /// число камер, исполнение и ракурс; строит BuildRecordCard.</summary>
-        private Border? recordCard;
-
-        /// <summary>Карточка игрока «Профиля» в поле содержания (S147, T110y2): строит
-        /// BuildProfileCard.</summary>
-        private Border? profileCard;
-
-        /// <summary>Кнопка «Основной ›» (S146, T109zc2): пятая колонка ряда 2 в ряду второго ракурса,
-        /// возврат в основной ряд.</summary>
-        private Button? cameraMainButton;
-
-        /// <summary>Кнопка «Ракурсы ›» (S146, T109zc2): пятая колонка ряда 2 основного ряда,
-        /// открывает экран «Ракурсы эталона».</summary>
-        private Button? cameraViewsButton;
-
-        /// <summary>Доступные положения ракурса из последнего SetCameraPositions (S146, T109lc):
-        /// с видео только положения с файлом; без списка — все девять.</summary>
-        private IReadOnlyList<int> cameraPositions = new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
-
-        /// <summary>Текст строки состояния карточки записи или экрана «Ракурс» (S145, S146, T109lc):
-        /// название, сложность по показателям, исполнение и ракурс; для проверок регрессии.</summary>
-        private string recordStatusText = string.Empty;
-
-        /// <summary>Положение ракурса из последнего SetViewCamera (раздел 13, T108c); применяет
-        /// RebuildRecord, как shownSpeed у ряда «Скорость».</summary>
-        private string shownViewCamera = "c01"; // умолчание «актёр лицом в камеру» (раздел 13, T109b)
-
-        /// <summary>Число доступных положений из последнего SetViewCamera (T108c): меньше двух —
-        /// обе кнопки выключены.</summary>
-        private int shownViewAvailable = 9;
-
-        /// <summary>Оформление из последнего SetViewCamera (T108c): игра — «Ракурс 5», отладка —
-        /// «Ракурс c05».</summary>
-        private bool shownViewGameForm;
-
-        // Шапка называет обоих игроков (specs/player/trial-duel.md, S2, T107c): текст плашки
-        // профиля — «Аня и Михаил» вместо имени текущего профиля.
-        private bool duoHeaderOn;
-
-        private string duoHeaderText = string.Empty;
-
-        private string profilePlateText = string.Empty;
-
-        /// <summary>Состояние ритуала из последнего SetRitual (S63, T72a).</summary>
-        private RitualState ritualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
-
-        /// <summary>Совпадение мерок с профилями из последнего SetRitual (S63, T72a).</summary>
-        private ProfileMatch ritualMatch = new ProfileMatch(null, 0.0);
-
-        /// <summary>Подсказка окна из последнего SetRitual: показывается вместо приглашения (S63, T72a).</summary>
-        private string ritualHint = string.Empty;
-
-        /// <summary>Счёт руководителя из последнего SetRitualScene (S63, T72a).</summary>
-        private int leaderCount;
-
-        /// <summary>Подпись счёта руководителя из последнего SetRitualScene (S63, T72a).</summary>
-        private string leaderCaption = string.Empty;
-
-        /// <summary>Режим перезаписи мерок: вход открыт с экрана профиля (S67, T72a).</summary>
-        private bool remeasureMode;
 
         /// <summary>Имя профиля перезаписи для заголовка входа (S67); пусто, если профиль не найден.</summary>
         private string remeasureName = string.Empty;
@@ -895,9 +382,6 @@ namespace PlayerTrial
             public string TypeNo = string.Empty;
             public List<RecordEntry> Takes = new List<RecordEntry>();
         }
-
-        /// <summary>Кнопка ступени ряда «Скорость» на карточке записи (S92, T93): значение ступени.</summary>
-        public event Action<double>? SpeedSelected;
 
         /// <summary>«Назад» с карточки записи (S66, T69).</summary>
         public event Action? LibraryRequested;
@@ -944,15 +428,6 @@ namespace PlayerTrial
         /// закрывается, вход остаётся одиночным; отказ запоминает окно.</summary>
         public event Action? DuoDeclineRequested;
 
-        /// <summary>Ответ голосом без места на входе вдвоём (T110aa, S23): истина — «да»,
-        /// ложь — «нет»; голос не знает, кто сказал, адресата и однозначность решает окно
-        /// (DuoLoginAnswers.Decide).</summary>
-        public event Action<bool>? DuoAnswerRequested;
-
-        /// <summary>Выбор положения на экране «Ракурс» (S146, T109lc): номер положения 1-9;
-        /// выбор запоминает окно, экран закрывает панель сама.</summary>
-        public event Action<int>? ViewCameraSelected;
-
         /// <summary>Панель наставника экрана обучения (S80-S82, T78; раскладка trial-layout-gesture,
         /// «Обучение», T109ze): стоит в корневой сетке слева (колонки 1-2, от ряда 1 до ряда 2),
         /// цели жеста не даёт; сцену 420x520 масштабирует в панель целиком.</summary>
@@ -961,9 +436,6 @@ namespace PlayerTrial
         /// <summary>Масштаб сцены наставника в панели обучения (T109ze): сцена остаётся 420x520,
         /// целым масштабом вписывается в панель, чтобы курсор и поза не расходились.</summary>
         private readonly ScaleTransform tutorialStageScale = new ScaleTransform();
-
-        /// <summary>Сцена обучения (S81): призрак-наставник и силуэт человека, как на входе.</summary>
-        private readonly GhostCanvas tutorialScene;
 
         /// <summary>Слой учебного курсора над сценой (S81): кольцо и пунктир от центра.</summary>
         private readonly Canvas tutorialCursorLayer = new Canvas
@@ -988,28 +460,7 @@ namespace PlayerTrial
             StrokeDashArray = new DoubleCollection { 4.0, 4.0 },
         };
 
-        /// <summary>Текущий шаг обучения: панель шага перестраивается только при смене шага; null: панель ещё не построена.</summary>
-        private TutorialStep? tutorialStep;
-
-        /// <summary>План шагов обучения (S157, T157): подаёт фича методом ShowTutorialPlan —
-        /// вид план не считает, состояние фичи виду не принадлежит (принципы спеки). По
-        /// умолчанию — полный план (все способы включены, как до чтения настройки): снимки
-        /// обучения (ApplyTutorialShot) показывают шаг без фичи. Позиция шага и число точек —
-        /// из этого списка (RebuildTutorialPanel); прежний фиксированный TutorialOrder
-        /// удалён (S157).</summary>
-        private IReadOnlyList<TutorialStep> tutorialPlan = GestureLeader.TutorialPlan(ConfirmMethods.All);
-
-        private readonly TextBlock tutorialTitle = GameStyle.MakeText(string.Empty, 28, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-
         private readonly TextBlock tutorialCaption = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.TextColor));
-
-        /// <summary>Колонка текста шага обучения (раскладка «Обучение», T109ze): заголовок,
-        /// подсказка и точки шагов в колонках 3-5 ряда 1; в ряды сетки ставит RebuildTutorial.</summary>
-        private readonly StackPanel tutorialInfoPanel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-
-        /// <summary>Точки шагов (S80; S157, T157 — по плану): пройденные, текущая, будущие;
-        /// число точек — числу шагов плана (BuildTutorialDots).</summary>
-        private readonly List<Ellipse> tutorialDots = new List<Ellipse>();
 
         /// <summary>Ряд точек шагов обучения: точки по плану перестраивает BuildTutorialDots.</summary>
         private readonly StackPanel tutorialDotsPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 32, 0, 0) };
@@ -1032,8 +483,6 @@ namespace PlayerTrial
         private readonly Button tutorialSoundButton = GameStyle.MakeRoundButton("🔊", 40);
 
         private Button? tutorialSkipButton;
-
-        private Button? tutorialPracticeButton;
 
         /// <summary>Кнопка микрофона в шапке (specs/player/trial-voice-menu.md, S86, S90, T82): голос включается и выключается.</summary>
         private readonly Button voiceButton = GameStyle.MakeRoundButton("🎤", 40);
@@ -1096,10 +545,6 @@ namespace PlayerTrial
 
         /// <summary>На экране вопрос, ответ дают головой (S121, T110b): есть хоть одно действие.</summary>
         public bool HasHeadAnswer => HeadAnswer.Yes != null || HeadAnswer.No != null;
-
-        /// <summary>Подсказка предложения без экрана в строке состояния (specs/player/trial-labels.md,
-        /// «Ответ головой…», S121, T110b).</summary>
-        internal const string SceneCheckNoScreenHint = "Кивните: настроить. Покачайте головой: позже";
 
         /// <summary>Подсказка проверки точками (specs/player/trial-labels.md, «Экраны сцены»,
         /// «Проверка сцены», T110s3): та же надпись в колонке 5 ряда 1.</summary>
@@ -1699,11 +1144,6 @@ namespace PlayerTrial
         /// <summary>Новая ли рамка показана (T110y1): полоса кнопок снизу или прежняя сетка
         /// «ряд 1 / ряд 2»; выбирает UseBandFrame.</summary>
         public bool IsBandFrame => bandFrame;
-
-        /// <summary>Высота площади для строителей содержания (T110y2): до первой разметки окна
-        /// ActualHeight равен нулю — берётся высота окна по умолчанию 780 («Считалка»); шрифты
-        /// карточек пересчитывает перестройка экрана.</summary>
-        private double LayoutHeight => root.ActualHeight > 0 ? root.ActualHeight : 780.0;
 
         /// <summary>Надписи кнопок полосы в порядке (T110y1); полосы нет — пусто
         /// (подвид `BandFrame`, T111f8l).</summary>

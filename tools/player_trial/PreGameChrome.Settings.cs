@@ -287,5 +287,16 @@ namespace PlayerTrial
                 settingsErrorBlock.Text = message;
             }
         }
+
+        // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
+        /// <summary>Удержание, поданное окном через SetTuning (specs/player/trial-settings.md,
+        /// T110ae2); текст значения строит RebuildSettings.</summary>
+        private double holdSec = TuningSettings.DefaultHoldSec;
+        /// <summary>Кнопки «−» и «+» полосы экрана настроек (S2, T110ae3); другого экрана — null
+        /// (сбрасываются в Show, замечание критика T110ac, пункт 6).</summary>
+        private Button? settingsMinusButton;
+        private Button? settingsPlusButton;
+        /// <summary>Текст значения удержания из последнего RebuildSettings (S2) — для проверок.</summary>
+        private string settingsHoldValueText = string.Empty;
     }
 }

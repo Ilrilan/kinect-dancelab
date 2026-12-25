@@ -212,5 +212,26 @@ namespace PlayerTrial
         {
             tutorialHoldText.Text = text;
         }
+
+        // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
+        /// <summary>Сцена обучения (S81): призрак-наставник и силуэт человека, как на входе.</summary>
+        private readonly GhostCanvas tutorialScene;
+        /// <summary>Текущий шаг обучения: панель шага перестраивается только при смене шага; null: панель ещё не построена.</summary>
+        private TutorialStep? tutorialStep;
+        /// <summary>План шагов обучения (S157, T157): подаёт фича методом ShowTutorialPlan —
+        /// вид план не считает, состояние фичи виду не принадлежит (принципы спеки). По
+        /// умолчанию — полный план (все способы включены, как до чтения настройки): снимки
+        /// обучения (ApplyTutorialShot) показывают шаг без фичи. Позиция шага и число точек —
+        /// из этого списка (RebuildTutorialPanel); прежний фиксированный TutorialOrder
+        /// удалён (S157).</summary>
+        private IReadOnlyList<TutorialStep> tutorialPlan = GestureLeader.TutorialPlan(ConfirmMethods.All);
+        private readonly TextBlock tutorialTitle = GameStyle.MakeText(string.Empty, 28, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+        /// <summary>Колонка текста шага обучения (раскладка «Обучение», T109ze): заголовок,
+        /// подсказка и точки шагов в колонках 3-5 ряда 1; в ряды сетки ставит RebuildTutorial.</summary>
+        private readonly StackPanel tutorialInfoPanel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        /// <summary>Точки шагов (S80; S157, T157 — по плану): пройденные, текущая, будущие;
+        /// число точек — числу шагов плана (BuildTutorialDots).</summary>
+        private readonly List<Ellipse> tutorialDots = new List<Ellipse>();
+        private Button? tutorialPracticeButton;
     }
 }

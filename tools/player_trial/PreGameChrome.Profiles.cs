@@ -1028,5 +1028,86 @@ namespace PlayerTrial
         {
             return GameStyle.Solid((Color)ColorConverter.ConvertFromString(colorHex));
         }
+
+        // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
+        /// <summary>Кнопки полосы в порядке SetBand (T110y1) (подвид `BandFrame`, T111f8l).</summary>
+        private List<Button> bandButtons => band.BandButtons;
+        /// <summary>Надписи кнопок полосы в порядке (T110y1); перестраивает SetBand
+        /// (подвид `BandFrame`, T111f8l).</summary>
+        private IReadOnlyList<string> bandTitles => band.BandTitles;
+        /// <summary>Экран «Мерки» (S147, T109ld): таблица мерок выбранного игрока, целей нет,
+        /// кроме шапки; содержимое перестраивает RebuildMeasures.</summary>
+        private readonly Grid measuresScreen = new Grid { Visibility = Visibility.Collapsed };
+        /// <summary>Хранилище профилей из последнего SetProfiles (S67, T71).</summary>
+        private ProfileStoreState profileState = ProfileStoreState.Empty;
+        /// <summary>Выбранный игрок экранов профилей; хранится, пока такой профиль есть (S67, T71).</summary>
+        private string? selectedProfileId;
+        /// <summary>Профиль в режиме правки; null — создаётся новый профиль (S67, T71).</summary>
+        private string? editingProfileId;
+        /// <summary>Профиль, для которого открыто подтверждение удаления (S67, T71).</summary>
+        private string? deleteProfileId;
+        /// <summary>Цвет в правке: индекс палитры ProfilePalette (S67, T71).</summary>
+        private int editorColorIndex;
+        /// <summary>Куда ведёт «‹ Назад» с экрана «Изменить» (S147, T109ld): «Профиль» у правки
+        /// существующего, «Кто играет» у создания со списка, у создания со входа закрытие экрана.</summary>
+        private PreGameScreen editBack = PreGameScreen.Profile;
+        /// <summary>Правка открыта со входа или карточки места входа вдвоём (T107c3): «Отмена» и
+        /// «‹ Назад» закрывают экраны профилей, куда ведёт окно (ProfileClosed).</summary>
+        private bool editBackCloses;
+        /// <summary>Кнопок на странице полосы «Кто играет» (S147, редакция 3, T110y2):
+        /// карточки игроков и последней кнопкой «Новый профиль», страницы по пять.</summary>
+        private const int ProfilesPerPage = 5;
+        /// <summary>Показанная страница «Кто играет» с нуля (S147): входу на экран открывает первую.</summary>
+        private int profilesPage;
+        /// <summary>Показанная страница «Истории» с нуля (S147): входу на экран открывает первую.</summary>
+        private int historyPage;
+        /// <summary>Показанная страница «Что потренировать» с нуля (S147): входу на экран открывает первую.</summary>
+        private int nextUpPage;
+        /// <summary>Строк-карточек на странице «Истории» и «Что потренировать» (S147; рамка
+        /// редакции 3, T110y3a): пять в ряду поля содержания, листание у края (S149).</summary>
+        private const int ListRowsPerPage = 5;
+        /// <summary>Имена карточек игроков показанной страницы в порядке показа (S147); перестраивает RebuildProfiles.</summary>
+        private readonly List<string> profileCardNames = new List<string>();
+        /// <summary>Кнопки-карточки игроков показанной страницы по имени профиля (S147); для регрессии.</summary>
+        private readonly Dictionary<string, Button> profileCardButtons = new Dictionary<string, Button>();
+        /// <summary>Имя карточки текущего игрока из последнего RebuildProfiles (S147): текущий отмечен; нет — null.</summary>
+        private string? markedProfileCard;
+        /// <summary>Сводка игрока в строке состояния «Профиля» из последнего RebuildProfile (S147).</summary>
+        private string profileStatusText = string.Empty;
+        /// <summary>Тексты строк-карточек «Истории» показанной страницы в порядке показа (S147);
+        /// перестраивает RebuildHistory.</summary>
+        private readonly List<string> historyRowTexts = new List<string>();
+        /// <summary>Кнопки-строки «Истории» показанной страницы в порядке показа (S147); для регрессии.</summary>
+        private readonly List<Button> historyRowButtons = new List<Button>();
+        /// <summary>Кнопки-строки «Что потренировать» показанной страницы в порядке показа (S147); для регрессии.</summary>
+        private readonly List<Button> nextUpRowButtons = new List<Button>();
+        /// <summary>История попыток профиля из последнего SetHistory (trial-history, раздел 6, T103d2a):
+        /// экран «История» и строка карточки записи; порядок времени — как прислало окно.</summary>
+        private IReadOnlyList<TrialAttempt> history = Array.Empty<TrialAttempt>();
+        /// <summary>Варианты «Что потренировать дальше» из последнего SetRecommendations (trial-history,
+        /// раздел 6, T103d2b) и каталог танцев для названий строк.</summary>
+        private IReadOnlyList<Recommendation> recommendations = Array.Empty<Recommendation>();
+        private readonly List<DanceRef> recommendCatalog = new List<DanceRef>();
+        /// <summary>Пояснение под вариантами (trial-history, разделы 5-6, T103d2b): шаблонная фраза или
+        /// текст модели и строка-примечание («Модель загружается…»); держится между сборками экрана,
+        /// чтобы ответ модели пережил перестройку; читает строка состояния «Что потренировать».</summary>
+        private string adviceMain = string.Empty;
+        private string? adviceNote;
+        /// <summary>Тексты строк-карточек «Что потренировать» последней сборки; проверка регрессии (T103d2b).</summary>
+        private readonly List<string> recommendRowTexts = new List<string>();
+        private Button? profileCancelButton;
+        /// <summary>Поле имени в панели правки; доступность «Сохранить» ведётся по его тексту (S67, T71).</summary>
+        private TextBox? editorNameField;
+        /// <summary>Кнопка «Сохранить» в панели правки (S67, T71).</summary>
+        private Button? editorSaveButton;
+        /// <summary>Ряд целей над карточкой записи (S145, T110y2): кнопки «Один», «Вдвоём»,
+        /// «‹»/«›» исполнений (подвид `BandFrame`, T111f8l); партиалы вида читают напрямую.</summary>
+        private List<Button> contentRowButtons => band.ContentRowButtons;
+        /// <summary>Элементы ряда содержания в порядке слотов (кнопки, подпись-не-цель,
+        /// пустые слоты — null) (подвид `BandFrame`, T111f8l).</summary>
+        private List<FrameworkElement?> contentRowElements => band.ContentRowElements;
+        /// <summary>Карточка игрока «Профиля» в поле содержания (S147, T110y2): строит
+        /// BuildProfileCard.</summary>
+        private Border? profileCard;
     }
 }

@@ -187,5 +187,25 @@ namespace PlayerTrial
             ViewCameraSelected?.Invoke(number); // выбор запоминает окно (S146)
             Show(PreGameScreen.Record); // выбор закрывает экран (S146)
         }
+
+        // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
+        /// <summary>Экран «Ракурс» (S146, T109lc): кнопки положений; ключ — номер положения 1-9.</summary>
+        private readonly Dictionary<int, Button> cameraButtons = new Dictionary<int, Button>();
+        /// <summary>Показан ряд второго ракурса на экране «Ракурс» (S146, T109zc2): положения
+        /// второго вида и кнопка «Основной ›»; открывают «Второй ›» экрана «Ракурсы эталона»,
+        /// закрывают «Основной ›» и «‹ Назад» (ведёт в основной ряд).</summary>
+        private bool secondRowOpen;
+        /// <summary>Страница экрана «Ракурс» (редакция 3, S146, T110y2): положения страницами
+        /// по пять в полосе; первая при входе (Show).</summary>
+        private int cameraPage;
+        /// <summary>Кнопка «Основной ›» (S146, T109zc2): пятая колонка ряда 2 в ряду второго ракурса,
+        /// возврат в основной ряд.</summary>
+        private Button? cameraMainButton;
+        /// <summary>Кнопка «Ракурсы ›» (S146, T109zc2): пятая колонка ряда 2 основного ряда,
+        /// открывает экран «Ракурсы эталона».</summary>
+        private Button? cameraViewsButton;
+        /// <summary>Выбор положения на экране «Ракурс» (S146, T109lc): номер положения 1-9;
+        /// выбор запоминает окно, экран закрывает панель сама.</summary>
+        public event Action<int>? ViewCameraSelected;
     }
 }
