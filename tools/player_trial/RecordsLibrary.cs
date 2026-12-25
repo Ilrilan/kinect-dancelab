@@ -50,7 +50,7 @@ namespace PlayerTrial
         private readonly RecordCardsBuilder recordCards = new RecordCardsBuilder(PreGameChrome.CompareTakes);
 
         /// <summary>Карточка записи на «Записях» (T111f8sl9): длительность и звёзды —
-        /// FormatDuration и MakeStars.</summary>
+        /// RecordCardStars.FormatDuration и RecordCardStars.MakeStars.</summary>
         private readonly RecordsCardFactory recordsCard = new RecordsCardFactory(RecordCardStars.FormatDuration, stars => RecordCardStars.MakeStars(stars));
 
         internal RecordsLibrary(IRecordsLibraryHost host, Func<string, bool, bool, int> buildCardsCount)

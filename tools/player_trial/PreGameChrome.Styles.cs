@@ -6,8 +6,8 @@
 // RecordTabsBuilder (вкладки класса), StylesGridModel (страница «Стиль»); здесь прежняя
 // поверхность, состояние экрана и обёртки к вынесенным типам.
 // T111f8pgy1: библиотека записей (записи каталога, стиль, вкладка класса) вынесена в тип
-// RecordsLibrary; здесь прежняя поверхность: переходники к типу, BuildCards (карточка RecordCard
-// приватно вложена в PreGameChrome.cs), состояние страниц и экраны.
+// RecordsLibrary; здесь прежняя поверхность: переходники к типу, BuildCards (карточка RecordCard —
+// внутренний тип RecordsLibrary.cs), состояние страниц и экраны.
 
 using System;
 using System.Collections.Generic;

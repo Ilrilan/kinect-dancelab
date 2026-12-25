@@ -195,13 +195,13 @@ namespace PlayerTrial
             Dots.Rebuild(tutorialPlan);
         }
         /// <summary>Колонка текста шага обучения (T110y3e): размещение ведёт TutorialColumnPlacer;
-        /// метод читают PreGameChrome.cs и RebuildTutorial.</summary>
+        /// метод читают ChromeGridMetrics.cs (размеры по окну, T111f8pg6) и RebuildTutorial.</summary>
         internal void PlaceTutorialColumn() // internal: ChromeGridMetrics (T111f8pg6)
         {
             Column.Place();
         }
         /// <summary>Геометрия панели наставника обучения (T110y3g): формула ведёт
-        /// TutorialColumnPlacer; метод читает PreGameChrome.cs.</summary>
+        /// TutorialColumnPlacer; метод читает ChromeGridMetrics.cs (размеры по окну, T111f8pg6).</summary>
         internal (double Left, double Width) MentorPanelGeometry(double width, double height) // internal: ChromeGridMetrics (T111f8pg6)
         {
             return Column.MentorPanelGeometry(width, height);

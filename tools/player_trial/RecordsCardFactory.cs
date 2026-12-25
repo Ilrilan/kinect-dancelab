@@ -1,7 +1,7 @@
 // RecordsCardFactory.cs — карточка записи на «Записях» (T111f8sl9, правило размеров файлов):
 // название в две строки, длительность, шкала сложности, подсветка наведения и команда
 // Record.Open. Вынесено из PreGameChrome.Styles.cs (тело MakeRecordsCard); длительность и
-// звёзды подставляются делегатами (в PreGameChrome — FormatDuration и MakeStars), первая
+// звёзды подставляются делегатами (RecordCardStars.FormatDuration и RecordCardStars.MakeStars через RecordsLibrary), первая
 // запись связки — параметром вместо приватной карточки RecordCard.
 
 using System;

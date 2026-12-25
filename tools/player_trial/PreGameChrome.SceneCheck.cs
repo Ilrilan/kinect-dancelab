@@ -108,8 +108,8 @@ namespace PlayerTrial
         }
         /// <summary>Размер макета проверки (T109t4): наибольший прямоугольник 16:9 области
         /// колонок 1-4 от ряда 1 до ряда 2; рамка акцентная 2 пикселя, точка пересчитывается.
-        /// Разметка вынесена в SceneCheckMockLayout (T111f8sl31); зовут PreGameChrome.cs
-        /// (SizeChanged хоста, стр. 1128, и построение экрана, стр. 1311).</summary>
+        /// Разметка вынесена в SceneCheckMockLayout (T111f8sl31); зовут ChromeGridMetrics.cs
+        /// (размеры по окну, T111f8pg6) и конструктор класса.</summary>
         internal void UpdateSceneCheckMockSize() => MockLayout.ApplyMockSize( // internal: ChromeGridMetrics (T111f8pg6)
             sceneCheckPointU, sceneCheckPointV, sceneCheckRingProgress);
         /// <summary>Экран быстрой проверки в сетке жестов (S114, T109t4): колонка 5 ряда 1 —

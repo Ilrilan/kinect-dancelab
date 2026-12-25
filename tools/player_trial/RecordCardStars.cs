@@ -1,6 +1,5 @@
 // RecordCardStars.cs — оформление сведений записи: пять звёзд сложности и длительность «м:сс».
-// Вынесено из PreGameChrome.Card.cs (T111f8sl6, S65, T68, T69): код перенесён слово в слово;
-// вызовы из PreGameChrome.Styles.cs идут через прежние обёртки MakeStars и FormatDuration.
+// Вынесено из PreGameChrome.Card.cs (T111f8sl6, S65, T68, T69): код перенесён слово в слово.
 
 using System;
 using System.Windows;

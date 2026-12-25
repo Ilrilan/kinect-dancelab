@@ -184,10 +184,6 @@ namespace PlayerTrial
         private static string RecordTitle(RecordEntry entry) => RecordCardTexts.RecordTitle(entry);
         /// <summary>Название танца (T98, раздел 12): песня; в каталоге прочерк — «Танец N» по номеру типа.</summary>
         private static string DanceTitle(RecordEntry entry) => RecordCardTexts.DanceTitle(entry);
-        /// <summary>Пять звёзд сложности: заполненные цветом оценки, пустые цветом нажатой кнопки; без показателей «—» (S65, T68, T69).</summary>
-        private static FrameworkElement MakeStars(int? stars, double size = 22) => RecordCardStars.MakeStars(stars, size);
-        /// <summary>Длительность записи «м:сс» из DurationSec (S65, T68).</summary>
-        private static string FormatDuration(double seconds) => RecordCardStars.FormatDuration(seconds);
 
         // --- T111f8pgc1: состояние карточки и входы окна вынесены в RecordCardState (RecordCardState.cs);
         // здесь переходники с прежними именами, сигнатурами и доступностью, ленивый экземпляр типа ---
