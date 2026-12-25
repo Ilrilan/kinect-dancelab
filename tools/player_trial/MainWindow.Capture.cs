@@ -58,11 +58,11 @@ namespace PlayerTrial
 
         /// <summary>Выбор игрока — единственный владелец решения «кто игрок» (принцип 2, S131, T131b1):
         /// окно не выбирает игрока само, а каждый тик подаёт пикеру людей кадра и читает его выходы.</summary>
-        private readonly PlayerPicker playerPicker = new PlayerPicker();
+        internal readonly PlayerPicker playerPicker = new PlayerPicker(); // internal: Regression/PreGameNewcomerJournalRegression (T111f8sr)
 
         /// <summary>Подмена кадров прогоном (T131b2): список не null — UpdatePlayerPicker подаёт его
         /// вместо людей кадра, время двигает сам прогон аргументом; в конце шага прогон ставит null.</summary>
-        private List<PersonAt>? playerPickerFeed;
+        internal List<PersonAt>? playerPickerFeed; // internal: Regression/PreGameNewcomerJournalRegression (T111f8sr)
 
         /// <summary>Предохранитель возврата (T131b2): истинен, пока возврат в начало выполняется, —
         /// повторный вход внутрь ReturnToStart из следующего Update невозможен.</summary>
@@ -76,7 +76,7 @@ namespace PlayerTrial
         /// После Update — возврат в начало по новичку (S131, T131b2): NewcomerId не пуст и возврат
         /// сейчас не выполняется — ReturnToStart; после возврата сложений нет, и NewcomerId
         /// обнуляется сам при следующем Update.</summary>
-        private void UpdatePlayerPicker(double? tSec = null)
+        internal void UpdatePlayerPicker(double? tSec = null) // internal: Regression/PreGameNewcomerJournalRegression (T111f8sr)
         {
             var s = session;
             double time;

@@ -126,7 +126,7 @@ namespace PlayerTrial
 
 
         /// <summary>Число папок проверочных сеансов (T110ad2, шаг регрессии «отладочная запись сеанса»).</summary>
-        private static int PreviewSessionDirCount()
+        internal static int PreviewSessionDirCount() // internal: Regression/PreGameNewcomerJournalRegression (T111f8sr)
         {
             var dir = Path.Combine(RepoRoot(), "data", "preview", "sessions");
             return Directory.Exists(dir) ? Directory.GetDirectories(dir).Length : 0;
