@@ -119,10 +119,10 @@ namespace PlayerTrial
                 state.sceneCheckClock += dt;
                 if (state.sceneCheckClock >= state.sceneCheckDoneUntil)
                 {
-                journal?.Reason("часы: итог проверки"); // автоуход итога не от ввода (T110ad4)
-                // сначала событие: автомат читает шаг Done, пока срок стоит (T111f4n)
-                flow.Emit(CommandKind.Elapsed, null); // строка шага Done: Menu, SceneCheck.Skipped
-                state.sceneCheckDoneUntil = -1.0; // после подачи срок сбрасывается, чтобы тик не подавал событие повторно
+                    journal?.Reason("часы: итог проверки"); // автоуход итога не от ввода (T110ad4)
+                    // сначала событие: автомат читает шаг Done, пока срок стоит (T111f4n)
+                    flow.Emit(CommandKind.Elapsed, null); // строка шага Done: Menu, SceneCheck.Skipped
+                    state.sceneCheckDoneUntil = -1.0; // после подачи срок сбрасывается, чтобы тик не подавал событие повторно
                 }
 
                 return;
