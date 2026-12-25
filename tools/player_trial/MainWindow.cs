@@ -233,7 +233,7 @@ namespace PlayerTrial
 
         /// <summary>Наставник ритуала в темпе настройки (S3): один экземпляр на ритуал,
         /// пересоздаётся в ApplyTuning.</summary>
-        private RitualLeader ritualLeader = new RitualLeader(TuningSettings.DefaultHoldSec);
+        internal RitualLeader ritualLeader = new RitualLeader(TuningSettings.DefaultHoldSec); // internal: StartupLoginShots, StartupDuoShots (T111f8st2)
         // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
         internal string secondViewCamera { get => viewsFeature.SecondViewCamera; set => viewsFeature.SecondViewCamera = value; }  // камера второго вида (S132): appearance.json, --camera2 перекрывает // internal: Regression/UiPauseVoiceViewsRegression.cs, Regression/DuoNoVideoRegression (T111f8sr)
         internal string SecondViewCameraForChecks => secondViewCamera; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
@@ -277,7 +277,7 @@ namespace PlayerTrial
         internal ProfileMatch ritualMatch = new ProfileMatch(null, 0.0); // internal: Regression/CaptureRunRegression (T111f8sr)
         private BodyMeasures? ritualMeasures;
         private bool ritualFinished;                              // Done обработан
-        private string? remeasureProfileId { get => Profiles.remeasureProfileId; set => Profiles.remeasureProfileId = value; }
+        internal string? remeasureProfileId { get => Profiles.remeasureProfileId; set => Profiles.remeasureProfileId = value; } // internal: StartupLoginShots (T111f8st2)
         internal DateTime ritualLastTickUtc = DateTime.MinValue; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
         /// <summary>Верхняя граница прогона демо-ритуала до таймаута (секунды ритуала, T110v):
         /// TimeoutSec с запасом на перестановку часов призрака; цикл выходит по TimedOut.</summary>
@@ -302,7 +302,7 @@ namespace PlayerTrial
         /// создаётся в конструкторе в темпе настройки (T110ae2).</summary>
         private readonly RitualTracker[] duoRitual;
 
-        private readonly RitualState[] duoRitualState =
+        internal readonly RitualState[] duoRitualState = // internal: StartupDuoShots (T111f8st2)
         {
             new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false),
             new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false),
@@ -514,10 +514,10 @@ namespace PlayerTrial
 
         /// <summary>Центр настройки (S128, T110af3b): X и Z середины плеч игрока, среднее по
         /// принятым показам центра первого круга; не определён — NaN.</summary>
-        private double sceneSetupCenterX = double.NaN;
+        internal double sceneSetupCenterX = double.NaN; // internal: StartupProfileShots (T111f8st2)
 
         /// <summary>Z центра настройки (S128, T110af3b); не определён — NaN.</summary>
-        private double sceneSetupCenterZ = double.NaN;
+        internal double sceneSetupCenterZ = double.NaN; // internal: StartupProfileShots (T111f8st2)
 
         /// <summary>Середины плеч кадров принятых показов центра первого круга (S128, T110af3b):
         /// по пяти пробам после показов считается центр; показы места сброшены — пробы тоже.</summary>

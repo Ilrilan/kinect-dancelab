@@ -68,10 +68,10 @@ namespace PlayerTrial
         // пересылка снимается, когда вызывающая область сама становится фичей. ---
         internal void StartSceneSetup() => sceneSetupFeature.StartSceneSetup(); // internal: Regression/PreGameSceneDemos (К16-c)
         private void OpenScene3d() => sceneSetupFeature.OpenScene3d();
-        private void GoSceneSetupNext() => sceneSetupFeature.GoSceneSetupNext();
-        private void GoSceneSetupReady() => sceneSetupFeature.GoSceneSetupReady();
-        private void BeginSceneSetupPlace(SceneSetupPlace place) => sceneSetupFeature.BeginSceneSetupPlace(place);
-        private void UpdateSceneSetupPlaceHint(double? offsetM) => sceneSetupFeature.UpdateSceneSetupPlaceHint(offsetM);
+        internal void GoSceneSetupNext() => sceneSetupFeature.GoSceneSetupNext(); // internal: StartupProfileShots (T111f8st2)
+        internal void GoSceneSetupReady() => sceneSetupFeature.GoSceneSetupReady(); // internal: StartupProfileShots (T111f8st2)
+        internal void BeginSceneSetupPlace(SceneSetupPlace place) => sceneSetupFeature.BeginSceneSetupPlace(place); // internal: StartupProfileShots (T111f8st2)
+        internal void UpdateSceneSetupPlaceHint(double? offsetM) => sceneSetupFeature.UpdateSceneSetupPlaceHint(offsetM); // internal: StartupProfileShots (T111f8st2)
         private void RestartSceneSetupShow() => sceneSetupFeature.RestartSceneSetupShow();
         private void RestartSceneSetup() => sceneSetupFeature.RestartSceneSetup();
         internal string SceneSetupPlaceName(SceneSetupPlace place) => sceneSetupFeature.SceneSetupPlaceName(place); // internal: Regression/PreGameSceneDemos (К16-c)

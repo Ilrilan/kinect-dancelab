@@ -31,7 +31,7 @@ namespace PlayerTrial
         // --- пересылки (шаблон выноса, шаг 5): зовут другие области окна и проверки ---
         internal void SetStatus(string text) => recordCard.SetStatus(text);
         internal void OpenRecord(string seq) => recordCard.OpenRecord(seq); // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
-        private List<RecordEntry> TakesOf(RecordEntry entry) => recordCard.TakesOf(entry);
+        internal List<RecordEntry> TakesOf(RecordEntry entry) => recordCard.TakesOf(entry); // internal: StartupRecordShots (T111f8st2)
         private string ResolveTake(string seq) => recordCard.ResolveTake(seq);
         private void StartFromCard() => recordCard.StartFromCard();
         internal void BackToLibrary() => recordCard.BackToLibrary(); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)

@@ -97,7 +97,7 @@ namespace PlayerTrial
         private void ResetDuoLogin() => login.ResetDuoLogin();
         internal void UpdateRitual() => login.UpdateRitual(); // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
         private bool DuoLoginEngaged() => login.DuoLoginEngaged();
-        private void UpdateLoginMode(double dt) => login.UpdateLoginMode(dt);
+        internal void UpdateLoginMode(double dt) => login.UpdateLoginMode(dt); // internal: StartupDuoShots (T111f8st2)
         internal void SwitchLoginMode(bool toDuo) => login.SwitchLoginMode(toDuo); // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
 
         // --- Возврат в начало (T131b2, specs/player/trial-scene-players.md, «Возврат в начало») ---

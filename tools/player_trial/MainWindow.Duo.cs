@@ -44,7 +44,7 @@ namespace PlayerTrial
         private void OpenDuoSlotProfiles(PlayerSide side) => login.OpenDuoSlotProfiles(side);
         private void OpenDuoSlotNewProfile(PlayerSide side) => login.OpenDuoSlotNewProfile(side);
         private void SetPlayersCount(int count) => login.SetPlayersCount(count);
-        private void StartDuoDemo() => login.StartDuoDemo();
+        internal void StartDuoDemo() => login.StartDuoDemo(); // internal: StartupRecordShots (T111f8st2)
         internal void SetDuoDemoRightBody(int? bodyId) => login.SetDuoDemoRightBody(bodyId); // internal: Regression/DuoPlayerLossRegression (T111f8sr)
         private static ProfileStoreState DuoDemoProfiles() => LoginFeature.DuoDemoProfiles();
         private void EnterAs(UserProfile profile, BodyMeasures? measures) => login.EnterAs(profile, measures);
