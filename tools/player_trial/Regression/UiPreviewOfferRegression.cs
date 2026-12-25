@@ -195,47 +195,8 @@ namespace PlayerTrial
                     "повторный «Старт» предложения не открывает",
                     "screen=" + window.preGame.CurrentScreen + ", осталось=" + window.countdownRemaining.ToString(inv));
 
-                // поза остановки останавливает показ: фикстура — файл истории временного
-                // профиля очищается и отметка предложения снимается, показ доступен снова
-                File.Delete(previewHistoryPath);
-                window.historyOwner = string.Empty;
-                window.previewOfferShownSeq = null;
-                window.BackToLibrary();
-                window.OpenRecord(window.opts.Seq);
-                window.shell.UpdateLayout();
-                var offerOpened2 = await MainWindow.WaitFor(() => window.mediaOk, TimeSpan.FromSeconds(15)); // B7e
-                checks.Assert(offerOpened2, "носитель открыт до «Старта» перед вторым показом",
-                    offerOpened2 ? "mediaOk=True" : "таймаут 15 с, mediaOk=False");
-                var offerStartButton2 = MainWindow.FindButtonByText(window.preGame.GestureRoot!, "Старт");
-                checks.Assert(offerStartButton2 != null, "«Старт» карточки найден перед вторым показом",
-                    "кнопка=" + (offerStartButton2 != null));
-                offerStartButton2!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                window.shell.UpdateLayout();
-                checks.Assert(window.preGame.CurrentScreen == PreGameScreen.PreviewOffer,
-                    "после очистки фикстуры предложение снова открыто", "screen=" + window.preGame.CurrentScreen);
-                MainWindow.FindButtonByText(window.preGame.GestureRoot!, "Посмотреть")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                var previewPlaying2 = await MainWindow.WaitFor(() => window.stage == Stage.Play && window.previewMode && !window.paused, TimeSpan.FromSeconds(8));
-                checks.Assert(previewPlaying2, "второй показ пошёл", "stage=" + window.stage + ", paused=" + window.paused);
-                window.stopPoseDemoFrame = StopPoseDemo.Pose();
-                var poseEndedPreview = await MainWindow.WaitFor(() => !window.previewMode && window.preGame.CurrentScreen == PreGameScreen.PreviewDone,
-                    TimeSpan.FromSeconds(12)); // HoldSec позы из настройки с запасом (S101, T110ae4)
-                checks.Assert(poseEndedPreview, "поза остановки остановила показ: «Показ закончен»",
-                    "показ=" + window.previewMode + ", screen=" + window.preGame.CurrentScreen);
-                ui.AssertScreenFits("показ закончен", expectedTargets: 5); // шапка и «Танцевать», «К трекам» (T109t5e)
-                window.stopPoseDemoFrame = null;
-                var previewRows2 = TrialHistory.Load(previewHistoryPath);
-                checks.Assert(previewRows2.Count == 1 && previewRows2[0].Preview,
-                    "показ, остановленный позой, записан строкой preview",
-                    "строк=" + previewRows2.Count);
-
-                // «К трекам» с «Показа закончен» ведёт в главное меню
-                MainWindow.FindButtonByText(window.preGame.GestureRoot!, "К трекам")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu && window.stage == Stage.PreGame,
-                    "«К трекам» с «Показа закончен» ведёт в главное меню",
-                    "screen=" + window.preGame.CurrentScreen + ", stage=" + window.stage);
-                checks.Assert(TrialHistory.Load(previewHistoryPath).Count == 1,
-                    "уход с «Показа закончен» новых строк не пишет",
-                    "строк=" + TrialHistory.Load(previewHistoryPath).Count);
+                var previewStop = new UiPreviewStopRegression(window, checks, ui);
+                await previewStop.Run(previewHistoryPath);
             }
             finally
             {
