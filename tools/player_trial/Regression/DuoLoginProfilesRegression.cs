@@ -11,9 +11,9 @@
 using System;
 using System.Globalization;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using DanceLab.Core.Flow;
 using DuoDemoMatchKind = PlayerTrial.MainWindow.DuoDemoMatchKind;
 
 namespace PlayerTrial
@@ -35,7 +35,7 @@ namespace PlayerTrial
             this.inv = inv;
         }
 
-        public async Task Run(double step)
+        public void Run(double step)
         {
             // 4: карточка записи: цели «Один»/«Вдвоём» видны при duo и меняют playersCount (S3;
             // S145, T109lc)

@@ -179,7 +179,7 @@ namespace PlayerTrial
                     Assert(profiles.CurrentId != null, "временный профиль истории создан", "path=" + historyProfilesPath);
 
                     var historyAttempts = new PreGameHistoryAttemptsRegression(this, checks, ui, inv);
-                    historyAttempts.Run(historyPath);
+                    await historyAttempts.Run(historyPath);
 
                     var demoHistorySteps = new PreGameDemoHistoryRegression(this, checks, ui, inv);
                     demoHistorySteps.Run(historyPath);

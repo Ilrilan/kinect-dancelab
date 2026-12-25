@@ -9,6 +9,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Canonical;
@@ -37,7 +38,7 @@ namespace PlayerTrial
 
         private int CountText(DependencyObject rootObject, string needle) => ui.CountText(rootObject, needle);
 
-        public void Run(string historyPath)
+        public async Task Run(string historyPath)
         {
                     // 9a: оконченная попытка: финиш тем же путём, что конец трека, одна строка done=true
                     window.attemptOpen = true;

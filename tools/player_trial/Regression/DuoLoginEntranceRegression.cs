@@ -12,6 +12,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
 
 namespace PlayerTrial

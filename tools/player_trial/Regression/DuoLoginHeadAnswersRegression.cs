@@ -12,10 +12,11 @@
 using System;
 using System.Globalization;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Media3D;
+using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 using DanceLab.Voice;
@@ -39,7 +40,7 @@ namespace PlayerTrial
             this.inv = inv;
         }
 
-        public async Task Run(double step)
+        public void Run(double step)
         {
             // --- Новые шаги T110aa (trial-login-no-mouse-change, S17-S27): ответ головой
             // за своё место и голосом. Состояния мест шаги ставят так же, как прежние

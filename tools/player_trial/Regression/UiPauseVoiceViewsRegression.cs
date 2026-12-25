@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using DanceLab.Core.Canonical;
+using DanceLab.Core.Profiles;
 using DanceLab.Voice;
 
 namespace PlayerTrial

@@ -153,7 +153,7 @@ namespace PlayerTrial
                 checks.Assert(window.WindowStyle == WindowStyle.None && window.ResizeMode == ResizeMode.NoResize
                         && window.WindowState == WindowState.Maximized,
                     "F11 включает полный экран",
-                    "style=" + window.WindowStyle + ", resize=" + window.ResizeMode + ", state=" + WindowState);
+                    "style=" + window.WindowStyle + ", resize=" + window.ResizeMode + ", state=" + window.WindowState);
                 window.SendKey(Key.F11);
                 window.shell.UpdateLayout();
                 // фактический размер окна, как у реального пользователя (T110y3d): смена
@@ -167,7 +167,7 @@ namespace PlayerTrial
                 checks.Assert(window.WindowStyle == WindowStyle.SingleBorderWindow && window.ResizeMode == ResizeMode.CanResize
                         && window.WindowState == WindowState.Normal && Math.Abs(window.shell.ActualWidth - contentWidthBefore) <= 1.0,
                     "повторный F11 возвращает обычное окно той же ширины",
-                    "style=" + window.WindowStyle + ", resize=" + window.ResizeMode + ", state=" + WindowState
+                    "style=" + window.WindowStyle + ", resize=" + window.ResizeMode + ", state=" + window.WindowState
                     + ", ширина " + window.shell.ActualWidth.ToString("0.0", inv)
                     + " против " + contentWidthBefore.ToString("0.0", inv));
 

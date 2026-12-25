@@ -12,6 +12,8 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using DanceLab.Core.Canonical;
+using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
 
 namespace PlayerTrial

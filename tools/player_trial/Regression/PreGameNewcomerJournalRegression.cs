@@ -7,6 +7,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
 
@@ -144,7 +145,7 @@ namespace PlayerTrial
             }
             else
             {
-                var previewSessionsAfter = window.PreviewSessionDirCount();
+                var previewSessionsAfter = MainWindow.PreviewSessionDirCount();
                 checks.Assert(window.journal == null && previewSessionsAfter == previewSessionsBefore,
                     "без --journal журнал выключен и папки сеансов не появились",
                     "journal=" + (window.journal != null ? "есть" : "null") + ", папок было="

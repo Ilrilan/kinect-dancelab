@@ -116,10 +116,10 @@ namespace PlayerTrial
                 await duoEntrance.Run(step);
 
                 var duoPlaces = new DuoLoginProfilesRegression(this, checks, inv);
-                await duoPlaces.Run(step);
+                duoPlaces.Run(step);
 
                 var duoHeadAnswers = new DuoLoginHeadAnswersRegression(this, checks, inv);
-                await duoHeadAnswers.Run(step);
+                duoHeadAnswers.Run(step);
 
                 // 11: попытка вдвоём в игре без сенсора (trial-duel, раздел 4, T107d, часть 2):
                 // «Играть вдвоём» — библиотека, карточка записи, «Старт» — игра; попытка с нуля
