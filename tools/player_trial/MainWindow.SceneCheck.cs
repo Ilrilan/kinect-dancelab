@@ -17,9 +17,9 @@ namespace PlayerTrial
     {
         private SceneCheckFeature? _sceneCheckFeature;
 
-        /// <summary>Фича быстрой проверки сцены создаётся при первом обращении; конструктор окна не правился (шаблон выноса, п. 4).</summary>
+        /// <summary>Фича быстрой проверки сцены создаётся при первом обращении; конструктор окна не правился (шаблон выноса, п. 4). Поверхность событий до игры передаётся как у обучения (T111f4, часть e).</summary>
         private SceneCheckFeature sceneCheckFeature => _sceneCheckFeature ??= new SceneCheckFeature(
-            this, preGame, journal, sceneCheckAccept);
+            this, preGame, journal, sceneCheckAccept, preGameFlow);
 
         // Пересылки (шаблон выноса, п. 5): зовутся из других областей окна (Login, Tutorial, Solver,
         // SceneSetup, Startup), из подписок окна и из проверок (Regression/).

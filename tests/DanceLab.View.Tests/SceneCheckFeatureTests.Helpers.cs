@@ -84,12 +84,20 @@ namespace DanceLab.View.Tests
         /// <summary>Фича с заглушками создаётся и вызывается в одном STA-потоке (владение WPF).</summary>
         private static void Run(Action<SceneCheckFeature, StubSceneCheckView, StubSceneCheckHost> body)
         {
+            Run((feature, view, host, flow) => body(feature, view, host));
+        }
+
+        /// <summary>То же с записывающей раковиной событий до игры (T111f4, часть e): фича
+        /// подаёт SceneCheckPoint и Elapsed в раковину, команды в автомат не идут.</summary>
+        private static void Run(Action<SceneCheckFeature, StubSceneCheckView, StubSceneCheckHost, RecordingPreGameFlow> body)
+        {
             StaRunner.Run(() =>
             {
                 var view = new StubSceneCheckView();
                 var host = new StubSceneCheckHost();
-                var feature = new SceneCheckFeature(host, view, null, new SceneSetupShowAccept(1.0, 3.0));
-                body(feature, view, host);
+                var flow = new RecordingPreGameFlow();
+                var feature = new SceneCheckFeature(host, view, null, new SceneSetupShowAccept(1.0, 3.0), flow);
+                body(feature, view, host, flow);
             });
         }
 

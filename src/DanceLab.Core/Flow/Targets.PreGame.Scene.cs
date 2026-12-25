@@ -17,6 +17,18 @@ namespace DanceLab.Core.Flow
         /// <summary>«Позже» на быстрой проверке сцены.</summary>
         public const string SceneCheckSkipped = "SceneCheck.Skipped";
 
+        /// <summary>Действие события точки проверки (T111f4, часть e): точка принята,
+        /// счётчик растёт, экран обновляется.</summary>
+        public const string SceneCheckPointTaken = "SceneCheck.PointTaken";
+
+        /// <summary>Действие события точки на шаге Point3 (T111f4, часть e): итог
+        /// «сцена верна», результат пишется в файл сцены.</summary>
+        public const string SceneCheckPassed = "SceneCheck.Passed";
+
+        /// <summary>Действие события точки на шаге Point3 (T111f4, часть e): итог
+        /// «точность ниже допуска».</summary>
+        public const string SceneCheckFailed = "SceneCheck.Failed";
+
         /// <summary>«Параметры сцены» главного меню.</summary>
         public const string SceneParamsOpen = "SceneParams.Open";
 

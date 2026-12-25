@@ -156,6 +156,7 @@ namespace PlayerTrial
         private readonly ISceneCheckView preGame; // поверхность показа; имя прежнее — тела методов не менялись
         private readonly SessionJournal? journal; // устройство: назначается в конструкторе окна до создания фичи
         private readonly SceneSetupShowAccept sceneCheckAccept; // передан из окна: создаётся в его конструкторе с константой дрейфа окна (T110ae2)
+        private readonly IPreGameFlow flow; // раковина событий до игры: приём точки и автоуход итога ведут события (T111f4, часть e)
 
         // члены окна вне области, которые перенесённые тела зовут по именам: чтение через поверхность,
         // имена сохранены — перенесённые тела не менялись
@@ -202,6 +203,10 @@ namespace PlayerTrial
         /// (S126, T110ac); итога нет — −1.</summary>
         internal double sceneCheckDoneUntil = -1.0;
 
+        /// <summary>Итог проверки выше допуска (T111f4, часть e): тот же признак, который
+        /// вид ставит через SetSceneCheckOverTolerance(true); читатель шага даёт Failed.</summary>
+        internal bool sceneCheckFailed;
+
         /// <summary>Трекер руки быстрой проверки (S114, T110s3): тот же GestureTracker, что на
         /// шаге показов полной настройки (T110s2); даёт признак остановки и точку остановки.</summary>
         private readonly GestureTracker sceneCheckTracker = new GestureTracker();
@@ -209,12 +214,13 @@ namespace PlayerTrial
 
         /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2).</summary>
         public SceneCheckFeature(ISceneCheckHost host, ISceneCheckView preGame, SessionJournal? journal,
-            SceneSetupShowAccept sceneCheckAccept)
+            SceneSetupShowAccept sceneCheckAccept, IPreGameFlow flow)
         {
             this.host = host;
             this.preGame = preGame;
             this.journal = journal;
             this.sceneCheckAccept = sceneCheckAccept;
+            this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
         }
 
         // --- Методы области (перенесены из MainWindow.SceneCheck.cs слово в слово) ---
@@ -383,6 +389,7 @@ namespace PlayerTrial
         {
             preGame.SetSceneCheckNoScreen(false); // обычная проверка точками, не предложение (T110b)
             preGame.SetSceneCheckOverTolerance(false); // обычная проверка, не результат выше допуска (T110s3)
+            sceneCheckFailed = false; // новая проверка: признак «выше допуска» сброшен (T111f4, часть e)
             sceneCheckActive = true;
             sceneCheckIndex = 0;
             sceneCheckClock = 0.0;
@@ -410,13 +417,14 @@ namespace PlayerTrial
             if (sceneCheckDoneUntil > 0.0)
             {
                 // итог проверки простаивает на экране с результатом (S126, T110ac):
-                // часы проверки идут, по достижении срока меню открывается само
+                // часы проверки идут, по достижении срока шаг ведёт строка таблицы —
+                // фича подаёт Elapsed, Show(Menu) делает действие строки (T111f4, часть e)
                 sceneCheckClock += dt;
                 if (sceneCheckClock >= sceneCheckDoneUntil)
                 {
                     journal?.Reason("часы: итог проверки"); // автоуход итога не от ввода (T110ad4)
                     sceneCheckDoneUntil = -1.0;
-                    preGame.Show(PreGameScreen.Menu);
+                    flow.Emit(CommandKind.Elapsed, null); // строка шага Done: Menu, SceneCheck.Skipped
                 }
 
                 return;
@@ -463,21 +471,45 @@ namespace PlayerTrial
                 ? double.NaN
                 : ScreenSolver.ResidualM(plane, aim);
             System.Media.SystemSounds.Asterisk.Play(); // сигнал приёма, как в полной настройке (T110s2)
-            sceneCheckIndex++;
-            if (sceneCheckIndex < SceneCheckPoints.Length)
-            {
-                UpdateSceneCheckUi();
-                return;
-            }
-
-            FinishSceneCheck();
+            // приём точки: шаг ведёт строка таблицы (T111f4, часть e) — фича подаёт
+            // SceneCheckPoint, счётчик и экран обновляет действие строки (PointTaken),
+            // на третьей точке строка шага Point3 выбирает итог условием SceneCheckPassed
+            flow.Emit(CommandKind.SceneCheckPoint, null);
         }
 
-        /// <summary>Итог быстрой проверки (S114, T110s3): средняя ошибка по ResidualM не больше
-        /// SceneCheckTolM — сцена верна, результат пишется в файл сцены и открывается главное
-        /// меню. Иначе — «точность ниже допуска», кнопки «Настроить сцену» и «Позже» с ответом
-        /// головой (те же, что на варианте без экрана); запись проверки в файл не делается.</summary>
-        internal void FinishSceneCheck()
+        /// <summary>Шаг быстрой проверки для линзы таблицы (T111f4, часть e,
+        /// specs/player/trial-pregame-states.md, «Быстрая проверка (экран SceneCheck)»):
+        /// срок итога задан — Done; проверка не идёт и экрана сцены нет — NoScreen;
+        /// проверка не идёт и итог выше допуска — Failed; иначе по номеру точки —
+        /// Point1, Point2, Point3.</summary>
+        internal string Step()
+        {
+            if (sceneCheckDoneUntil > 0.0)
+            {
+                return "Done"; // итог стоит с результатом до автоухода (S126, T110ac)
+            }
+
+            if (!sceneCheckActive && scene.Screen == null)
+            {
+                return "NoScreen"; // «Настроить сцену»/«Позже» (S114, T110b)
+            }
+
+            if (!sceneCheckActive && sceneCheckFailed)
+            {
+                return "Failed"; // точность ниже допуска (S114, T110s3)
+            }
+
+            return sceneCheckIndex switch
+            {
+                0 => "Point1",
+                1 => "Point2",
+                _ => "Point3",
+            };
+        }
+
+        /// <summary>Средняя ошибка зафиксированных точек в допуске (T111f4, часть e):
+        /// та же формула, что в FinishSceneCheck; условие строки шага Point3.</summary>
+        internal bool SceneCheckPassed()
         {
             var mean = 0.0;
             foreach (var error in sceneCheckErrors)
@@ -486,12 +518,38 @@ namespace PlayerTrial
             }
 
             mean /= sceneCheckErrors.Length;
-            var passed = mean <= SceneCheckTolM;
+            return mean <= SceneCheckTolM;
+        }
+
+        /// <summary>Приём точки по строке таблицы (T111f4, часть e): счётчик точек плюс
+        /// один и обновление экрана; зовётся действием SceneCheck.PointTaken.</summary>
+        internal void PointTaken()
+        {
+            sceneCheckIndex++;
+            UpdateSceneCheckUi();
+        }
+
+        /// <summary>Итог быстрой проверки (S114, T110s3): решение приходит от строки
+        /// таблицы (T111f4, часть e) — на шаге Point3 условие SceneCheckPassed выбирает
+        /// действие SceneCheck.Passed или SceneCheck.Failed. Средняя ошибка по ResidualM
+        /// не больше SceneCheckTolM — сцена верна, результат пишется в файл сцены и итог
+        /// стоит до автоухода. Иначе — «точность ниже допуска», кнопки «Настроить сцену»
+        /// и «Позже» с ответом головой; запись проверки в файл не делается.</summary>
+        internal void FinishSceneCheck(bool passed)
+        {
+            var mean = 0.0;
+            foreach (var error in sceneCheckErrors)
+            {
+                mean += error;
+            }
+
+            mean /= sceneCheckErrors.Length;
             journal?.Note("event", "проверка: средняя ошибка " + (mean * 100.0).ToString("0.0", CultureInfo.InvariantCulture)
                 + " см → " + (passed ? "верна" : "неверна")); // итог быстрой проверки (T110ad2, контракт «Явные причины»)
             var result = "Средняя ошибка " + (mean * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см — "
                 + (passed ? "сцена верна" : "точность ниже допуска");
             sceneCheckActive = false;
+            sceneCheckFailed = !passed; // тот же признак, что ставит вид (SetSceneCheckOverTolerance(true)) (T111f4, часть e)
             if (passed)
             {
                 preGame.SetSceneCheck(0, SceneCheckPoints.Length, result);
@@ -508,11 +566,28 @@ namespace PlayerTrial
             preGame.SetSceneCheck(0, SceneCheckPoints.Length, result);
         }
 
+        /// <summary>Итог «сцена верна» от строки таблицы (T111f4, часть e): счётчик точек
+        /// плюс один и итог; зовётся действием SceneCheck.Passed.</summary>
+        internal void FinishPassed()
+        {
+            sceneCheckIndex++;
+            FinishSceneCheck(true);
+        }
+
+        /// <summary>Итог «точность ниже допуска» от строки таблицы (T111f4, часть e):
+        /// счётчик точек плюс один и итог; зовётся действием SceneCheck.Failed.</summary>
+        internal void FinishFailed()
+        {
+            sceneCheckIndex++;
+            FinishSceneCheck(false);
+        }
+
         /// <summary>«Позже» на быстрой проверке (S114, T109s): пропуск без записи, главное меню;
         /// состояние «ошибка выше допуска» сбрасывается (T110s3).</summary>
         internal void SkipSceneCheck()
         {
             sceneCheckActive = false;
+            sceneCheckFailed = false; // уход из проверки: признак «выше допуска» сброшен (T111f4, часть e)
             preGame.SetSceneCheckOverTolerance(false);
             if (preGame.CurrentScreen == PreGameScreen.SceneCheck)
             {

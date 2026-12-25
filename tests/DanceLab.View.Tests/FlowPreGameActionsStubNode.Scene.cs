@@ -10,6 +10,9 @@ namespace DanceLab.View.Tests
     internal sealed partial class NodeStub
     {
         public void SkipSceneCheck() => Note("SkipSceneCheck");
+        public void TakeSceneCheckPoint() => Note("TakeSceneCheckPoint"); // T111f4 (часть e): действие строки события точки
+        public void FinishPassed() => Note("FinishPassed"); // T111f4 (часть e): действие строки итога «сцена верна»
+        public void FinishFailed() => Note("FinishFailed"); // T111f4 (часть e): действие строки итога «ниже допуска»
         public void OpenSceneParams() => Note("OpenSceneParams");
         public void ApplySceneParamsSave() => Note("ApplySceneParamsSave");
         public void ShowSceneParamsHeight() => Note("ShowSceneParamsHeight");

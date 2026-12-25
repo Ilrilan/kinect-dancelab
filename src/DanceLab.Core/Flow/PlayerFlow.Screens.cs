@@ -51,8 +51,10 @@ namespace DanceLab.Core.Flow
                 },
             },
             [S(PreGameScreen.SceneCheck)] = Row(
-                (CommandKind.Confirm, S(PreGameScreen.SceneCheck), "LegacyHeadYes"),
-                (CommandKind.Cancel, S(PreGameScreen.SceneCheck), "LegacyHeadNo"),
+                // T111f4 (часть e): мосты Confirm (LegacyHeadYes) и Cancel (LegacyHeadNo)
+                // сняты — кивок и покачивание ведут строки шагов быстрой проверки
+                // (PlayerFlow.PreGame.Scene.cs); «Позже» тоже ушла на строку экрана
+                // Press-клеткой (там же); Back остаётся на всех шагах
                 (CommandKind.Back, S(PreGameScreen.Menu), "HeaderBack")),
             [S(PreGameScreen.SceneParams)] = Row(
                 // T111f4c: мост Confirm (LegacyHeadYes) снят — кивок на «Сцена не настроена»

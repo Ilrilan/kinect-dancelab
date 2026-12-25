@@ -20,6 +20,10 @@
 // регистрируется здесь (стадия настройки), условие AccuracyLowNodAllowed и действия
 // строк (SceneSetup.Next, SceneSetup.Points, SceneSetup.Restart, SceneSetup.Keep,
 // SceneSetup.Finish) зарегистрированы в RegisterSceneFlowGuards/RegisterSceneFlowActions.
+// T111f4 (часть e): быстрая проверка идёт строками состояния шага: читатель шага
+// SceneCheck читает Step() фичи, условие SceneCheckPassed — лямбда на данных фичи,
+// события точки и автоухода подаёт фича через IPreGameFlow, действия строк
+// (SceneCheck.PointTaken, SceneCheck.Passed, SceneCheck.Failed) зовут узел.
 using System.Globalization;
 using DanceLab.Core.Flow;
 
@@ -33,6 +37,18 @@ namespace PlayerTrial
         void ShowScreen(PreGameScreen screen);
 
         void SkipSceneCheck();
+
+        /// <summary>Действие SceneCheck.PointTaken строки события точки (T111f4, часть e):
+        /// счётчик точек плюс один, экран обновляется.</summary>
+        void TakeSceneCheckPoint();
+
+        /// <summary>Действие SceneCheck.Passed строки события точки шага Point3 (T111f4,
+        /// часть e): итог «сцена верна».</summary>
+        void FinishPassed();
+
+        /// <summary>Действие SceneCheck.Failed строки события точки шага Point3 (T111f4,
+        /// часть e): итог «точность ниже допуска».</summary>
+        void FinishFailed();
         void OpenSceneParams();
         void ApplySceneParamsSave();
         void ShowSceneParamsHeight();
@@ -85,6 +101,12 @@ namespace PlayerTrial
         private void SubscribeSceneCheckFlow()
         {
             preGame.SceneCheckSkipped += SkipSceneCheck; // «Позже» на быстрой проверке сцены (S114, T109s)
+            // Читатель шага быстрой проверки (T111f4, часть e, «Механизм» п.1): линза читает
+            // Step() фичи — NoScreen, Point1-3, Failed, Done.
+            stepReaders.Register(PreGameScreen.SceneCheck, () => sceneCheckFeature.Step());
+            // Условие строки шага Point3 (T111f4, часть e, правило связки): лямбда на данных
+            // фичи, без нового члена ISceneFlowNode (образец: SceneParamsNoScene выше).
+            guards.Register(PreGameGuards.SceneCheckPassed, step => sceneCheckFeature.SceneCheckPassed());
         }
 
         private void SubscribeSceneParamsFlow()
@@ -156,7 +178,10 @@ namespace PlayerTrial
         /// поведение игры не меняется (перевод кнопок — следующие задачи семейств).</summary>
         internal static void RegisterSceneFlowActions(FlowActions actions, ISceneFlowNode node)
         {
-            actions.Register(Targets.SceneCheckSkipped, step => node.SkipSceneCheck()); // мост: Show(Menu) под условием (SceneCheckFeature.cs:517)
+            actions.Register(Targets.SceneCheckSkipped, step => node.SkipSceneCheck()); // «Позже»: обычная клетка Press в меню (T111f4, часть e)
+            actions.Register(Targets.SceneCheckPointTaken, step => node.TakeSceneCheckPoint()); // событие точки: счётчик и экран (T111f4, часть e)
+            actions.Register(Targets.SceneCheckPassed, step => node.FinishPassed()); // Point3 в допуске: итог «сцена верна» (T111f4, часть e)
+            actions.Register(Targets.SceneCheckFailed, step => node.FinishFailed()); // Point3 вне допуска: итог «ниже допуска» (T111f4, часть e)
             actions.Register(Targets.SceneParamsOpen, step => node.OpenSceneParams());
             actions.Register(Targets.SceneParamsSave, step => node.ApplySceneParamsSave()); // мост: без Show
             actions.Register(Targets.SceneParamsHeight, step => node.ShowSceneParamsHeight());
@@ -203,6 +228,9 @@ namespace PlayerTrial
         // Явные реализации узла семейства Scene (T111f5d2a3): переход к методам окна.
         void ISceneFlowNode.ShowScreen(PreGameScreen screen) => preGame.Show(screen);
         void ISceneFlowNode.SkipSceneCheck() => SkipSceneCheck();
+        void ISceneFlowNode.TakeSceneCheckPoint() => sceneCheckFeature.PointTaken(); // счётчик точек и экран (T111f4, часть e)
+        void ISceneFlowNode.FinishPassed() => sceneCheckFeature.FinishPassed(); // итог «сцена верна» (T111f4, часть e)
+        void ISceneFlowNode.FinishFailed() => sceneCheckFeature.FinishFailed(); // итог «точность ниже допуска» (T111f4, часть e)
         void ISceneFlowNode.OpenSceneParams() => OpenSceneParams();
         void ISceneFlowNode.ApplySceneParamsSave()
         {

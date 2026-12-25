@@ -47,7 +47,7 @@ namespace DanceLab.Core.Tests
             new("PreviewOffer", 6, 1),
             new("PreviewDone", 6, 1),
             new("Tutorial", 56, 12),
-            new("SceneCheck", 42, 0),
+            new("SceneCheck", 32, 1),
             new("SceneParams", 22, 0),
             new("SceneSetup", 37, 1),
             new("Scene3d", 3, 0),
@@ -77,13 +77,11 @@ namespace DanceLab.Core.Tests
             new(PreGameScreen.Login, Targets.ProfileClose),
             new(PreGameScreen.ProfileEdit, Targets.ProfileSave),
             new(PreGameScreen.ProfileEdit, Targets.ProfileEditCancel),
-            new(PreGameScreen.SceneCheck, Targets.SceneCheckSkipped),
         };
 
         internal static readonly LegacyBridgesRow[] LegacyBridges =
         {
             new(PreGameScreen.Login, "Confirm:LegacyHeadYes; Cancel:LegacyHeadNo"),
-            new(PreGameScreen.SceneCheck, "Confirm:LegacyHeadYes; Cancel:LegacyHeadNo"),
             new(PreGameScreen.ProfileEdit, "Cancel:LegacyCancelEditor; Back:LegacyCancelEditor"),
         };
 

@@ -48,8 +48,7 @@ namespace DanceLab.Core.Tests
                 // проверяется в PlayerFlowPreGameSceneParamsStepRowsTests.
                 (Menu, Targets.SceneSetupRequested, SetupStep("Diagonal"), Targets.SceneSetupRequested),
                 (Menu, Targets.Scene3dOpen, FlowState.PreGame(PreGameScreen.Scene3d), Targets.Scene3dOpen),
-                (SceneCheck, Targets.SceneCheckSkipped, SceneCheck, Targets.SceneCheckSkipped),
-                (SceneCheck, Targets.SceneSetupRequested, SetupStep("Diagonal"), Targets.SceneSetupRequested),
+                (SceneCheck, Targets.SceneCheckSkipped, Menu, Targets.SceneCheckSkipped), // T111f4 (часть e): обычная клетка Press, мост снят
                 (ParamsStep("NoScene"), Targets.SceneSetupRequested, SetupStep("Diagonal"), Targets.SceneSetupRequested),
                 (ParamsStep("Diagonal"), Targets.SceneParamsHeight, ParamsStep("Height"), Targets.SceneParamsHeight),
                 (ParamsStep("Diagonal"), Targets.SceneParamsDiagonalStepPrefix, ParamsStep("Diagonal"), Targets.SceneParamsDiagonalStepPrefix),
@@ -89,10 +88,10 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>(2) Число целей Press семейства по именам: 18 (SceneSetup.Requested
-        /// повторён на трёх экранах и шаге NoScene, SceneParams.Save на двух шагах);
-        /// T111f4d не меняет перечень: ключи кнопок шагов настройки называются теми же
-        /// целями; клетки Confirm и Cancel шагов цели в ключе не несут и в перечень
-        /// не входят.</summary>
+        /// повторён на Menu, шагах NoScreen и Failed быстрой проверки и шаге NoScene
+        /// параметров, SceneParams.Save на двух шагах); T111f4d и T111f4 (часть e) не
+        /// меняют перечень: ключи кнопок шагов называются теми же целями; клетки Confirm
+        /// и Cancel шагов и клетки событий цели в ключе не несут и в перечень не входят.</summary>
         [Fact]
         public void SceneRows_UniqueTargets_CountedByNames()
         {
@@ -113,20 +112,29 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>(3) Клетки по экранам и шагам: Menu 3 (вход «Параметров сцены»
-        /// двухвариантный, T111f4c), SceneCheck 2, строк экрана SceneParams и SceneSetup
-        /// у семейства нет (T111f4d, T111f4c: кнопки объявлены на своих шагах);
-        /// строки шагов «Параметров сцены»: NoScene 2, Diagonal 3, Height 5;
-        /// строки шагов SceneSetup: Diagonal 3, Place 1, Points 2 (Elapsed и клетка
-        /// SceneSolved, T111f4d, часть b2), Ready 2, Retry 2, AccuracyLow 4, Done 3;
-        /// одновариантных Press-клеток в перечне 20.</summary>
+        /// двухвариантный, T111f4c), SceneCheck 1 (T111f4, часть e: «Позже» — обычная
+        /// клетка Press в меню, SceneSetup.Requested ушла на шаги NoScreen и Failed),
+        /// строк экрана SceneParams и SceneSetup у семейства нет (T111f4d, T111f4c:
+        /// кнопки объявлены на своих шагах); строки шагов быстрой проверки: NoScreen 3,
+        /// Point1 1, Point2 1, Point3 1 (клетка двухвариантная, T111f4, часть e),
+        /// Failed 3, Done 1; строки шагов «Параметров сцены»: NoScene 2, Diagonal 3,
+        /// Height 5; строки шагов SceneSetup: Diagonal 3, Place 1, Points 2 (Elapsed и
+        /// клетка SceneSolved, T111f4d, часть b2), Ready 2, Retry 2, AccuracyLow 4,
+        /// Done 3; одновариантных Press-клеток в перечне 19.</summary>
         [Fact]
         public void SceneRows_CellCounts_PerScreen()
         {
             var rows = PlayerFlow.PreGameSceneRows();
 
             Assert.Equal(3, rows[Menu].Count);
-            Assert.Equal(2, rows[SceneCheck].Count);
+            Assert.Single(rows[SceneCheck]); // «Позже» (T111f4, часть e)
             Assert.False(rows.ContainsKey(SceneParams));
+            Assert.Equal(3, rows[CheckStep("NoScreen")].Count);
+            Assert.Single(rows[CheckStep("Point1")]);
+            Assert.Single(rows[CheckStep("Point2")]);
+            Assert.Single(rows[CheckStep("Point3")]); // клетка события точки двухвариантная
+            Assert.Equal(3, rows[CheckStep("Failed")].Count);
+            Assert.Single(rows[CheckStep("Done")]);
             Assert.Equal(2, rows[ParamsStep("NoScene")].Count);
             Assert.Equal(3, rows[ParamsStep("Diagonal")].Count);
             Assert.Equal(5, rows[ParamsStep("Height")].Count);
@@ -138,7 +146,13 @@ namespace DanceLab.Core.Tests
             Assert.Equal(2, rows[SetupStep("Retry")].Count);
             Assert.Equal(4, rows[SetupStep("AccuracyLow")].Count);
             Assert.Equal(3, rows[SetupStep("Done")].Count);
-            Assert.Equal(20, ExpectedCells().Length);
+            Assert.Equal(19, ExpectedCells().Length);
+        }
+
+        /// <summary>Шаг быстрой проверки по имени (T111f4, часть e).</summary>
+        private static FlowState CheckStep(string step)
+        {
+            return PreGameSteps.State(PreGameScreen.SceneCheck, step);
         }
 
         /// <summary>(4) Полная таблица сливается без ошибки повтора ключа: у меню

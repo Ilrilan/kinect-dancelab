@@ -103,18 +103,23 @@ namespace DanceLab.Core.Tests
             Assert.False(row.ContainsKey(new FlowKey(CommandKind.Press, Targets.SceneSetupFinish)));
         }
 
-        /// <summary>(5) Клетки SceneSetup.Requested (Menu, SceneCheck, шаг NoScene
-        /// «Параметров сцены», T111f4c) целятся в состояние шага Diagonal: настройка
-        /// открывается с него.</summary>
+        /// <summary>(5) Клетки SceneSetup.Requested (Menu, шаги NoScreen и Failed
+        /// быстрой проверки, T111f4, часть e; шаг NoScene «Параметров сцены», T111f4c)
+        /// целятся в состояние шага Diagonal: настройка открывается с него.</summary>
         [Fact]
         public void SceneSetupRequestedCells_LeadToDiagonalStep()
         {
             var diagonal = Step("Diagonal");
-            foreach (var screen in new[] { PreGameScreen.Menu, PreGameScreen.SceneCheck })
+            foreach (var state in new[]
+                     {
+                         FlowState.PreGame(PreGameScreen.Menu),
+                         PreGameSteps.State(PreGameScreen.SceneCheck, "NoScreen"),
+                         PreGameSteps.State(PreGameScreen.SceneCheck, "Failed"),
+                     })
             {
                 var key = new FlowKey(CommandKind.Press, Targets.SceneSetupRequested);
-                Assert.True(PlayerFlow.Table[FlowState.PreGame(screen)].ContainsKey(key), screen.ToString());
-                Assert.Equal(diagonal, PlayerFlow.Table[FlowState.PreGame(screen)][key][0].To);
+                Assert.True(PlayerFlow.Table[state].ContainsKey(key), state.Name);
+                Assert.Equal(diagonal, PlayerFlow.Table[state][key][0].To);
             }
 
             // T111f4c: клетка экрана SceneParams ушла на шаг NoScene.

@@ -42,5 +42,10 @@ namespace DanceLab.Core.Flow
         /// открывается на шаге NoScene («Настроить сцену», кивок ведёт полную настройку).
         /// Читает данные вида (HasScene).</summary>
         public const string SceneParamsNoScene = "SceneParamsNoScene";
+
+        /// <summary>SceneCheckPoint на шаге Point3 быстрой проверки (T111f4, часть e):
+        /// средняя ошибка зафиксированных точек не выше допуска — итог «сцена верна».
+        /// Читает данные фичи (средняя по sceneCheckErrors против SceneCheckTolM).</summary>
+        public const string SceneCheckPassed = "SceneCheckPassed";
     }
 }
