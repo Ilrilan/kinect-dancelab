@@ -101,6 +101,21 @@ namespace DanceLab.Player
             var diagonal = host.SceneSetupDiagonal ?? SceneSettings.DefaultDiagonalIn;
             var result = ScreenSolver.SolveByTargets(host.SceneSetupAims, diagonal, host.SceneSetupActing);
             var placeName = host.SceneSetupPlaceName(host.SceneSetupPlace);
+            ReportSolve(host, result, placeName);
+            if (!result.Ok || result.Plane == null)
+            {
+                FailRound(host, result);
+                host.EmitSceneSolved(SceneSetupFeature.SolvedRetry); // шаг повтора ведёт действие строки
+                return;
+            }
+
+            var mean = BookSuccess(host, result.Plane);
+            RouteOutcome(host, mean, placeName, diagonal, result.Plane);
+        }
+
+        /// <summary>Шаг 2 разведки (T111f7f): строка журнала и отладки по итогам решения.</summary>
+        private void ReportSolve(ISceneSetupSolverHost host, ScreenSolveResult result, string placeName)
+        {
             host.Note("event", "решатель: круг " + host.SceneSetupRound.ToString(CultureInfo.InvariantCulture)
                 + ", место " + placeName
                 + ", показов всего " + host.SceneSetupAims.Count.ToString(CultureInfo.InvariantCulture)
@@ -112,42 +127,46 @@ namespace DanceLab.Player
                 + ", показов всего " + host.SceneSetupAims.Count.ToString(CultureInfo.InvariantCulture)
                 + ", остаток " + result.MeanResidualM.ToString("0.000", CultureInfo.InvariantCulture)
                 + " м, решатель " + (result.Ok ? "сошёлся" : "не сошёлся"));
-            if (!result.Ok || result.Plane == null)
-            {
-                // «Отклонение N см» показывает число — среднюю ошибку последнего места (S113;
-                // правка первого контура T110s2, T110y3b): решатель без экрана даёт NaN, тогда
-                // показы места меряются по экрану, действовавшему в месте
-                var deviationM = result.MeanResidualM;
-                if ((double.IsNaN(deviationM) || double.IsInfinity(deviationM)) && host.SceneSetupActing is { } acting)
-                {
-                    var deviationSum = 0.0;
-                    foreach (var aim in host.SceneSetupPassAims)
-                    {
-                        deviationSum += ScreenSolver.ResidualM(acting, aim);
-                    }
+        }
 
-                    deviationM = deviationSum / Math.Max(1, host.SceneSetupPassAims.Count);
+        /// <summary>Шаг 3 разведки (T111f7f): ветка неуспеха — подготовительные правки; исход Retry и возврат остаются в Solve.</summary>
+        private void FailRound(ISceneSetupSolverHost host, ScreenSolveResult result)
+        {
+            // «Отклонение N см» показывает число — среднюю ошибку последнего места (S113;
+            // правка первого контура T110s2, T110y3b): решатель без экрана даёт NaN, тогда
+            // показы места меряются по экрану, действовавшему в месте
+            var deviationM = result.MeanResidualM;
+            if ((double.IsNaN(deviationM) || double.IsInfinity(deviationM)) && host.SceneSetupActing is { } acting)
+            {
+                var deviationSum = 0.0;
+                foreach (var aim in host.SceneSetupPassAims)
+                {
+                    deviationSum += ScreenSolver.ResidualM(acting, aim);
                 }
 
-                // показы этого места не считаются (S113): показы прежних мест остаются
-                host.SceneSetupAims.RemoveRange(host.SceneSetupAims.Count - host.SceneSetupPassAims.Count, host.SceneSetupPassAims.Count);
-                host.SceneSetupPassAims.Clear();
-                host.SceneSetupCenterSamples.Clear(); // показы места сброшены — пробы центра тоже (T110af3b)
-                sceneSetupLastDeviationM = deviationM; // статус шага повтора читает фича (T111f4d, часть b2)
-                host.EmitSceneSolved(SceneSetupFeature.SolvedRetry); // шаг повтора ведёт действие строки
-                return;
+                deviationM = deviationSum / Math.Max(1, host.SceneSetupPassAims.Count);
             }
 
-            host.SceneSetupSolved = result.Plane;
+            // показы этого места не считаются (S113): показы прежних мест остаются
+            host.SceneSetupAims.RemoveRange(host.SceneSetupAims.Count - host.SceneSetupPassAims.Count, host.SceneSetupPassAims.Count);
+            host.SceneSetupPassAims.Clear();
+            host.SceneSetupCenterSamples.Clear(); // показы места сброшены — пробы центра тоже (T110af3b)
+            sceneSetupLastDeviationM = deviationM; // статус шага повтора читает фича (T111f4d, часть b2)
+        }
+
+        /// <summary>Шаги 4-5 разведки (T111f7f): решённый экран, среднее смещение, центр настройки; возвращает mean.</summary>
+        private double BookSuccess(ISceneSetupSolverHost host, ScreenPlane plane)
+        {
+            host.SceneSetupSolved = plane;
             var mean = 0.0;
             foreach (var aim in host.SceneSetupPassAims)
             {
-                mean += ScreenSolver.ResidualM(result.Plane, aim);
+                mean += ScreenSolver.ResidualM(plane, aim);
             }
 
             mean /= Math.Max(1, host.SceneSetupPassAims.Count);
             host.SceneSetupLastMeanM = mean;
-            host.SceneSetupActing = result.Plane; // поправка внесена: новый экран действует дальше (S113)
+            host.SceneSetupActing = plane; // поправка внесена: новый экран действует дальше (S113)
 
             // центр настройки (S128, T110af3b; резерв T110af3c): среднее X и Z середины плеч
             // по принятым показам центра первого круга; если ни на одном принятом показе
@@ -176,6 +195,12 @@ namespace DanceLab.Player
                 }
             }
 
+            return mean;
+        }
+
+        /// <summary>Шаги 6-9 разведки (T111f7f): маршрут исхода с записью сцены в ветке Saved.</summary>
+        private void RouteOutcome(ISceneSetupSolverHost host, double mean, string placeName, double diagonal, ScreenPlane plane)
+        {
             host.SayDebug("Настройка сцены: круг " + host.SceneSetupRound.ToString(CultureInfo.InvariantCulture)
                 + ", место " + placeName + ", среднее смещение "
                 + (mean * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
@@ -192,7 +217,7 @@ namespace DanceLab.Player
             if (mean <= host.SceneCheckTolM)
             {
                 host.Scene = host.Scene.WithDiagonal(diagonal)
-                    .WithScreen(result.Plane, DateTime.UtcNow)
+                    .WithScreen(plane, DateTime.UtcNow)
                     .WithCheck(mean, DateTime.UtcNow);
                 host.SaveScene();
                 host.EmitSceneSolved(SceneSetupFeature.SolvedSaved); // шаг итога ведёт действие строки
