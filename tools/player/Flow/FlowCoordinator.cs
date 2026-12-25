@@ -64,6 +64,61 @@ namespace DanceLab.Player
             journal?.Note("flow", from.Name + " → " + to.Name + "; Program; " + reason);
         }
 
+        private int programDepth; // глубина программного перехода: показы экранов внутри тела строк не пишут (T111f6b)
+
+        /// <summary>Причина строки смены экрана вне действия строки, когда код её не назвал (T111f6b).</summary>
+        internal const string WindowMovedReason = "экран сменился вне строки таблицы";
+
+        /// <summary>Окно сменило экран или ступень (T111f6b, specs/player/debug-journal.md, строка flow):
+        /// вне действия строки и вне программного перехода автомат следует за окном тем же Jump,
+        /// и смена пишется строкой flow «<откуда> → <куда>; Program; <причина>» в момент смены.
+        /// Тот же экран и ступень (сменился только шаг) строкой не пишется: это делает детектор
+        /// «шаг догнан» при следующей команде. Внутри действия строки строку пишет действие.</summary>
+        internal void WindowMoved()
+        {
+            if (inTransition || programDepth > 0)
+            {
+                return;
+            }
+
+            var lens = readState();
+            var before = machine.State;
+            if (before.Stage == lens.Stage && before.Screen == lens.Screen)
+            {
+                return;
+            }
+
+            machine.Jump(lens);
+            journal?.Note("flow", before.Name + " → " + lens.Name + "; Program; " + WindowMovedReason);
+        }
+
+        /// <summary>Программный переход с телом (T111f6b): показы экранов внутри тела строк не пишут,
+        /// после тела автомат следует за окном и пишется одна строка flow с названной причиной —
+        /// как NoteProgram, только «куда» читается из окна после тела (возврат в начало, T131b2).</summary>
+        internal void Program(string reason, Action body)
+        {
+            if (inTransition)
+            {
+                body(); // внутри действия строки строку пишет действие
+                return;
+            }
+
+            var before = machine.State;
+            programDepth++;
+            try
+            {
+                body();
+            }
+            finally
+            {
+                programDepth--;
+            }
+
+            var lens = readState();
+            machine.Jump(lens);
+            journal?.Note("flow", before.Name + " → " + lens.Name + "; Program; " + reason);
+        }
+
         /// <summary>Единственный подписчик раковины UserInput: фазы перехода и очередь (S8).
         /// Команда изнутри перехода (из действия) ждёт его конца и разбирается в порядке
         /// подачи; после исключения оставшиеся команды очереди не исполняются.</summary>

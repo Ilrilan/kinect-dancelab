@@ -91,7 +91,11 @@ namespace DanceLab.Player
         int? ILoginHost.PlayerId => playerPicker.PlayerId;
 
         // --- Пересылки (шаблон выноса, пункт 5): методы зовутся из других областей окна и из проверок ---
-        internal void ShowPreGame(bool on) => login.ShowPreGame(on); // internal: Regression/UiStartGateRegression.cs, Regression/DuoPlayStartRegression, (T111f8sr)
+        internal void ShowPreGame(bool on) // internal: Regression/UiStartGateRegression.cs, Regression/DuoPlayStartRegression, (T111f8sr)
+        {
+            login.ShowPreGame(on);
+            coordinator.WindowMoved(); // смена ступени вне действия строки пишется строкой перехода (T111f6b)
+        }
         internal void ApplyStage() => login.ApplyStage(); // internal: InputWindowHost (T111f8in4)
         internal void ShowLogin() => login.ShowLogin(); // internal: Regression/PreGameLoginRegression (К16-d)
         private void ResetDuoLogin() => login.ResetDuoLogin();
@@ -100,32 +104,12 @@ namespace DanceLab.Player
         internal void UpdateLoginMode(double dt) => login.UpdateLoginMode(dt); // internal: StartupDuoShots (T111f8st2)
         internal void SwitchLoginMode(bool toDuo) => login.SwitchLoginMode(toDuo); // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
 
-        // --- Возврат в начало (T131b2, specs/player/trial-scene-players.md, «Возврат в начало») ---
+        // --- Возврат в начало по программе (S131, T131b2): тело — в части фичи входа LoginReturn
+        // (T111f6b); пересылка нужна, пока метод зовёт наблюдатель новичка (MainWindow.Capture.cs) ---
 
-        /// <summary>Возврат в начало по программе (S131, T131b2): выбранный игрок пропал, а в центре
-        /// дольше NewcomerSec стоит человек, не совпадающий по меркам ни с одним игроком, — пришедшего
-        /// игра возвращает в начало: экран входа, режим и профили, ритуал «три счёта». Шедшую попытку
-        /// (stage == Stage.Play) сбрасывает «К трекам» (BackToLibrary: тело — RecordCardFeature,
-        /// пересылка — MainWindow.Card.cs), поведение «К трекам» не меняется. Текущего профиля больше
-        /// нет (список остаётся: пришедший выберет существующий или создаст новый), ApplyProfiles
-        /// снимает калибровку тела и заново задаёт сложения — их станет ноль (правило входа); ShowLogin
-        /// показывает экран входа и сбрасывает ритуал и места входа. Строк таблицы в начало нет
-        /// (facts-t131b, раздел D) — переход пишет координатор программной записью NoteProgram;
-        /// окончание «окно осталось» в строке не появляется: окно само показывает экран входа.</summary>
-        private void ReturnToStart(string reason)
-        {
-            var from = ReadFlowState(); // «откуда» — линза состояния окна, снимается до любых сбросов
-            if (stage == Stage.Play)
-            {
-                journal?.Reason("возврат в начало: " + reason); // причина смены ступени и экрана (T110ad2)
-                BackToLibrary(); // сброс попытки тем же кодом, что «К трекам» (S66, S140): экран Menu
-            }
+        private LoginReturn? _loginReturn;
 
-            journal?.Reason("возврат в начало: " + reason); // причина смены экрана на вход (T110ad2)
-            profiles = new ProfileStoreState(profiles.Profiles, null); // текущего нет, список остаётся
-            ApplyProfiles(openLibrary: false); // калибровка тела снята, сложения пикеру — ноль
-            ShowLogin(); // экран входа: ритуал «три счёта», места входа — с чистого листа (S58)
-            coordinator.NoteProgram(from, ReadFlowState(), reason);
-        }
+        private void ReturnToStart(string reason) => (_loginReturn ??= new LoginReturn(
+                this, journal, () => Profiles, BackToLibrary, () => login.ShowLogin(), coordinator)).ReturnToStart(reason);
     }
 }

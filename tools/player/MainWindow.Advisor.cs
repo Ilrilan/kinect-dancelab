@@ -26,7 +26,11 @@ namespace DanceLab.Player
         // модели) и проверки (шаблон выноса фичи, п. 5).
         internal void AdvisorDebug(string line) => historyFeature.AdvisorDebug(line); // internal: WindowCommandInput (T111f8mw2)
 
-        private void OnPreGameScreenShown(PreGameScreen screen) => historyFeature.OnPreGameScreenShown(screen);
+        private void OnPreGameScreenShown(PreGameScreen screen)
+        {
+            coordinator.WindowMoved(); // строка перехода, если экран сменился вне действия строки (T111f6b)
+            historyFeature.OnPreGameScreenShown(screen);
+        }
 
         private void AdvisorOnSectionShown() => historyFeature.AdvisorOnSectionShown();
 
