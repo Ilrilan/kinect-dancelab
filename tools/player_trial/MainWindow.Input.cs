@@ -32,7 +32,7 @@ using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
 
 namespace PlayerTrial
 {
-    internal sealed partial class MainWindow : Window, IGameChecks, IEdgePagerHost, IGestureScanHost, IGesturePlaneHost // T111f8in1: поверхности EdgePagerDriver, GestureTargetScanner и GesturePlaneResolver; реализации явные ниже
+    internal sealed partial class MainWindow : Window, IGameChecks, IEdgePagerHost, IGestureScanHost, IGesturePlaneHost, IGesturePoseHost, IVoiceGateHost, IUiModeSwitchHost // T111f8in1 + T111f8in2: поверхности EdgePagerDriver, GestureTargetScanner, GesturePlaneResolver, GesturePosePicker, VoiceGate и UiModeSwitcher; реализации явные ниже
     {
 
         /// <summary>
@@ -167,96 +167,19 @@ namespace PlayerTrial
         private void UpdateEdgePager(PreGameScreen? screen) => edgePagerDriver.UpdateEdgePager(screen);
 
 
-        /// <summary>Листание у края на паузе (S148, S149, T110y2): переходник к EdgePagerDriver (T111f8in1).</summary>
-        private void UpdatePauseEdgePager() => edgePagerDriver.UpdatePauseEdgePager();
-
-
         /// <summary>Цели жестов на паузе и итогах (S103, S148, S151): переходник к GestureTargetScanner (T111f8in1).</summary>
         internal List<GestureTarget> CollectPauseGestureTargets() // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)
             => gestureTargetScanner.CollectPauseGestureTargets();
 
 
-        /// <summary>
-        /// Поза для жестов (trial-duel, S10, T107f). Экран входа с вопросом «Играем вдвоём?»
-        /// (trial-duel-change, T110z1, S15): ближайший к сенсору человек, и при двух и больше
-        /// людях в кадре — ответ головой читается у того, кто ближе. Вход вдвоём
-        /// (trial-login-no-mouse-change, T110aa, S18): null — кивок и покачивание мест ведут
-        /// смотрители голов (StepRitualDuo), главный слой жестов головы не читает, двойной счёт
-        /// повторил бы нажатие. Экраны профилей для места (trial-login-no-mouse-change, T110aa,
-        /// S24): тело этого места, и при двух людях в кадре; тела места в кадре нет — null.
-        /// Игра вдвоём (trial-duel, S10, T107f): тело занятого места — левого, если оно занято,
-        /// иначе правого; места идут через PlayerSlots.Update на тиках меню (пауза попытки —
-        /// attemptSlots, его каждый тик ведёт UpdateLiveDuo; экраны до трека — gestureMenuSlots).
-        /// Прочее (S131, T131b1): жесты читаются у человека пикера — поле gesturePersonId,
-        /// его каждый тик пишет UpdatePlayerPicker (PlayerPicker.PlayerId); обе дороги (поток
-        /// интерфейса и hold == false) читают одно поле. Нет сессии, кадра или человека: null.
-        /// </summary>
-        // hold: ложь — вызывающий не в потоке интерфейса; поле пишет только UpdatePlayerPicker, читается одинаково (T131b1)
+        /// <summary>Поза для жестов (trial-duel, S10, T107f): переходник к GesturePosePicker (T111f8in2).</summary>
         private ReconstructedPose? NearestPoseForGestures(bool hold = true)
-        {
-            var s = session;
-            var frame = s?.Latest;
-            if (s == null || frame == null || frame.Users.Count == 0)
-            {
-                return null;
-            }
-
-            // вопрос «Играем вдвоём?» (trial-duel-change, T110z1, S15): ответ головой читается у
-            // того, кто ближе к сенсору, — и при двух и больше людях в кадре
-            if (preGame.CurrentScreen == PreGameScreen.Login && preGame.LoginDuoConfirmOffer)
-            {
-                var confirmUserId = NearestUserId(frame, s.TrackerId);
-                return confirmUserId >= 0 && s.TryGetUser(confirmUserId, out var confirmPose, out _) ? confirmPose : null;
-            }
-
-            // вход вдвоём (T110aa, S18): главный слой жестов головы не читает — кивок и
-            // покачивание мест ведут смотрители голов (StepRitualDuo), двойной счёт повторил бы
-            // нажатие; курсора на входе всё равно нет (GestureRoot пуст)
-            if (preGame.LoginDuoMode && duoSlotChoosing == null && duoSlotCreating == null)
-            {
-                return null;
-            }
-
-            // экраны профилей для места (T110aa, S24): курсор ведёт рука игрока этого места
-            // и при двух людях в кадре; тела места в кадре нет — null
-            if (duoSlotChoosing != null || duoSlotCreating != null)
-            {
-                var slot = (duoSlotChoosing ?? duoSlotCreating)!.Value;
-                var slotBodyId = loginSlots.Slots[slot].Id;
-                return slotBodyId != null && s.TryGetUser(slotBodyId.Value, out var slotPose, out _) ? slotPose : null;
-            }
-
-            if (duo && frame.Users.Count >= 2)
-            {
-                var duoBodyId = DuoGestureBody.IdFor(GestureDuoSlotViews());
-                return duoBodyId != null && s.TryGetUser(duoBodyId.Value, out var duoPose, out _)
-                    ? duoPose
-                    : null;
-            }
-
-            // без duo: жесты читаются у человека пикера (S131, T131b1) — поле gesturePersonId
-            // каждый тик пишет UpdatePlayerPicker (PlayerPicker.PlayerId); обе дороги (поток
-            // интерфейса и hold == false) читают одно и то же значение поля
-            var personId = gesturePersonId;
-            return personId != null && s.TryGetUser(personId.Value, out var pose, out _) ? pose : null;
-        }
+            => gesturePosePicker.NearestPoseForGestures(hold);
 
 
-        /// <summary>Места для выбора позы жестов при duo (S10, T107f): на паузе попытки — места
-        /// attemptSlots (каждый тик ведёт UpdateLiveDuo, крепление попытки держится), на экранах
-        /// до трека — тела кадра через gestureMenuSlots, тот же PlayerSlots.Update на тиках меню.</summary>
+        /// <summary>Места для выбора позы жестов при duo (S10, T107f): переходник к GesturePosePicker (T111f8in2).</summary>
         private IReadOnlyList<SlotView> GestureDuoSlotViews()
-        {
-            if (stage == Stage.Play)
-            {
-                return attemptSlots.Slots;
-            }
-
-            var s = session!;
-            var frame = s.Latest;
-            gestureMenuSec += 1.0 / 30.0;
-            return gestureMenuSlots.Update(frame != null ? CollectBodySpots(frame, s.TrackerId) : new List<BodySpot>(), gestureMenuSec);
-        }
+            => gesturePosePicker.GestureDuoSlotViews();
 
 
         /// <summary>Цели жестов видимого экрана: кнопки и элементы с прикреплённым действием, в границах окна (S74):
@@ -495,65 +418,24 @@ namespace PlayerTrial
         }
 
 
-        /// <summary>Голос слушает в меню и на паузе (S84): экраны стиля, записей, карточки записи
-        /// и профиля, экраны-вопросы входа и сцены («да» и «нет», S87) либо пауза без отсчёта
-        /// и без итоговой карточки; шаги экранов-вопросов сцены и настроек перечисляет
-        /// VoiceQuestionStep (T111f4b3); индикатор показывает уровень и последнюю фразу.</summary>
+        /// <summary>Голос слушает в меню и на паузе (S84): переходник к VoiceGate (T111f8in2).</summary>
         private void UpdateVoice()
-        {
-            if (voiceFrozen)
-            {
-                return; // часы индикатора стоят: снимок состояния остаётся как нарисован (S88)
-            }
-
-            var allowed = uiMode == UiMode.Game
-                && (stage == Stage.PreGame
-                    ? preGame.CurrentScreen == PreGameScreen.Records || preGame.CurrentScreen == PreGameScreen.Styles
-                        || preGame.CurrentScreen == PreGameScreen.Record
-                        || PreGameChrome.IsProfileScreen(preGame.CurrentScreen)
-                        || VoiceQuestionStep(PreGameScreen.Login, stepReaders.Read(PreGameScreen.Login)) // экран входа: шаги-вопросы голоса (T111f4, поправка 25.12.2026 11:20)
-                        || VoiceQuestionStep(preGame.CurrentScreen, stepReaders.Read(preGame.CurrentScreen)) // шаги-вопросы сцены и настроек: перечень VoiceQuestionStep (T111f4b3)
-                    : paused && countdownRemaining <= 0); // пауза и итоговая карточка (S151, T110y4)
-            voice.SetAllowed(allowed);
-            if (voice.Status == VoiceStatus.Listening)
-            {
-                preGame.SetVoice(VoiceStatus.Listening, voice.Level01, voice.LastPhrase);
-            }
-
-            // на паузе шапки нет: последняя фраза показывается пластиной под таблеткой «Пауза» (S88)
-            game.ShowVoicePhrase(stage == Stage.Play && paused ? voice.LastPhrase : null);
-        }
+            => voiceGate.UpdateVoice();
 
 
-        /// <summary>Индикатор голоса в шапке (S86).</summary>
+        /// <summary>Индикатор голоса в шапке (S86): переходник к VoiceGate (T111f8in2).</summary>
         private void OnVoiceStatusChanged(VoiceStatus status)
-        {
-            journal?.Note("event", "голос: " + status); // смена состояния голоса (T110ad2, S6; NoModel/NoDevice — те же строки)
-            preGame.SetVoice(status, voice.Level01, voice.LastPhrase);
-        }
+            => voiceGate.OnVoiceStatusChanged(status);
 
 
-        /// <summary>Клавиша V и кнопка микрофона: голос включается и выключается (S90).
-        /// Голос, выключенный в настройках игры (S156, T156), не переключается.</summary>
+        /// <summary>Клавиша V и кнопка микрофона (S90): переходник к VoiceGate (T111f8in2).</summary>
         internal void ToggleVoice() // internal: WindowKeys (T111f8mw1)
-        {
-            if (!voice.VoiceAllowed)
-            {
-                return; // выключен в «Настройках»: клавиша V и кнопка микрофона не действуют (S156)
-            }
-
-            voice.Enabled = !voice.Enabled;
-            inputOptions.Microphone = voice.Enabled; // включатель источника — в общий вход (T111f2b2)
-            journal?.Input("voice-toggle", voice.Enabled ? "вкл" : "выкл"); // выключение микрофона (S4, T110ad2, контракт «Ввод»)
-        }
+            => voiceGate.ToggleVoice();
 
 
-        /// <summary>Голосовая команда вызывает то же действие, что и кнопка текущего экрана (S87); чужая команда ничего не делает.
-        /// Проверки зовут тот же путь, что событие голоса (T111f2b3).</summary>
+        /// <summary>Голосовая команда вызывает то же действие, что и кнопка текущего экрана (S87): переходник к VoiceGate (T111f8in2).</summary>
         internal void OnVoiceCommand(VoiceCommand command) // internal: Regression/PreGameSceneCheckRegression (К16-e)
-        {
-            voiceInput.Command(command);
-        }
+            => voiceGate.OnVoiceCommand(command);
 
 
         /// <summary>Временный маршрут голосовых действий, ещё не перенесённых в таблицу
@@ -680,15 +562,8 @@ namespace PlayerTrial
             => gesturePlaneResolver.GestureScreenPlane();
 
 
-        /// <summary>
-        /// Переключение оформления (S50, S51). В «Игре» скрыты панели отладки и подложка HUD, показаны полосы HUD,
-        /// у панелей видео и сцены поля игрового экрана, кольцо камер перенесено в меню ракурса,
-        /// подписи сцены отключены, открыта только «Проба». Заголовок трека, ракурс и подписи кольца
-        /// ставятся в форму текущего оформления (specs/player/trial-labels.md, раздел 3).
-        /// В «Отладке» всё возвращается. Видео, сенсор и состояние
-        /// воспроизведения не трогаются; следящий кадр и кадр сцены сбрасываются под новые размеры панелей.
-        /// Скругление маской не применяется: видео MediaElement аппаратное и маску не уважает.
-        /// </summary>
+        /// <summary>Переключение оформления (S50, S51): переходник к UiModeSwitcher (T111f8in2);
+        /// фон окна пишет окно одной строкой прежнего тела после вызова типа.</summary>
         internal void SetUiMode(UiMode ui) // internal: Regression/PreGamePlaybackRegression (T111f8sr)
         {
             if (ui == uiMode)
@@ -696,67 +571,8 @@ namespace PlayerTrial
                 return;
             }
 
-            uiMode = ui;
-            inputOptions.Mode = uiMode; // режим оформления — включатель источников: меняет только окно (К3, T111f2b2)
-            var isGame = ui == UiMode.Game;
-            if (!isGame)
-            {
-                // экраны до трека существуют только в игровом оформлении (S69, T68); ступень не меняется —
-                // возврат в игру открывает ту же ступень (specs/player/trial-pre-game.md, S69, T70)
-                preGame.Root.Visibility = Visibility.Collapsed;
-                playRoot.Visibility = Visibility.Visible;
-            }
-            else
-            {
-                ApplyStage();
-            }
-
-            if (isGame && mode == AppMode.Scene)
-            {
-                modeBox.SelectedIndex = 0; // игровое оформление только в «Пробе» (S16)
-            }
-
-            var on = isGame ? Visibility.Visible : Visibility.Collapsed;
-            var off = isGame ? Visibility.Collapsed : Visibility.Visible;
-            bars.Visibility = off;
-            game.Top.Visibility = on;
-            game.UpdateBottomVisibility(isGame); // нижняя полоса по одному правилу: видна в игре без меню паузы (T110y1b)
-            game.Overlay.Visibility = on;
-            hudPlate.Visibility = off;
-            ghost.ShowLabels = !isGame;
-            views.Margin = new Thickness(isGame ? 16 : 0, isGame ? 8 : 0, isGame ? 16 : 0, isGame ? 8 : 0);
-            duoViews.Margin = views.Margin; // сетка вдвоём живёт в той же области, что views (T107e)
-            videoPanel.Margin = new Thickness(isGame ? 0 : 10, 0, isGame ? 6 : 5, isGame ? 0 : 10);
-            ghostPanel.Margin = new Thickness(isGame ? 6 : 5, 0, isGame ? 0 : 10, isGame ? 0 : 10);
-            Background = isGame ? GameStyle.StageBrush() : new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14));
-            // кольцо камер осталось в отладочном оформлении (T109le): в игре ракурс меняют
-            // экраны крупных кнопок меню паузы и кнопки «◉» (S148); смена оформления закрывает
-            // экраны ракурсов: на ступени Play шаг после закрытия пишет автомат (B7c)
-            var pauseScreensWereOpen = game.PauseCameraOpen || game.PauseViewsOpen;
-            ClosePauseCameraScreens();
-            if (pauseScreensWereOpen)
-            {
-                PauseScreensClosedByWindow();
-            }
-            if (!isGame)
-            {
-                game.HideAllOverlays();
-            }
-
-            game.SetTrack(GameTrackTitle(opts.Seq, isGame, TitleEntry(opts.Seq))); // заголовок и ракурс в двух формах (specs/player/trial-labels.md, раздел 3)
-            game.SetCamera(currentCamera ?? "c01", isGame);
-            foreach (var b in ringButtons)
-            {
-                b.Content = AngleButtonLabel((string)b.Tag); // подписи кольца ракурсов по оформлению
-            }
-
-            game.SetSpeed(speedFactor);
-            UpdateCardViewCamera(); // подпись ракурса карточки в двух формах (specs/player/trial-labels.md, раздел 1, T108c)
-            game.SetZoom(Math.Round(zoomSlider.Value, 1));
-            UpdatePlayButton();
-            follower?.Reset(Math.Round(zoomSlider.Value, 1));
-            ghost.ResetFrame();
-            SetStatus(isGame ? "Игровое оформление: F4 или шестерёнка возвращают отладку." : "Режим пробы: " + opts.Seq + ".");
+            uiModeSwitcher.SetUiMode(ui);
+            Background = ui == UiMode.Game ? GameStyle.StageBrush() : new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14));
         }
 
         // --- Поверхность проверок IGameChecks (T111f5a2): запись заморозки часов жестов от водителей
@@ -815,6 +631,78 @@ namespace PlayerTrial
         ScreenPlane? IGesturePlaneHost.SceneScreen => scene.Screen;
         ScreenPlane? IGesturePlaneHost.AssumedScreen() => scene.AssumedScreen();
 
+        // --- T111f8in2: тела ушли в Features/GesturePosePicker.cs, Features/VoiceGate.cs и
+        // Features/UiModeSwitcher.cs слово в слово; состояние окна сущности читают через узкие
+        // поверхности (явные реализации ниже), прежние имена — переходники к ним ---
+        private GesturePosePicker? _gesturePosePickerField;
+        private GesturePosePicker gesturePosePicker => _gesturePosePickerField ??= new GesturePosePicker(this);
+        private VoiceGate? _voiceGateField;
+        private VoiceGate voiceGate => _voiceGateField ??= new VoiceGate(this);
+        private UiModeSwitcher? _uiModeSwitcherField;
+        private UiModeSwitcher uiModeSwitcher => _uiModeSwitcherField ??= new UiModeSwitcher(this);
+
+        // --- Явная реализация IGesturePoseHost (T111f8in2): поверхность GesturePosePicker, по одной строке на член ---
+        PlayerSession? IGesturePoseHost.Session => session;
+        PreGameScreen IGesturePoseHost.CurrentScreen => preGame.CurrentScreen;
+        bool IGesturePoseHost.LoginDuoConfirmOffer => preGame.LoginDuoConfirmOffer;
+        bool IGesturePoseHost.LoginDuoMode => preGame.LoginDuoMode;
+        int? IGesturePoseHost.DuoSlotChoosing => duoSlotChoosing;
+        int? IGesturePoseHost.DuoSlotCreating => duoSlotCreating;
+        PlayerSlots IGesturePoseHost.LoginSlots => loginSlots;
+        PlayerSlots IGesturePoseHost.AttemptSlots => attemptSlots;
+        PlayerSlots IGesturePoseHost.GestureMenuSlots => gestureMenuSlots;
+        bool IGesturePoseHost.Duo => duo;
+        int? IGesturePoseHost.GesturePersonId => gesturePersonId;
+        Stage IGesturePoseHost.Stage => stage;
+        int IGesturePoseHost.NearestUserId(SkeletonFrame frame, string trackerId) => NearestUserId(frame, trackerId);
+        List<BodySpot> IGesturePoseHost.CollectBodySpots(SkeletonFrame frame, string trackerId) => CollectBodySpots(frame, trackerId);
+
+        // --- Явная реализация IVoiceGateHost (T111f8in2): поверхность VoiceGate ---
+        bool IVoiceGateHost.VoiceFrozen => voiceFrozen;
+        UiMode IVoiceGateHost.UiMode => uiMode;
+        Stage IVoiceGateHost.Stage => stage;
+        PreGameScreen IVoiceGateHost.CurrentScreen => preGame.CurrentScreen;
+        bool IVoiceGateHost.VoiceQuestionStep(PreGameScreen screen) => VoiceQuestionStep(screen, stepReaders.Read(screen));
+        bool IVoiceGateHost.IsPaused => paused;
+        int IVoiceGateHost.CountdownRemaining => countdownRemaining;
+        SessionJournal? IVoiceGateHost.Journal => journal;
+        bool IVoiceGateHost.Microphone { get => inputOptions.Microphone; set => inputOptions.Microphone = value; }
+        void IVoiceGateHost.SetVoice(VoiceStatus status, double level01, string lastPhrase) => preGame.SetVoice(status, level01, lastPhrase);
+        void IVoiceGateHost.ShowVoicePhrase(string? phrase) => game.ShowVoicePhrase(phrase);
+        VoiceController IVoiceGateHost.Voice => voice;
+        VoiceInput IVoiceGateHost.VoiceInput => voiceInput;
+
+        // --- Явная реализация IUiModeSwitchHost (T111f8in2): поверхность UiModeSwitcher ---
+        UiMode IUiModeSwitchHost.UiMode { get => uiMode; set => uiMode = value; }
+        InputOptions IUiModeSwitchHost.InputOptions => inputOptions;
+        Options IUiModeSwitchHost.Opts => opts;
+        string? IUiModeSwitchHost.CurrentCamera => currentCamera;
+        double IUiModeSwitchHost.SpeedFactor => speedFactor;
+        double IUiModeSwitchHost.ZoomValue => zoomSlider.Value;
+        bool IUiModeSwitchHost.ModeScene => mode == AppMode.Scene;
+        ComboBox IUiModeSwitchHost.ModeBox => modeBox;
+        StackPanel IUiModeSwitchHost.Bars => bars;
+        Border IUiModeSwitchHost.HudPlate => hudPlate;
+        FrameworkElement IUiModeSwitchHost.PreGameRoot => preGame.Root;
+        DockPanel IUiModeSwitchHost.PlayRoot => playRoot;
+        GameChrome IUiModeSwitchHost.Chrome => game;
+        Grid IUiModeSwitchHost.Views => views;
+        Grid IUiModeSwitchHost.DuoViews => duoViews;
+        Grid IUiModeSwitchHost.VideoPanel => videoPanel;
+        Grid IUiModeSwitchHost.GhostPanel => ghostPanel;
+        GhostCanvas IUiModeSwitchHost.Ghost => ghost;
+        IReadOnlyList<Button> IUiModeSwitchHost.RingButtons => ringButtons;
+        void IUiModeSwitchHost.ApplyStage() => ApplyStage();
+        void IUiModeSwitchHost.ClosePauseCameraScreens() => ClosePauseCameraScreens();
+        void IUiModeSwitchHost.PauseScreensClosedByWindow() => PauseScreensClosedByWindow();
+        void IUiModeSwitchHost.UpdatePlayButton() => UpdatePlayButton();
+        void IUiModeSwitchHost.UpdateCardViewCamera() => UpdateCardViewCamera();
+        string IUiModeSwitchHost.GameTrackTitle(string seq, bool gameForm, RecordEntry? entry) => GameTrackTitle(seq, gameForm, entry);
+        RecordEntry? IUiModeSwitchHost.TitleEntry(string seq) => TitleEntry(seq);
+        string IUiModeSwitchHost.AngleButtonLabel(string cam) => AngleButtonLabel(cam);
+        void IUiModeSwitchHost.FollowerReset(double zoom) => follower?.Reset(zoom);
+        void IUiModeSwitchHost.SetStatus(string text) => SetStatus(text);
+
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
         internal readonly TextBlock status = new TextBlock { Foreground = Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0), MaxWidth = 640, TextTrimming = TextTrimming.CharacterEllipsis }; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
         /// <summary>Игровое оформление (S50-S56): полосы HUD и слой над сценой; в отладке скрыты.</summary>
@@ -823,8 +711,6 @@ namespace PlayerTrial
         internal int? duoSlotChoosing { get => Profiles.duoSlotChoosing; set => Profiles.duoSlotChoosing = value; } // internal: Regression/DuoLoginHeadAnswersRegression (T111f8sr)
         /// <summary>Место, ждущее новый профиль на карточке создания (T107c2): 0 — левое, 1 — правое.</summary>
         internal int? duoSlotCreating { get => Profiles.duoSlotCreating; set => Profiles.duoSlotCreating = value; } // internal: Regression/DuoLoginHeadAnswersRegression (T111f8sr)
-        /// <summary>Часы мест жестов, секунды: монотонные, для EmptySinceSec мест меню.</summary>
-        private double gestureMenuSec;
         /// <summary>Жесты (specs/player/trial-gesture-menu.md, редакция 2, S72-S77): курсор строго за рукой,
         /// выбор по ореолу, нажатие кивком, покачивание.</summary>
         internal readonly GestureController gestures = new GestureController(); // internal: Regression/PreGameUiChecks (К16-b)
