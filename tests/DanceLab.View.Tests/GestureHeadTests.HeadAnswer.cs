@@ -15,7 +15,7 @@ namespace DanceLab.View.Tests
     public partial class GestureHeadTests
     {
         [Fact]
-        public void HeadAnswer_ByScreens_QuestionsGetButtonActions()
+        public void SceneCheckRows_And_SceneParamsNoScene_LeadBandActions()
         {
             StaRunner.Run(() =>
             {
@@ -25,89 +25,49 @@ namespace DanceLab.View.Tests
                 area.Measure(new Size(RootWidth, RootHeight));
                 area.Arrange(new Rect(0, 0, RootWidth, RootHeight));
                 area.UpdateLayout();
-                var demo = DemoProfiles.Build(withDemo: true, demoCurrent: true).Profiles
-                    .First(p => p.Name == "Демо");
-                var suggestSimilarity = (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0;
 
-                // вход, ритуал не окончен: пары ответов на входе сняты (T111f4k2), вопроса нет (S121)
-                chrome.Show(PreGameScreen.Login);
-                chrome.SetRitual(new RitualState(RitualPhase.ArmsOut, 1, 0.5, null, null, true),
-                    new ProfileMatch(null, 0.0), string.Empty);
-                Assert.False(chrome.HasHeadAnswer);
-                Assert.Equal((null, null), chrome.HeadAnswer);
-
-                // вход, предложение «Это вы, Имя?»: пары нет (T111f4k2): кивок и покачивание
-                // ведут строки шага Done.Suggest (Confirm «Это я», Cancel «Выбрать профиль»)
-                chrome.SetRitual(new RitualState(RitualPhase.Done, 3, 1.0, null, null, true),
-                    new ProfileMatch(demo, suggestSimilarity), string.Empty);
-                Assert.False(chrome.HasHeadAnswer);
-                Assert.Equal((null, null), chrome.HeadAnswer);
-
-                // вход, известный профиль: пары нет (T111f4k2): кивок ведёт строка Confirm
-                // шага Done.Known («Это я»)
-                chrome.SetRitual(new RitualState(RitualPhase.Done, 3, 1.0, null, null, true),
-                    new ProfileMatch(demo, 0.99), string.Empty);
-                Assert.False(chrome.HasHeadAnswer);
-                Assert.Equal((null, null), chrome.HeadAnswer);
-
-                // главное меню и стили: вопроса нет
-                chrome.Show(PreGameScreen.Menu);
-                Assert.False(chrome.HasHeadAnswer);
-                chrome.Show(PreGameScreen.Styles);
-                Assert.False(chrome.HasHeadAnswer);
-
-                // «Параметры сцены» без сцены: кивок «Настроить сцену», запасного нет (S121)
-                var setupRequested = false;
-                chrome.SceneSetupRequested += () => setupRequested = true;
-                chrome.SetScene(SceneSettings.Empty);
-                chrome.Show(PreGameScreen.SceneParams);
-                Assert.True(chrome.HasHeadAnswer);
-                chrome.HeadAnswer.Yes!.Invoke();
-                Assert.True(setupRequested, "Yes — то же, что кнопка «Настроить сцену»");
-                Assert.Null(chrome.HeadAnswer.No);
-
-                // «Параметры сцены» со сценой: вопроса нет
-                chrome.SetScene(SceneSettings.Empty.WithScreen(GestureDemo.Scene, DateTime.UtcNow));
-                chrome.Show(PreGameScreen.SceneParams);
-                Assert.False(chrome.HasHeadAnswer);
-
-                // «Настройки» (T111f4c): ответа головой нет; покачивание и «нет» голосом
-                // идут командой Cancel, которую ведёт строка экрана (ShowMenu, меню)
-                chrome.Show(PreGameScreen.Settings);
-                Assert.False(chrome.HasHeadAnswer);
-
-                // полная настройка по шагам (S121): пары ответов сняты (T111f4d, часть a) —
-                // кивок и покачивание идут командами Confirm и Cancel, вопроса на шагах нет
-                chrome.Show(PreGameScreen.SceneSetup);
-                foreach (var step in new[]
-                {
-                    PreGameChrome.SceneSetupStep.Diagonal,
-                    PreGameChrome.SceneSetupStep.Ready,
-                    PreGameChrome.SceneSetupStep.Place,
-                    PreGameChrome.SceneSetupStep.Points,
-                    PreGameChrome.SceneSetupStep.Retry,
-                    PreGameChrome.SceneSetupStep.AccuracyLow,
-                    PreGameChrome.SceneSetupStep.Done,
-                })
-                {
-                    chrome.SetSceneSetupStep(step);
-                    Assert.False(chrome.HasHeadAnswer, step + ": вопроса нет (T111f4d)");
-                    Assert.Equal((null, null), chrome.HeadAnswer);
-                }
-
-                // быстрая проверка: обычная без вопроса, без экрана сцены — «да» и «нет» (S114, S121)
-                var checkSkipped = false;
-                chrome.SceneCheckSkipped += () => checkSkipped = true;
+                // быстрая проверка, обычная: «Позже» есть, предложения «Настроить сцену» нет (S114)
                 chrome.Show(PreGameScreen.SceneCheck);
-                Assert.False(chrome.HasHeadAnswer);
+                Assert.False(chrome.SceneCheckNoScreen);
+                Assert.Null(chrome.SceneCheckSetupButton);
+
+                // быстрая проверка без экрана сцены: полоса «Настроить сцену» и «Позже»
+                // (S114, S121, T110b), их ведут строки шага NoScreen (T111f4k3a): Confirm
+                // «Настроить сцену» на шаг Diagonal, Cancel «Позже» в меню
                 chrome.SetSceneCheckNoScreen(true);
                 Assert.True(chrome.SceneCheckNoScreen);
-                Assert.True(chrome.HasHeadAnswer);
-                chrome.HeadAnswer.No!.Invoke();
-                Assert.True(checkSkipped, "без экрана: покачивание «Позже»");
-                Assert.True(chrome.HeadAnswer.Yes != null, "без экрана: кивок «Настроить сцену»");
-                chrome.SetSceneCheckNoScreen(false);
-                Assert.False(chrome.HasHeadAnswer);
+                Assert.NotNull(chrome.SceneCheckSetupButton);
+                Assert.NotNull(chrome.SceneCheckLaterButton);
+                var noScreen = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.SceneCheck, "NoScreen")];
+                var confirm = Assert.Single(noScreen[new FlowKey(CommandKind.Confirm, null)]);
+                Assert.Equal(FlowState.PreGame(PreGameScreen.SceneSetup, "Diagonal"), confirm.To);
+                Assert.Equal(Targets.SceneSetupRequested, confirm.Action);
+                var cancel = Assert.Single(noScreen[new FlowKey(CommandKind.Cancel, null)]);
+                Assert.Equal(FlowState.PreGame(PreGameScreen.Menu), cancel.To);
+                Assert.Equal(Targets.SceneCheckSkipped, cancel.Action);
+
+                // ошибка выше допуска: те же кнопки, их ведут строки шага Failed (S114, T110s3)
+                chrome.SetSceneCheckOverTolerance(true);
+                Assert.True(chrome.SceneCheckOverTolerance);
+                Assert.NotNull(chrome.SceneCheckSetupButton);
+                var failed = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.SceneCheck, "Failed")];
+                var failedConfirm = Assert.Single(failed[new FlowKey(CommandKind.Confirm, null)]);
+                Assert.Equal(FlowState.PreGame(PreGameScreen.SceneSetup, "Diagonal"), failedConfirm.To);
+                Assert.Equal(Targets.SceneSetupRequested, failedConfirm.Action);
+                var failedCancel = Assert.Single(failed[new FlowKey(CommandKind.Cancel, null)]);
+                Assert.Equal(FlowState.PreGame(PreGameScreen.Menu), failedCancel.To);
+                Assert.Equal(Targets.SceneCheckSkipped, failedCancel.Action);
+
+                // «Параметры сцены» без сцены: кнопка «Настроить сцену» и строка шага NoScene
+                // ведут полную настройку с шага Diagonal (S117, T109t4)
+                chrome.SetScene(SceneSettings.Empty);
+                chrome.Show(PreGameScreen.SceneParams);
+                var noScene = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.SceneParams, "NoScene")];
+                var paramsConfirm = Assert.Single(noScene[new FlowKey(CommandKind.Confirm, null)]);
+                Assert.Equal(FlowState.PreGame(PreGameScreen.SceneSetup, "Diagonal"), paramsConfirm.To);
+                Assert.Equal(Targets.SceneSetupRequested, paramsConfirm.Action);
+                var paramsPress = Assert.Single(noScene[new FlowKey(CommandKind.Press, Targets.SceneSetupRequested)]);
+                Assert.Equal(FlowState.PreGame(PreGameScreen.SceneSetup, "Diagonal"), paramsPress.To);
             });
         }
 

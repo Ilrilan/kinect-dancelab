@@ -471,32 +471,17 @@ namespace PlayerTrial
         /// <summary>Кнопка микрофона в шапке: голос включается и выключается (S90, T82).</summary>
         public event Action? VoiceToggled;
 
-        /// <summary>«Позже» на быстрой проверке сцены (specs/player/trial-scene.md, S114, T109s):
-        /// пропуск проверки без записи результата.</summary>
-        public event Action? SceneCheckSkipped;
-
-        /// <summary>Кнопка «Настройка сцены» главного меню (S116, T109t2): окно открывает
-        /// полную настройку с шага диагонали.</summary>
-        public event Action? SceneSetupRequested;
-
-        // События шагов полной настройки (SceneSetupNext, SceneSetupReady, SceneSetupRetry,
+        // События ответа головой (SceneCheckSkipped, SceneSetupRequested) и события шагов
+        // полной настройки (SceneSetupNext, SceneSetupReady, SceneSetupRetry,
         // SceneSetupRestart, SceneSetupKeep, SceneSetupFinishRequested) сняты (T111f4d,
-        // часть a): кивок и покачивание идут командами Confirm и Cancel, кнопки полосы —
-        // Press, их ведут строки шагов таблицы (specs/player/trial-pregame-states.md).
+        // T111f4k3a): кивок и покачивание идут командами Confirm и Cancel, их ведут строки
+        // шагов таблицы (specs/player/trial-pregame-states.md).
 
         /// <summary>Кнопка звука на экране обучения (S81, T78).</summary>
         public event Action? TutorialSpeakerToggled;
 
         /// <summary>Корень жестов: шапка с кнопками и видимый экран до трека; вход: null (S72, S74, S80, T76, T78).</summary>
         public FrameworkElement? GestureRoot => CurrentScreen == PreGameScreen.Login ? null : root;
-
-        /// <summary>«Да» и «нет» головой на экране-вопросе (specs/player/trial-scene.md, S121,
-        /// T110b): действия кивка и покачивания — те же обработчики, что у главной и запасной
-        /// кнопок экрана; вопроса на экране нет — (null, null).</summary>
-        public (Action? Yes, Action? No) HeadAnswer { get; private set; }
-
-        /// <summary>На экране вопрос, ответ дают головой (S121, T110b): есть хоть одно действие.</summary>
-        public bool HasHeadAnswer => HeadAnswer.Yes != null || HeadAnswer.No != null;
 
         /// <summary>Подсказка проверки точками (specs/player/trial-labels.md, «Экраны сцены»,
         /// «Проверка сцены», T110s3): та же надпись в колонке 5 ряда 1.</summary>

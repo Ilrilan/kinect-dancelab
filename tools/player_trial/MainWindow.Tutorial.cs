@@ -30,9 +30,9 @@ namespace PlayerTrial
         internal void OpenTutorial() => tutorial.OpenTutorial(); // internal: Regression/PreGameTutorialStepsRegression (К16-j)
         private void OpenTutorialFromHeader() => tutorial.OpenTutorialFromHeader();
         internal void StepTutorial(double dt) => tutorial.StepTutorial(dt); // internal: Regression/PreGameTutorialStepsRegression (К16-j)
-        // Имя сохранено: обёртку зовут MainWindow.Input.cs (шаг кива и мост LegacyTutorialShake,
-        // S82), тот файл не правится; тело подаёт событие шага — переход ведёт строка таблицы
-        // (T111f4f, часть b).
+        // Имя сохранено: обёртку зовут MainWindow.Input.cs (шаг кива, S82); тело подаёт
+        // событие шага — переход ведёт строка таблицы (T111f4f, часть b; T111f4k3a:
+        // мост LegacyTutorialShake снят, покачивание шага Shake ведёт строка шага).
         private void NextTutorialStep() => tutorial.StepDone();
         private void FinishTutorial() => tutorial.FinishTutorial();
         private void ToggleTutorialSpeaker() => tutorial.ToggleTutorialSpeaker();

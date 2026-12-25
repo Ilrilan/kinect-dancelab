@@ -2,9 +2,8 @@
 // Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
 // методов, свойств с телами и вложенных типов группы «Login» в partial-класс, без изменения кода.
 // T111f5d2e: кнопки входа, мест вдвоём, вопроса и ряда «Новый профиль» объявляют команды
-// таблицы (FlowDecl), своих обработчиков Click и действий жеста у них нет; кивки и
-// покачивания (HeadAnswer) и голос ведут события вида, как раньше; на входе пары сняты
-// (T111f4k2): кивок и покачивание ведут строки шагов таблицы (Confirm и Cancel).
+// таблицы (FlowDecl), своих обработчиков Click и действий жеста у них нет; голос, кивки
+// и покачивания ведут строки шагов таблицы (T111f4k2, T111f4k3a: Confirm и Cancel).
 
 using System;
 using System.Collections.Generic;
@@ -391,7 +390,6 @@ namespace PlayerTrial
             duoRightButtons = DuoSlotButtons.None;
             duoHeading = string.Empty;
             duoNote = string.Empty;
-            HeadAnswer = (null, null); // уход с входа вдвоём: ответ голосом без места снят (T110aa)
             if (CurrentScreen == PreGameScreen.Login)
             {
                 UpdateLoginState();
@@ -732,11 +730,10 @@ namespace PlayerTrial
             RebuildLoginButtons(known, suggest);
         }
         /// <summary>Ряд кнопок входа с промежутком 12 по состоянию (S63, T72a);
-        /// в режиме перезаписи мерок добавляется «Отмена». После ритуала при узнавании
-        /// или предложении задаёт ответ головой (S121, T110b) теми же действиями.</summary>
+        /// в режиме перезаписи мерок добавляется «Отмена».</summary>
         private void RebuildLoginButtons(bool known, bool suggest)
         {
-            // ключ состояния ряда (T110z4): тот же — выходим, не трогая ряд и HeadAnswer, иначе
+            // ключ состояния ряда (T110z4): тот же — выходим, не трогая ряд, иначе
             // SetRitual каждым тиком заменял бы кнопку под мышью новой и клик не завершался
             var key = $"{ritualState.Phase}|{known}|{suggest}|{sensorRunning}|{duoJoinOffer}|{LoginDuoConfirmOffer}|{remeasureMode}";
             if (key == loginButtonsKey)
@@ -746,7 +743,6 @@ namespace PlayerTrial
 
             loginButtonsKey = key;
             loginButtons.Children.Clear();
-            HeadAnswer = (null, null); // вопроса нет; на входе пары ответов сняты (T111f4k2)
             // вопрос «Играем вдвоём?» (trial-duel-change, T110z1, S1): в ряду две кнопки, других
             // кнопок входа нет; кивок и покачивание ведут строки шагов (T111f4k2): Confirm
             // «Да, вдвоём», Cancel «Нет, один» с условием DuoConfirmOffer

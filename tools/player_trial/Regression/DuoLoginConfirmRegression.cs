@@ -58,8 +58,8 @@ namespace PlayerTrial
                 + ", left=" + window.preGame.LoginDuoLeftLine + ", right=" + window.preGame.LoginDuoRightLine);
 
             // 2 (T110z1): на входе показан вопрос «Играем вдвоём?» — заголовок и подсказка
-            // точные, кнопки «Да, вдвоём» и «Нет, один» видны (T111f4k2: пары HeadAnswer нет,
-            // ответ на вопрос ведут строки шагов), экран входа помещается в площадь (S16)
+            // точные, кнопки «Да, вдвоём» и «Нет, один» видны (ответ на вопрос ведут строки
+            // шагов), экран входа помещается в площадь (S16)
             window.shell.UpdateLayout();
             checks.Say("шаг=вопрос heading=«" + window.preGame.LoginDuoConfirmHeading + "» note=«"
                 + window.preGame.LoginDuoConfirmNote + "» yes=" + (window.preGame.LoginDuoConfirmButton != null)
@@ -81,8 +81,8 @@ namespace PlayerTrial
                 + confirmAreaW.ToString("0", inv) + "x" + confirmAreaH.ToString("0", inv));
 
             // 3 (T110z1): голос «да» на вопросе включает вход вдвоём (S84, S87): тот же
-            // прямой путь OnVoiceCommand, что в регрессии pregame на экранах-вопросах;
-            // AnswerHead сам различает экраны-вопросы
+            // прямой путь OnVoiceCommand, что в регрессии pregame; команду Confirm ведёт
+            // строка шага вопроса (T111f4k3a)
             window.OnVoiceCommand(new VoiceCommand("да", 1.0, 0.0, VoiceAction.Yes, null, null));
             var duoStarted = await MainWindow.WaitFor(() => window.preGame.LoginDuoMode, TimeSpan.FromSeconds(3));
             checks.Assert(duoStarted && !window.preGame.LoginDuoConfirmOffer,

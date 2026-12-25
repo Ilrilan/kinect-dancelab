@@ -12,11 +12,12 @@
 // читатель поля события в PreGameChrome.SceneParams.cs (CS0067 как ошибка).
 // T111f5d2m: подписки SceneParamsRequested и Scene3dRequested сняты — единственные подъёмы
 // были на кнопках главного меню, те подают команды таблицы; объявления событий сняты вместе
-// с последними подъёмами (читателей не осталось). Подписка SceneSetupRequested остаётся:
-// кивки проверки и параметров поднимают событие дальше.
+// с последними подъёмами (читателей не осталось). Подписки SceneCheckSkipped и
+// SceneSetupRequested сняты вместе с событиями (T111f4k3a): единственные подъёмы были
+// в паре ответов вида, строка шага зовёт тот же код узла.
 // T111f4d (часть a): настройка сцена идёт строками состояния шага
 // (specs/player/trial-pregame-states.md, «Настройка сцены»): подписки на шесть событий
-// шагов настройки сняты вместе с парами HeadAnswer и самими событиями, читатель шага
+// шагов настройки сняты вместе с парами ответов и самими событиями, читатель шага
 // регистрируется здесь (стадия настройки), условие AccuracyLowNodAllowed и действия
 // строк (SceneSetup.Next, SceneSetup.Points, SceneSetup.Restart, SceneSetup.Keep,
 // SceneSetup.Finish) зарегистрированы в RegisterSceneFlowGuards/RegisterSceneFlowActions.
@@ -100,7 +101,8 @@ namespace PlayerTrial
     {
         internal void SubscribeSceneCheckFlow() // internal: WindowCommandInput (T111f8mw2)
         {
-            preGame.SceneCheckSkipped += SkipSceneCheck; // «Позже» на быстрой проверке сцены (S114, T109s)
+            // подписка SceneCheckSkipped снята (T111f4k3a): «Позже» ведёт строка шага,
+            // действие то же (node.SkipSceneCheck)
             // Читатель шага быстрой проверки (T111f4, часть e, «Механизм» п.1): линза читает
             // Step() фичи — NoScreen, Point1-3, Failed, Done.
             stepReaders.Register(PreGameScreen.SceneCheck, () => sceneCheckFeature.Step());
@@ -116,7 +118,8 @@ namespace PlayerTrial
             // SceneParamsSaveRequested снята раньше (T111f5d2g): «Сохранить» подаёт команду
             // SceneParams.Save, подъёмов у события не осталось; объявление события живёт до
             // задачи z, компиляцию держит читатель поля в PreGameChrome.SceneParams.cs
-            preGame.SceneSetupRequested += StartSceneSetup; // «Настройка сцены» главного меню (S116, T109t2): у события остались подъёмы кивков вне меню (T111f5d2m)
+            // подписка SceneSetupRequested снята (T111f4k3a): событие снято, полную настройку
+            // с шага Diagonal ведёт строка шага с тем же действием (node.StartSceneSetup)
             // Читатель шага «Параметров сцены» (T111f4c, «Механизм» п.1): линза читает данные
             // вида — сцены нет, шаг NoScene; полоса высоты — Height; иначе диагональ.
             stepReaders.Register(PreGameScreen.SceneParams,
@@ -132,7 +135,7 @@ namespace PlayerTrial
         {
             // подписки на шесть событий шагов настройки сняты (T111f4d, часть a): кивок и
             // покачивание идут командами Confirm и Cancel, кнопки полосы — Press, их ведут
-            // строки шагов; события сняты вместе с парами HeadAnswer и подъёмами.
+            // строки шагов; события сняты вместе с парами ответов и подъёмами.
             // Читатель шага (T111f4, «Механизм» п.1): линза читает стадию настройки.
             stepReaders.Register(PreGameScreen.SceneSetup, () => sceneSetupStage.ToString());
         }

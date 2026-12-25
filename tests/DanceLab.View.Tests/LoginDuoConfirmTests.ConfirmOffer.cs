@@ -86,12 +86,11 @@ namespace DanceLab.View.Tests
             Assert.True(captionHidden); // подпись счёта скрыта (T110z1)
         }
 
-        /// <summary>Вопрос выключен (T110z1): свойство ложно, ответ головой не задан, кнопок
-        /// вопроса нет.</summary>
+        /// <summary>Вопрос выключен (T110z1): свойство ложно, кнопок вопроса нет.</summary>
         [Fact]
-        public void ConfirmOfferOff_NoQuestion_NoHeadAnswer()
+        public void ConfirmOfferOff_NoQuestionButtons()
         {
-            bool offer = true, hasHead = true;
+            bool offer = true;
             Button? confirm = null, decline = null;
             bool questionButtonsInTree = true;
             BuildLogin(chrome =>
@@ -101,7 +100,6 @@ namespace DanceLab.View.Tests
             }, (chrome, chromeRoot) =>
             {
                 offer = chrome.LoginDuoConfirmOffer;
-                hasHead = chrome.HasHeadAnswer;
                 confirm = chrome.LoginDuoConfirmButton;
                 decline = chrome.LoginDuoDeclineButton;
                 questionButtonsInTree = TextOf(chromeRoot, "Да, вдвоём") != null
@@ -109,7 +107,6 @@ namespace DanceLab.View.Tests
             });
 
             Assert.False(offer, "свойство вопроса истинно при SetDuoConfirmOffer(false)");
-            Assert.False(hasHead, "ответ головой задан без вопроса");
             Assert.Null(confirm);
             Assert.Null(decline);
             Assert.False(questionButtonsInTree, "кнопки вопроса остались на экране");

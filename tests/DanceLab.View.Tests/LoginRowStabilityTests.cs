@@ -17,10 +17,10 @@ namespace DanceLab.View.Tests
     ///   новой между нажатием и отпусканием и клик не завершается;
     /// - смена состояния (Done без совпадения → Done с предложением) перестраивает ряд: прежней
     ///   кнопки «Новый профиль» больше нет, «Это я» появилась;
-    /// - «Не узнал»: пары ответов нет (T111f4k2), строки шага Done.None ведут те же действия
-    ///   (Confirm «Новый профиль», Cancel «Выбрать профиль»), вторая строка подсказки зовёт кивнуть;
-    /// - таймаут без совпадения: пары нет (T111f4k2), строки шага TimedOut.None ведут
-    ///   «Выбрать профиль» в обе стороны;
+    /// - «Не узнал»: строки шага Done.None ведут действия (Confirm «Новый профиль»,
+    ///   Cancel «Выбрать профиль»), вторая строка подсказки зовёт кивнуть;
+    /// - таймаут без совпадения: строки шага TimedOut.None ведут «Выбрать профиль»
+    ///   в обе стороны;
     /// - вопрос «Играем вдвоём?» включением и выключением перестраивает ряд: после выключения
     ///   на месте кнопки прежнего состояния («Новый профиль»).
     /// </summary>
@@ -117,23 +117,20 @@ namespace DanceLab.View.Tests
             Assert.True(itIsMe, "кнопка «Это я» не появилась");
         }
 
-        /// <summary>«Не узнал»: пары ответов нет (T111f4k2), кивок и покачивание ведут
-        /// строки шага Done.None — те же действия, что у кнопок ряда; вторая строка
-        /// подсказки зовёт кивнуть.</summary>
+        /// <summary>«Не узнал»: кивок и покачивание ведут строки шага Done.None — те же
+        /// действия, что у кнопок ряда; вторая строка подсказки зовёт кивнуть.</summary>
         [Fact]
         public void DoneNoMatch_RowCellsLeadSameActions_HintCallsNod()
         {
-            bool pairGone = false, hintCallsNod = false;
+            bool hintCallsNod = false;
             BuildLogin(chrome =>
             {
                 chrome.SetRitual(DoneNoMatch(), new ProfileMatch(null, 0.0), string.Empty);
             }, chrome =>
             {
-                pairGone = !chrome.HasHeadAnswer;
                 hintCallsNod = chrome.LoginNoteText.IndexOf("Кивните", StringComparison.Ordinal) >= 0;
             });
 
-            Assert.True(pairGone, "в «Не узнал» пары ответов быть не должно (T111f4k2)");
             var doneNone = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Login, "Done.None")];
             var confirm = Assert.Single(doneNone[new FlowKey(CommandKind.Confirm, null)]);
             Assert.Equal(FlowState.PreGame(PreGameScreen.ProfileEdit, "New"), confirm.To);
@@ -144,22 +141,19 @@ namespace DanceLab.View.Tests
             Assert.True(hintCallsNod, "в подсказке «Не узнал» нет второй строки про кивок");
         }
 
-        /// <summary>Таймаут без совпадения: пары ответов нет (T111f4k2), кивок и покачивание
-        /// ведут строки шага TimedOut.None в «Выбрать профиль».</summary>
+        /// <summary>Таймаут без совпадения: кивок и покачивание ведут строки шага
+        /// TimedOut.None в «Выбрать профиль».</summary>
         [Fact]
         public void TimedOutNoMatch_RowCellsLeadSameActions()
         {
-            bool pairGone = false;
             BuildLogin(chrome =>
             {
                 chrome.SetRitual(new RitualState(RitualPhase.TimedOut, 0, 0.0, null, null, true),
                     new ProfileMatch(null, 0.0), string.Empty);
-            }, chrome =>
+            }, _ =>
             {
-                pairGone = !chrome.HasHeadAnswer;
             });
 
-            Assert.True(pairGone, "в таймауте без совпадения пары ответов быть не должно (T111f4k2)");
             var timedOut = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Login, "TimedOut.None")];
             var confirm = Assert.Single(timedOut[new FlowKey(CommandKind.Confirm, null)]);
             Assert.Equal(FlowState.PreGame(PreGameScreen.Profiles), confirm.To);

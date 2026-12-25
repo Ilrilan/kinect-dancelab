@@ -17,7 +17,8 @@
 // T111f4c: читатель шага «Ракурса» (Main/Second по признаку ряда второго ракурса вида,
 // открытая поверхность SecondRowOpen) и действие Camera.RowBack строк Back и Cancel шагов
 // Camera.Main и Camera.Second (тело различает цель по step.To); существующий метод вида
-// CameraRowBack остаётся у шапки и регистрации LegacyCameraRowBack (MainWindow.Input.cs).
+// CameraRowBack остаётся у шапки и строк шагов (T111f4k3a: регистрация моста
+// LegacyCameraRowBack снята).
 // T111f4: условие клетки «Ракурс ›» CameraSecondRowOpen — та же поверхность вида,
 // регистрация лямбдой рядом с читателем шага экрана (SubscribeRecordPreviewFlow).
 using DanceLab.Core.Flow;

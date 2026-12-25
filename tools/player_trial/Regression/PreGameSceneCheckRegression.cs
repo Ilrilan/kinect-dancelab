@@ -110,11 +110,19 @@ namespace PlayerTrial
             }
 
             checkMeanFail /= window.sceneCheckErrors.Length;
+            // строки шага Failed ведут те же действия, что кнопки (T111f4k3a): Confirm
+            // «Настроить сцену» на шаг Diagonal, Cancel «Позже» в меню
+            var failedRows = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.SceneCheck, "Failed")];
+            var failedConfirm = failedRows[new FlowKey(CommandKind.Confirm, null)][0];
+            var failedCancel = failedRows[new FlowKey(CommandKind.Cancel, null)][0];
             checks.Assert(!window.sceneCheckActive && window.preGame.CurrentScreen == PreGameScreen.SceneCheck
                     && window.preGame.SceneCheckOverTolerance && window.preGame.SceneCheckSetupButton != null
                     && MainWindow.FindButtonByText(window.preGame.Root, "Настроить сцену") != null
                     && MainWindow.FindButtonByText(window.preGame.Root, "Позже") != null
-                    && window.preGame.HeadAnswer.Yes != null && window.preGame.HeadAnswer.No != null,
+                    && failedConfirm.Action == Targets.SceneSetupRequested
+                    && failedConfirm.To == FlowState.PreGame(PreGameScreen.SceneSetup, "Diagonal")
+                    && failedCancel.Action == Targets.SceneCheckSkipped
+                    && failedCancel.To == FlowState.PreGame(PreGameScreen.Menu),
                 "лучи со сдвигом 150 пикселей дают «точность ниже допуска» с кнопками «Настроить сцену» и «Позже»",
                 "active=" + window.sceneCheckActive + ", screen=" + window.preGame.CurrentScreen
                 + ", overTolerance=" + window.preGame.SceneCheckOverTolerance

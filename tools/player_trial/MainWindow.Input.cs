@@ -1,4 +1,4 @@
-// MainWindow.Input.cs — ввод: детекция и обработчики жестов, голос, мосты Legacy и RegisterFlowActions, SetUiMode, CancelRow.
+// MainWindow.Input.cs — ввод: детекция и обработчики жестов, голос, RegisterFlowActions, SetUiMode.
 // Механический перенос из MainWindow.cs (T111f5a1, specs/player/trial-architecture.md,
 // принципы 6 и 11): класс стал partial, члены переехали слово в слово, порядок сохранён.
 using System;
@@ -188,28 +188,6 @@ namespace PlayerTrial
             => gestureTargetScanner.CollectGestureTargets(root);
 
 
-        /// <summary>Ответ головой «да»/«нет» на экране-вопросе (specs/player/trial-scene.md, S121,
-        /// T110b): в игровом оформлении на ступени PreGame при включённых жестах выполняет
-        /// preGame.HeadAnswer; вернуло истину — действие было.</summary>
-        private bool AnswerHead(bool yes)
-        {
-            if (uiMode != UiMode.Game || stage != Stage.PreGame || !gestures.Enabled)
-            {
-                return false;
-            }
-
-            var (yesAction, noAction) = preGame.HeadAnswer;
-            var action = yes ? yesAction : noAction;
-            if (action == null)
-            {
-                return false;
-            }
-
-            action();
-            return true;
-        }
-
-
         /// <summary>Проверки зовут тот же путь, что событие жеста (T111f2b2): строку ввода
         /// пишет источник (GestureInput), команду «нет, назад» ведёт общий вход по таблице.</summary>
         internal void OnGestureShake() // internal: Regression/CatalogBrowseRegression (К16-cat1)
@@ -250,48 +228,37 @@ namespace PlayerTrial
         /// в T111f2c — здесь не регистрируются.</summary>
         internal void RegisterFlowActions() // internal: WindowCommandInput (T111f8mw2)
         {
-            // мосты (принцип 11, К2): путь решает прежний код окна; мосты LegacyHeadYes и
-            // LegacyHeadNo сняты (T111f4k2): кивок и покачивание на входе ведут строки шагов
-            // Counting и Question (Confirm и Cancel с условием DuoConfirmOffer)
-            actions.Register("LegacyTutorialShake", step =>
-            {
-                if (tutorialOn && tutorialStep == TutorialStep.Shake)
-                {
-                    NextTutorialStep(); // покачивание на шаге «Отмена»: обучение пройдено (S80, T78)
-                }
-            });
-            actions.Register("LegacyCameraRowBack", step => preGame.CameraRowBack());
-            CancelRow("LegacyCloseProfiles", step => preGame.GoBack()); // путь ведёт по ProfileReturnScreen/remeasureProfileId: мост до внутренних шагов (T111f4)
-            CancelRow("LegacyCancelEditor", step => preGame.GoBack()); // путь ведёт по editBack/editBackCloses: мост до внутренних шагов (T111f4)
+            // мёртвые регистрации мостов сняты (T111f4k3a): LegacyHeadYes и LegacyHeadNo
+            // сняты раньше (T111f4k2), у LegacyTutorialShake, LegacyCameraRowBack,
+            // LegacyCloseProfiles и LegacyCancelEditor строк в таблице нет: покачивание и
+            // «назад» ведут строки шагов (S80, T111f4c, T111f4f)
             // «назад» шапки (T111f2c2): команда Back кнопки ведёт через таблицу в тот же
             // GoBack(), куда шапка звала прямо; переключатель внутри решает по текущему
-            // экрану. Повторы имён уже зарегистрированных строк «назад» не нужны: реестр
-            // запрещает, и обработчики зовут тот же код — LegacyCameraRowBack зовёт
-            // CameraRowBack (та же ветка, что Camera-случай GoBack()), LegacyCloseProfiles
-            // и LegacyCancelEditor зарегистрированы выше с preGame.GoBack().
+            // экрану.
             actions.Register("HeaderBack", step => preGame.GoBack());
 
-            // настоящие строки «нет» (T111f2b2): общий порядок прежней цепочки — сначала «нет»
-            // экрана-вопроса (S121, T110b), потом действие экрана
-            CancelRow("ShowMenu", step => preGame.Show(PreGameScreen.Menu));
-            CancelRow("ShowStyles", step => preGame.Show(PreGameScreen.Styles));
-            CancelRow("ShowRecords", step => preGame.Show(PreGameScreen.Records));
-            CancelRow("ShowCamera", step => preGame.Show(PreGameScreen.Camera));
-            CancelRow("CardBack", step => preGame.GoBack());
-            CancelRow("ProfileBack", step => preGame.GoBack());
-            CancelRow("ShowProfileEdit", step => preGame.GoBack());
+            // строки «нет» экранов (T111f2b2): действие строки; ответ головой, как и мышь,
+            // идёт командами Confirm и Cancel по строкам шагов (T111f4k3a: перехват
+            // «нет» экрана-вопроса в обёртке снят)
+            actions.Register("ShowMenu", step => preGame.Show(PreGameScreen.Menu));
+            actions.Register("ShowStyles", step => preGame.Show(PreGameScreen.Styles));
+            actions.Register("ShowRecords", step => preGame.Show(PreGameScreen.Records));
+            actions.Register("ShowCamera", step => preGame.Show(PreGameScreen.Camera));
+            actions.Register("CardBack", step => preGame.GoBack());
+            actions.Register("ProfileBack", step => preGame.GoBack());
+            actions.Register("ShowProfileEdit", step => preGame.GoBack());
 
             // строки Cancel ступени Play (T111f3a2): имена из таблицы переходов; с T111f3b0
             // покачивание и «Нет» идут по настоящим строкам — мост LegacyShake снят
 
             // продолжение с паузы: одна строка-действие на три вида команды (Cancel покачиванием,
-            // кнопка, Resume); «нет» экрана-вопроса перехватывает только команду Cancel, как прежде в CancelRow
-            actions.Register("Resume", step => ResumeRow(step, () => attemptFeature.Resume()));
-            actions.Register("ResumeTail", step => ResumeRow(step, () => attemptFeature.ResumeTail()));
-            actions.Register("ResumeWithRollback", step => ResumeRow(step, () => attemptFeature.ResumeWithRollback()));
-            actions.Register("RestartFromEnd", step => ResumeRow(step, () => attemptFeature.RestartFromEnd(step.From.Name)));
-            CancelRow("PauseCameraClose", step => attemptFeature.PauseCameraClose()); // действие по эффекту (B5): шаг пишет автомат
-            CancelRow("PauseViewsClose", step => attemptFeature.ClosePauseViewsToCamera()); // тонкий метод фичи (T111f3b3)
+            // кнопка, Resume)
+            actions.Register("Resume", step => attemptFeature.Resume());
+            actions.Register("ResumeTail", step => attemptFeature.ResumeTail());
+            actions.Register("ResumeWithRollback", step => attemptFeature.ResumeWithRollback());
+            actions.Register("RestartFromEnd", step => attemptFeature.RestartFromEnd(step.From.Name));
+            actions.Register("PauseCameraClose", step => attemptFeature.PauseCameraClose()); // действие по эффекту (B5): шаг пишет автомат
+            actions.Register("PauseViewsClose", step => attemptFeature.ClosePauseViewsToCamera()); // тонкий метод фичи (T111f3b3)
 
             // действия ступени Play (T111f3b0, T111f3b3): тела — существующие методы окна и
             // фичи попытки; с T111f3b3 зарегистрированы все действия ступени Play, включая
@@ -365,35 +332,6 @@ namespace PlayerTrial
             guards.Register(PlayGuards.GameUi, step => attemptFeature.GameUi());
             guards.Register(PlayGuards.CameraScreensOnPlay, step => attemptFeature.CameraScreensOnPlay());
             guards.Register(PlayGuards.AngleAvailable, step => AngleAvailable(Targets.AfterColon(step)));
-        }
-
-
-        /// <summary>Настоящая строка «нет» (T111f2b2): прежний порядок цепочки покачивания —
-        /// сначала «нет» экрана-вопроса, оно было — действие экрана не исполняется.</summary>
-        private void CancelRow(string action, Action<FlowStep> code)
-        {
-            actions.Register(action, step =>
-            {
-                if (AnswerHead(false))
-                {
-                    return; // «нет» экрана-вопроса выполнено (S121, T110b)
-                }
-
-                code(step);
-            });
-        }
-
-
-        /// <summary>Действие продолжения с паузы (B1): для команды Cancel сначала «нет» экрана-вопроса,
-        /// как у настоящих строк «нет» (T111f2b2); оно было — действие не исполняется.</summary>
-        private void ResumeRow(FlowStep step, Action code)
-        {
-            if (step.Command.Kind == CommandKind.Cancel && AnswerHead(false))
-            {
-                return;
-            }
-
-            code();
         }
 
 

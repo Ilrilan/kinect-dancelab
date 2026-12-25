@@ -7,7 +7,8 @@
 // GetAction и отсутствие команды вида показывает перевод). Мышь и жест ведёт таблица:
 // подъём Click на кнопке с командой даёт ровно одну команду через PointerInput. Кнопки
 // полосы высоты («± 1 см», «по сенсору», «‹ Диагональ») остались действиями: команды
-// не объявляют. Подъёмы событий вне кнопок (кивок и покачивание HeadAnswer) сохранены.
+// не объявляют. Ответ головой на проверке без экрана ведут строки шага NoScreen
+// (T111f4k3a): Confirm и Cancel ведут те же действия, что «Настроить сцену» и «Позже».
 // Окно не создаётся, поток STA (как SceneParamsHeightScreenTests и GameChromeCommandsTests).
 using System;
 using System.Collections.Generic;
@@ -120,24 +121,26 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(в) Подъёмы события вне кнопок сохранены: кивок и покачивание вопроса
-        /// проверки без экрана поднимают те же события, что прежде.</summary>
+        /// <summary>(в) Ответ головой на проверке без экрана ведут строки шага NoScreen
+        /// (T111f4k3a): Confirm ведёт полную настройку той же целью, что кнопка «Настроить
+        /// сцену», Cancel — в меню, как «Позже».</summary>
         [Fact]
-        public void SceneCheck_HeadAnswer_RaisesKept()
+        public void SceneCheckNoScreen_RowsLeadBandActions()
         {
             StaRunner.Run(() =>
             {
                 var chrome = new PreGameChrome();
                 chrome.Show(PreGameScreen.SceneCheck);
                 chrome.SetSceneCheckNoScreen(true);
-                var setup = false;
-                var skipped = false;
-                chrome.SceneSetupRequested += () => setup = true;
-                chrome.SceneCheckSkipped += () => skipped = true;
-                chrome.HeadAnswer.Yes!.Invoke();
-                chrome.HeadAnswer.No!.Invoke();
-                Assert.True(setup, "кивок «Настроить сцену» поднимает событие");
-                Assert.True(skipped, "покачивание «Позже» поднимает событие");
+                Assert.NotNull(chrome.SceneCheckSetupButton);
+                Assert.NotNull(chrome.SceneCheckLaterButton);
+                var noScreen = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.SceneCheck, "NoScreen")];
+                var confirm = Assert.Single(noScreen[new FlowKey(CommandKind.Confirm, null)]);
+                Assert.Equal(FlowState.PreGame(PreGameScreen.SceneSetup, "Diagonal"), confirm.To);
+                Assert.Equal(Targets.SceneSetupRequested, confirm.Action);
+                var cancel = Assert.Single(noScreen[new FlowKey(CommandKind.Cancel, null)]);
+                Assert.Equal(FlowState.PreGame(PreGameScreen.Menu), cancel.To);
+                Assert.Equal(Targets.SceneCheckSkipped, cancel.Action);
             });
         }
 

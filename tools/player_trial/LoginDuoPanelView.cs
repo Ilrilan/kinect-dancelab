@@ -48,8 +48,8 @@ namespace PlayerTrial
             // панель показывается в UpdateLoginDuo
             // кнопки мест и «Играть вдвоём» объявляют команды таблицы (T111f5d2e): Duo.Solo:,
             // Duo.Play; вопрос «Играем вдвоём?» — Duo.Confirm и Duo.Decline; у всех своя цель,
-            // мышь и жест ведёт таблица, своих обработчиков нет; кивки и покачивания ведут
-            // события вида (HeadAnswer в RebuildLoginButtons), как раньше
+            // мышь и жест ведёт таблица, своих обработчиков нет; кивки и покачивания, как и
+            // мышь, ведут строки таблицы (T111f4k2, T111f4k3a: Confirm и Cancel шагов входа)
             _duoLeftSoloButton = GameStyle.MakeSecondaryButton("Войти одному", 150);
             FlowDecl.SetKind(_duoLeftSoloButton, CommandKind.Press);
             FlowDecl.SetTarget(_duoLeftSoloButton, Targets.DuoSolo(PlayerSide.Left.ToString()));

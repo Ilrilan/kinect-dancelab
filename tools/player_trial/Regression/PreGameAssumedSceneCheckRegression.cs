@@ -65,9 +65,17 @@ namespace PlayerTrial
             checks.Assert(window.preGame.SceneCheckCounterText.Length == 0 && window.preGame.SceneCheckResultText.Length == 0,
                 "в предложении без экрана счётчик и результат пусты",
                 "counter=«" + window.preGame.SceneCheckCounterText + "», result=«" + window.preGame.SceneCheckResultText + "»");
-            checks.Assert(window.preGame.HeadAnswer.Yes != null && window.preGame.HeadAnswer.No != null,
-                "предложение без экрана ждёт ответ головой (S121)",
-                "yes=" + (window.preGame.HeadAnswer.Yes != null) + ", no=" + (window.preGame.HeadAnswer.No != null));
+            // строки шага NoScreen ведут те же действия, что кнопки (T111f4k3a): Confirm
+            // «Настроить сцену» на шаг Diagonal, Cancel «Позже» в меню
+            var noScreenRows = PlayerFlow.Table[FlowState.PreGame(PreGameScreen.SceneCheck, "NoScreen")];
+            var noScreenConfirm = noScreenRows[new FlowKey(CommandKind.Confirm, null)][0];
+            var noScreenCancel = noScreenRows[new FlowKey(CommandKind.Cancel, null)][0];
+            checks.Assert(noScreenConfirm.Action == Targets.SceneSetupRequested
+                    && noScreenConfirm.To == FlowState.PreGame(PreGameScreen.SceneSetup, "Diagonal")
+                    && noScreenCancel.Action == Targets.SceneCheckSkipped
+                    && noScreenCancel.To == FlowState.PreGame(PreGameScreen.Menu),
+                "предложение без экрана ведут строки шага NoScreen: Confirm настройка, Cancel меню (S121)",
+                "confirm=" + noScreenConfirm.Action + ", cancel=" + noScreenCancel.Action);
 
             // кивок на проверке без сцены открывает настройку (S121, T110b); плоскости нет,
             // как в живом входе без экрана, — демо-подмену прячет gestureSceneSuppressed
@@ -102,9 +110,9 @@ namespace PlayerTrial
                 "покачивание на экране проверки без сцены ведёт в главное меню",
                 "screen=" + window.preGame.CurrentScreen);
 
-            // голос «да» и «нет» на экране-вопросе делает то же, что кивок и покачивание
-            // (specs/player/trial-voice-menu.md, S84, S87, T110d): тот же путь OnVoiceCommand,
-            // что у ракурсов на паузе; AnswerHead сам различает экраны-вопросы
+            // голос «да» и «нет» делает то же, что кивок и покачивание (specs/player/
+            // trial-voice-menu.md, S84, S87, T110d): тот же путь OnVoiceCommand, что у
+            // ракурсов на паузе; команду ведёт строка шага, общая для мыши, жеста и голоса (T111f4k3a)
             window.preGame.Show(PreGameScreen.SceneCheck);
             window.preGame.SetSceneCheckNoScreen(true);
             window.shell.UpdateLayout();

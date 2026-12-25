@@ -2,10 +2,11 @@
 // Contract «Ядро: автомат состояний»). Ключ строки — FlowKey: вид команды, для Press — цель.
 // Строки Back приведены к кнопке «‹ Назад» шапки (GoBack(), PreGameChrome.cs:4404-4456):
 // экраны с безусловным выходом — Show(...) одного экрана, действие HeaderBack; условные
-// выходы — мосты LegacyCloseProfiles (закрытие туда, откуда открыт, ProfileReturnScreen),
-// LegacyCancelEditor (путь решают editBack и editBackCloses); мосты LegacyCameraRowBack
-// сняты T111f4c: строки Back и Cancel «Ракурса» объявлены на его шагах. Строки Confirm
-// не менялись с T111f2b2; Cancel «Ракурсов эталона» стал двухвариантным в T111f4.
+// выходы — строки Cancel и Back шагов: «Профили» ведут строки шагов (закрытие туда,
+// откуда открыт, ProfileReturnScreen), «Изменить» — строки шагов (путь решают editBack
+// и editBackCloses), «Ракурс» — строки его шагов (T111f4c, T111f4k3a: регистрации
+// мостов Legacy сняты). Строки Confirm не менялись с T111f2b2; Cancel «Ракурсов
+// эталона» стал двухвариантным в T111f4.
 
 namespace DanceLab.Core.Flow
 {
@@ -30,8 +31,8 @@ namespace DanceLab.Core.Flow
             [S(PreGameScreen.Record)] = Row(
                 (CommandKind.Cancel, S(PreGameScreen.Records), "ShowRecords"),
                 (CommandKind.Back, S(PreGameScreen.Records), "HeaderBack")),
-            // Camera строк экрана не имеет (T111f4c): мосты LegacyCameraRowBack сняты,
-            // строки Back и Cancel объявлены на шагах Camera.Main и Camera.Second
+            // Camera строк экрана не имеет (T111f4c): строки Back и Cancel объявлены
+            // на шагах Camera.Main и Camera.Second
             // (PlayerFlow.PreGame.Record.cs, «Настройки, ряд ракурса»).
             [S(PreGameScreen.Views)] = new Dictionary<FlowKey, IReadOnlyList<FlowEdge>>
             {
@@ -50,15 +51,14 @@ namespace DanceLab.Core.Flow
                 },
             },
             [S(PreGameScreen.SceneCheck)] = Row(
-                // T111f4 (часть e): мосты Confirm (LegacyHeadYes) и Cancel (LegacyHeadNo)
-                // сняты — кивок и покачивание ведут строки шагов быстрой проверки
-                // (PlayerFlow.PreGame.Scene.cs); «Позже» тоже ушла на строку экрана
+                // T111f4 (часть e): кивок и покачивание ведут строки шагов быстрой проверки
+                // (PlayerFlow.PreGame.Scene.cs); «Позже» ушла на строку экрана
                 // Press-клеткой (там же); Back остаётся на всех шагах
                 (CommandKind.Back, S(PreGameScreen.Menu), "HeaderBack")),
             [S(PreGameScreen.SceneParams)] = Row(
-                // T111f4c: мост Confirm (LegacyHeadYes) снят — кивок на «Сцена не настроена»
-                // ведёт строкой шага NoScene (PlayerFlow.PreGame.Scene.cs); Cancel и Back
-                // остаются в строке экрана, сборщик копирует их в шаги (ExpandStepRows)
+                // T111f4c: кивок на «Сцена не настроена» ведёт строкой шага NoScene
+                // (PlayerFlow.PreGame.Scene.cs); Cancel и Back остаются в строке экрана,
+                // сборщик копирует их в шаги (ExpandStepRows)
                 (CommandKind.Cancel, S(PreGameScreen.Menu), "ShowMenu"),
                 (CommandKind.Back, S(PreGameScreen.Menu), "HeaderBack")),
             [S(PreGameScreen.Scene3d)] = Row(
@@ -94,8 +94,8 @@ namespace DanceLab.Core.Flow
                 (CommandKind.Cancel, S(PreGameScreen.Record), "CardBack"),
                 (CommandKind.Back, S(PreGameScreen.Record), "HeaderBack")),
             [S(PreGameScreen.Tutorial)] = Row(
-                // T111f4f: клетка Cancel (мост LegacyTutorialShake) снята — покачивание ведёт
-                // строка шага Shake (PlayerFlow.PreGame.Misc.cs); Back остаётся на всех шагах
+                // T111f4f: клетка Cancel снята — покачивание ведёт строка шага Shake
+                // (PlayerFlow.PreGame.Misc.cs); Back остаётся на всех шагах
                 (CommandKind.Back, S(PreGameScreen.Menu), "HeaderBack")),
             [S(PreGameScreen.SceneSetup)] = Row(
                 (CommandKind.Back, S(PreGameScreen.Menu), "HeaderBack")),

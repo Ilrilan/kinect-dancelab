@@ -14,9 +14,9 @@ namespace DanceLab.View.Tests
     /// T110aa, S23; T111f4 вход вдвоём; «Безоконные тесты»): экран PreGameChrome строится
     /// в корне Grid 1320 на 780 в потоке STA без создания окна, как в LoginDuoConfirmTests.
     /// Факты из кода (T111f4, «Механизм» п. 7):
-    /// - на входе вдвоём пара ответов головы HeadAnswer.Yes и HeadAnswer.No не задана:
-    ///   ответ места и голос без места идут строкой шага Duo через слой окна
-    ///   (команды Confirm, Cancel и Press целей мест, MainWindow.VoiceAnswers.cs);
+    /// - на входе вдвоём ответ места и голос без места идут строкой шага Duo через слой
+    ///   окна (команды Confirm, Cancel и Press целей мест, MainWindow.VoiceAnswers.cs;
+    ///   T111f4k3a: пары ответов вида больше нет);
     /// - на шаге Done.Known с узнанным профилем команда Confirm ведёт строкой таблицы
     ///   с действием Login.ThisIsMe: вход выполняет тело действия окна (T111f4k2).
     /// </summary>
@@ -53,26 +53,6 @@ namespace DanceLab.View.Tests
                 measure(chrome);
                 GC.KeepAlive(chromeRoot);
             });
-        }
-
-        /// <summary>На входе вдвоём пара ответов головы не задана (T111f4, «Механизм» п. 7):
-        /// UpdateLoginDuo пару не ставит, ответ места и голос без места ведут строки шага Duo
-        /// (команды Confirm, Cancel и Press целей мест), которые подаёт слой окна.</summary>
-        [Fact]
-        public void DuoLogin_HeadAnswerPair_NotSet()
-        {
-            bool hasYes = false, hasNo = false;
-            BuildLogin(chrome =>
-            {
-                chrome.SetLoginDuo(true); // вход вдвоём: UpdateLoginDuo пару не задаёт (T111f4)
-            }, chrome =>
-            {
-                hasYes = chrome.HeadAnswer.Yes != null;
-                hasNo = chrome.HeadAnswer.No != null;
-            });
-
-            Assert.False(hasYes, "пара ответов головы задана на входе вдвоём: ответ идёт строкой шага Duo");
-            Assert.False(hasNo, "пара ответов головы задана на входе вдвоём: ответ идёт строкой шага Duo");
         }
 
         /// <summary>На шаге Done.Known с узнанным профилем команда Confirm ведёт строкой

@@ -125,8 +125,9 @@ namespace PlayerTrial
         /// <summary>Цель нажата кивком.</summary>
         public event Action<FrameworkElement>? Activated;
 
-        /// <summary>Кивок без выбранного элемента (S121, T110b): «да» экрана-вопроса решает окно
-        /// по preGame.HeadAnswer; когда элемент выбран, кивок нажимает его, и события нет.</summary>
+        /// <summary>Кивок без выбранного элемента (S121, T110b): команду Confirm(Gesture) из
+        /// него подаёт источник жестов (GestureInput), её ведёт строка шага таблицы
+        /// (T111f4k3a); когда элемент выбран, кивок нажимает его, и события нет.</summary>
         public event Action? FreeNod;
 
         /// <summary>Подтверждение второй рукой без выбранного элемента (S152, T110ah2):

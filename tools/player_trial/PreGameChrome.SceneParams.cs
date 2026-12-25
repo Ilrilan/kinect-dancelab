@@ -73,7 +73,6 @@ namespace PlayerTrial
         /// Сцены нет: «Сцена не настроена» по центру поля, полоса из одной «Настроить сцену».</summary>
         private void RebuildSceneParams()
         {
-            HeadAnswer = (null, null); // таблица с известной сценой вопроса не задаёт (S121, T110b)
             diagonalButtons.Clear();
             diagonalButtonTitles.Clear();
             selectedDiagonalButtonTitle = null;
@@ -112,16 +111,11 @@ namespace PlayerTrial
                 sceneParamsEmptyText = empty;
                 sceneParamsText = "Сцена не настроена";
                 selectedDiagonal = null;
-                void OpenSetup()
-                {
-                    SceneSetupRequested?.Invoke(); // кивок: та же полная настройка, что пункт меню (S116)
-                }
-
                 SetBand(false, new BandItem("Настроить сцену", CommandKind.Press, Targets.SceneSetupRequested));
                 sceneParamsSaveButton = null;
-                // вопроса с запасным действием нет: кивок «Настроить сцену», покачивание, как
-                // прежде, выходит в меню (S121, T110b); строка состояния зовёт ответить кивком
-                HeadAnswer = (OpenSetup, null);
+                // вопроса с запасным действием нет: кивок — Confirm «Настроить сцену», его
+                // ведёт строка шага NoScene, покачивание, как прежде, выходит в меню (S121,
+                // T110b); строка состояния зовёт ответить кивком
                 SetStatusLine(SceneParamsEmptyHint);
                 return;
             }

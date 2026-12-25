@@ -64,7 +64,6 @@ namespace DanceLab.View.Tests
 
                 // ответа головой на экране нет (T111f4c): покачивание и «нет» голосом идут
                 // командой Cancel, которую ведёт строка экрана (ShowMenu, меню)
-                Assert.False(chrome.HasHeadAnswer);
             });
         }
 

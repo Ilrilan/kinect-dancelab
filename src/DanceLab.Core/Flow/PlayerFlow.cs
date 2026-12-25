@@ -9,15 +9,17 @@
 // без вопроса — сегодняшнее «нет» покачиванием как «назад» (OnGestureShake, ветки 6-14);
 // строки Back (ключ (Back, null)) — кнопка «‹ Назад» шапки: GoBack()
 // (PreGameChrome.cs:4404-4456) на экранах с безусловным выходом зовёт Show(...) одного
-// экрана — действие одной строкой HeaderBack; условные выходы — мосты Legacy…: Camera
-// (возврат по ряду — CameraRowBack), Profiles (закрытие туда, откуда открыт,
-// ProfileReturnScreen), ProfileEdit (путь решают editBack и editBackCloses). Цель, равная
-// самому состоянию (мосты Legacy…), состояние не меняет — исполняется только действие:
-// у моста путь решает прежний код окна (принцип 11, К2). Menu строк не имеет: ключом
-// таблицы не является; строка экрана Login с мостами LegacyHeadYes и LegacyHeadNo снята
-// (T111f4k2): кивок и покачивание на входе ведут строки шагов Counting и Question.
-// Tutorial и SceneSetup до T111f4 держат «да» и «нет» экрана-вопроса мостами
-// (LegacyHeadYes, LegacyHeadNo); у Tutorial, кроме того, покачивание (LegacyTutorialShake).
+// экрана — действие одной строкой HeaderBack; условные выходы — строки Cancel и Back
+// шагов: Camera (возврат по ряду — CameraRowBack), Profiles (закрытие туда, откуда
+// открыт, ProfileReturnScreen), ProfileEdit (путь решают editBack и editBackCloses)
+// (T111f4k3a: регистрации мостов Legacy… сняты). Цель, равная самому состоянию (мосты
+// Legacy…), состояние не меняет — исполняется только действие: у моста путь решает
+// прежний код окна (принцип 11, К2). Menu строк не имеет: ключом таблицы не является;
+// строка экрана Login с мостами LegacyHeadYes и LegacyHeadNo снята (T111f4k2): кивок и
+// покачивание на входе ведут строки шагов Counting и Question. Tutorial и SceneSetup
+// до T111f4 держали «да» и «нет» экрана-вопроса мостами (LegacyHeadYes, LegacyHeadNo),
+// Tutorial ещё и покачивание (LegacyTutorialShake); ответ головой ведут Confirm и Cancel
+// строк шагов (T111f4k3a).
 // Retry остаётся в CommandKind для шагов настройки сцены (отдельная задача), строк в
 // таблице нет. Изменение trial-architecture-change.md, этап A (задача A1): на каждый ключ
 // — упорядоченный список вариантов строк, применяемая строка идёт первой; на этапе A
