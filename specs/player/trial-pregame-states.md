@@ -262,11 +262,10 @@
 | Counting, TimedOut.Known, TimedOut.Suggest, TimedOut.None | LoginOutcome | RitualRestart | Login.Counting | Login.RitualRestart |
 | Counting, NoSensor | LoginOutcome | RitualDoneKnown, RitualDoneSuggest, RitualDoneNone | Login.Done.Known, Done.Suggest, Done.None | Login.RitualResult |
 | Counting, NoSensor | LoginOutcome | RitualTimedOutKnown, RitualTimedOutSuggest, RitualTimedOutNone | Login.TimedOut.Known, TimedOut.Suggest, TimedOut.None | Login.RitualResult |
-| Counting, Done.Known | LoginOutcome | RitualGreet | Вход | Login.Enter |
 | Question | LoginOutcome | RitualRestart | Login.Question | Login.RitualRestart |
-| Question | LoginOutcome | RitualGreet | Вход | Login.Enter |
 | Question | LoginOutcome | RitualDoneKnown, RitualDoneSuggest, RitualDoneNone | Login.Done.Known, Done.Suggest, Done.None | Login.RitualResult |
 | Question | LoginOutcome | RitualTimedOutKnown, RitualTimedOutSuggest, RitualTimedOutNone | Login.TimedOut.Known, TimedOut.Suggest, TimedOut.None | Login.RitualResult |
+| Counting, Question, Done.Known | LoginOutcome | TutorialDue, SceneCheckNoScreen, SceneCheckWanted, иначе | Tutorial.Point, SceneCheck.NoScreen, SceneCheck.Point1, Menu | Login.Enter |
 | Counting, Question | Press Duo.Join | | Login.Duo | Duo.Join |
 | NoSensor | Press Login.PickProfile | | Profiles.FromLogin | Login.PickProfile |
 | Done.Known | Confirm, Press Login.ThisIsMe | | Вход | Login.ThisIsMe |
@@ -299,7 +298,7 @@
 
 Поправка таблицы 25.12.2026 (08:45, перед задачей входа без вдвоём; факты: `knowledge/status/reports/facts-t111f4-login-solo.md`): имена действий строк Press, Confirm и Cancel приведены к правилу имени цели (Confirm на шагах с кнопкой «Это я» зовёт `Login.ThisIsMe`, Cancel и покачивание с «Выбрать профиль» зовут `Login.PickProfile`, Confirm на шаге Done.None зовёт `Login.NewProfile`, вопросы и вход вдвоём зовут имена кнопок `Duo.Confirm`, `Duo.Decline`, `Duo.Join`). Четыре имени действий событий заведены в коде: `Login.RitualRestart`, `Login.RitualResult`, `Login.Enter`, `Login.RemeasureDone`; исход счёта фича кладёт в `TargetId` события (`RitualRestart`, `RitualDone`, `RitualTimedOut`, `RitualGreet`, `RitualRemeasured`), совпадение профиля условия читают из данных. Пары ответов головы вида на входе и строка экрана входа с мостами `LegacyHeadYes` и `LegacyHeadNo` снимаются задачей входа вдвоём и итоговой задачей: до тех пор строка экрана держит мосты для шагов без строк (шаг Question и вход вдвоём).
 
-Поправка таблицы 25.12.2026 (10:10, первый контур задачи входа без вдвоём): строки события `LoginOutcome` разложены по шагу, на котором экран находится в момент события (читатель шага читает вид, «Механизм», пункт 1). Перезапуск счёта встаёт на срок 1,5 секунды, поэтому событие `RitualRestart` приходит с шагов «время вышло» (цель `Login.Counting`), с вопроса (цель `Login.Question`) и с перезаписи мерок (цель `Login.Remeasure`, перезапись продолжается). Приветствие готово у узнанного профиля, поэтому событие `RitualGreet` приходит и с шага `Done.Known`. Счёт может окончиться по времени после потери сенсора, поэтому результаты счёта приняты и на шаге `NoSensor`. В перезаписи мерок времени не хватило: результат принят на шаге `Remeasure`, цель тот же шаг. Клеток Confirm и Cancel в строке `Remeasure` нет: кивок и покачивание в перезаписи мерок сегодня ничего не делают, кнопка «Отмена» поднимает событие вида.
+Поправка таблицы 25.12.2026 (10:10, первый контур задачи входа без вдвоём): строки события `LoginOutcome` разложены по шагу, на котором экран находится в момент события (читатель шага читает вид, «Механизм», пункт 1). Перезапуск счёта встаёт на срок 1,5 секунды, поэтому событие `RitualRestart` приходит с шагов «время вышло» (цель `Login.Counting`), с вопроса (цель `Login.Question`) и с перезаписи мерок (цель `Login.Remeasure`, перезапись продолжается). Приветствие готово у узнанного профиля, поэтому событие `RitualGreet` приходит и с шага `Done.Known`. Счёт может окончиться по времени после потери сенсора, поэтому результаты счёта приняты и на шаге `NoSensor`. В перезаписи мерок времени не хватило: результат принят на шаге `Remeasure`, цель тот же шаг. Клеток Confirm и Cancel в строке `Remeasure` нет: кивок и покачивание в перезаписи мерок сегодня ничего не делают, кнопка «Отмена» поднимает событие вида. Поправка 25.12.2026 (10:50, по полной проверке задачи): условие `RitualGreet` снято. До вариантов «Вход» в клетке события доходят только события приветствия: остальные исходы выбраны раньше своими условиями, безусловный вариант стоит последним, поэтому отдельная константа не нужна (инвариант «каждая константа условий названа таблицей» нашёл объявленную, но не названную константу).
 
 ## Условия
 
@@ -318,7 +317,7 @@
 | `TutorialNext<Шаг>` | следующий шаг плана обучения |
 | `CameraSecondRowOpen` | ряд второго ракурса открыт (тот же признак вида, что читает читатель шага экрана Camera) |
 | `SceneParamsNoScene` | сцены нет (данные вида, тот же источник, что у читателя шага экрана SceneParams). Условие полосы высоты не заводится: ни одна строка таблицы от него не ветвится, высоту читает только читатель шага (поправка 25.12.2026, 08:37, по первому контуру задачи полосы) |
-| `RitualRestart`, `RitualDone<Совпадение>`, `RitualTimedOut<Совпадение>`, `RitualGreet`, `RitualRemeasured`, `RitualBodiesLost` | исход счёта из `TargetId` события и совпадение профиля по порогам узнавания |
+| `RitualRestart`, `RitualDone<Совпадение>`, `RitualTimedOut<Совпадение>`, `RitualRemeasured`, `RitualBodiesLost` | исход счёта из `TargetId` события и совпадение профиля по порогам узнавания |
 | `ProfilesReturn<Экран>` | адрес возврата списка профилей: экран вне поддерева профилей, кроме Login |
 
 ## Действия
