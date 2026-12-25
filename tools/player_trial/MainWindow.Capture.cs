@@ -339,7 +339,7 @@ namespace PlayerTrial
 
         /// <summary>Секунда записи по последнему пришедшему кадру (T111b, T111c):
         /// (replayLastUs − replayFirstUs) / 1e6; кадра ещё не было — 0.</summary>
-        private double ReplaySec()
+        internal double ReplaySec() // internal: Regression/CaptureRunRegression (T111f8sr)
         {
             lock (replayClockSync)
             {

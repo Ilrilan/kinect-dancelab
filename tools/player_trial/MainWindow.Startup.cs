@@ -988,11 +988,11 @@ namespace PlayerTrial
         }
 
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
-        private Options opts; // не readonly: «Старт» из карточки меняет запись (specs/player/trial-pre-game.md, S66, T70)
+        internal Options opts; // internal: Regression/CaptureRunRegression (T111f8sr) // не readonly: «Старт» из карточки меняет запись (specs/player/trial-pre-game.md, S66, T70)
         internal DateTime restartClockStartUtc { get => restartState.ClockStartUtc; set => restartState.ClockStartUtc = value; } // internal: Regression/MusicSpeedGuardRegression.cs (T111f8sr)
         /// <summary>Экраны до трека (specs/player/trial-pre-game.md, S64, T68): шапка и библиотека.</summary>
         internal readonly PreGameChrome preGame = new PreGameChrome(); // internal: Regression/PreGameUiChecks (К16-b)
-        private RitualState lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
+        internal RitualState lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false); // internal: Regression/CaptureRunRegression (T111f8sr)
         private bool ritualDemo;                                  // демо-человек вместо сенсора
         private bool ritualFrozen;                                // часы стоят (снимки состояний)
         private bool ritualDemoStand;                               // демо-человек стоит неподвижно (таймаут)

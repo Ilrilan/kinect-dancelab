@@ -1018,7 +1018,7 @@ namespace PlayerTrial
         /// <summary>Голосовые команды (specs/player/trial-voice-menu.md, S84-S90, T82).</summary>
         internal readonly VoiceController voice; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2), поле только для чтения
         /// <summary>Текущая ступень окна (S66, T70): PreGame до «Старта», Play с загруженной записью.</summary>
-        private Stage stage = Stage.Play;
+        internal Stage stage = Stage.Play; // internal: Regression/CaptureRunRegression (T111f8sr)
         /// <summary>Корень игровой площади (S69, T68): игровой экран или экраны до трека;
         /// размеры задаёт обёртка (ApplyPlayArea), все расчёты размеров меряют shell, то есть
         /// площадь, а не окно (T109lf).</summary>

@@ -276,7 +276,7 @@ namespace PlayerTrial
         /// <summary>Экран, действовавший в текущем месте: начальное приближение решателя (S112).</summary>
         private ScreenPlane? sceneSetupActing;
         internal readonly PreGameFlow preGameFlow; // раковина событий до игры (T111f4): фича подаёт события через эту поверхность, переходников ввода не знает
-        private readonly List<string> captureEvents = new List<string>(); // строки «<сек> nod|shake|cursor …» из потока кадров
+        internal readonly List<string> captureEvents = new List<string>(); // internal: Regression/CaptureRunRegression (T111f8sr) // строки «<сек> nod|shake|cursor …» из потока кадров
         private double captureCursorLastSec = -1.0; // секунда записи последней строки cursor: строка раз в 0,5 с записи
         private ScreenPlane? capturePlane; // снимок GestureScreenPlane с тика окна: фоновый поток WPF не трогает
         private double captureWidth;       // снимок shell.ActualWidth с тика окна

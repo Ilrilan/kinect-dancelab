@@ -344,7 +344,7 @@ namespace PlayerTrial
         private RitualTracker ritual; // создаётся в конструкторе в темпе настройки (T110ae2)
         private double ritualT;                                   // часы ритуала, секунды
         private double leaderT;                                   // часы призрака-руководителя, секунды
-        private ProfileMatch ritualMatch = new ProfileMatch(null, 0.0);
+        internal ProfileMatch ritualMatch = new ProfileMatch(null, 0.0); // internal: Regression/CaptureRunRegression (T111f8sr)
         private BodyMeasures? ritualMeasures;
         private bool ritualFinished;                              // Done обработан
         private string? remeasureProfileId { get => Profiles.remeasureProfileId; set => Profiles.remeasureProfileId = value; }
@@ -798,7 +798,7 @@ namespace PlayerTrial
         private bool switchingCamera;
         // Поза остановки (specs/player/trial-dance-flow.md, S101-S103): распознавание каждый тик
         // идущего трека, срабатывание ставит паузу с меню паузы и отметкой отката к началу позы
-        private readonly StopPoseTracker[] stopPoseTrackers; // создаётся в конструкторе с общими параметрами (T110ae2)
+        internal readonly StopPoseTracker[] stopPoseTrackers; // internal: Regression/CaptureRunRegression (T111f8sr) // создаётся в конструкторе с общими параметрами (T110ae2)
         private CanonicalFrame? stopPoseDemoFrame;  // синтетический кадр позы остановки вместо сенсора (регрессия, снимки состояний)
 
         // Ожидание начальной позы (specs/player/trial-dance-flow.md, S104-S105): после «Старта» и
@@ -1637,12 +1637,12 @@ namespace PlayerTrial
         // курсора копятся под captureSync, а журнал и пиксели окна отдаёт тик окна (снимок
         // плоскости — SnapshotCapturePlane, выемку событий — PumpCaptureProtocol в регрессии)
         private readonly GestureTracker captureGestures = new GestureTracker();
-        private readonly object captureSync = new object();
+        internal readonly object captureSync = new object(); // internal: Regression/CaptureRunRegression (T111f8sr)
         private readonly List<CaptureCursorSample> captureCursorBuffer = new List<CaptureCursorSample>();
         private readonly List<CursorFrameSample> captureCursorFrames = new List<CursorFrameSample>(); // честные метрики курсора, T110h5
         private readonly List<double> captureNodSecs = new List<double>();
         private readonly List<double> captureShakeSecs = new List<double>();
-        private long captureLastFrameTicks; // DateTime.UtcNow.Ticks последнего кадра записи: конец записи — 3 секунды тишины
+        internal long captureLastFrameTicks; // internal: Regression/CaptureRunRegression (T111f8sr) // DateTime.UtcNow.Ticks последнего кадра записи: конец записи — 3 секунды тишины
     }
 }
 

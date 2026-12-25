@@ -70,6 +70,7 @@ namespace PlayerTrial
             var inv = CultureInfo.InvariantCulture;
             var log = new RegressionLog(RepoPath("data/preview/trial-regress-capture.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));
             var failures = new List<string>();
+            var checks = new RegressionChecks(log, journal: null); // сегмент прогона пишет в протокол через checks (T111f8sr)
             void Say(string line) => log.Say(line);
             void Assert(bool ok, string name, string detail)
             {
@@ -80,8 +81,6 @@ namespace PlayerTrial
                     failures.Add(name + " (" + detail + ")");
                 }
             }
-
-            string S(double sec) => sec.ToString("0.00", inv);
 
             Say("regress capture: старт (seq=" + opts.Seq + ", replay=" + Path.GetFileName(opts.Replay ?? string.Empty)
                 + ", скорость=" + opts.ReplaySpeed.ToString("0.0#", inv) + ", loop=" + opts.ReplayLoop.ToString(inv) + ")");
@@ -112,131 +111,10 @@ namespace PlayerTrial
                 Say("запись открыта: длительность " + duration.ToString("0.0", inv) + " с, скорость "
                     + opts.ReplaySpeed.ToString("0.0#", inv) + (opts.ReplayLoop ? ", по кругу" : string.Empty));
 
-                // события окна между тиками: фазы ритуала, узнавание, экраны, стадия, настройка
-                // сцены, поза остановки; события трекера протокола вынимаются из captureEvents
-                var lastPhase = lastRitualState.Phase;
-                var matchKey = string.Empty;
-                var lastScreen = preGame.CurrentScreen;
-                var lastStage = stage;
-                var lastSetup = string.Empty;
-                var stopHoldingSeen = false;
-                var stopFiredSeen = false;
-                void Pump()
-                {
-                    var sec = ReplaySec();
-                    var phase = lastRitualState.Phase;
-                    if (phase != lastPhase)
-                    {
-                        lastPhase = phase;
-                        Say(S(sec) + " ritual " + phase);
-                        if (phase == RitualPhase.Waiting)
-                        {
-                            matchKey = string.Empty; // новый заход ритуала: результат узнавания ждём заново
-                        }
-                    }
-
-                    if ((phase == RitualPhase.Done || phase == RitualPhase.TimedOut) && matchKey.Length == 0)
-                    {
-                        matchKey = phase + "|" + ritualMatch.Similarity.ToString("0.000", inv);
-                        Say(S(sec) + " match " + (ritualMatch.Profile != null ? ritualMatch.Profile.Name : "нет")
-                            + " " + ritualMatch.Similarity.ToString("0.000", inv));
-                    }
-
-                    if (preGame.CurrentScreen != lastScreen)
-                    {
-                        lastScreen = preGame.CurrentScreen;
-                        Say(S(sec) + " screen " + lastScreen);
-                    }
-
-                    if (stage != lastStage)
-                    {
-                        lastStage = stage;
-                        Say(S(sec) + " stage " + lastStage);
-                    }
-
-                    var setupText = preGame.SceneSetupResultText;
-                    if (setupText.Length > 0 && setupText != lastSetup)
-                    {
-                        lastSetup = setupText;
-                        Say(S(sec) + " setup " + setupText); // «Принято», «Сцена настроена», «Точность низка (N см)»
-                    }
-
-                    var stopState = stopPoseTrackers[0].State;
-                    if (stopState == StopPoseState.Holding && !stopHoldingSeen)
-                    {
-                        stopHoldingSeen = true;
-                        Say(S(sec) + " stoppose начало удержания");
-                    }
-
-                    if (stopState == StopPoseState.Fired && !stopFiredSeen)
-                    {
-                        stopFiredSeen = true;
-                        Say(S(sec) + " stoppose сработала");
-                    }
-
-                    if (stopState == StopPoseState.None)
-                    {
-                        stopHoldingSeen = false;
-                        stopFiredSeen = false;
-                    }
-
-                    lock (captureSync)
-                    {
-                        foreach (var line in captureEvents)
-                        {
-                            Say(line);
-                        }
-
-                        captureEvents.Clear();
-                    }
-                }
-
                 try
                 {
-                    // конец записи (T111c): без loop — 3 секунды без нового кадра и неизменная
-                    // секунда записи; с loop — прошла длительность записи в пересчёте на скорость
-                    var startedUtc = DateTime.UtcNow;
-                    var lastSeenSec = -1.0;
-                    var ended = false;
-                    var endSec = 0.0;
-                    var endNote = string.Empty;
-                    while (!ended)
-                    {
-                        await Task.Delay(100);
-                        Pump();
-                        var sec = ReplaySec();
-                        if (opts.ReplayLoop)
-                        {
-                            var wallPlayed = (DateTime.UtcNow - startedUtc).TotalSeconds;
-                            if (duration > 0 && wallPlayed >= duration / Math.Max(0.01, opts.ReplaySpeed))
-                            {
-                                ended = true;
-                                endSec = sec;
-                                endNote = "loop: прошло " + duration.ToString("0.0", inv) + " с записи";
-                            }
-                        }
-                        else if (captureLastFrameTicks != 0)
-                        {
-                            var idleSec = (DateTime.UtcNow.Ticks - captureLastFrameTicks) / 1e7;
-                            if (lastSeenSec >= 0 && idleSec >= 3.0 && sec == lastSeenSec)
-                            {
-                                ended = true;
-                                endSec = sec;
-                                endNote = "3 секунды без нового кадра";
-                            }
-
-                            lastSeenSec = sec;
-                        }
-
-                        if (!ended && (DateTime.UtcNow - startedUtc).TotalSeconds > Math.Max(180.0, duration + 180.0))
-                        {
-                            ended = true; // страховка от вечного ожидания: итог решит «запись прочитана до конца»
-                            endSec = sec;
-                            endNote = "таймаут ожидания конца записи";
-                        }
-                    }
-
-                    Say(S(endSec) + " end" + (endNote.Length > 0 ? " (" + endNote + ")" : string.Empty));
+                    var run = new CaptureRunRegression(this, checks, inv);
+                    await run.Run(duration);
 
                     // запись прочитана до конца — единственное общее утверждение (S126)
                     var finalSec = ReplaySec();
