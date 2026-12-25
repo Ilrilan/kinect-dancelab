@@ -2,16 +2,15 @@
 // SetProfiles/SetHistory/SetRecommendations/SetAdvice хранят свои списки и состояния, выбор
 // игрока переживает присылку того же хранилища и сбрасывается на текущего, отметка карточки
 // пересобирается через перестройку «Кто играет», страницы списков зажимаются перестройкой,
-// строка состояния «Что потренировать» читает совет модели, IsProfileScreen. Без окна,
+// строка состояния «Что потренировать» читает совет модели. Без окна,
 // WPF-элементы в STA-потоке.
+// T111f8tf2: помощники вынесены в ProfilesLibraryTests.Helpers.cs, страницы списков
+// и IsProfileScreen вынесены в ProfilesLibraryPagingTests.cs; тела слово в слово.
 
-using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
-using DanceLab.Core.Profiles;
 using PlayerTrial;
 using Xunit;
 
@@ -19,116 +18,8 @@ namespace DanceLab.View.Tests
 {
     /// <summary>Библиотека профилей (T111f8pr2): хранение входов окна, выбор игрока,
     /// отметка карточки, страницы списков, строка состояния «Что потренировать».</summary>
-    public class ProfilesLibraryTests
+    public partial class ProfilesLibraryTests
     {
-        /// <summary>Запись вызовов рамки класса-держателя: перестройки, шапка, показ экрана.</summary>
-        private sealed class Recorder
-        {
-            public int PlateCalls, ProfilesCalls, ProfileCalls, HistoryCalls, RecordCalls, NextUpCalls, BreadcrumbsCalls;
-            public PreGameScreen Screen = PreGameScreen.Profiles;
-            public readonly List<PreGameScreen> Shown = new List<PreGameScreen>();
-        }
-
-        private static ProfilesLibrary MakeLibrary(Recorder rec,
-            Func<string, UserProfile?>? profileById = null,
-            Action? rebuildProfiles = null,
-            Action? rebuildHistory = null,
-            Action? rebuildNextUp = null,
-            Func<ProfilesListScreen>? profilesList = null,
-            Func<HistoryScreen>? historyList = null,
-            Func<NextUpScreen>? nextUpList = null)
-        {
-            return new ProfilesLibrary(
-                () => rec.Screen,
-                screen => rec.Shown.Add(screen),
-                () => rec.PlateCalls++,
-                rebuildProfiles ?? (() => rec.ProfilesCalls++),
-                () => rec.ProfileCalls++,
-                () => { },
-                () => { },
-                () => { },
-                rebuildHistory ?? (() => rec.HistoryCalls++),
-                () => rec.RecordCalls++,
-                rebuildNextUp ?? (() => rec.NextUpCalls++),
-                () => rec.BreadcrumbsCalls++,
-                profileById ?? (_ => null),
-                profilesList ?? (() => throw new NotSupportedException()),
-                historyList ?? (() => throw new NotSupportedException()),
-                nextUpList ?? (() => throw new NotSupportedException()));
-        }
-
-        private static ProfileStoreState Profiles(int count, int current = 0)
-        {
-            var profiles = new List<UserProfile>();
-            for (var i = 0; i < count; i++)
-            {
-                profiles.Add(UserProfile.Create("Игрок " + i.ToString(CultureInfo.InvariantCulture), "#7FD3FF",
-                    new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc).AddMinutes(i)));
-            }
-
-            return new ProfileStoreState(profiles, profiles[current].Id);
-        }
-
-        private static TrialAttempt Attempt(int seq)
-        {
-            return new TrialAttempt(new DateTime(2026, 12, 1, 10, 0, 0).AddMinutes(seq),
-                "s" + seq.ToString(CultureInfo.InvariantCulture), "Локинг", "базовая связка", "3",
-                "Локинг · базовая связка 3", 0.72, 4, 0.86, 95.0, 1.2, done: true);
-        }
-
-        private static List<TrialAttempt> Attempts(int count, int firstSeq)
-        {
-            var attempts = new List<TrialAttempt>();
-            for (var i = 0; i < count; i++)
-            {
-                attempts.Add(Attempt(firstSeq + i));
-            }
-
-            return attempts;
-        }
-
-        private static Recommendation Pick(int index)
-        {
-            return new Recommendation("p" + index.ToString(CultureInfo.InvariantCulture),
-                RecommendationReason.NextStep, 0.5, 3);
-        }
-
-        private static List<Recommendation> Picks(int count)
-        {
-            var picks = new List<Recommendation>();
-            for (var i = 0; i < count; i++)
-            {
-                picks.Add(Pick(i));
-            }
-
-            return picks;
-        }
-
-        private static List<DanceRef> Catalog(int count)
-        {
-            var dances = new List<DanceRef>();
-            for (var i = 0; i < count; i++)
-            {
-                dances.Add(new DanceRef("p" + i.ToString(CultureInfo.InvariantCulture), "lock", "Локинг",
-                    advanced: false, full: false, "3", 95.0, "Локинг · базовая связка 3"));
-            }
-
-            return dances;
-        }
-
-        private static UserProfile? FindIn(ProfileStoreState state, string id)
-        {
-            foreach (var profile in state.Profiles)
-            {
-                if (profile.Id == id)
-                {
-                    return profile;
-                }
-            }
-
-            return null;
-        }
-
         /// <summary>SetProfiles запоминает хранилище, выбирает текущего и перестраивает
         /// только видимый экран профилей.</summary>
         [Fact]
@@ -311,63 +202,6 @@ namespace DanceLab.View.Tests
             lib.SetAdvice("Шаблон", null);
             lib.UpdateNextUpStatusLine();
             Assert.Equal("Шаблон", status[status.Count - 1]);
-        }
-
-        /// <summary>Число страниц «Кто играет» растёт с числом профилей; листание не
-        /// выходит за границы списка.</summary>
-        [Fact]
-        public void CountProfilesPages_GrowsWithProfilesAndTurnsStayInBounds()
-        {
-            StaRunner.Run(() =>
-            {
-                var rec = new Recorder();
-                ProfilesLibrary lib = null!;
-                ProfilesListScreen screen = null!;
-                lib = MakeLibrary(rec, profilesList: () => screen);
-                screen = new ProfilesListScreen(
-                    new Grid(),
-                    new List<FrameworkElement?>(),
-                    new List<Button>(),
-                    _ => { },
-                    (_, _) => { },
-                    (_, _, _, _) => { },
-                    _ => { },
-                    () => Array.Empty<string>(),
-                    () => new List<Button>(),
-                    lib.profileCardNames,
-                    lib.profileCardButtons,
-                    _ => { });
-                lib.SetProfiles(Profiles(1));
-                Assert.Equal(1, lib.CountProfilesPages());
-                lib.SetProfiles(Profiles(5));
-                Assert.Equal(2, lib.CountProfilesPages());
-                lib.TurnProfilesPage(-1);
-                Assert.Equal(0, lib.profilesPage); // за левым краем
-                lib.TurnProfilesPage(1);
-                Assert.Equal(1, lib.profilesPage);
-                lib.TurnProfilesPage(1);
-                Assert.Equal(1, lib.profilesPage); // за правым краем
-            });
-        }
-
-        /// <summary>IsProfileScreen истинно на восьми экранах поддерева профилей
-        /// и ложно на остальных.</summary>
-        [Fact]
-        public void IsProfileScreen_CoversProfileSubtree()
-        {
-            var profileScreens = new[]
-            {
-                PreGameScreen.Profiles, PreGameScreen.Profile, PreGameScreen.ProfileEdit,
-                PreGameScreen.ProfileColours, PreGameScreen.ProfileDelete, PreGameScreen.History,
-                PreGameScreen.NextUp, PreGameScreen.Measures,
-            };
-            foreach (var screen in profileScreens)
-            {
-                Assert.True(ProfilesLibrary.IsProfileScreen(screen));
-            }
-
-            Assert.False(ProfilesLibrary.IsProfileScreen(PreGameScreen.Record));
-            Assert.False(ProfilesLibrary.IsProfileScreen(PreGameScreen.SceneSetup));
         }
     }
 }
