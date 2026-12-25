@@ -57,7 +57,7 @@ namespace PlayerTrial
         // (читатели — Input, Journal, Views, Duo, Startup и MediaOpened); записи остаются в
         // реализации IGameChecks ниже и в командах попытки/обработчике MediaOpened ---
         internal bool paused => attemptFeature.Paused; // internal: Regression/PreGameProfileEditorRegression (К16-i), только чтение
-        private bool previewMode => attemptFeature.PreviewMode;
+        internal bool previewMode => attemptFeature.PreviewMode; // internal: Regression/UiPreviewOfferRegression.cs (T111f8sr)
         internal int countdownRemaining => attemptFeature.CountdownRemaining; // internal: Regression/PreGamePlaybackRegression, Regression/UiStopPosePauseRegression, (T111f8sr)
         internal bool finalShown => attemptFeature.FinalShown; // internal: Regression/MusicPlaybackRegression.cs, MusicShortWavRegression.cs (T111f8sr)
         internal bool pauseMenuOpen => attemptFeature.PauseMenuOpen; // internal: Regression/UiGameScreensRegression (T111f8sr)
@@ -185,7 +185,7 @@ namespace PlayerTrial
         private void SetPauseMenu(bool open) => attemptFeature.SetPauseMenu(open);
 
 
-        private void TogglePlay(bool fromStopPose = false) => attemptFeature.TogglePlay(fromStopPose);
+        internal void TogglePlay(bool fromStopPose = false) => attemptFeature.TogglePlay(fromStopPose); // internal: Regression/UiPreviewOfferRegression.cs (T111f8sr)
 
         internal void UpdatePlayButton() => attemptFeature.UpdatePlayButton(); // internal: Regression/PreGamePlaybackRegression, PreGameHistoryAttemptsRegression (T111f8sr)
 

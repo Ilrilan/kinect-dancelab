@@ -35,7 +35,7 @@ namespace PlayerTrial
     internal sealed partial class MainWindow : Window
     {
 
-        private static string RepoRoot()
+        internal static string RepoRoot() // internal: Regression/UiPreviewOfferRegression.cs (T111f8sr)
         {
             var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
             while (dir != null && !File.Exists(Path.Combine(dir.FullName, "DanceLab.sln")))

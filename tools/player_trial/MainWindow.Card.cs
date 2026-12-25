@@ -163,6 +163,6 @@ namespace PlayerTrial
         // соло — из soloBody, игрок пары держит своё
         private double lastScoredT { get => soloBody.LastScoredT; set => soloBody.LastScoredT = value; }
                                                     // открывается, подсказка «Войдите в кадр целиком» (регрессия ui, T109zg)
-        private string? previewOfferShownSeq;       // запись, которой предложение показа уже показывали (S106, T109o2)
+        internal string? previewOfferShownSeq;       // запись, которой предложение показа уже показывали (S106, T109o2) // internal: Regression/UiPreviewOfferRegression.cs (T111f8sr)
     }
 }

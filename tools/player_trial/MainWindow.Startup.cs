@@ -1015,7 +1015,7 @@ namespace PlayerTrial
         /// <summary>Хранилище профилей запуска (S67, T71): список и текущий профиль.</summary>
         internal ProfileStoreState profiles { get => Profiles.profiles; set => Profiles.profiles = value; } // internal: Regression/PreGameLoginRegression читает (К16-d), Regression/PreGameRitualProfilesRegression пишет (К16-i)
         /// <summary>Каталог записей набора (S64, T68): грузится для --game-state library.</summary>
-        private List<RecordEntry> catalog = new List<RecordEntry>();
+        internal List<RecordEntry> catalog = new List<RecordEntry>(); // internal: Regression/UiPreviewOfferRegression.cs (T111f8sr)
         /// <summary>История попыток текущего профиля в памяти окна (trial-history, раздел 6,
         /// T103d2a): читается при первом показе экрана профиля или карточки записи (не при старте
         /// окна), держится до смены профиля и пополняется после каждой записанной попытки.</summary>
