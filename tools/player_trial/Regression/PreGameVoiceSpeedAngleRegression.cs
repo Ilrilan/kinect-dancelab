@@ -39,25 +39,8 @@ namespace PlayerTrial
 
         public async Task Run()
         {
-            // 1g-голос: основная фраза «связка пять» из звуковой фикстуры, без микрофона, открывает карточку
-            // записи выбранного стиля со связкой 5 (trial-labels T87, T82); имя файла — из manifest.json.
-            // Голос слушает на «Записях», поэтому перед фикстурой открываются записи «Локинг».
-            // Нет модели, фикстуры или записи в манифесте: шаг пропущен
-            window.preGame.SetGenre("LO");
-            var voiceFixture = MainWindow.VoiceFixturePath("связка пять");
-            if (window.voice.ModelPresent && voiceFixture != null && File.Exists(voiceFixture))
-            {
-                var pcm = MainWindow.ReadWavPcm16(voiceFixture);
-                window.voice.FeedFixture(pcm, pcm.Length); // команда придёт в поток окна через очередь диспетчера
-                var heard = await MainWindow.WaitFor(() => window.preGame.CurrentScreen == PreGameScreen.Record, TimeSpan.FromSeconds(3));
-                checks.Assert(heard && window.CardSeqForChecks == window.OptsForChecks.Seq,
-                    "фраза «связка пять» открывает карточку записи связки 5",
-                    "screen=" + window.preGame.CurrentScreen + ", cardSeq=" + window.CardSeqForChecks + ", genre=" + window.preGame.CurrentGenre);
-            }
-            else
-            {
-                checks.Say("шаг=голос пропущен: нет модели или фикстуры (" + (voiceFixture ?? "нет в манифесте") + ")");
-            }
+            var voiceOpen = new PreGameVoiceOpenCardRegression(window, checks);
+            await voiceOpen.Run();
 
             // 1g-скорость: голос меняет скорость на карточке записи (S92, T93): «быстрее» 1.5 с
             // подсвеченной кнопкой 1.5×, «медленнее» 1.0, ещё «медленнее» 0.5, «обычная скорость» 1.0.

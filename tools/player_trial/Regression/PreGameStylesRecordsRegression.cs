@@ -199,29 +199,8 @@ namespace PlayerTrial
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Records, "«‹ Записи» ведёт к записям стиля",
                 "screen=" + window.preGame.CurrentScreen);
 
-            // «‹ Стили» шапки ведёт к стилю, «‹ Главное» шапки ведёт в главное меню (S142)
-            var headerStylesButton = MainWindow.FindButtonByText(window.preGame.GestureRoot!, "‹ Стили");
-            checks.Assert(headerStylesButton != null, "«‹ Стили» шапки найдена на «Записях»", "screen=" + window.preGame.CurrentScreen);
-            headerStylesButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Styles, "«‹ Стили» шапки ведёт к стилю",
-                "screen=" + window.preGame.CurrentScreen);
-            var headerMenuButton = MainWindow.FindButtonByText(window.preGame.GestureRoot!, "‹ Главное");
-            checks.Assert(headerMenuButton != null, "«‹ Главное» шапки найдена на «Стиле»", "screen=" + window.preGame.CurrentScreen);
-            headerMenuButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu, "«‹ Главное» шапки ведёт в главное меню",
-                "screen=" + window.preGame.CurrentScreen);
-
-            // «нет» головой: записи → стиль → главное меню (S142)
-            window.preGame.SetGenre("LO");
-            window.shell.UpdateLayout();
-            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Records,
-                "записи «Локинг» открыты для проверки покачивания", "screen=" + window.preGame.CurrentScreen);
-            window.OnGestureShake();
-            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Styles, "покачивание на «Записях» ведёт к «Стилю»",
-                "screen=" + window.preGame.CurrentScreen);
-            window.OnGestureShake();
-            checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu, "покачивание на «Стиле» ведёт в главное меню",
-                "screen=" + window.preGame.CurrentScreen);
+            var stylesExit = new PreGameStylesExitRegression(window, checks);
+            stylesExit.Run();
 
             // «Кто играет» и «Профиль» (S147, T109ld): карточки игроков, текущий отмечен,
             // выбор открывает «Профиль», «Танцевать» делает игрока текущим и открывает меню
