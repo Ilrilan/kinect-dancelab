@@ -55,7 +55,7 @@ namespace PlayerTrial
         // --- Поля области, оставшиеся в окне (дополнение к T111f5b): доступ фичи через
         // поверхность. Только чтение — если переносимый код их не пишет. ---
         Options IMediaHost.Opts => opts;
-        UiMode IMediaHost.UiMode => uiMode;
+        UiMode IMediaHost.UiMode => settingsState.UiMode;
         ProfileStoreState IMediaHost.Profiles => profiles;
         IReadOnlyList<RecordEntry> IMediaHost.Catalog => catalog;
         IReadOnlyList<TrialAttempt> IMediaHost.History { get => history; set => history = value; }

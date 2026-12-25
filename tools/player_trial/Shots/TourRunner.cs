@@ -144,7 +144,7 @@ namespace PlayerTrial
         private void PauseForTour()
         {
             window.timer.Stop();
-            if (window.uiMode != UiMode.Debug) { window.SetUiMode(UiMode.Debug); } // тур всегда работает в отладке (S57)
+            if (window.settingsState.UiMode != UiMode.Debug) { window.SetUiMode(UiMode.Debug); } // тур всегда работает в отладке (S57)
             window.Checks.StagePlay(PlaySteps.Paused);
             window.media.Pause();
             window.UpdatePlayButton();

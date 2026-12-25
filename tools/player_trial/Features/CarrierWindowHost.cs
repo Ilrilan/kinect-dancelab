@@ -31,7 +31,7 @@ namespace PlayerTrial
         bool ICarrierEventsHost.media2Ok { get => window.carrierState.Media2Ok; set => window.carrierState.Media2Ok = value; }
         bool ICarrierEventsHost.videoOk => window.carrierState.VideoOk;
         double ICarrierEventsHost.speedFactor => window.speedFactor;
-        UiMode ICarrierEventsHost.uiMode => window.uiMode;
+        UiMode ICarrierEventsHost.uiMode => window.settingsState.UiMode;
         string? ICarrierEventsHost.currentVideoFile => window.carrierState.CurrentVideoFile;
         string? ICarrierEventsHost.currentVideoFile2 => window.carrierState.CurrentVideoFile2;
         TimeSpan? ICarrierEventsHost.pendingRestore { get => window.carrierState.PendingRestore; set => window.carrierState.PendingRestore = value; }

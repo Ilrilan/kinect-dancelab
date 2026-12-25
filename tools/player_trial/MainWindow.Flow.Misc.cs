@@ -76,7 +76,7 @@ namespace PlayerTrial
         /// <summary>Тело подписки SettingsHoldStepRequested (T111f5d2a3).</summary>
         private void ApplyHoldStep(int steps)
         {
-            ApplyTuning(tuning.StepHold(steps));
+            ApplyTuning(settingsState.Tuning.StepHold(steps));
         }
 
         /// <summary>Аргумент цели Settings.MethodToggle:&lt;метод&gt;On|Off (например NodOn) —

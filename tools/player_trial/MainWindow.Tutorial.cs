@@ -38,13 +38,13 @@ namespace PlayerTrial
         private void ToggleTutorialSpeaker() => tutorial.ToggleTutorialSpeaker();
 
         // ITutorialHost — реализация окна (шаблон выноса, п. 3).
-        UiMode ITutorialHost.UiMode => uiMode;
+        UiMode ITutorialHost.UiMode => settingsState.UiMode;
         Stage ITutorialHost.Stage => stage;
         PlayerSession? ITutorialHost.Session => session;
         ProfileStoreState ITutorialHost.Profiles { get => profiles; set => profiles = value; }
         double ITutorialHost.FloorYm => floorYm;
         Options ITutorialHost.Opts => opts;
-        TuningSettings ITutorialHost.Tuning => tuning;
+        TuningSettings ITutorialHost.Tuning => settingsState.Tuning;
         ReconstructedPose? ITutorialHost.NearestPoseForGestures() => NearestPoseForGestures();
     }
 }

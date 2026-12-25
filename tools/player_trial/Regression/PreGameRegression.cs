@@ -59,7 +59,7 @@ namespace PlayerTrial
             // демо-сцене (GestureScreenPlane), а шаги T109s и T109t1 дают файлу своё сами
             scene = SceneSettings.Empty;
             preGame.SetScene(scene);
-            SceneStore.Save(scenePath, new SceneStoreState(scene, new List<SceneSettings>()));
+            SceneStore.Save(settingsState.ScenePath, new SceneStoreState(scene, new List<SceneSettings>()));
 
             Say("regress pregame: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
 

@@ -39,9 +39,9 @@ namespace PlayerTrial
             // экран показывает ошибку контракта и в настройках остаётся прежний набор;
             // демонстрационный файл настроек (без новых полей) читается как все включены —
             // покрыто тестом ядра TuningSwitchesTests
-            checks.Assert(Math.Abs(window.tuning.HoldSec - TuningSettings.DefaultHoldSec) < 1e-9,
+            checks.Assert(Math.Abs(window.settingsState.Tuning.HoldSec - TuningSettings.DefaultHoldSec) < 1e-9,
                 "перед проверкой включателей время удержания по умолчанию",
-                "holdSec=" + window.tuning.HoldSec.ToString("0.0", inv));
+                "holdSec=" + window.settingsState.Tuning.HoldSec.ToString("0.0", inv));
             window.preGame.Show(PreGameScreen.Settings);
             window.shell.UpdateLayout();
             checks.Assert(window.preGame.SettingsPage == 1
@@ -64,12 +64,12 @@ namespace PlayerTrial
             window.shell.UpdateLayout();
             checks.Assert(!window.gestures.Methods.Nod && window.gestures.Methods.Shake && window.gestures.Methods.SideArm
                     && window.gestures.Methods.Foot && window.gestures.Methods.CursorHold
-                    && Math.Abs(window.tuning.HoldSec - TuningSettings.DefaultHoldSec) < 1e-9
-                    && !TuningStore.Load(window.tuningPath).Nod,
+                    && Math.Abs(window.settingsState.Tuning.HoldSec - TuningSettings.DefaultHoldSec) < 1e-9
+                    && !TuningStore.Load(window.settingsState.TuningPath).Nod,
                 "нажатие выключило кивок: маска и демо-файл настроек",
                 "Methods.Nod=" + window.gestures.Methods.Nod
-                + ", файл.Nod=" + TuningStore.Load(window.tuningPath).Nod
-                + ", holdSec=" + window.tuning.HoldSec.ToString("0.0", inv));
+                + ", файл.Nod=" + TuningStore.Load(window.settingsState.TuningPath).Nod
+                + ", holdSec=" + window.settingsState.Tuning.HoldSec.ToString("0.0", inv));
             checks.Assert(window.preGame.StatusLineText == GestureHints.GestureHint(pause: false, nod: false, shake: true),
                 "подсказка после выключения кивка без «Кивок: да»",
                 "подсказка=" + window.preGame.StatusLineText);
@@ -99,13 +99,13 @@ namespace PlayerTrial
             window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Voice)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.shell.UpdateLayout();
             checks.Assert(window.preGame.SettingsErrorText == PreGameChrome.SettingsConfirmMethodsError
-                    && window.tuning.Voice // голос остаётся включённым: прежний набор в настройках
+                    && window.settingsState.Tuning.Voice // голос остаётся включённым: прежний набор в настройках
                     && !window.gestures.Methods.Nod && !window.gestures.Methods.SideArm && !window.gestures.Methods.Foot
                     && !window.gestures.Methods.CursorHold
-                    && TuningStore.Load(window.tuningPath).Voice,
+                    && TuningStore.Load(window.settingsState.TuningPath).Voice,
                 "выключение последнего способа «да»: ошибка на экране, настройки не меняются",
                 "ошибка=" + (window.preGame.SettingsErrorText.Length == 0 ? "нет" : window.preGame.SettingsErrorText)
-                + ", голос=" + window.tuning.Voice + ", файл.голос=" + TuningStore.Load(window.tuningPath).Voice);
+                + ", голос=" + window.settingsState.Tuning.Voice + ", файл.голос=" + TuningStore.Load(window.settingsState.TuningPath).Voice);
 
             // включатели возвращаются: кивок, вторая рука, нога, удержание; ошибка сброшена
             window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.SideArm)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -114,12 +114,12 @@ namespace PlayerTrial
             window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.shell.UpdateLayout();
             checks.Assert(window.gestures.Methods.Nod && window.gestures.Methods.SideArm && window.gestures.Methods.Foot
-                    && window.gestures.Methods.CursorHold && window.gestures.Methods.Shake && window.tuning.Voice
+                    && window.gestures.Methods.CursorHold && window.gestures.Methods.Shake && window.settingsState.Tuning.Voice
                     && string.IsNullOrEmpty(window.preGame.SettingsErrorText),
                 "включатели возвращены: все способы «да» включены, ошибки нет",
                 "Nod=" + window.gestures.Methods.Nod + ", SideArm=" + window.gestures.Methods.SideArm
                 + ", Foot=" + window.gestures.Methods.Foot + ", CursorHold=" + window.gestures.Methods.CursorHold
-                + ", голос=" + window.tuning.Voice + ", ошибка=" + window.preGame.SettingsErrorText);
+                + ", голос=" + window.settingsState.Tuning.Voice + ", ошибка=" + window.preGame.SettingsErrorText);
             window.preGame.Show(PreGameScreen.Menu);
             window.shell.UpdateLayout();
         }

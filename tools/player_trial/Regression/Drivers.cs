@@ -96,7 +96,7 @@ namespace PlayerTrial
         /// листания у края в регрессиях — без точного совпадения с удержанием.</summary>
         internal int HoldTicks(double marginSec) // internal: Regression/PreGameStylesRecordsRegression (К16-j)
         {
-            return (int)Math.Ceiling((tuning.HoldSec + marginSec) * 30);
+            return (int)Math.Ceiling((settingsState.Tuning.HoldSec + marginSec) * 30);
         }
 
 

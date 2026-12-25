@@ -30,11 +30,11 @@ namespace PlayerTrial
         private double sceneSetupLastDeviationM => solver.LastDeviationM;
 
         /// <summary>Гейт покрытия (T14/P0.4): валидных костей в сравнении не меньше MinCoverageBones.</summary>
-        private bool CoverageOk(TrialComparison comparison) => trialParams.CoverageOk(comparison);
+        private bool CoverageOk(TrialComparison comparison) => settingsState.TrialParams.CoverageOk(comparison);
 
         /// <summary>Кривая мёртвой зоны/насыщения скорера (TrialParams) на одном среднем отклонении:
         /// 1 - clamp((clamp(mean, 0, Saturation) - DeadZone) / (Saturation - DeadZone), 0, 1) (S22).</summary>
-        private double PoseScore01(double meanDevRad) => trialParams.PoseScore01(meanDevRad);
+        private double PoseScore01(double meanDevRad) => settingsState.TrialParams.PoseScore01(meanDevRad);
 
         /// <summary>Решатель полной настройки сцены: тело переехало в SceneSetupSolver.Solve
         /// (T111f8sv1).</summary>

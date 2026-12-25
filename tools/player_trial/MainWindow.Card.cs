@@ -63,7 +63,7 @@ namespace PlayerTrial
         CanonicalTrack? IRecordCardHost.Track { get => track; set => track = value; }
         Dictionary<string, CamTrack> IRecordCardHost.CamTracks { get => camTracks; set => camTracks = value; }
         FrameFollower IRecordCardHost.Follower { get => follower; set => follower = value; }
-        TrialParams IRecordCardHost.TrialParams => trialParams;
+        TrialParams IRecordCardHost.TrialParams => settingsState.TrialParams;
         string? IRecordCardHost.CurrentMusicFile { get => carrierState.CurrentMusicFile; set => carrierState.CurrentMusicFile = value; }
         bool IRecordCardHost.MusicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
         int IRecordCardHost.MediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
@@ -82,7 +82,7 @@ namespace PlayerTrial
         string? IRecordCardHost.SpeedSoundFile => carrierState.SpeedSoundFile;
         string? IRecordCardHost.CurrentCamera { get => currentCamera; set => currentCamera = value; }
         string? IRecordCardHost.ViewCamera => viewCamera;
-        UiMode IRecordCardHost.UiMode => uiMode;
+        UiMode IRecordCardHost.UiMode => settingsState.UiMode;
         DateTime IRecordCardHost.RestartClockGuardUtc { get => restartState.ClockGuardUtc; set => restartState.ClockGuardUtc = value; }
         IRecordCardClock IRecordCardHost.FallbackClock => fallbackClockForward;
         IRecordCardClock IRecordCardHost.MusicTailClock => musicTailClockForward;

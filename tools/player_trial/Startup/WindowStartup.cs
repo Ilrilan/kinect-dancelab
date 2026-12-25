@@ -24,8 +24,8 @@ namespace PlayerTrial
             // демонстрационная история; сцена пишется в тот же файл после ритуала и быстрой
             // проверки (T109s), файла нет — пустое состояние (демо-подмена в отладке)
             var plan = StartupPlan.From(window.opts, MainWindow.RepoRoot());
-            window.scenePath = plan.ScenePath;
-            var sceneAtStart = SceneStore.Load(window.scenePath);
+            window.settingsState.ScenePath = plan.ScenePath;
+            var sceneAtStart = SceneStore.Load(window.settingsState.ScenePath);
             window.scene = sceneAtStart.Current;
             window.journal?.Note("event", "сцена при старте: " + (window.scene.Screen != null ? "экран есть" : "экрана нет")
                 + ", версий " + (sceneAtStart.Versions.Count + 1).ToString(CultureInfo.InvariantCulture)); // сцена при старте (T110ad2)

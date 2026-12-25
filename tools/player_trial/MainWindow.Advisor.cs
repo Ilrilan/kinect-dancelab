@@ -61,7 +61,7 @@ namespace PlayerTrial
 
         CanonicalTrack? IHistoryHost.Track => track;
 
-        UiMode IHistoryHost.UiMode => uiMode;
+        UiMode IHistoryHost.UiMode => settingsState.UiMode;
 
         bool IHistoryHost.AttemptOpen { get => attemptOpen; set => attemptOpen = value; }
 

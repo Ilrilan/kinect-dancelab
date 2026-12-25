@@ -31,7 +31,7 @@ namespace PlayerTrial
             // строку «key» командных клавиш Space и R пишет KeyboardInput (принцип 3: строку
             // ввода пишет источник, T111f3b1)
             if (e.Key == Key.F4 || e.Key == Key.F11
-                || (window.uiMode == UiMode.Game && (e.Key == Key.G || e.Key == Key.V)))
+                || (window.settingsState.UiMode == UiMode.Game && (e.Key == Key.G || e.Key == Key.V)))
             {
                 window.journal?.Input("key", e.Key.ToString());
             }
@@ -57,20 +57,20 @@ namespace PlayerTrial
             else if (e.Key == Key.F4)
             {
                 e.Handled = true; // оформление окна (S50): отладка и игра по кругу
-                window.SetUiMode(window.uiMode == UiMode.Game ? UiMode.Debug : UiMode.Game);
+                window.SetUiMode(window.settingsState.UiMode == UiMode.Game ? UiMode.Debug : UiMode.Game);
             }
             else if (e.Key == Key.F11)
             {
                 e.Handled = true; // полный экран по F11 в обе стороны, в любом оформлении и на любой ступени (specs/player/trial-fullscreen.md, S2)
                 window.ApplyFullScreen(!(window.WindowStyle == WindowStyle.None));
             }
-            else if (e.Key == Key.G && window.uiMode == UiMode.Game)
+            else if (e.Key == Key.G && window.settingsState.UiMode == UiMode.Game)
             {
                 e.Handled = true; // жесты включены и выключены клавишей G (S79)
                 window.gestures.Enabled = !window.gestures.Enabled;
                 window.inputOptions.Gestures = window.gestures.Enabled; // включатель источника — в общий вход (T111f2b2)
             }
-            else if (e.Key == Key.V && window.uiMode == UiMode.Game)
+            else if (e.Key == Key.V && window.settingsState.UiMode == UiMode.Game)
             {
                 e.Handled = true; // голос включается и выключается клавишей V (S90, T82)
                 window.ToggleVoice();

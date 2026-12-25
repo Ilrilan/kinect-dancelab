@@ -90,9 +90,9 @@ namespace PlayerTrial
         bool IViewsHost.Media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; }
         int IViewsHost.SecondViewCorrections { get => secondViewCorrections; set => secondViewCorrections = value; }
         string IViewsHost.CardSeq => cardSeq;
-        string IViewsHost.AppearancePath => appearancePath;
+        string IViewsHost.AppearancePath => settingsState.AppearancePath;
         List<RecordEntry> IViewsHost.Catalog => catalog;
-        UiMode IViewsHost.UiMode => uiMode;
+        UiMode IViewsHost.UiMode => settingsState.UiMode;
         Brush IViewsHost.Text => Text;
         Brush IViewsHost.RingIdle => RingIdle;
         Brush IViewsHost.RingActive => RingActive;

@@ -42,7 +42,7 @@ namespace PlayerTrial
             var inv = CultureInfo.InvariantCulture;
             journal?.Watch("stage", () => stage.ToString());
             journal?.Watch("screen", () => stage == Stage.PreGame ? preGame.CurrentScreen.ToString() : string.Empty);
-            journal?.Watch("ui", () => uiMode.ToString());
+            journal?.Watch("ui", () => settingsState.UiMode.ToString());
             journal?.Watch("gestures", () => gestures.Enabled ? "вкл" : "выкл");
             journal?.Watch("duo", () => DuoLoginEngaged() ? "вдвоём" : "один");
             journal?.Watch("ritual", () => DuoLoginEngaged()

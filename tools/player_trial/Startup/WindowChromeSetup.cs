@@ -24,8 +24,8 @@ namespace PlayerTrial
             window.Height = Math.Min(780, workArea.Height);
             window.MaxWidth = Math.Max(320, workArea.Width);
             window.MaxHeight = Math.Max(240, workArea.Height);
-            window.normalMaxWidth = window.MaxWidth; // запомнить для выхода из полного экрана (specs/player/trial-fullscreen.md, S2)
-            window.normalMaxHeight = window.MaxHeight;
+            window.settingsState.NormalMaxWidth = window.MaxWidth; // запомнить для выхода из полного экрана (specs/player/trial-fullscreen.md, S2)
+            window.settingsState.NormalMaxHeight = window.MaxHeight;
             window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             window.Background = new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14));
         }

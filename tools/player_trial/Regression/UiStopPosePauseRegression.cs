@@ -80,18 +80,18 @@ namespace PlayerTrial
             // T110p: во время удержания индикатор виден, число — оставшиеся до удержания
             // из настроек секунды (округление вверх); два момента удержания — числа
             // разные и убывают (T110ae4)
-            var holdFirstMark = Math.Max(0.5, window.stopPoseParams.HoldSec - 2.0);
-            var holdSecondMark = Math.Max(1.0, window.stopPoseParams.HoldSec - 1.0);
+            var holdFirstMark = Math.Max(0.5, window.settingsState.StopPoseParams.HoldSec - 2.0);
+            var holdSecondMark = Math.Max(1.0, window.settingsState.StopPoseParams.HoldSec - 1.0);
             var holdAt1 = await MainWindow.WaitFor(() => window.stopPoseTrackers[0].HeldSec >= holdFirstMark, TimeSpan.FromSeconds(3));
             checks.Assert(holdAt1 && window.game.StopPoseHoldVisible
-                    && window.game.StopPoseHoldSeconds == GameChrome.StopPoseSecondsLeft(holdFirstMark, window.stopPoseParams.HoldSec),
+                    && window.game.StopPoseHoldSeconds == GameChrome.StopPoseSecondsLeft(holdFirstMark, window.settingsState.StopPoseParams.HoldSec),
                 "во время удержания индикатор виден, осталось до удержания из настроек",
                 "виден=" + window.game.StopPoseHoldVisible + ", осталось=" + window.game.StopPoseHoldSeconds.ToString(inv)
                 + ", держится=" + window.stopPoseTrackers[0].HeldSec.ToString("0.00", inv) + "s");
             var holdAt2 = await MainWindow.WaitFor(() => window.stopPoseTrackers[0].HeldSec >= holdSecondMark, TimeSpan.FromSeconds(3));
             checks.Assert(holdAt2 && window.game.StopPoseHoldVisible
-                    && window.game.StopPoseHoldSeconds == GameChrome.StopPoseSecondsLeft(holdSecondMark, window.stopPoseParams.HoldSec)
-                    && window.game.StopPoseHoldSeconds < GameChrome.StopPoseSecondsLeft(holdFirstMark, window.stopPoseParams.HoldSec),
+                    && window.game.StopPoseHoldSeconds == GameChrome.StopPoseSecondsLeft(holdSecondMark, window.settingsState.StopPoseParams.HoldSec)
+                    && window.game.StopPoseHoldSeconds < GameChrome.StopPoseSecondsLeft(holdFirstMark, window.settingsState.StopPoseParams.HoldSec),
                 "во время удержания число убывает к удержанию из настроек",
                 "виден=" + window.game.StopPoseHoldVisible + ", осталось=" + window.game.StopPoseHoldSeconds.ToString(inv)
                 + ", держится=" + window.stopPoseTrackers[0].HeldSec.ToString("0.00", inv) + "s");

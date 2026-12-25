@@ -194,7 +194,7 @@ namespace PlayerTrial
         /// смена удержания поднимает её сама; циклы с прерыванием (середина счёта,
         /// Done, таймаут) выходят раньше границы.</summary>
         internal double RitualDemoLimitSec => ritualLeader.DurationSec + RitualDemo.LagSec // internal: Regression/PreGameLoginRegression (К16-d)
-            + tuning.HoldSec + RitualTracker.SettleSec + 2.0;
+            + settingsState.Tuning.HoldSec + RitualTracker.SettleSec + 2.0;
         /// <summary>Игра вдвоём (trial-duel, S1-S3, T107c): поднимается «Играть вдвоём», правый
         /// игрок живёт только здесь — хранилище профилей не меняется.</summary>
         internal bool duo; // internal: Regression/DuoLoginEntranceRegression (T111f8sr)

@@ -33,7 +33,7 @@ namespace PlayerTrial
 
         // ISceneCheckHost — реализация окна (шаблон выноса, п. 3).
         SceneSettings ISceneCheckHost.Scene { get => scene; set => scene = value; }
-        string ISceneCheckHost.ScenePath => scenePath;
+        string ISceneCheckHost.ScenePath => settingsState.ScenePath;
         double ISceneCheckHost.RitualFacingRad => ritualFacingRad;
         DanceLab.Core.Scene.Vec3? ISceneCheckHost.RitualRootPos => ritualRootPos;
         double ISceneCheckHost.MeasuredFloorHeightM => measuredFloorHeightM;

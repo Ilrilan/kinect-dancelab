@@ -33,7 +33,7 @@ namespace DanceLab.View.Tests
                 var window = CreateWindowInGame();
                 var host = new InputWindowHost(window);
                 Assert.Equal(window.stage, ((IVoiceGateHost)host).Stage);
-                Assert.Equal(window.uiMode, ((IUiModeSwitchHost)host).UiMode);
+                Assert.Equal(window.settingsState.UiMode, ((IUiModeSwitchHost)host).UiMode);
             });
         }
 

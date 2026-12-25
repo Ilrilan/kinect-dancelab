@@ -79,7 +79,7 @@ namespace PlayerTrial
         private DuoLayoutView duoLayout => duoLayoutField ??= new DuoLayoutView(
             videoPanel, ghostPanel, secondViewPanel, duoCenter, views, duoViews, hudPlate,
             duoScreen.DividerLayer, duoScreen.LeftDivider, duoScreen.RightDivider,
-            duoAttemptOn: DuoAttemptOn, uiMode: () => uiMode, videoOk: () => carrierState.VideoOk,
+            duoAttemptOn: DuoAttemptOn, uiMode: () => settingsState.UiMode, videoOk: () => carrierState.VideoOk,
             setDuoScreen: on => game.SetDuoScreen(on), applyVideoLayout: ApplyVideoLayout,
             setZoneScore: (index, name, hasScore, running01) => game.SetZoneScore(index, name, hasScore, running01),
             clearZoneGhostLeft: () => zoneGhostLeft.SetUser(null, null),
@@ -165,7 +165,7 @@ namespace PlayerTrial
         bool IDuoAttemptHost.PreviewMode => previewMode;
         double IDuoAttemptHost.ReferenceGroundShift => referenceGroundShift;
         double IDuoAttemptHost.DuoDemoLagSec => DuoDemoLagSec;
-        TrialParams IDuoAttemptHost.TrialParams => trialParams;
+        TrialParams IDuoAttemptHost.TrialParams => settingsState.TrialParams;
         double IDuoAttemptHost.ClockSeconds() => ClockSeconds();
         List<BodySpot> IDuoAttemptHost.AttemptBodySpots() => login.AttemptBodySpots();
         TrialComparison? IDuoAttemptHost.StepUserBody(UserBody body, double t, ReconstructedPose? pose,

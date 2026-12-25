@@ -190,7 +190,7 @@ namespace PlayerTrial
         /// фон окна пишет окно одной строкой прежнего тела после вызова типа.</summary>
         internal void SetUiMode(UiMode ui) // internal: Regression/PreGamePlaybackRegression (T111f8sr)
         {
-            if (ui == uiMode)
+            if (ui == settingsState.UiMode)
             {
                 return;
             }

@@ -47,11 +47,11 @@ namespace PlayerTrial
         private void ApplyMethodToggle(PreGameChrome.SettingsMethod method, bool value) => settingsFeature.ApplyMethodToggle(method, value);
 
         // Поверхность окна ISettingsHost: явные реализации ведут к существующим членам окна.
-        TuningSettings ISettingsHost.Tuning { get => tuning; set => tuning = value; }
+        TuningSettings ISettingsHost.Tuning { get => settingsState.Tuning; set => settingsState.Tuning = value; }
 
-        string ISettingsHost.TuningPath => tuningPath;
+        string ISettingsHost.TuningPath => settingsState.TuningPath;
 
-        UiMode ISettingsHost.UiMode => uiMode;
+        UiMode ISettingsHost.UiMode => settingsState.UiMode;
 
         RitualTracker ISettingsHost.Ritual { get => ritual; set => ritual = value; }
 
@@ -59,9 +59,9 @@ namespace PlayerTrial
 
         RitualLeader ISettingsHost.RitualLeader { get => ritualLeader; set => ritualLeader = value; }
 
-        double ISettingsHost.NormalMaxWidth => normalMaxWidth;
+        double ISettingsHost.NormalMaxWidth => settingsState.NormalMaxWidth;
 
-        double ISettingsHost.NormalMaxHeight => normalMaxHeight;
+        double ISettingsHost.NormalMaxHeight => settingsState.NormalMaxHeight;
 
         Brush ISettingsHost.RingIdle => RingIdle;
 
@@ -95,7 +95,7 @@ namespace PlayerTrial
 
         SceneSetupShowAccept ISettingsHost.SceneCheckAccept => sceneCheckAccept;
 
-        StopPoseParams ISettingsHost.StopPoseParams => stopPoseParams;
+        StopPoseParams ISettingsHost.StopPoseParams => settingsState.StopPoseParams;
 
         EdgePager ISettingsHost.EdgePager => edgePager;
     }

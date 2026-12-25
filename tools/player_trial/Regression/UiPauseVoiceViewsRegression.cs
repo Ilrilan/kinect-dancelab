@@ -49,7 +49,7 @@ namespace PlayerTrial
                 "paused=" + window.paused + ", menu=" + window.pauseMenuOpen);
             window.OnVoiceCommand(new VoiceCommand("один ракурс", 1.0, 0.0, VoiceAction.ViewsOne, null, null));
             await Task.Delay(300);
-            var voiceOneSaved = AppearanceStore.Load(window.appearancePath);
+            var voiceOneSaved = AppearanceStore.Load(window.settingsState.AppearancePath);
             checks.Assert(window.viewCount == 1 && voiceOneSaved.ViewCount == 1
                 && window.secondViewPanel.Visibility == Visibility.Collapsed
                 && window.carrierState.CurrentVideoFile2 == null && window.media2.Source == null,
@@ -59,7 +59,7 @@ namespace PlayerTrial
                 + ", source=" + (window.media2.Source == null ? "нет" : "есть"));
             window.OnVoiceCommand(new VoiceCommand("два ракурса", 1.0, 0.0, VoiceAction.ViewsTwo, null, null));
             await Task.Delay(300);
-            var voiceTwoSaved = AppearanceStore.Load(window.appearancePath);
+            var voiceTwoSaved = AppearanceStore.Load(window.settingsState.AppearancePath);
             var voiceTwoOpened = await MainWindow.WaitFor(() => window.viewCount == 2 && window.carrierState.Media2Ok, TimeSpan.FromSeconds(15));
             checks.Assert(window.viewCount == 2 && voiceTwoSaved.ViewCount == 2
                 && window.secondViewPanel.Visibility == Visibility.Visible && voiceTwoOpened,
@@ -76,7 +76,7 @@ namespace PlayerTrial
                 "viewCount=" + window.viewCount.ToString(inv) + ", было=" + viewsCountBeforeUi.ToString(inv));
             // демонстрационный файл настройки оставляем с одним ракурсом: известное исходное
             // состояние для следующих регрессий (pregame и catalog идут без --views и читают файл)
-            AppearanceStore.Save(window.appearancePath, new AppearanceSettings(1, window.secondViewCamera));
+            AppearanceStore.Save(window.settingsState.AppearancePath, new AppearanceSettings(1, window.secondViewCamera));
             window.SendKey(Key.Space); // продолжить после проверки: трек идёт, как до раздела
             var voiceResumed = await MainWindow.WaitFor(() => !window.paused && !window.pauseMenuOpen, TimeSpan.FromSeconds(8));
             checks.Assert(voiceResumed, "после голоса числа ракурсов танец продолжился",
@@ -91,7 +91,7 @@ namespace PlayerTrial
             await StopPoseRunwayAsync("эталонным интервалом позы", 0.0);
             window.stopPoseIntervals = new List<(double FromSec, double ToSec)> { (0.0, window.ClockSeconds() + 30.0) };
             window.stopPoseDemoFrame = StopPoseDemo.Pose();
-            await Task.Delay((int)Math.Ceiling((window.tuning.HoldSec + 1.5) * 1000.0)); // дольше HoldSec из настроек
+            await Task.Delay((int)Math.Ceiling((window.settingsState.Tuning.HoldSec + 1.5) * 1000.0)); // дольше HoldSec из настроек
             checks.Say("шаг=эталонный-интервал clock=" + window.Pos() + "s paused=" + window.paused);
             checks.Assert(!window.paused && !window.pauseMenuOpen,
                 "на эталонном интервале позы распознавание не срабатывает",

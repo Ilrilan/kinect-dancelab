@@ -150,14 +150,17 @@ namespace PlayerTrial
         internal readonly MediaElement speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true, Visibility = Visibility.Collapsed }; // internal: Regression/MusicStageHalfRegression.cs, MusicSpeedGuardRegression.cs (T111f8sr)
         // --- Состояние носителей (правило 10, T111f8y): хранит CarrierState, прежде это были поля окна.
         // Держатель создаётся вместе с окном: флаги пишут обработчики носителей и читает тик, в том числе
-        // когда фича попытки ещё не создана. Имена прежние, чтобы код окна, регрессий и снимков не менялся. ---
+        // когда фича попытки ещё не создана. Читатели обращаются к держателю напрямую (T111f8mw5). ---
         internal readonly CarrierState carrierState = new CarrierState(); // internal: читатели держателя (T111f8mw5)
+        // --- Состояние настроек окна (T111f8mw6): хранит WindowSettingsState, прежде это были поля окна.
+        // Читатели обращаются к держателю напрямую. ---
+        internal readonly WindowSettingsState settingsState = new WindowSettingsState(); // internal: читатели держателя (T111f8mw6)
         // обработчики событий носителей (T111f8ce1): тела уехали в Features/CarrierEvents.cs,
         // поверхность ICarrierEventsHost окна ведёт переходник Features/CarrierWindowHost.cs (T111f8mw4)
         internal readonly CarrierEvents carrierEvents = null!; // internal: WindowChromeSetup (T111f8mw3)
         // --- Состояние рестарта (правило 10, T111f8ab): хранит RestartState, прежде это были поля окна.
         // Держатель создаётся вместе с окном: защита часов читается в начале каждого тика, в том числе
-        // когда фича попытки ещё не создана. Имена прежние, чтобы код окна и регрессий не менялся. ---
+        // когда фича попытки ещё не создана. Читатели обращаются к держателю напрямую (T111f8mw5). ---
         internal readonly RestartState restartState = new RestartState(); // internal: читатели держателя (T111f8mw5)
         // T111f8ab: ходовое состояние попытки хранит PlayState фичи; имя прежнее, регрессии читают в ходе попытки
         internal double stopPoseStartClock => attemptFeature.StopPoseStartClock; // internal: Regression/UiStopPosePauseRegression, UiPauseContinueRegression (T111f8sr)
@@ -170,24 +173,9 @@ namespace PlayerTrial
         internal int viewCount { get => viewsFeature.ViewCount; set => viewsFeature.ViewCount = value; } // internal: Regression/UiStartRegression, UiGameScreensRegression (T111f8sr)                // 1 или 2 ракурса эталона (S130): appearance.json, --views перекрывает
         internal int ViewCountForChecks => viewCount; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
 
-        /// <summary>Путь файла настройки вида (T109zc): обычный запуск — AppearanceStore.DefaultPath,
-        /// регрессия и снимки состояний — data/preview/appearance-demo.json (рабочий файл не пишется).</summary>
-        internal string appearancePath = string.Empty; // задаёт WindowSettingsLoader.ApplyAppearance при старте (T111f8mw3); internal: Regression/UiPauseVoiceViewsRegression.cs (T111f8sr)
-        internal string AppearancePathForChecks => appearancePath; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
+        internal string AppearancePathForChecks => settingsState.AppearancePath; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение
 
-        /// <summary>Настройка игры (specs/player/trial-settings.md, T110ae2): время удержания позы
-        /// и жеста. Читается при старте, меняется экраном «Настройки» (ApplyTuning), действует
-        /// сразу — потребители читают HoldSec на каждом шаге (S3).</summary>
-        internal TuningSettings tuning = TuningSettings.Default; // internal: Regression/PreGameTutorialStepsRegression (К16-j)
-
-        /// <summary>Путь файла настройки (S4, S6): обычный запуск — TuningStore.DefaultPath,
-        /// регрессия и снимки состояний — data/preview/tuning-demo.json (рабочий файл не пишется).</summary>
-        internal string tuningPath = string.Empty; // задаёт WindowSettingsLoader.ApplyTuning при старте (T111f8mw3); internal: Regression/UiSettingsRegression.cs (T111f8sr)
-        internal string TuningPathForChecks => tuningPath; // internal: Regression/PreGameMenuRegression (К16-f), только чтение: путь задаётся при старте
-
-        /// <summary>Общие параметры позы остановки (S3): один экземпляр на трекеры обучения и
-        /// танца, индикатор кольца и StopPoseSearch; HoldSec держит настройку.</summary>
-        internal readonly StopPoseParams stopPoseParams = new StopPoseParams(); // internal: Regression/UiStopPosePauseRegression (T111f8sr)
+        internal string TuningPathForChecks => settingsState.TuningPath; // internal: Regression/PreGameMenuRegression (К16-f), только чтение: путь задаётся при старте
 
         /// <summary>Наставник ритуала в темпе настройки (S3): один экземпляр на ритуал,
         /// пересоздаётся в ApplyTuning.</summary>
@@ -369,9 +357,6 @@ namespace PlayerTrial
         // доли ширины. Константа зоны живёт в ядре (specs/player/trial-gesture-menu.md, блок
         // T110x), локальных копий у окна больше нет; HoldSec листалки обновляет ApplyTuning.
 
-        /// <summary>Файл сцены этого запуска (S110, T109s): туда же окно пишет сцену после ритуала и проверки.</summary>
-        internal string scenePath = string.Empty; // internal: WindowStartup (T111f8st4)
-
         /// <summary>Азимут корпуса игрока в стойке (S111, T109s): heading канонического корня, радианы;
         /// NaN — стойки ещё не было.</summary>
         private double ritualFacingRad = double.NaN;
@@ -539,16 +524,6 @@ namespace PlayerTrial
 
         internal List<RecordEntry> CatalogForChecks => catalog; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2), только чтение: поле переписывается при загрузке каталога
 
-        /// <summary>Текущее оформление окна (S50): отладка или игра.</summary>
-        internal UiMode uiMode = UiMode.Debug; // internal: Regression/UiGameScreensRegression (T111f8sr)
-
-        /// <summary>
-        /// Полный экран (specs/player/trial-fullscreen.md, S2): MaxWidth и MaxHeight обычного окна
-        /// из конструктора; по F11 и при выходе из полного экрана возвращаются.
-        /// </summary>
-        internal double normalMaxWidth; // internal: WindowChromeSetup (T111f8mw3)
-        internal double normalMaxHeight; // internal: WindowChromeSetup (T111f8mw3)
-
         /// <summary>Кнопка «Игровой экран» в строке режима отладки (S50).</summary>
         internal Button uiButton => debugPanel.UiButton; // internal: WindowChromeSetup (T111f8mw3)
 
@@ -578,7 +553,7 @@ namespace PlayerTrial
         internal string CardSeqForChecks => cardSeq; // internal: Regression/PreGameLoginRegression (К16-d), Regression/CatalogBrowseRegression (К16-cat1), только чтение
         internal ProfileMatch RitualMatchForChecks => ritualMatch; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
         internal RitualState LastRitualStateForChecks => lastRitualState; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
-        internal string ScenePathForChecks => scenePath; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
+        internal string ScenePathForChecks => settingsState.ScenePath; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
         internal bool RitualDemoForChecks { get => ritualDemo; set => ritualDemo = value; } // internal: Regression/PreGameLoginRegression пишет (К16-d)
         internal bool RitualDemoStandForChecks { get => ritualDemoStand; set => ritualDemoStand = value; } // internal: Regression/PreGameRitualProfilesRegression пишет (К16-i)
         internal bool RitualFinishedForChecks => ritualFinished; // internal: Regression/PreGameRitualProfilesRegression (К16-i), только чтение
@@ -596,16 +571,12 @@ namespace PlayerTrial
         internal SceneSettings SceneForChecks { get => scene; set => scene = value; } // internal: Regression/PreGameSceneCheckRegression пишет и читает (К16-e)
         internal bool GesturePlaneFromSceneForChecks { get => gesturePlaneFromScene; set => gesturePlaneFromScene = value; } // internal: Regression/PreGameSceneCheckRegression пишет (К16-e)
         internal bool GestureSceneSuppressedForChecks { get => gestureSceneSuppressed; set => gestureSceneSuppressed = value; } // internal: Regression/PreGameSceneCheckRegression пишет (К16-e)
-        internal TuningSettings TuningForChecks => tuning; // internal: Regression/PreGameSceneCheckRegression (К16-e), только чтение
+        internal TuningSettings TuningForChecks => settingsState.Tuning; // internal: Regression/PreGameSceneCheckRegression (К16-e), только чтение
 
         // следящий кадр (S21, T12 → T22, аудит P2.12): логика авто-кадра/панорамы и данные
         // <seq>.cams.json (камера → CamTrack: root/bbox по t) вынесены в DanceLab.View.FrameFollower;
         // окно на тике кормит его числами окна/видео/слайдера и применяет итог к трансформам
         internal FrameFollower follower = new FrameFollower(new Dictionary<string, CamTrack>());
-
-        // пробные пороги оценки (DeadZone 0.35, Saturation 1.0, MinCoverageBones 4): один экземпляр
-        // и для скорера, и для гейта подсветки/процента позы — значения не расходятся
-        private readonly TrialParams trialParams = new TrialParams();
 
         /// <summary>Личное состояние одиночной игры (T107d): окно даёт к нему прежние имена полей.</summary>
         private readonly UserBody soloBody = new UserBody();

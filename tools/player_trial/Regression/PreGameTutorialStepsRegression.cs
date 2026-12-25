@@ -180,7 +180,7 @@ namespace PlayerTrial
                 "step=" + window.preGame.CurrentTutorialStep);
             checks.Assert(window.preGame.TutorialCursorVisibility == Visibility.Collapsed
                     && window.preGame.TutorialTitleText == GestureLeader.Title(TutorialStep.Stop)
-                    && window.preGame.TutorialHoldText == "Держите " + TuningSettings.HoldWords(window.tuning.HoldSec)
+                    && window.preGame.TutorialHoldText == "Держите " + TuningSettings.HoldWords(window.settingsState.Tuning.HoldSec)
                     && window.preGame.TutorialHoldVisibility == Visibility.Visible,
                 "шаг остановки: наставник в позе, счёт времени из настройки, курсора нет",
                 "курсор=" + window.preGame.TutorialCursorVisibility + ", заголовок=" + window.preGame.TutorialTitleText
@@ -190,7 +190,7 @@ namespace PlayerTrial
             // четвёртый шаг (S137, T109ze): в трекер обучения подаётся StopPoseDemo.Pose();
             // HoldSec — время удержания из настроек (T110ae4): шаг засчитан, обучение пройдено
             window.tutorialDemoFrame = StopPoseDemo.Pose();
-            for (var i = 0; i < (int)((window.tuning.HoldSec + 1.5) * 30) && window.preGame.CurrentScreen == PreGameScreen.Tutorial; i++)
+            for (var i = 0; i < (int)((window.settingsState.Tuning.HoldSec + 1.5) * 30) && window.preGame.CurrentScreen == PreGameScreen.Tutorial; i++)
             {
                 window.StepTutorial(1.0 / 30.0); // удержание из настроек с запасом 1,5 с, тик 1/30 с
             }
@@ -207,14 +207,14 @@ namespace PlayerTrial
                 "отметка обучения записана в хранилище", "path=" + profilesPath);
 
             // S157, T157: после обучения маска способов возвращена к настройкам
-            checks.Assert(window.gestures.Methods.Nod == window.tuning.Nod && window.gestures.Methods.Shake == window.tuning.Shake
-                    && window.gestures.Methods.SideArm == window.tuning.SideArm && window.gestures.Methods.Foot == window.tuning.Foot
-                    && window.gestures.Methods.CursorHold == window.tuning.CursorHold,
+            checks.Assert(window.gestures.Methods.Nod == window.settingsState.Tuning.Nod && window.gestures.Methods.Shake == window.settingsState.Tuning.Shake
+                    && window.gestures.Methods.SideArm == window.settingsState.Tuning.SideArm && window.gestures.Methods.Foot == window.settingsState.Tuning.Foot
+                    && window.gestures.Methods.CursorHold == window.settingsState.Tuning.CursorHold,
                 "после обучения маска способов равна настройкам",
-                "nod=" + window.gestures.Methods.Nod + "/" + window.tuning.Nod + ", shake=" + window.gestures.Methods.Shake + "/" + window.tuning.Shake
-                + ", sideArm=" + window.gestures.Methods.SideArm + "/" + window.tuning.SideArm
-                + ", foot=" + window.gestures.Methods.Foot + "/" + window.tuning.Foot
-                + ", hold=" + window.gestures.Methods.CursorHold + "/" + window.tuning.CursorHold);
+                "nod=" + window.gestures.Methods.Nod + "/" + window.settingsState.Tuning.Nod + ", shake=" + window.gestures.Methods.Shake + "/" + window.settingsState.Tuning.Shake
+                + ", sideArm=" + window.gestures.Methods.SideArm + "/" + window.settingsState.Tuning.SideArm
+                + ", foot=" + window.gestures.Methods.Foot + "/" + window.settingsState.Tuning.Foot
+                + ", hold=" + window.gestures.Methods.CursorHold + "/" + window.settingsState.Tuning.CursorHold);
             // правка первого контура T157b: вид получил маску настроек обратно — подсказка
             // главного меню снова собрана по включателям (кивок и покачивание включены)
             checks.Assert(window.preGame.StatusLineText == GestureHints.GestureHintMenu,
@@ -243,14 +243,14 @@ namespace PlayerTrial
                 "screen=" + window.preGame.CurrentScreen + ", profile=" + (window.profiles.Current != null ? window.profiles.Current.Name : "нет"));
 
             // S157, T157: обрыв обучения («назад») возвращает маску способов к настройкам
-            checks.Assert(window.gestures.Methods.Nod == window.tuning.Nod && window.gestures.Methods.Shake == window.tuning.Shake
-                    && window.gestures.Methods.SideArm == window.tuning.SideArm && window.gestures.Methods.Foot == window.tuning.Foot
-                    && window.gestures.Methods.CursorHold == window.tuning.CursorHold,
+            checks.Assert(window.gestures.Methods.Nod == window.settingsState.Tuning.Nod && window.gestures.Methods.Shake == window.settingsState.Tuning.Shake
+                    && window.gestures.Methods.SideArm == window.settingsState.Tuning.SideArm && window.gestures.Methods.Foot == window.settingsState.Tuning.Foot
+                    && window.gestures.Methods.CursorHold == window.settingsState.Tuning.CursorHold,
                 "выход из обучения возвращает маску способов к настройкам",
-                "nod=" + window.gestures.Methods.Nod + "/" + window.tuning.Nod + ", shake=" + window.gestures.Methods.Shake + "/" + window.tuning.Shake
-                + ", sideArm=" + window.gestures.Methods.SideArm + "/" + window.tuning.SideArm
-                + ", foot=" + window.gestures.Methods.Foot + "/" + window.tuning.Foot
-                + ", hold=" + window.gestures.Methods.CursorHold + "/" + window.tuning.CursorHold);
+                "nod=" + window.gestures.Methods.Nod + "/" + window.settingsState.Tuning.Nod + ", shake=" + window.gestures.Methods.Shake + "/" + window.settingsState.Tuning.Shake
+                + ", sideArm=" + window.gestures.Methods.SideArm + "/" + window.settingsState.Tuning.SideArm
+                + ", foot=" + window.gestures.Methods.Foot + "/" + window.settingsState.Tuning.Foot
+                + ", hold=" + window.gestures.Methods.CursorHold + "/" + window.settingsState.Tuning.CursorHold);
         }
     }
 }

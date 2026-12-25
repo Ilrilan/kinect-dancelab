@@ -129,8 +129,8 @@ namespace PlayerTrial
 
                 // 6: F4 — отладка с загруженной записью
                 window.SetUiMode(UiMode.Debug);
-                checks.Say("шаг=отладка uiMode=" + window.uiMode + " playRoot=" + window.playRoot.Visibility + " track=" + Tr());
-                checks.Assert(window.uiMode == UiMode.Debug, "отладка включена", "uiMode=" + window.uiMode);
+                checks.Say("шаг=отладка uiMode=" + window.settingsState.UiMode + " playRoot=" + window.playRoot.Visibility + " track=" + Tr());
+                checks.Assert(window.settingsState.UiMode == UiMode.Debug, "отладка включена", "uiMode=" + window.settingsState.UiMode);
                 checks.Assert(window.playRoot.Visibility == Visibility.Visible, "игровой корень показан в отладке", "playRoot=" + window.playRoot.Visibility);
                 checks.Assert(window.preGame.Root.Visibility == Visibility.Collapsed, "экраны до трека скрыты в отладке", "Root=" + window.preGame.Root.Visibility);
                 checks.Assert(window.track != null, "запись осталась загруженной", "track=" + Tr());

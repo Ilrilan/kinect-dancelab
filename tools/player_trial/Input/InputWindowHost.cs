@@ -82,7 +82,7 @@ namespace PlayerTrial
 
         // --- Явная реализация IVoiceGateHost (T111f8in2): поверхность VoiceGate ---
         bool IVoiceGateHost.VoiceFrozen => window.voiceFrozen;
-        UiMode IVoiceGateHost.UiMode => window.uiMode;
+        UiMode IVoiceGateHost.UiMode => window.settingsState.UiMode;
         Stage IVoiceGateHost.Stage => window.stage;
         PreGameScreen IVoiceGateHost.CurrentScreen => window.preGame.CurrentScreen;
         bool IVoiceGateHost.VoiceQuestionStep(PreGameScreen screen) => MainWindow.VoiceQuestionStep(screen, window.stepReaders.Read(screen));
@@ -96,7 +96,7 @@ namespace PlayerTrial
         VoiceInput IVoiceGateHost.VoiceInput => window.voiceInput;
 
         // --- Явная реализация IUiModeSwitchHost (T111f8in2): поверхность UiModeSwitcher ---
-        UiMode IUiModeSwitchHost.UiMode { get => window.uiMode; set => window.uiMode = value; }
+        UiMode IUiModeSwitchHost.UiMode { get => window.settingsState.UiMode; set => window.settingsState.UiMode = value; }
         InputOptions IUiModeSwitchHost.InputOptions => window.inputOptions;
         Options IUiModeSwitchHost.Opts => window.opts;
         string? IUiModeSwitchHost.CurrentCamera => window.currentCamera;

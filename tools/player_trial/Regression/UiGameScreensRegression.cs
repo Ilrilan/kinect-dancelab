@@ -48,8 +48,8 @@ namespace PlayerTrial
             var p0 = window.media.Position.TotalSeconds;
             window.SendKey(Key.F4);
             await Task.Delay(300);
-            checks.Say("шаг=F4-игра uiMode=" + window.uiMode + " pos=" + window.Pos() + "s paused=" + window.paused);
-            checks.Assert(window.uiMode == UiMode.Game, "F4 включает игру", "uiMode=" + window.uiMode);
+            checks.Say("шаг=F4-игра uiMode=" + window.settingsState.UiMode + " pos=" + window.Pos() + "s paused=" + window.paused);
+            checks.Assert(window.settingsState.UiMode == UiMode.Game, "F4 включает игру", "uiMode=" + window.settingsState.UiMode);
             checks.Assert(window.bars.Visibility == Visibility.Collapsed, "панели отладки скрыты", "bars=" + window.bars.Visibility);
             checks.Assert(window.game.Top.Visibility == Visibility.Visible, "полоса HUD сверху показана", "Top=" + window.game.Top.Visibility);
             checks.Assert(window.game.Bottom.Visibility == Visibility.Visible, "полоса HUD снизу показана", "Bottom=" + window.game.Bottom.Visibility);

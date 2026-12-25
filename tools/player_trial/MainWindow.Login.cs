@@ -46,7 +46,7 @@ namespace PlayerTrial
         RitualState ILoginHost.LastRitualState { get => lastRitualState; set => lastRitualState = value; }
         Options ILoginHost.Opts => opts;
         PlayerSession? ILoginHost.Session => session;
-        UiMode ILoginHost.UiMode => uiMode;
+        UiMode ILoginHost.UiMode => settingsState.UiMode;
         ProfileStoreState ILoginHost.Profiles { get => profiles; set => profiles = value; }
         CanonicalTrack? ILoginHost.Track => track;
         bool ILoginHost.Duo { get => duo; set => duo = value; }

@@ -36,13 +36,13 @@ namespace PlayerTrial
             // пауза и итоговая карточка (S151, T110y4): слой жестов работает и на итогах —
             // цели даёт CollectPauseGestureTargets (первой проверкой — полоса итогов)
             var onPause = window.stage == Stage.Play && window.paused && window.countdownRemaining <= 0;
-            if (!window.gestures.Enabled || window.uiMode != UiMode.Game || (preGameRoot == null && !onPause))
+            if (!window.gestures.Enabled || window.settingsState.UiMode != UiMode.Game || (preGameRoot == null && !onPause))
             {
                 // Вход после ритуала (S121, T110b): на экране-вопросе кивок и покачивание считаются
                 // без курсора и целей; перечень шагов-вопросов входа ведёт VoiceQuestionStep
                 // (T111f4, поправка 25.12.2026 11:20: пара ответов вида на входе снята);
                 // целей нет и в остальных случаях — жесты стоят
-                if (window.gestures.Enabled && window.uiMode == UiMode.Game && window.stage == Stage.PreGame
+                if (window.gestures.Enabled && window.settingsState.UiMode == UiMode.Game && window.stage == Stage.PreGame
                     && window.preGame.CurrentScreen == PreGameScreen.Login
                     && MainWindow.VoiceQuestionStep(PreGameScreen.Login, window.stepReaders.Read(PreGameScreen.Login)))
                 {

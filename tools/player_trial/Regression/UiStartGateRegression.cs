@@ -119,7 +119,7 @@ namespace PlayerTrial
             // попытки. Удержание идёт по настоящим часам: предел ожидания
             // не меньше 8 секунд (правило T110v)
             window.startGateDemoFrame = window.track!.Sample(0);
-            await Task.Delay(Math.Max(0, (int)(window.tuning.HoldSec * 1000.0) - 1000)); // HoldSec из настроек минус секунда
+            await Task.Delay(Math.Max(0, (int)(window.settingsState.Tuning.HoldSec * 1000.0) - 1000)); // HoldSec из настроек минус секунда
             checks.Assert(window.startGate && window.countdownRemaining == 0,
                 "кадр Sample(0) за секунду до времени удержания из настроек отсчёт не запускает",
                 "gate=" + window.startGate + ", осталось=" + window.countdownRemaining.ToString(inv));

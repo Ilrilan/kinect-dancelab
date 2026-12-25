@@ -22,20 +22,20 @@ namespace PlayerTrial
         // затем объекты, которым нужно удержание (S3)
         internal static void ApplyTuning(MainWindow window)
         {
-            window.tuningPath = window.opts.Regress != null || window.opts.GameState != null
+            window.settingsState.TuningPath = window.opts.Regress != null || window.opts.GameState != null
                 ? Path.Combine(MainWindow.RepoRoot(), "data", "preview", "tuning-demo.json")
                 : TuningStore.DefaultPath;
-            window.tuning = TuningStore.Load(window.tuningPath);
-            window.stopPoseParams.HoldSec = window.tuning.HoldSec;
-            window.gestures.HoldSec = window.tuning.HoldSec; // удержание курсора — из настройки при старте (S154, T154a)
+            window.settingsState.Tuning = TuningStore.Load(window.settingsState.TuningPath);
+            window.settingsState.StopPoseParams.HoldSec = window.settingsState.Tuning.HoldSec;
+            window.gestures.HoldSec = window.settingsState.Tuning.HoldSec; // удержание курсора — из настройки при старте (S154, T154a)
             window.gestures.Methods = window.MethodsMask(); // маска способов — из настройки при старте (S156, T156)
             window.preGame.SetConfirmMethods(window.gestures.Methods); // подсказки собираются по включённым способам (S156, T156)
-            window.preGame.SetTuning(window.tuning); // экран настроек при старте показывает значения из файла, включатели тоже (S4, S156)
-            window.sceneSetupAccept.NeedHoldSec = window.tuning.HoldSec;
-            window.sceneCheckAccept.NeedHoldSec = window.tuning.HoldSec;
-            window.ritual = new RitualTracker(window.tuning.HoldSec);
-            window.ritualLeader = new RitualLeader(window.tuning.HoldSec);
-            window.preGame.SetTutorialHoldText("Держите " + TuningSettings.HoldWords(window.tuning.HoldSec)); // счёт обучения из настройки (S1, T110ae4)
+            window.preGame.SetTuning(window.settingsState.Tuning); // экран настроек при старте показывает значения из файла, включатели тоже (S4, S156)
+            window.sceneSetupAccept.NeedHoldSec = window.settingsState.Tuning.HoldSec;
+            window.sceneCheckAccept.NeedHoldSec = window.settingsState.Tuning.HoldSec;
+            window.ritual = new RitualTracker(window.settingsState.Tuning.HoldSec);
+            window.ritualLeader = new RitualLeader(window.settingsState.Tuning.HoldSec);
+            window.preGame.SetTutorialHoldText("Держите " + TuningSettings.HoldWords(window.settingsState.Tuning.HoldSec)); // счёт обучения из настройки (S1, T110ae4)
         }
 
         // настройка вида «Ракурсы эталона» (S130, T109za): appearance.json читается при старте,
@@ -44,10 +44,10 @@ namespace PlayerTrial
         // data/settings/appearance.json не читается и не пишется
         internal static void ApplyAppearance(MainWindow window)
         {
-            window.appearancePath = window.opts.Regress != null || window.opts.GameState != null
+            window.settingsState.AppearancePath = window.opts.Regress != null || window.opts.GameState != null
                 ? Path.Combine(MainWindow.RepoRoot(), "data", "preview", "appearance-demo.json")
                 : AppearanceStore.DefaultPath;
-            var appearance = AppearanceStore.Load(window.appearancePath);
+            var appearance = AppearanceStore.Load(window.settingsState.AppearancePath);
             window.viewCount = appearance.ViewCount;
             window.secondViewCamera = appearance.SecondCamera;
             if (window.opts.Views.HasValue)
@@ -65,28 +65,28 @@ namespace PlayerTrial
         // поле окна readonly, присваивание в конструкторе (T110ae2)
         internal static RitualTracker[] MakeDuoRitual(MainWindow window)
         {
-            return new[] { new RitualTracker(window.tuning.HoldSec), new RitualTracker(window.tuning.HoldSec) };
+            return new[] { new RitualTracker(window.settingsState.Tuning.HoldSec), new RitualTracker(window.settingsState.Tuning.HoldSec) };
         }
 
         // шаг «Остановка танца» обучения (S137, T109ze): трекер позы игрока с общими
         // параметрами остановки; поле окна readonly, присваивание в конструкторе (T110ae2)
         internal static StopPoseTracker MakeTutorialStopTracker(MainWindow window)
         {
-            return new StopPoseTracker(window.stopPoseParams);
+            return new StopPoseTracker(window.settingsState.StopPoseParams);
         }
 
         // распознавание позы остановки (S101-S103): трекер на игрока; поле окна readonly,
         // присваивание в конструкторе (T110ae2)
         internal static StopPoseTracker[] MakeStopPoseTrackers(MainWindow window)
         {
-            return new[] { new StopPoseTracker(window.stopPoseParams), new StopPoseTracker(window.stopPoseParams) };
+            return new[] { new StopPoseTracker(window.settingsState.StopPoseParams), new StopPoseTracker(window.settingsState.StopPoseParams) };
         }
 
         // листание у края экрана (T110x): удержание из настройки и зона края из ядра;
         // поле окна readonly, присваивание в конструкторе (T110ae2)
         internal static EdgePager MakeEdgePager(MainWindow window)
         {
-            return new EdgePager(window.tuning.HoldSec, GestureTracker.PageEdgeZone);
+            return new EdgePager(window.settingsState.Tuning.HoldSec, GestureTracker.PageEdgeZone);
         }
     }
 }

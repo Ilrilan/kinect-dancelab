@@ -107,7 +107,7 @@ namespace PlayerTrial
             ApplyTuning(TuningSettings.Default); // страховка от грязного демо-файла настроек: прогон начинается с умолчания (T110ae4)
             Say("regress ui: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
             // сценарий написан из отладки (первое F4 включает игру): оформление старта от --ui сбрасывается
-            if (uiMode != UiMode.Debug)
+            if (settingsState.UiMode != UiMode.Debug)
             {
                 SetUiMode(UiMode.Debug);
             }
@@ -206,8 +206,8 @@ namespace PlayerTrial
                 var p1 = media.Position.TotalSeconds;
                 SendKey(Key.F4);
                 await Task.Delay(300);
-                Say("шаг=F4-отладка uiMode=" + uiMode + " pos=" + Pos() + "s paused=" + paused);
-                Assert(uiMode == UiMode.Debug, "F4 возвращает отладку", "uiMode=" + uiMode);
+                Say("шаг=F4-отладка uiMode=" + settingsState.UiMode + " pos=" + Pos() + "s paused=" + paused);
+                Assert(settingsState.UiMode == UiMode.Debug, "F4 возвращает отладку", "uiMode=" + settingsState.UiMode);
                 Assert(bars.Visibility == Visibility.Visible, "панели отладки показаны", "bars=" + bars.Visibility);
                 Assert(game.Top.Visibility == Visibility.Collapsed, "полоса HUD сверху скрыта", "Top=" + game.Top.Visibility);
                 Assert(game.Bottom.Visibility == Visibility.Collapsed, "полоса HUD снизу скрыта", "Bottom=" + game.Bottom.Visibility);

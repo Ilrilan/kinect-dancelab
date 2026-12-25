@@ -17,7 +17,7 @@ namespace PlayerTrial
         // координатор — и источник жестов; куда ведут «да» и «нет», решает таблица переходов
         internal static InputOptions MakeInputOptions(MainWindow window)
         {
-            return new InputOptions { Mode = window.uiMode, Gestures = window.gestures.Enabled, Microphone = window.tuning.Voice }; // голос включён по умолчанию, но выключен в настройках — источник молчит (S156, T156): сам голос создаётся ниже, включение переносит ToggleVoice
+            return new InputOptions { Mode = window.settingsState.UiMode, Gestures = window.gestures.Enabled, Microphone = window.settingsState.Tuning.Voice }; // голос включён по умолчанию, но выключен в настройках — источник молчит (S156, T156): сам голос создаётся ниже, включение переносит ToggleVoice
         }
 
         internal static FlowMachine MakeMachine(MainWindow window)
@@ -121,7 +121,7 @@ namespace PlayerTrial
         internal static void WireVoiceHandlers(MainWindow window)
         {
             window.voice.StatusChanged += window.OnVoiceStatusChanged; // индикатор шапки (S86)
-            window.voice.VoiceAllowed = window.tuning.Voice; // выключатель голоса из настройки при старте (S156, T156); подписка выше — статус дойдёт до шапки
+            window.voice.VoiceAllowed = window.settingsState.Tuning.Voice; // выключатель голоса из настройки при старте (S156, T156); подписка выше — статус дойдёт до шапки
             MainWindow.RegisterRecordFlowActions(window.actions, window); // действия строк Press целей до игры семейства Record (T111f5d2a3)
             window.SubscribeRecordFlow();
 
