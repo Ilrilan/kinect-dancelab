@@ -1,9 +1,12 @@
 // T111f5d2a2: тесты ядра — строки Press семейства Scene: у каждой цели есть клетка
 // на ожидаемом экране или шаге; целей Press по именам 18 (SceneSetup.Requested повторён
-// на трёх экранах); T111f4d, часть a: клетки кнопок шагов настройки ушли из строки
-// экрана на свои шаги, клетки SceneSetup.Requested целятся в шаг Diagonal; таблица
-// сливается со строками экранов без ошибки повтора ключа; строители ступени диагонали
-// строят цель из приставки с двоеточием и отвергают пустой аргумент и аргумент
+// на трёх экранах и шаге NoScene, SceneParams.Save на двух шагах); T111f4d, часть a:
+// клетки кнопок шагов настройки ушли из строки экрана на свои шаги, клетки
+// SceneSetup.Requested целятся в шаг Diagonal; T111f4c: клетки полосы «Параметров сцены»
+// ушли из строки экрана SceneParams на свои шаги (NoScene, Diagonal, Height), клетка
+// входа Menu двухвариантная — проверяется в PlayerFlowPreGameSceneParamsStepRowsTests;
+// таблица сливается со строками экранов без ошибки повтора ключа; строители ступени
+// диагонали строят цель из приставки с двоеточием и отвергают пустой аргумент и аргумент
 // с двоеточием (ArgumentException).
 
 using System;
@@ -27,26 +30,35 @@ namespace DanceLab.Core.Tests
             return PreGameSteps.State(PreGameScreen.SceneSetup, step);
         }
 
-        /// <summary>Ожидаемые клетки Press: экран кнопки, цель, состояние после действия,
-        /// имя действия (T111f4d: у «Готов» и «Повторить показ» действие — SceneSetup.Points,
-        /// у SceneSetup.Requested цель-состояние — шаг Diagonal).</summary>
+        /// <summary>Шаг «Параметров сцены» по имени (T111f4c).</summary>
+        private static FlowState ParamsStep(string step)
+        {
+            return PreGameSteps.State(PreGameScreen.SceneParams, step);
+        }
+
+        /// <summary>Ожидаемые одновариантные клетки Press: экран или шаг кнопки, цель,
+        /// состояние после действия, имя действия (T111f4d: у «Готов» и «Повторить показ»
+        /// действие — SceneSetup.Points, у SceneSetup.Requested цель-состояние — шаг
+        /// Diagonal; T111f4c: клетки полосы «Параметров сцены» на своих шагах).</summary>
         private static (FlowState Screen, string Target, FlowState To, string Action)[] ExpectedCells()
         {
             return new (FlowState, string, FlowState, string)[]
             {
-                (Menu, Targets.SceneParamsOpen, SceneParams, Targets.SceneParamsOpen),
+                // (Menu, SceneParamsOpen) не в перечне: клетка двухвариантная (T111f4c),
+                // проверяется в PlayerFlowPreGameSceneParamsStepRowsTests.
                 (Menu, Targets.SceneSetupRequested, SetupStep("Diagonal"), Targets.SceneSetupRequested),
                 (Menu, Targets.Scene3dOpen, FlowState.PreGame(PreGameScreen.Scene3d), Targets.Scene3dOpen),
                 (SceneCheck, Targets.SceneCheckSkipped, SceneCheck, Targets.SceneCheckSkipped),
                 (SceneCheck, Targets.SceneSetupRequested, SetupStep("Diagonal"), Targets.SceneSetupRequested),
-                (SceneParams, Targets.SceneParamsDiagonalStepPrefix, SceneParams, Targets.SceneParamsDiagonalStepPrefix),
-                (SceneParams, Targets.SceneParamsHeight, SceneParams, Targets.SceneParamsHeight),
-                (SceneParams, Targets.SceneParamsSave, SceneParams, Targets.SceneParamsSave),
-                (SceneParams, Targets.SceneSetupRequested, SetupStep("Diagonal"), Targets.SceneSetupRequested),
-                (SceneParams, Targets.SceneParamsHeightDown, SceneParams, Targets.SceneParamsHeightDown),
-                (SceneParams, Targets.SceneParamsHeightUp, SceneParams, Targets.SceneParamsHeightUp),
-                (SceneParams, Targets.SceneParamsHeightBySensor, SceneParams, Targets.SceneParamsHeightBySensor),
-                (SceneParams, Targets.SceneParamsDiagonalMode, SceneParams, Targets.SceneParamsDiagonalMode),
+                (ParamsStep("NoScene"), Targets.SceneSetupRequested, SetupStep("Diagonal"), Targets.SceneSetupRequested),
+                (ParamsStep("Diagonal"), Targets.SceneParamsHeight, ParamsStep("Height"), Targets.SceneParamsHeight),
+                (ParamsStep("Diagonal"), Targets.SceneParamsDiagonalStepPrefix, ParamsStep("Diagonal"), Targets.SceneParamsDiagonalStepPrefix),
+                (ParamsStep("Diagonal"), Targets.SceneParamsSave, ParamsStep("Diagonal"), Targets.SceneParamsSave),
+                (ParamsStep("Height"), Targets.SceneParamsDiagonalMode, ParamsStep("Diagonal"), Targets.SceneParamsDiagonalMode),
+                (ParamsStep("Height"), Targets.SceneParamsHeightDown, ParamsStep("Height"), Targets.SceneParamsHeightDown),
+                (ParamsStep("Height"), Targets.SceneParamsHeightUp, ParamsStep("Height"), Targets.SceneParamsHeightUp),
+                (ParamsStep("Height"), Targets.SceneParamsHeightBySensor, ParamsStep("Height"), Targets.SceneParamsHeightBySensor),
+                (ParamsStep("Height"), Targets.SceneParamsSave, ParamsStep("Height"), Targets.SceneParamsSave),
                 (SetupStep("Diagonal"), Targets.SceneSetupDiagonalStepPrefix, SetupStep("Diagonal"), Targets.SceneSetupDiagonalStepPrefix),
                 (SetupStep("Diagonal"), Targets.SceneSetupNext, SetupStep("Ready"), Targets.SceneSetupNext),
                 (SetupStep("Ready"), Targets.SceneSetupReady, SetupStep("Points"), Targets.SceneSetupPoints),
@@ -77,9 +89,10 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>(2) Число целей Press семейства по именам: 18 (SceneSetup.Requested
-        /// повторён на трёх экранах, остальные без повторов); T111f4d не меняет перечень:
-        /// ключи кнопок шагов настройки называются теми же целями; клетки Confirm и Cancel
-        /// шагов цели в ключе не несут и в перечень не входят.</summary>
+        /// повторён на трёх экранах и шаге NoScene, SceneParams.Save на двух шагах);
+        /// T111f4d не меняет перечень: ключи кнопок шагов настройки называются теми же
+        /// целями; клетки Confirm и Cancel шагов цели в ключе не несут и в перечень
+        /// не входят.</summary>
         [Fact]
         public void SceneRows_UniqueTargets_CountedByNames()
         {
@@ -99,11 +112,13 @@ namespace DanceLab.Core.Tests
             Assert.Equal(18, names.Count);
         }
 
-        /// <summary>(3) Клетки по экранам и шагам: Menu 3, SceneCheck 2, SceneParams 8,
-        /// строки экрана SceneSetup у семейства нет (T111f4d: кнопки шагов объявлены на
-        /// шагах), строки шагов: Diagonal 3, Place 1, Points 2 (Elapsed и клетка SceneSolved,
-        /// T111f4d, часть b2), Ready 2, Retry 2, AccuracyLow 4, Done 3;
-        /// всего Press-клеток 20.</summary>
+        /// <summary>(3) Клетки по экранам и шагам: Menu 3 (вход «Параметров сцены»
+        /// двухвариантный, T111f4c), SceneCheck 2, строк экрана SceneParams и SceneSetup
+        /// у семейства нет (T111f4d, T111f4c: кнопки объявлены на своих шагах);
+        /// строки шагов «Параметров сцены»: NoScene 2, Diagonal 3, Height 5;
+        /// строки шагов SceneSetup: Diagonal 3, Place 1, Points 2 (Elapsed и клетка
+        /// SceneSolved, T111f4d, часть b2), Ready 2, Retry 2, AccuracyLow 4, Done 3;
+        /// одновариантных Press-клеток в перечне 20.</summary>
         [Fact]
         public void SceneRows_CellCounts_PerScreen()
         {
@@ -111,7 +126,10 @@ namespace DanceLab.Core.Tests
 
             Assert.Equal(3, rows[Menu].Count);
             Assert.Equal(2, rows[SceneCheck].Count);
-            Assert.Equal(8, rows[SceneParams].Count);
+            Assert.False(rows.ContainsKey(SceneParams));
+            Assert.Equal(2, rows[ParamsStep("NoScene")].Count);
+            Assert.Equal(3, rows[ParamsStep("Diagonal")].Count);
+            Assert.Equal(5, rows[ParamsStep("Height")].Count);
             Assert.False(rows.ContainsKey(SceneSetup));
             Assert.Equal(3, rows[SetupStep("Diagonal")].Count);
             Assert.Single(rows[SetupStep("Place")]); // строка часов Elapsed (T111f4d, часть b1)

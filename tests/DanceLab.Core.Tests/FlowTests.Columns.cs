@@ -31,7 +31,7 @@ namespace DanceLab.Core.Tests
             [PreGameScreen.PreviewDone] = new[] { CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.Tutorial] = new[] { CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.SceneCheck] = new[] { CommandKind.Confirm, CommandKind.Cancel, CommandKind.Back },
-            [PreGameScreen.SceneParams] = new[] { CommandKind.Confirm, CommandKind.Cancel, CommandKind.Back },
+            [PreGameScreen.SceneParams] = new[] { CommandKind.Cancel, CommandKind.Back }, // T111f4c: Confirm ушёл в строку шага NoScene
             [PreGameScreen.SceneSetup] = new[] { CommandKind.Back }, // T111f4d: Confirm и Cancel ушли в строки шагов настройки
             [PreGameScreen.Scene3d] = new[] { CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.Settings] = new[] { CommandKind.Cancel, CommandKind.Back },

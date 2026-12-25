@@ -37,5 +37,10 @@ namespace DanceLab.Core.Flow
         /// <summary>SceneSolved на шаге Points (T111f4d, часть b2): конец круга вне допуска,
         /// круг последний.</summary>
         public const string SceneSolvedAccuracyLow = "SceneSolvedAccuracyLow";
+
+        /// <summary>SceneParams.Open на строке экрана Menu (T111f4c): сцены нет, экран
+        /// открывается на шаге NoScene («Настроить сцену», кивок ведёт полную настройку).
+        /// Читает данные вида (HasScene).</summary>
+        public const string SceneParamsNoScene = "SceneParamsNoScene";
     }
 }

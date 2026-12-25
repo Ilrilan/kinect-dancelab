@@ -55,7 +55,9 @@ namespace DanceLab.Core.Flow
                 (CommandKind.Cancel, S(PreGameScreen.SceneCheck), "LegacyHeadNo"),
                 (CommandKind.Back, S(PreGameScreen.Menu), "HeaderBack")),
             [S(PreGameScreen.SceneParams)] = Row(
-                (CommandKind.Confirm, S(PreGameScreen.SceneParams), "LegacyHeadYes"),
+                // T111f4c: мост Confirm (LegacyHeadYes) снят — кивок на «Сцена не настроена»
+                // ведёт строкой шага NoScene (PlayerFlow.PreGame.Scene.cs); Cancel и Back
+                // остаются в строке экрана, сборщик копирует их в шаги (ExpandStepRows)
                 (CommandKind.Cancel, S(PreGameScreen.Menu), "ShowMenu"),
                 (CommandKind.Back, S(PreGameScreen.Menu), "HeaderBack")),
             [S(PreGameScreen.Scene3d)] = Row(

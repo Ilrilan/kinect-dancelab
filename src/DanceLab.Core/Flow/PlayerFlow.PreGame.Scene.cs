@@ -9,15 +9,22 @@
 // настройки подают Elapsed (выдержка места, конец паузы круга, автоуход итога), шаг
 // экрана меняет действие строки. Часть b2: решатель полной настройки подаёт SceneSolved
 // с исходом в TargetId, пять строк шага Points с условиями ведут к действиям шага-цели.
+// T111f4c: кнопки полосы «Параметров сцены» ушли из строки экрана на свои шаги
+// (Diagonal, Height, NoScene); на шаге NoScene кивок (Confirm) и «Настроить сцену»
+// ведут полную настройку с шага Diagonal; мост Confirm строки экрана снят
+// (PlayerFlow.Screens.cs); клетка входа Menu (SceneParams.Open) двухвариантная:
+// сцены нет — шаг NoScene, иначе диагональ (SceneParamsEntry).
 
 namespace DanceLab.Core.Flow
 {
     using System.Collections.Generic;
 
     /// <summary>Часть таблицы: строки Press семейства Scene (сцена) в виде
-    /// «экран или шаг → (ключ строки → варианты строк)»: Menu 3 клетки, SceneCheck 2,
-    /// SceneParams 8, строки шагов SceneSetup 21 вариант на семи шагах; целей
-    /// по именам 22 (SceneSetup.Requested на трёх экранах, остальные без повторов).</summary>
+    /// «экран или шаг → (ключ строки → варианты строк)»: Menu 3 клетки (вход на
+    /// «Параметры сцены» двухвариантный), SceneCheck 2, строки шагов «Параметров сцены»
+    /// 10 клеток на трёх шагах (NoScene 2, Diagonal 3, Height 5), строки шагов SceneSetup
+    /// 21 вариант на семи шагах; целей по именам 22 (SceneSetup.Requested на трёх экранах,
+    /// остальные без повторов).</summary>
     public static partial class PlayerFlow
     {
         /// <summary>Строки Press семейства Scene: кнопки проверки сцены, параметров,
@@ -26,21 +33,12 @@ namespace DanceLab.Core.Flow
         {
             var rows = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>();
             AddSceneRow(rows, S(PreGameScreen.Menu),
-                PressCell(Targets.SceneParamsOpen, S(PreGameScreen.SceneParams), Targets.SceneParamsOpen),
+                SceneParamsEntry(Targets.SceneParamsOpen), // T111f4c: вход двухвариантный (NoScene при «сцены нет», иначе диагональ)
                 PressCell(Targets.SceneSetupRequested, SceneSetupStep("Diagonal"), Targets.SceneSetupRequested),
                 PressCell(Targets.Scene3dOpen, S(PreGameScreen.Scene3d), Targets.Scene3dOpen));
             AddSceneRow(rows, S(PreGameScreen.SceneCheck),
                 BridgeCell(Targets.SceneCheckSkipped, PreGameScreen.SceneCheck, Targets.SceneCheckSkipped),
                 PressCell(Targets.SceneSetupRequested, SceneSetupStep("Diagonal"), Targets.SceneSetupRequested));
-            AddSceneRow(rows, S(PreGameScreen.SceneParams),
-                PressCell(Targets.SceneParamsDiagonalStepPrefix, S(PreGameScreen.SceneParams), Targets.SceneParamsDiagonalStepPrefix),
-                PressCell(Targets.SceneParamsHeight, S(PreGameScreen.SceneParams), Targets.SceneParamsHeight),
-                PressCell(Targets.SceneParamsSave, S(PreGameScreen.SceneParams), Targets.SceneParamsSave),
-                PressCell(Targets.SceneSetupRequested, SceneSetupStep("Diagonal"), Targets.SceneSetupRequested),
-                PressCell(Targets.SceneParamsHeightDown, S(PreGameScreen.SceneParams), Targets.SceneParamsHeightDown),
-                PressCell(Targets.SceneParamsHeightUp, S(PreGameScreen.SceneParams), Targets.SceneParamsHeightUp),
-                PressCell(Targets.SceneParamsHeightBySensor, S(PreGameScreen.SceneParams), Targets.SceneParamsHeightBySensor),
-                PressCell(Targets.SceneParamsDiagonalMode, S(PreGameScreen.SceneParams), Targets.SceneParamsDiagonalMode));
 
             // Строки шагов настройки сцены (T111f4d, «Настройка сцены»): Confirm заменяет
             // клетку экрана на своём шаге, Press-клетки кнопок полосы объявлены на своих
@@ -76,6 +74,26 @@ namespace DanceLab.Core.Flow
                 StepCell(CommandKind.Confirm, null, (null, S(PreGameScreen.Menu), Targets.SceneSetupFinish)),
                 StepCell(CommandKind.Press, Targets.SceneSetupFinish, (null, S(PreGameScreen.Menu), Targets.SceneSetupFinish)),
                 StepCell(CommandKind.Elapsed, null, (null, S(PreGameScreen.Menu), Targets.SceneSetupFinish)));
+
+            // Строки шагов «Параметров сцены» (T111f4c, «Параметры сцены»): кнопки полосы
+            // ушли из строки экрана на свои шаги; на шаге NoScene кивок (Confirm) и кнопка
+            // «Настроить сцену» ведут полную настройку с шага Diagonal; на Diagonal и Height
+            // клетки SceneSetup.Requested нет (кнопки на этих шагах нет). Cancel и Back
+            // остаются в строке экрана: сборщик копирует их в шаги
+            // (ExpandStepRows, PlayerFlow.PreGameSteps.cs).
+            AddStepRow(rows, SceneParamsStep("NoScene"),
+                StepCell(CommandKind.Confirm, null, (null, SceneSetupStep("Diagonal"), Targets.SceneSetupRequested)),
+                StepCell(CommandKind.Press, Targets.SceneSetupRequested, (null, SceneSetupStep("Diagonal"), Targets.SceneSetupRequested)));
+            AddStepRow(rows, SceneParamsStep("Diagonal"),
+                StepCell(CommandKind.Press, Targets.SceneParamsHeight, (null, SceneParamsStep("Height"), Targets.SceneParamsHeight)),
+                StepCell(CommandKind.Press, Targets.SceneParamsDiagonalStepPrefix, (null, SceneParamsStep("Diagonal"), Targets.SceneParamsDiagonalStepPrefix)),
+                StepCell(CommandKind.Press, Targets.SceneParamsSave, (null, SceneParamsStep("Diagonal"), Targets.SceneParamsSave)));
+            AddStepRow(rows, SceneParamsStep("Height"),
+                StepCell(CommandKind.Press, Targets.SceneParamsDiagonalMode, (null, SceneParamsStep("Diagonal"), Targets.SceneParamsDiagonalMode)),
+                StepCell(CommandKind.Press, Targets.SceneParamsHeightDown, (null, SceneParamsStep("Height"), Targets.SceneParamsHeightDown)),
+                StepCell(CommandKind.Press, Targets.SceneParamsHeightUp, (null, SceneParamsStep("Height"), Targets.SceneParamsHeightUp)),
+                StepCell(CommandKind.Press, Targets.SceneParamsHeightBySensor, (null, SceneParamsStep("Height"), Targets.SceneParamsHeightBySensor)),
+                StepCell(CommandKind.Press, Targets.SceneParamsSave, (null, SceneParamsStep("Height"), Targets.SceneParamsSave)));
             return rows;
         }
 
@@ -84,6 +102,29 @@ namespace DanceLab.Core.Flow
         private static FlowState SceneSetupStep(string step)
         {
             return PreGameSteps.State(PreGameScreen.SceneSetup, step);
+        }
+
+        /// <summary>Состояние шага «Параметров сцены» (T111f4c): имена шагов —
+        /// PreGameSteps.SceneParamsSteps.</summary>
+        private static FlowState SceneParamsStep(string step)
+        {
+            return PreGameSteps.State(PreGameScreen.SceneParams, step);
+        }
+
+        /// <summary>Клетка входа на «Параметры сцены» (T111f4c, «Вход на экран»): сцены нет —
+        /// шаг NoScene (полоса «Настроить сцену»), иначе диагональ: при показе экрана полоса
+        /// сбрасывается (RebuildSceneParams ставит sceneParamsHeightBand = false). Оба
+        /// варианта зовут действие той же цели; порядок вариантов: условие
+        /// PreGameGuards.SceneParamsNoScene на данных вида (HasScene), без условия вторым.</summary>
+        private static KeyValuePair<FlowKey, IReadOnlyList<FlowEdge>> SceneParamsEntry(string target)
+        {
+            return new KeyValuePair<FlowKey, IReadOnlyList<FlowEdge>>(
+                new FlowKey(CommandKind.Press, target),
+                new[]
+                {
+                    new FlowEdge(PreGameGuards.SceneParamsNoScene, SceneParamsStep("NoScene"), target),
+                    new FlowEdge(null, SceneParamsStep("Diagonal"), target),
+                });
         }
 
         /// <summary>Строка экрана из клеток Press: ключ клетки — (Press, цель).</summary>

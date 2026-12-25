@@ -1,10 +1,11 @@
 // T111f4b2: факты общей проверки шага (PreGameStepRowsCoverage.Check) на экране
-// SceneParams: с читателем, дающим «Diagonal», на показанном экране проверка проходит;
-// читатель даёт шаг, которого у экрана нет, — InvalidOperationException; вид без строки
-// на состоянии («Старт») — отказ xUnit. Окно без Show, по образцу
-// MainWindowFlowWiringTests: SetUiMode и ShowPreGame частными методами, вид полем
-// preGame напрямую; экран кормится тем же путём, каким его кормит каталог состояний
-// (GestureTargetsTree, «Параметры сцены»).
+// SceneParams: шаг задаётся данными окна (сцена есть — читатель окна даёт «Diagonal»,
+// T111f4c), на показанном экране проверка проходит; повторная регистрация читателя шага
+// бросает InvalidOperationException (свой читатель у теста больше не живёт: окно
+// регистрирует настоящий, T111f4c); вид без строки на состоянии («Старт») — отказ xUnit.
+// Окно без Show, по образцу MainWindowFlowWiringTests: SetUiMode и ShowPreGame частными
+// методами, вид полем preGame напрямую; экран кормится тем же путём, каким его кормит
+// каталог состояний (GestureTargetsTree, «Параметры сцены»).
 
 using System;
 using System.Reflection;
@@ -36,7 +37,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Кормление «Параметров сцены» тем же путём, каким его кормит каталог
-        /// состояний: профили, сцена, показ экрана.</summary>
+        /// состояний: профили, сцена, показ экрана (сцена есть — читатель даёт «Diagonal»).</summary>
         private static void ShowSceneParams(PreGameChrome preGame)
         {
             DemoProfilesInto(preGame);
@@ -44,34 +45,32 @@ namespace DanceLab.View.Tests
             preGame.Show(PreGameScreen.SceneParams);
         }
 
-        /// <summary>(1) Экран SceneParams с читателем, дающим «Diagonal», показан:
-        /// проверка проходит.</summary>
+        /// <summary>(1) Экран SceneParams со сценой (читатель окна даёт «Diagonal»),
+        /// показан: проверка проходит.</summary>
         [Fact]
         public void Check_SceneParamsDiagonal_Passes()
         {
             StaRunner.Run(() =>
             {
                 var window = WindowInGame(out var preGame);
-                window.stepReaders.Register(PreGameScreen.SceneParams, () => "Diagonal");
                 ShowSceneParams(preGame);
 
                 PreGameStepRowsCoverage.Check(window, PreGameScreen.SceneParams, "Diagonal");
             });
         }
 
-        /// <summary>(2) Читатель даёт шаг, которого у экрана нет («Place» — шаг настройки):
-        /// проверка даёт InvalidOperationException от реестра читателей шага.</summary>
+        /// <summary>(2) Своего читателя шага у теста больше нет (T111f4c): окно регистрирует
+        /// настоящий читатель «Параметров сцены», повторная регистрация —
+        /// InvalidOperationException от реестра.</summary>
         [Fact]
-        public void Check_ForeignStep_Throws()
+        public void ReRegister_SceneParamsReader_Throws()
         {
             StaRunner.Run(() =>
             {
-                var window = WindowInGame(out var preGame);
-                window.stepReaders.Register(PreGameScreen.SceneParams, () => "Place");
-                ShowSceneParams(preGame);
+                var window = WindowInGame(out _);
 
                 Assert.Throws<InvalidOperationException>(
-                    () => PreGameStepRowsCoverage.Check(window, PreGameScreen.SceneParams, "Place"));
+                    () => window.stepReaders.Register(PreGameScreen.SceneParams, () => "Diagonal"));
             });
         }
 
@@ -83,7 +82,6 @@ namespace DanceLab.View.Tests
             StaRunner.Run(() =>
             {
                 var window = WindowInGame(out var preGame);
-                window.stepReaders.Register(PreGameScreen.SceneParams, () => "Diagonal");
                 ShowSceneParams(preGame);
 
                 Assert.ThrowsAny<Xunit.Sdk.XunitException>(

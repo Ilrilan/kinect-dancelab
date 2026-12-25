@@ -182,6 +182,15 @@ namespace PlayerTrial
         /// <summary>Полоса показывает ступени высоты сенсора, а не диагонали (S133).</summary>
         private bool sceneParamsHeightBand;
 
+        /// <summary>Есть ли сцена (T111f4c): данные читателя шага «Параметров сцены»
+        /// (NoScene против Diagonal/Height) и условия PreGameGuards.SceneParamsNoScene
+        /// (строки входа на экран и шага NoScene).</summary>
+        internal bool HasScene => SceneKnown;
+
+        /// <summary>Полоса показывает ступени высоты сенсора (T111f4c): данные читателя
+        /// шага «Параметров сцены» (Height против Diagonal).</summary>
+        internal bool HeightBandOpen => sceneParamsHeightBand;
+
         /// <summary>Измеренная сенсором высота пола под камерой, м (S133); NaN — неизвестна.
         /// Пишет окно при калибровке ритуалом и при сохранении параметров.</summary>
         private double measuredSensorHeightM = double.NaN;

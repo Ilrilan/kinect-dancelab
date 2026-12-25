@@ -30,7 +30,7 @@ namespace DanceLab.Core.Tests
         internal static readonly GroupVariants[] Variants =
         {
             new("Login", 192, 0),
-            new("Menu", 7, 0),
+            new("Menu", 8, 1),
             new("Styles", 4, 0),
             new("Records", 7, 0),
             new("Record", 10, 2),
@@ -48,7 +48,7 @@ namespace DanceLab.Core.Tests
             new("PreviewDone", 6, 1),
             new("Tutorial", 56, 12),
             new("SceneCheck", 42, 0),
-            new("SceneParams", 48, 0),
+            new("SceneParams", 22, 0),
             new("SceneSetup", 37, 1),
             new("Scene3d", 3, 0),
             new("Settings", 13, 0),
@@ -86,7 +86,6 @@ namespace DanceLab.Core.Tests
         {
             new(PreGameScreen.Login, "Confirm:LegacyHeadYes; Cancel:LegacyHeadNo"),
             new(PreGameScreen.SceneCheck, "Confirm:LegacyHeadYes; Cancel:LegacyHeadNo"),
-            new(PreGameScreen.SceneParams, "Confirm:LegacyHeadYes"),
             new(PreGameScreen.Profiles, "Cancel:LegacyCloseProfiles; Back:LegacyCloseProfiles"),
             new(PreGameScreen.ProfileEdit, "Cancel:LegacyCancelEditor; Back:LegacyCancelEditor"),
         };

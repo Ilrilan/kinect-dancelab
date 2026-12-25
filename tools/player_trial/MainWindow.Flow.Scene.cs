@@ -95,6 +95,15 @@ namespace PlayerTrial
             // SceneParams.Save, подъёмов у события не осталось; объявление события живёт до
             // задачи z, компиляцию держит читатель поля в PreGameChrome.SceneParams.cs
             preGame.SceneSetupRequested += StartSceneSetup; // «Настройка сцены» главного меню (S116, T109t2): у события остались подъёмы кивков вне меню (T111f5d2m)
+            // Читатель шага «Параметров сцены» (T111f4c, «Механизм» п.1): линза читает данные
+            // вида — сцены нет, шаг NoScene; полоса высоты — Height; иначе диагональ.
+            stepReaders.Register(PreGameScreen.SceneParams,
+                () => !preGame.HasScene ? "NoScene" : preGame.HeightBandOpen ? "Height" : "Diagonal");
+            // Условие входа на экран (T111f4c, правило связки): лямбда на данных вида,
+            // без новых членов ISceneFlowNode (образец: TutorialNext* в
+            // MainWindow.Flow.Misc.cs); регистрация SceneParamsHeightBand снята:
+            // константы у строк таблицы нет, полосу высоты читает читатель шага.
+            guards.Register(PreGameGuards.SceneParamsNoScene, step => !preGame.HasScene);
         }
 
         private void SubscribeSceneSetupFlow()
