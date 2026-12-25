@@ -76,6 +76,7 @@ namespace PlayerTrial
         // --- Общее состояние окна: читается и пишется через ILoginHost (шаблон выноса, пункт 3) ---
         private Stage stage { get => host.Stage; set => host.Stage = value; }
         private RitualState lastRitualState { get => host.LastRitualState; set => host.LastRitualState = value; }
+        private string ritualHint = string.Empty; // подсказка текущего тика счёта, её показывает действие строки результата (T111f4m)
         private PlayerSession? session => host.Session;
         private UiMode uiMode => host.UiMode;
         private Options opts => host.Opts;
@@ -362,6 +363,7 @@ namespace PlayerTrial
             var step = ritualCount.Step(dt, ritual, ritualT, ritualFinished, pose, hint, floor,
                 leaderT, remeasureProfileId != null, ritualMatch, profiles.Profiles);
             lastRitualState = step.State;
+            ritualHint = step.Hint;
             leaderT = step.LeaderT;
             if (step.HasFacing)
             {
@@ -379,8 +381,6 @@ namespace PlayerTrial
                 {
                     ritualFrameScene = frameScene; // кадр для калибровки в действии строки (T111f4)
                     flow.Emit(CommandKind.LoginOutcome, RitualOutcomes.Remeasured); // перезапись мерок окончена: путь решает строка шага Remeasure (T111f4)
-                    // T111f4m: строка события лежит на том шаге, где экран стоит в момент события, поэтому автомат должен прочитать прежний шаг до показа, а после действия строки линза читает новый шаг
-                    preGame.SetRitual(lastRitualState, ritualMatch, step.Hint);
                     return;
                 }
 
@@ -394,20 +394,17 @@ namespace PlayerTrial
                 saySink?.Invoke(DuoLoginText.SimilarityLine(string.Empty, ritualMatch));
                 journal?.Note("event", DuoLoginText.RecognitionLine("соло", ritualMatch)); // решение узнавания (T110ad2, контракт «Явные причины»)
                 flow.Emit(CommandKind.LoginOutcome, step.State.Phase == RitualPhase.Done ? RitualOutcomes.Done : RitualOutcomes.TimedOut); // исход счёта: путь решает строка шага (T111f4)
-                preGame.SetRitual(lastRitualState, ritualMatch, step.Hint);
                 return;
             }
             else if (step.Outcome == LoginRitualOutcome.GreetReady)
             {
                 journal?.Reason("часы: приветствие"); // вход выполняется сам по истечении GreetHoldSec (T110ad4); причина пишется до события (T111f4)
                 flow.Emit(CommandKind.LoginOutcome, RitualOutcomes.Greet); // приветствие готово: строка шага зовёт Login.Enter (T111f4)
-                preGame.SetRitual(lastRitualState, ritualMatch, step.Hint);
                 return;
             }
             else if (step.Outcome == LoginRitualOutcome.RestartDue)
             {
                 flow.Emit(CommandKind.LoginOutcome, RitualOutcomes.Restart); // перезапуск счёта: строка шага зовёт Login.RitualRestart (T111f4)
-                preGame.SetRitual(lastRitualState, ritualMatch, step.Hint);
                 return;
             }
 
@@ -420,7 +417,8 @@ namespace PlayerTrial
         // «Вход (экран Login)», поправка 25.12.2026 08:45). ---
 
         /// <summary>Действие Login.RitualRestart строки события LoginOutcome: перезапуск
-        /// счёта — то, что делала ветка RestartDue (S63).</summary>
+        /// счёта — то, что делала ветка RestartDue (S63). Действие показывает экрану
+        /// счёт заново (T111f4m).</summary>
         internal void RitualRestart()
         {
             ritual.Reset();
@@ -431,12 +429,15 @@ namespace PlayerTrial
             ritualRootPos = null;
             leaderT = 0;
             lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
+            preGame.SetRitual(lastRitualState, ritualMatch, string.Empty); // перезапуск показывает счёт заново (T111f4m)
         }
 
-        /// <summary>Действие Login.RitualResult строк события LoginOutcome: пусто — данные
+        /// <summary>Действие Login.RitualResult строк события LoginOutcome показывает
+        /// результат счёта экрану (окно переходит на шаг цели строки, T111f4m); данные
         /// исхода (мерки, совпадение, журнал, калибровка сцены) фича записала до события.</summary>
         internal void RitualResult()
         {
+            preGame.SetRitual(lastRitualState, ritualMatch, ritualHint);
         }
 
         /// <summary>Действие Login.Enter строк события LoginOutcome: вход узнанного профиля —
