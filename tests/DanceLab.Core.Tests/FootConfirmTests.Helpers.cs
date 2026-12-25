@@ -1,5 +1,5 @@
 // <summary>
-// Подтверждение ногой (specs/player/trial-gesture-menu-confirmation.md, S153, T153a):
+// Подтверждение ногой (specs/player/gesture-menu.md, S153, T153a):
 // чистый FootConfirmTracker без окна, 30 кадров в секунду (тик 1/30 с, как в
 // GestureTests). Позы — GestureDemo.Stance и GestureDemo.WithFootOut: в стойке
 // выдвижение SpineBase.Z − Ankle.Z равно 0, WithFootOut на metres даёт выдвижение
@@ -27,7 +27,7 @@ namespace DanceLab.Core.Tests
     }
 }
 // <summary>
-// Подтверждение ногой (specs/player/trial-gesture-menu-confirmation.md, S153, T153a):
+// Подтверждение ногой (specs/player/gesture-menu.md, S153, T153a):
 // чистый FootConfirmTracker без окна, 30 кадров в секунду (тик 1/30 с, как в
 // GestureTests). Позы — GestureDemo.Stance и GestureDemo.WithFootOut: в стойке
 // выдвижение SpineBase.Z − Ankle.Z равно 0, WithFootOut на metres даёт выдвижение

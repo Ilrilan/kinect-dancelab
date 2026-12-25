@@ -202,7 +202,7 @@ namespace DanceLab.Player
         internal static Style CreateDarkComboBoxItemStyle() => SettingsStyles.CreateDarkComboBoxItemStyle(); // тело в SettingsStyles (T111f8sl8)
 
         /// <summary>Применение настройки удержания и включателей способов (specs/player/
-        /// settings.md, S3, T110ae2; specs/player/trial-gesture-menu-confirmation.md, S156,
+        /// settings.md, S3, T110ae2; specs/player/gesture-menu.md, S156,
         /// T156): значение действует сразу — потребители читают его на каждом шаге; накопленные
         /// секунды приёмников показа сохраняются. Трекеры ритуала и наставник пересоздаются с
         /// новым удержанием: экран настроек открывается только из главного меню, ритуал в это

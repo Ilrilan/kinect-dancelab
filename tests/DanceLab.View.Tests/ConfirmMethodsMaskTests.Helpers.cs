@@ -1,6 +1,6 @@
 // Разборка T111f8u6: общие помощники исходного ConfirmMethodsMaskTests.cs.
 // T156 (S156): безоконная проверка маски способов подтверждения (specs/player/
-// trial-gesture-menu-confirmation.md, раздел Contract «Включатели способов в „Настройках“»):
+// gesture-menu.md, раздел Contract «Включатели способов в „Настройках“»):
 // реальный GestureController с демо-позами GestureDemo (как в GestureHoldTests и
 // GestureSideArmFootInputTests), журнал во временном каталоге. Выключенный способ не даёт
 // ни нажатия, ни события, ни строки ввода: кивок — ни нажатия цели, ни FreeNod; покачивание

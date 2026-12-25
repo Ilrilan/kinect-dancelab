@@ -37,7 +37,7 @@ namespace DanceLab.Player
         /// полосу прогресса и кнопки по состоянию ритуала, совпадению и режиму перезаписи.</summary>
         internal void UpdateLoginState()
         {
-            // вопрос «Играем вдвоём?» (trial-duel-change, T110z1, S1): показан вместо блока
+            // вопрос «Играем вдвоём?» (duel, T110z1, S1): показан вместо блока
             // состояния — цифра счёта, полоса прогресса и подсказка окна не рисуются; в режиме
             // перезаписи мерок вопроса нет
             if (chrome.LoginDuoConfirmOffer)
@@ -168,7 +168,7 @@ namespace DanceLab.Player
 
             ButtonsKey = key;
             chrome.loginButtons.Children.Clear();
-            // вопрос «Играем вдвоём?» (trial-duel-change, T110z1, S1): в ряду две кнопки, других
+            // вопрос «Играем вдвоём?» (duel, T110z1, S1): в ряду две кнопки, других
             // кнопок входа нет; кивок и покачивание ведут строки шагов (T111f4k2): Confirm
             // «Да, вдвоём», Cancel «Нет, один» с условием DuoConfirmOffer
             if (chrome.LoginDuoConfirmOffer)

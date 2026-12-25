@@ -4,7 +4,7 @@ using Xunit;
 namespace DanceLab.Capture.Tests
 {
     /// <summary>
-    /// Выбор тела для лица Kinect без сенсора (S132, specs/player/trial-scene-players.md): KinectPoseSource.FaceBindsToBody —
+    /// Выбор тела для лица Kinect без сенсора (S132, specs/player/scene.md): KinectPoseSource.FaceBindsToBody —
     /// чистое правило привязки лица из OnBodyFrame. FaceBodyId задан — лицо ведёт тело кадра с этим номером при любом
     /// числе людей (количество людей в решении не участвует); не задан — прежнее правило T110n: первое отслеживаемое
     /// тело кадра. Сама перепривязка FaceFrameSource.TrackingId требует сенсора — живьём, пометка «проверить с сенсором».

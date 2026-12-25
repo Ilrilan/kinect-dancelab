@@ -1,4 +1,4 @@
-// T155 + T110ah2b (specs/player/trial-gesture-menu-confirmation.md, разделы Contract
+// T155 + T110ah2b (specs/player/gesture-menu.md, разделы Contract
 // «Кнопка «Нет»» и «суффикс источника в строке activate»): без окна — для каждого экрана
 // до игры видимость кнопки «Нет» совпадает с PlayerFlow.ScreenHasCancel (клетка Cancel
 // в строке экрана или в строках его шагов, принцип «видимость — из таблицы, без второго

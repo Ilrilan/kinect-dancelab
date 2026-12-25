@@ -1,7 +1,7 @@
 namespace DanceLab.Core.Gestures
 {
     /// <summary>
-    /// Маска включённых способов подтверждения (specs/player/trial-gesture-menu-confirmation.md,
+    /// Маска включённых способов подтверждения (specs/player/gesture-menu.md,
     /// S156, T156): пять логических свойств — кивок, покачивание, вторая рука, нога, удержание
     /// курсора. Один тип для контроллера жестов (GestureController.Methods) и для проверок;
     /// окно — единственный писатель — собирает маску из TuningSettings при старте и в

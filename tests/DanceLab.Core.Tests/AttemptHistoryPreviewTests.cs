@@ -142,7 +142,7 @@ namespace DanceLab.Core.Tests
             Assert.False(AttemptHistory.HasRowWithSeq(null!, "fd052"));
         }
 
-        /// <summary>Попытка: время, итог и стиль переменные, остальное — поля раздела 2 trial-history.</summary>
+        /// <summary>Попытка: время, итог и стиль переменные, остальное — поля раздела 2 history.</summary>
         private static AttemptRecord A(DateTime t, double total, string style = "lock", string seq = "fd052")
         {
             return new AttemptRecord(t, seq, style, "basic", "3", "Metallic Funk", total, 2, 0.8, 120.5, 1.0, true);

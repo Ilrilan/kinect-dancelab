@@ -5,7 +5,7 @@ using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
-    /// <summary>Состояния снимков входа вдвоём (duel, trial-duel-change): лестница ApplyStartup.</summary>
+    /// <summary>Состояния снимков входа вдвоём (duel): лестница ApplyStartup.</summary>
     internal static class StartupDuoShots
     {
         internal static bool Apply(MainWindow window, string preGameState)
@@ -32,7 +32,7 @@ namespace DanceLab.Player
             }
             else if (preGameState == "login-duo-confirm")
             {
-                // снимок вопроса «Играем вдвоём?» (trial-duel-change, T110z1, S16): демо
+                // снимок вопроса «Играем вдвоём?» (duel, T110z1, S16): демо
                 // ритуала с двумя демо-людьми зацепкой LoginDemoPeople, экран входа, тик
                 // входа напрямую (UpdateLoginMode + StepRitual, как у состояний ритуала S71)
                 // без общего UpdateRitual — вопрос показан, счёт одного не идёт, часы стоят

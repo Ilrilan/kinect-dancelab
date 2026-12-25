@@ -38,20 +38,20 @@ namespace DanceLab.Player
         public string LoginDuoRightLine => duoRightLine.Text;
         /// <summary>Кнопка «Играть вдвоём» входа вдвоём; не показана — null (T107c).</summary>
         public Button? LoginDuoPlayButton => duoLoginView.LoginOn && loginDuoPanelView.DuoPlayButton.Visibility == Visibility.Visible ? loginDuoPanelView.DuoPlayButton : null;
-        /// <summary>Кнопка «Да, вдвоём» вопроса входа; вопрос не показан — null (trial-duel-change,
+        /// <summary>Кнопка «Да, вдвоём» вопроса входа; вопрос не показан — null (duel,
         /// T110z1; условие вопроса — свойство LoginDuoConfirmOffer, T110g3).</summary>
         public Button? LoginDuoConfirmButton => LoginDuoConfirmOffer
             && loginDuoPanelView.DuoConfirmButton.Visibility == Visibility.Visible ? loginDuoPanelView.DuoConfirmButton : null;
-        /// <summary>Кнопка «Нет, один» вопроса входа; вопрос не показан — null (trial-duel-change,
+        /// <summary>Кнопка «Нет, один» вопроса входа; вопрос не показан — null (duel,
         /// T110z1; условие вопроса — свойство LoginDuoConfirmOffer, T110g3).</summary>
         public Button? LoginDuoDeclineButton => LoginDuoConfirmOffer
             && loginDuoPanelView.DuoDeclineButton.Visibility == Visibility.Visible ? loginDuoPanelView.DuoDeclineButton : null;
-        /// <summary>Заголовок вопроса «Играем вдвоём?» — для проверок (trial-duel-change, T110z1;
+        /// <summary>Заголовок вопроса «Играем вдвоём?» — для проверок (duel, T110z1;
         /// условие вопроса — свойство LoginDuoConfirmOffer, T110g3); вопрос не показан — пусто.</summary>
         public string LoginDuoConfirmHeading => LoginDuoConfirmOffer
             ? loginHeading.Text
             : string.Empty;
-        /// <summary>Подсказка вопроса «Играем вдвоём?» — для проверок (trial-duel-change, T110z1;
+        /// <summary>Подсказка вопроса «Играем вдвоём?» — для проверок (duel, T110z1;
         /// условие вопроса — свойство LoginDuoConfirmOffer, T110g3); вопрос не показан — пусто.</summary>
         public string LoginDuoConfirmNote => LoginDuoConfirmOffer
             ? loginNote.Text
@@ -60,7 +60,7 @@ namespace DanceLab.Player
         public Button? LoginDuoLeftSoloButton => duoLoginView.LoginOn ? loginDuoPanelView.DuoLeftSoloButton : null;
         /// <summary>Режим входа вдвоём: сцена и блок состояния на две строки (duel, раздел 4, T107c2).</summary>
         public bool LoginDuoMode => duoLoginView.LoginOn;
-        /// <summary>Показан вопрос «Играем вдвоём?» на одиночном входе (trial-duel-change, T110z1):
+        /// <summary>Показан вопрос «Играем вдвоём?» на одиночном входе (duel, T110z1):
         /// в режиме вдвоём и в перезаписи мерок вопрос не рисуется.</summary>
         public bool LoginDuoConfirmOffer => loginDuoConfirmOffer && !duoLoginView.LoginOn && !remeasureMode;
         /// <summary>Карточка создания открыта для места входа вдвоём (duel, раздел 4, T107c3).</summary>
@@ -159,7 +159,7 @@ namespace DanceLab.Player
         /// <summary>«Войти вдвоём» на одиночном входе (duel, раздел 4, T107c2): счёт
         /// окончен и в кадре два человека и больше — кнопка рядом с кнопками результата.</summary>
         public void SetDuoJoinOffer(bool on) => duoLoginView.SetDuoJoinOffer(on);
-        /// <summary>Вопрос «Играем вдвоём?» на одиночном входе (trial-duel-change, T110z1, S1):
+        /// <summary>Вопрос «Играем вдвоём?» на одиночном входе (duel, T110z1, S1):
         /// в кадре двое и больше, счёт одного не окончен, явного ответа ещё не было. Повторный
         /// вызов с тем же значением ничего не меняет.</summary>
         public void SetDuoConfirmOffer(bool on)
@@ -244,7 +244,7 @@ namespace DanceLab.Player
         /// диспетчер входа, вопрос на одиночном входе и свойства проверок; свойство внутреннее —
         /// его будут читать типы следующих шагов этой части.</summary>
         internal DuoLoginStateView duoLoginView => duoLoginViewField ??= new DuoLoginStateView(this);
-        /// <summary>Вопрос «Играем вдвоём?» на одиночном входе (trial-duel-change, T110z1): в кадре
+        /// <summary>Вопрос «Играем вдвоём?» на одиночном входе (duel, T110z1): в кадре
         /// двое и больше, счёт одного не окончен; вход вдвоём только после явного «да». В режиме
         /// перезаписи мерок и в режиме вдвоём вопрос не рисуется.</summary>
         private bool loginDuoConfirmOffer;

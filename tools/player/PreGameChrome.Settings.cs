@@ -1,6 +1,6 @@
 // PreGameChrome.Settings.cs — настройки: время удержания и включатели способов.
 // Удержание перенесено из PreGameChrome.cs (T111f5d1, T110ae3); включатели способов (S156,
-// T156, specs/player/trial-gesture-menu-confirmation.md): вторая страница экрана «Настройки»,
+// T156, specs/player/gesture-menu.md): вторая страница экрана «Настройки»,
 // шесть строк «подпись + кнопка-переключатель „вкл“/„выкл“», кнопки страниц «‹» и «›»
 // (состояние страницы — в chrome, экран открывается на первой), кнопки подают команды
 // таблицы (T111f5d2h: шаги удержания, страницы, включатели), ошибка «нельзя выключить всё» вместо
@@ -26,7 +26,7 @@ namespace DanceLab.Player
 {
     /// <summary>
     /// Часть класса PreGameChrome: настройки (specs/player/settings.md,
-    /// specs/player/trial-gesture-menu-confirmation.md). Удержание — specs/player/
+    /// specs/player/gesture-menu.md). Удержание — specs/player/
     /// settings.md; включатели способов — S156, T156. Реализует поверхность показа
     /// фичи настроек ISettingsView (T111f5b): члены уже открыты, доступность не менялась.
     /// </summary>

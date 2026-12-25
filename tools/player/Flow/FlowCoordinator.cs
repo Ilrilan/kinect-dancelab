@@ -54,7 +54,7 @@ namespace DanceLab.Player
         }
 
         /// <summary>Программный переход, которого в таблице нет (specs/player/debug-journal.md,
-        /// строка flow; specs/player/trial-scene-players.md, «Возврат в начало», T131b2): пишет ту же
+        /// строка flow; specs/player/scene.md, «Возврат в начало», T131b2): пишет ту же
         /// строку flow «<откуда>.Name → <куда>.Name; Program; <причина>», таблицу не спрашивает, а
         /// переход пишет в автомат тем же Jump (T111f3c1b); окончания «окно осталось» нет — показ
         /// экрана окно проверяет само.</summary>

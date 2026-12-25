@@ -141,7 +141,7 @@ namespace DanceLab.Player
         /// <summary>Смена режима входа по числу людей (duel, раздел 4, T107c2) — тело в LoginEntryStep (T111f8lf4).</summary>
         internal void UpdateLoginMode(double dt) => entry.UpdateLoginMode(dt);
 
-        /// <summary>Число людей на входе ведёт вопрос и «Войти вдвоём» (trial-duel-change, T110z1) — тело в LoginEntryStep (T111f8lf4).</summary>
+        /// <summary>Число людей на входе ведёт вопрос и «Войти вдвоём» (duel, T110z1) — тело в LoginEntryStep (T111f8lf4).</summary>
         internal void ApplyLoginPeople(int people) => entry.ApplyLoginPeople(people);
 
         /// <summary>Смена режима входа (duel, раздел 4, T107c2) — тело в LoginEntryStep (T111f8lf4).</summary>

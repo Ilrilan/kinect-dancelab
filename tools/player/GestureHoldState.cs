@@ -5,7 +5,7 @@ using DanceLab.Core.Gestures;
 namespace DanceLab.Player
 {
     /// <summary>
-    /// Удержание курсора на цели (specs/player/trial-gesture-menu-confirmation.md S154, T154a):
+    /// Удержание курсора на цели (specs/player/gesture-menu.md S154, T154a):
     /// пока курсор в ореоле одной цели HoldSec из настроек игры, цель нажимается тем же путём,
     /// что кивок (Activate) с источником «hold»; чтобы нажать ту же цель ещё раз, курсор уводят
     /// и наводят снова. Без наведённой цели удержание ничего не делает; листанию у края не

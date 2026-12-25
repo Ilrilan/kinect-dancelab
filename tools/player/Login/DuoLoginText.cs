@@ -188,7 +188,7 @@ namespace DanceLab.Player
         /// <summary>Пояснение блока входа вдвоём: подсказка про ответ головой (T110aa, S25) — когда хоть одно место закончило счёт.</summary>
         public static string PanelNote(bool noSensor, bool anyFinished) => noSensor ? NoSensorNote : (anyFinished ? AnswerHint : string.Empty);
 
-        /// <summary>Предложение входа по числу людей (trial-duel-change, T110z1): null — ничего не менять (двое и больше, счёт не окончен,
+        /// <summary>Предложение входа по числу людей (duel, T110z1): null — ничего не менять (двое и больше, счёт не окончен,
         /// отказ уже был); иначе «Войти вдвоём» и вопрос. Отказ сбрасывается только при людях меньше двух — это решает фича.</summary>
         public static (bool JoinOffer, bool ConfirmOffer)? DuoOfferFor(int people, bool soloDone, bool declined, bool noRemeasure)
         {

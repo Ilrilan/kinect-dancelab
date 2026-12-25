@@ -1,5 +1,5 @@
 // Regression/DuoLoginHeadAnswersRegression.cs — сегмент «ответ головой и голосом за своё
-// место на входе вдвоём» прогона duo (T110aa, trial-login-no-mouse-change, S17-S27, нарезка
+// место на входе вдвоём» прогона duo (T110aa, duel, S17-S27, нарезка
 // DuoRegression.cs, T111f8sr10, specs/player/architecture.md): голос «нет» при двух
 // готовых местах ничего не делает; кивок места с предложением подтверждает «Это я»,
 // покачивание открывает выбор профиля; кивок места без совпадения открывает создание профиля;
@@ -41,7 +41,7 @@ namespace DanceLab.Player
 
         public void Run(double step)
         {
-            // --- Новые шаги T110aa (trial-login-no-mouse-change, S17-S27): ответ головой
+            // --- Новые шаги T110aa (duel, S17-S27): ответ головой
             // за своё место и голосом. Состояния мест шаги ставят так же, как прежние
             // шаги 7-10: duoDemoMatchKind и прогон счёта. Кивок и покачивание места
             // подаются зацепкой DriveDuoHead с позами GestureDemo.Stance() и сдвигом

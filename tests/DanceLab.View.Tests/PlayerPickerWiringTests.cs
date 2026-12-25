@@ -12,7 +12,7 @@ using Xunit.Abstractions;
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка проводки PlayerPicker в окне (specs/player/trial-scene-players.md,
+    /// Безоконная проверка проводки PlayerPicker в окне (specs/player/scene.md,
     /// «Окно и захват», S131, T131b1). Чистые функции окна:
     /// - CollectPeople: люди кадра для пикера — корень сырого кадра (глубина — модуль Z, как в
     ///   NearestUserId; X — сырой, без знака экрана), позы нет — мерки null, корня нет — человека нет;

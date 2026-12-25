@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace DanceLab.Core.Play
 {
-    /// <summary>Вид места входа вдвоём (specs/player/trial-login-no-mouse-change.md, «Ядро»):
+    /// <summary>Вид места входа вдвоём (specs/player/duel.md, «Ядро»):
     /// Counting — счёт не окончен, Profile — узнан или за местом закреплён профиль,
     /// Suggest — предложение («похоже, вы»), NoMatch — без совпадения («выберите профиль»).</summary>
     public enum DuoPlaceKind
@@ -21,7 +21,7 @@ namespace DanceLab.Core.Play
         NoMatch,
     }
 
-    /// <summary>Действие правила ответов входа вдвоём (specs/player/trial-login-no-mouse-change.md,
+    /// <summary>Действие правила ответов входа вдвоём (specs/player/duel.md,
     /// «Ядро»); исполняется теми же методами окна, что и кнопки места.</summary>
     public enum DuoLoginActionKind
     {
@@ -48,7 +48,7 @@ namespace DanceLab.Core.Play
     }
 
     /// <summary>Состояние одного места входа вдвоём: вид и флаг показанного вопроса
-    /// «войти одному?» (specs/player/trial-login-no-mouse-change.md, «Ядро»).</summary>
+    /// «войти одному?» (specs/player/duel.md, «Ядро»).</summary>
     public sealed class DuoPlaceState
     {
         public DuoPlaceState(DuoPlaceKind kind, bool soloAsked)
@@ -84,7 +84,7 @@ namespace DanceLab.Core.Play
 
     /// <summary>
     /// Правило ответов входа вдвоём — чистая функция без WPF и сенсора
-    /// (specs/player/trial-login-no-mouse-change.md, «Ядро», S18-S23): каждый отвечает
+    /// (specs/player/duel.md, «Ядро», S18-S23): каждый отвечает
     /// головой за своё место; голос «да» и «нет» действует только там, где ответ
     /// однозначен. Тест — на каждую строку таблицы (DuoLoginAnswersTests).
     /// </summary>

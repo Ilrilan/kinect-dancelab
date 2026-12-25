@@ -1,7 +1,7 @@
 // Разборка T111f8u6: общие помощники исходного GestureSideArmFootInputTests.cs.
 // T110ah2 + T153b: безоконная проверка новых способов подтверждения (specs/player/
-// gesture-menu-change.md, «Окно: слой жестов»; specs/player/trial-gesture-menu-
-// confirmation.md, S153 «Подача в игру»): реальный GestureController с демо-позами
+// gesture-menu-change.md, «Окно: слой жестов»; specs/player/gesture-menu.md,
+// S153 «Подача в игру»): реальный GestureController с демо-позами
 // GestureDemo.WithSideArm и GestureDemo.WithFootOut (трекеры GestureTracker и
 // FootConfirmTracker — как в окне) подаёт SideArm и Foot в GestureInput. Вторая рука без
 // цели → Confirm(Gesture), с наведённой целью → Activated с целью и Click по кнопке без

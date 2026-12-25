@@ -6,7 +6,7 @@ namespace DanceLab.Core.Play
     // T111f8sa2: вынесено из PlayerPicker.cs без изменений кода; слоты и совпадение
     // со сложениями входят параметрами и через BuildMatcher.
 
-    /// <summary>Новичок в центре зоны (specs/player/trial-scene-players.md, «Ядро»):
+    /// <summary>Новичок в центре зоны (specs/player/scene.md, «Ядро»):
     /// пока своего (игрока, при двух сложениях — и второго) нет, человек, не совпадающий
     /// со сложениями, стоящий в центре зоны (|X| не больше CenterHalfWidthM) дольше
     /// NewcomerSec, — новичок; игра возвращает его в начало.</summary>

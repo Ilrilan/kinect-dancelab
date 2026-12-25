@@ -1,5 +1,5 @@
 // T131b2+T111f3c1b: безоконная проверка программного перехода (specs/player/debug-journal.md,
-// строка flow, NoteProgram; specs/player/trial-scene-players.md, «Возврат в начало»):
+// строка flow, NoteProgram; specs/player/scene.md, «Возврат в начало»):
 // строка «<откуда>.Name → <куда>.Name; Program; <причина>» через Note("flow", …), без
 // окончания «окно осталось»; таблицу не спрашивает, а переход пишет в автомат тем же
 // Jump (T111f3c1b); журнала нет (null) — исключений нет. ReturnToStart без окна не зовётся

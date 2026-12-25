@@ -5,7 +5,7 @@ namespace DanceLab.Core.Play
 {
     // T111f8sa2: вынесено из PlayerPicker.cs без изменений кода.
 
-    /// <summary>Чистые помощники пикера по кадру (specs/player/trial-scene-players.md,
+    /// <summary>Чистые помощники пикера по кадру (specs/player/scene.md,
     /// «Ядро»): дедупликация людей, поиск по идентификатору, порядок ближайства к сенсору.</summary>
     internal static class FrameOps
     {

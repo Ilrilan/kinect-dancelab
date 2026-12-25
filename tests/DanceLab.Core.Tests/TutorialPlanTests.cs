@@ -1,4 +1,4 @@
-// T157 (S157, specs/player/trial-gesture-menu-confirmation.md, раздел Contract «Обучение по
+// T157 (S157, specs/player/gesture-menu.md, раздел Contract «Обучение по
 // способам»): порядок шагов обучения — чистая функция ядра GestureLeader.TutorialPlan по маске
 // включённых способов (ConfirmMethods, T156): Point, по каждому включённому способу «да» в
 // порядке кивок, вторая рука, нога, удержание, по каждому включённому способу «нет»

@@ -59,7 +59,7 @@ namespace DanceLab.Player
         private bool returningToStart;
 
 
-        /// <summary>Подача кадра пикеру (specs/player/trial-scene-players.md, «Окно и захват», S131, T131b1):
+        /// <summary>Подача кадра пикеру (specs/player/scene.md, «Окно и захват», S131, T131b1):
         /// люди кадра с мерками и время сессии; дальше окно читает только его выходы (PlayerId и др.).
         /// Сессии или кадра нет — пикер не зовётся (нет ни людей, ни времени). Подмена прогоном
         /// (playerPickerFeed, T131b2): вместо людей кадра идёт список прогона, время — аргумент.

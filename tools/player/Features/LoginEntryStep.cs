@@ -139,7 +139,7 @@ namespace DanceLab.Player
             duoSoloAsked[0] = false; // вопрос «войти одному?» не переживает сброс входа (T110aa, S21)
             duoSoloAsked[1] = false;
             preGame.SetLoginDuoCreateMode(false);
-            duoConfirmDeclined = false; // отказ не переживает сброс входа (trial-duel-change, T110z1)
+            duoConfirmDeclined = false; // отказ не переживает сброс входа (duel, T110z1)
             preGame.SetDuoConfirmOffer(false); // вопрос «Играем вдвоём?» скрыт (T110z1)
             preGame.SetLoginDuo(false);
         }
@@ -188,7 +188,7 @@ namespace DanceLab.Player
         }
 
         /// <summary>Смена режима входа по числу людей (duel, раздел 4, T107c2; дельта
-        /// trial-duel-change, T110z1): самопереключения больше нет — при двух и больше в кадре
+        /// duel, T110z1): самопереключения больше нет — при двух и больше в кадре
         /// показывается вопрос «Играем вдвоём?», вход вдвоём начинается только явным «да».
         /// Число людей: в живой игре — число людей кадра сессии; в демо — зацепка
         /// LoginDemoPeople, когда она задана; демо без зацепки метод не ведёт.</summary>
@@ -208,7 +208,7 @@ namespace DanceLab.Player
             ApplyLoginPeople(session?.Latest?.Users.Count ?? 0);
         }
 
-        /// <summary>Число людей на входе ведёт вопрос и «Войти вдвоём» (trial-duel-change, T110z1):
+        /// <summary>Число людей на входе ведёт вопрос и «Войти вдвоём» (duel, T110z1):
         /// двое и больше при неоконченном счёте — вопрос, если «нет» ещё не отвечали; режим входа
         /// не меняется (S14). Счёт окончен — «Войти вдвоём» рядом с кнопками результата, как в
         /// Revision 1, вопрос не показывается. Меньше двух — вопрос и «Войти вдвоём» скрыты,
@@ -217,7 +217,7 @@ namespace DanceLab.Player
         {
             if (preGame.LoginDuoMode)
             {
-                return; // вход вдвоём уже начат: число людей вопрос не ведёт (trial-duel-change, T110z1)
+                return; // вход вдвоём уже начат: число людей вопрос не ведёт (duel, T110z1)
             }
 
             var soloDone = lastRitualState.Phase == RitualPhase.Done || lastRitualState.Phase == RitualPhase.TimedOut;
@@ -250,7 +250,7 @@ namespace DanceLab.Player
             ritualT = 0;
             leaderT = 0;
             ResetDuoLogin(); // парные счёты и строки мест — с чистого листа
-            duoConfirmDeclined = false; // отказ не переживает смену режима (trial-duel-change, T110z1)
+            duoConfirmDeclined = false; // отказ не переживает смену режима (duel, T110z1)
             preGame.SetDuoConfirmOffer(false); // вопрос скрыт в обоих режимах входа (T110z1)
             preGame.SetLoginDuo(toDuo);
             if (!toDuo)

@@ -121,7 +121,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(6) Двое в кадре при неоконченном счёте показывают вопрос «Играем
-        /// вдвоём?» без самопереключения (trial-duel-change, T110z1, S16).</summary>
+        /// вдвоём?» без самопереключения (duel, T110z1, S16).</summary>
         [Fact]
         public void UpdateLoginMode_TwoPeopleBeforeDone_ShowsQuestion()
         {

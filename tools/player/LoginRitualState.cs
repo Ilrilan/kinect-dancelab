@@ -76,7 +76,7 @@ namespace DanceLab.Player
 
                 if (chrome.LoginDuoConfirmOffer)
                 {
-                    return "Question"; // вопрос «Играем вдвоём?» (trial-duel-change, T110z1)
+                    return "Question"; // вопрос «Играем вдвоём?» (duel, T110z1)
                 }
 
                 if (chrome.LoginDuoMode)

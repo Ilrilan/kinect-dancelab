@@ -3,7 +3,7 @@
 // полосы мест, ряды строк, ряды кнопок результата, панель и её место в блоке состояния);
 // блок состояния приходит параметром от LoginStateBlockView, помощники класса
 // BuildDuoSideRow и MakeDuoBar — делегатами. Спека: specs/player/duel.md
-// (раздел 4, T107c, T107c2), trial-duel-change (T110z1), T111f5d2e.
+// (раздел 4, T107c, T107c2), duel (T110z1), T111f5d2e.
 
 using System;
 using System.Windows;
@@ -61,7 +61,7 @@ namespace DanceLab.Player
             FlowDecl.SetKind(_duoPlayButton, CommandKind.Press);
             FlowDecl.SetTarget(_duoPlayButton, Targets.DuoPlay);
 
-            // кнопки вопроса «Играем вдвоём?» (trial-duel-change, T110z1): постоянные, как кнопки
+            // кнопки вопроса «Играем вдвоём?» (duel, T110z1): постоянные, как кнопки
             // мест; ряд входа перестраивается каждым тиком ритуала, команды у кнопок постоянные
             _duoConfirmButton = GameButtons.MakePrimaryButton("Да, вдвоём", 200);
             _duoConfirmButton.Margin = new Thickness(0, 0, 12, 0);
@@ -97,10 +97,10 @@ namespace DanceLab.Player
         /// <summary>«Играть вдвоём»: за обоими местами закреплены профили (T107c2).</summary>
         public Button DuoPlayButton => _duoPlayButton;
 
-        /// <summary>«Да, вдвоём» вопроса (trial-duel-change, T110z1).</summary>
+        /// <summary>«Да, вдвоём» вопроса (duel, T110z1).</summary>
         public Button DuoConfirmButton => _duoConfirmButton;
 
-        /// <summary>«Нет, один» вопроса (trial-duel-change, T110z1).</summary>
+        /// <summary>«Нет, один» вопроса (duel, T110z1).</summary>
         public Button DuoDeclineButton => _duoDeclineButton;
 
         /// <summary>Полоса прогресса левого места (T107c).</summary>

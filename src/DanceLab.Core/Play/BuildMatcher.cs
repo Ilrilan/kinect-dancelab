@@ -7,7 +7,7 @@ namespace DanceLab.Core.Play
     // T111f8sa2: вынесено из PlayerPicker.cs без изменений кода; константы BuildCompareSec
     // и PlayerBuildMatchAt остались публичными на PlayerPicker.
 
-    /// <summary>Совпадение сложения (specs/player/trial-scene-players.md, «Ядро»): окна
+    /// <summary>Совпадение сложения (specs/player/scene.md, «Ядро»): окна
     /// валидных мерок людей за последние BuildCompareSec против известных сложений, заданных
     /// игрой (ноль, один или два набора мерок). Совпадение — медиана валидных мерок человека
     /// за окно, ProfileMatcher.Similarity не меньше PlayerBuildMatchAt. Известные сложения

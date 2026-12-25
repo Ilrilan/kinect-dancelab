@@ -3,7 +3,7 @@ using DanceLab.Core.Reconstruction;
 
 namespace DanceLab.Core.Gestures
 {
-    /// <summary>Нога, выдвинутая вперёд для подтверждения (specs/player/trial-gesture-menu-confirmation.md, S153).</summary>
+    /// <summary>Нога, выдвинутая вперёд для подтверждения (specs/player/gesture-menu.md, S153).</summary>
     public enum FootSide
     {
         /// <summary>Ни одна нога не выдвинута (или поза не позволяет определить).</summary>

@@ -8,7 +8,7 @@ using static DanceLab.Core.Tests.FootConfirmHelpers;
 namespace DanceLab.Core.Tests
 {
     /// <summary>
-    /// Подтверждение выдвинутой ноги (specs/player/trial-gesture-menu-confirmation.md, S153, T153a): удержание FootOutHoldSec 1,2 с даёт одно подтверждение на сторону (кадр 36 при 30 кадрах в секунду), повторное только после возврата ноги, в том числе через транзитную зону. Выделено из FootConfirmTests.cs при дроблении, T111f8u5.
+    /// Подтверждение выдвинутой ноги (specs/player/gesture-menu.md, S153, T153a): удержание FootOutHoldSec 1,2 с даёт одно подтверждение на сторону (кадр 36 при 30 кадрах в секунду), повторное только после возврата ноги, в том числе через транзитную зону. Выделено из FootConfirmTests.cs при дроблении, T111f8u5.
     /// </summary>
     public class FootConfirmTests
     {

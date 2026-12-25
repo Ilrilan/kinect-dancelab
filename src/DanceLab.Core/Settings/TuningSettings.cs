@@ -6,7 +6,7 @@ namespace DanceLab.Core.Settings
     /// <summary>
     /// Настройка игры: время удержания позы и жеста (specs/player/settings.md, Contract,
     /// раздел «Ядро») и включатели способов подтверждения (specs/player/
-    /// trial-gesture-menu-confirmation.md, S156, T156). <see cref="HoldSec"/> всегда в границах
+    /// gesture-menu.md, S156, T156). <see cref="HoldSec"/> всегда в границах
     /// MinHoldSec..MaxHoldSec; шесть логических полей (Nod, Shake, SideArm, Foot, CursorHold,
     /// Voice) по умолчанию включены. Единственное число умолчания — DefaultHoldSec (S5).
     /// Правило сохранения живёт здесь: <see cref="HasConfirmMethod"/> — включён хотя бы один

@@ -13,7 +13,7 @@ namespace DanceLab.Player
     internal static class FaceAngleReader
     {
         /// <summary>
-        /// Углы лица из кадра сенсора (S132, specs/player/trial-scene-players.md; правка правила T110n):
+        /// Углы лица из кадра сенсора (S132, specs/player/scene.md; правка правила T110n):
         /// faceBodyId задан и в кадре есть ключ faceBodyId — истинно, когда сцена привязывает лицо к этому
         /// телу (ключ faceBodyId рядом с углами ставит KinectPoseSource) и несёт faceTracked = true и
         /// конечные faceYawDeg и facePitchDeg (значения лежат как double, float или строка); кадр без

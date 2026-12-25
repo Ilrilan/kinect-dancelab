@@ -217,7 +217,7 @@ namespace DanceLab.View.Tests
                 DuoLoginText.PanelNote(false, true));
         }
 
-        /// <summary>Предложение входа по числу людей: четыре ветки (trial-duel-change, T110z1, T111f8ai).</summary>
+        /// <summary>Предложение входа по числу людей: четыре ветки (duel, T110z1, T111f8ai).</summary>
         [Fact]
         public void DuoOfferFor_FourBranches()
         {

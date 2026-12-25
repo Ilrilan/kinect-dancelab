@@ -21,15 +21,15 @@ namespace DanceLab.Player
     /// Владелец жестового курсора (specs/player/architecture.md, принципы 2 и 3, T111f2a):
     /// строки журнала о курсоре, голове и наведении пишет он сам — JournalCursor, JournalHead,
     /// WriteSensorLine, наблюдатель hover. Альтернативные подтверждения — тоже его события
-    /// (specs/player/gesture-menu-change.md T110ah2; specs/player/trial-gesture-menu-confirmation.md
+    /// (specs/player/gesture-menu-change.md T110ah2; specs/player/gesture-menu.md
     /// S153, T153b): вторая рука в сторону (фронт SideArmConfirmCount трекера) и нога
     /// (свой FootConfirmTracker, Update позой того же вызова); с наведённой целью правая нога
     /// и вторая рука нажимают её тем же путём, что кивок, иначе — события SideArm и Foot
 /// со стороной, команды из них подаёт GestureInput. Строки ввода side-arm и foot пишет
-/// контроллер. Удержание курсора в ореоле цели (specs/player/trial-gesture-menu-confirmation.md
+/// контроллер. Удержание курсора в ореоле цели (specs/player/gesture-menu.md
 /// S154, T154a): состояние HoldTarget, HoldElapsedSec, HoldProgress, HoldArmed — время
 /// HoldSec ставит окно из настроек; строку ввода hold пишет контроллер.
-/// Включатели способов (specs/player/trial-gesture-menu-confirmation.md, S156, T156):
+/// Включатели способов (specs/player/gesture-menu.md, S156, T156):
 /// Methods — маска ConfirmMethods, окно собирает её из настроек; временно сужают её
 /// фичи обучения (через ITutorialGestures) и настроек (напрямую);
 /// выключенный способ не даёт ни нажатия, ни события, ни строки ввода.

@@ -5,7 +5,7 @@ using Xunit;
 
 namespace DanceLab.Core.Tests
 {
-    /// <summary>Включатели способов в настройках игры (specs/player/trial-gesture-menu-confirmation.md,
+    /// <summary>Включатели способов в настройках игры (specs/player/gesture-menu.md,
     /// S156, T156): хранилище читает и пишет шесть полей в том же tuning.json (camelCase), старый
     /// файл без полей — и демонстрационный tuning-demo.json регрессий, где новых полей нет —
     /// читается как все включены; HasConfirmMethod по таблице: один включённый из способов «да»

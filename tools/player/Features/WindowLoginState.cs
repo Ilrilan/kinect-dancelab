@@ -32,7 +32,7 @@ namespace DanceLab.Player
         /// потери (S8, T107f): сенсор мог выдать вернувшемуся человеку новый идентификатор.</summary>
         public const int DuoDemoReturnId = 9003;
 
-        /// <summary>Отказ на вопросе «Играем вдвоём?» (trial-duel-change, T110z1, S13): «нет»
+        /// <summary>Отказ на вопросе «Играем вдвоём?» (duel, T110z1, S13): «нет»
         /// запоминается, пока в кадре двое и больше; людей меньше двух — сбрасывается, вопрос
         /// появится снова (S14).</summary>
         public bool DuoConfirmDeclined { get; set; }
@@ -84,7 +84,7 @@ namespace DanceLab.Player
         /// </summary>
         public Action<string>? SaySink { get; set; }
 
-        /// <summary>Зацепка проверок без сенсора (trial-duel-change, T110z1, S16): число людей на
+        /// <summary>Зацепка проверок без сенсора (duel, T110z1, S16): число людей на
         /// экране входа в демо — его ведут UpdateLoginMode и StepRitual; −1 (по умолчанию) — число
         /// людей не подменяется, демо-вход ведут состояния снимков и регрессия, как прежде.</summary>
         public int LoginDemoPeople { get; set; } = -1;

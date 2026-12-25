@@ -10,7 +10,7 @@ using Xunit;
 namespace DanceLab.View.Tests
 {
     /// <summary>
-    /// Безоконная проверка ответов на входе вдвоём (trial-login-no-mouse-change,
+    /// Безоконная проверка ответов на входе вдвоём (duel,
     /// T110aa, S23; T111f4 вход вдвоём; «Безоконные тесты»): экран PreGameChrome строится
     /// в корне Grid 1320 на 780 в потоке STA без создания окна, как в LoginDuoConfirmTests.
     /// Факты из кода (T111f4, «Механизм» п. 7):
