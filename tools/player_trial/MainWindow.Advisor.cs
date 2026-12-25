@@ -78,5 +78,17 @@ namespace PlayerTrial
         Options IHistoryHost.Opts => opts;
 
         double IHistoryHost.SpeedFactor => speedFactor;
+
+        // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
+        private TrialScore? lastScore { get => soloBody.LastScore; set => soloBody.LastScore = value; }
+        /// <summary>Попытка в ходу (specs/player/trial-history.md, раздел 2, T103c): поднимается на
+        /// первом оценённом кадре (где копится coverageSum); гасится после каждой записи в историю,
+        /// в RestartFromZero и при загрузке записи. Состояние одного игрока — soloBody (T107d).</summary>
+        private bool attemptOpen { get => soloBody.AttemptOpen; set => soloBody.AttemptOpen = value; }
+        /// <summary>Модель советов запускается сама только в обычной игре: в состояниях снимков
+        /// (--game-state) и в регрессиях раздел показывает шаблонную фразу без запуска модели
+        /// (trial-history, S12, T103d2b); в регрессии pregame модель включает явный шаг
+        /// --live-advisor (AdvisorOpenAndAsk напрямую).</summary>
+        private bool AdvisorAutoEnabled => opts.GameState == null && opts.Regress == null;
     }
 }

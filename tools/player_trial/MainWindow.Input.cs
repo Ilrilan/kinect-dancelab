@@ -980,5 +980,50 @@ namespace PlayerTrial
         // снимков. Когда поле переедет к владельцу, поменяется только эта строка — водители зовут
         // IGameChecks. ---
         void IGameChecks.SetGesturesFrozen(bool value) => gesturesFrozen = value;
+
+        // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
+        internal readonly TextBlock status = new TextBlock { Foreground = Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0), MaxWidth = 640, TextTrimming = TextTrimming.CharacterEllipsis }; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
+        /// <summary>Игровое оформление (S50-S56): полосы HUD и слой над сценой; в отладке скрыты.</summary>
+        internal readonly GameChrome game = new GameChrome(); // internal: Regression/CatalogBrowseRegression (К16-cat1)
+        /// <summary>Место, ждущее выбор профиля на экране профилей (T107c2): 0 — левое, 1 — правое.</summary>
+        private int? duoSlotChoosing { get => Profiles.duoSlotChoosing; set => Profiles.duoSlotChoosing = value; }
+        /// <summary>Место, ждущее новый профиль на карточке создания (T107c2): 0 — левое, 1 — правое.</summary>
+        private int? duoSlotCreating { get => Profiles.duoSlotCreating; set => Profiles.duoSlotCreating = value; }
+        /// <summary>Часы мест жестов, секунды: монотонные, для EmptySinceSec мест меню.</summary>
+        private double gestureMenuSec;
+        /// <summary>Жесты (specs/player/trial-gesture-menu.md, редакция 2, S72-S77): курсор строго за рукой,
+        /// выбор по ореолу, нажатие кивком, покачивание.</summary>
+        internal readonly GestureController gestures = new GestureController(); // internal: Regression/PreGameUiChecks (К16-b)
+        /// <summary>Листание у края листаемых экранов (T110y2, S149): на экране один листаемый
+        /// список — один EdgePager; Reset при входе на экран. Покой руки — LastPointing
+        /// основного контроллера жестов (второго трекера нет, пункт 10 брифа).</summary>
+        internal readonly EdgePager edgePager; // создаётся в конструкторе с удержанием из настройки (T110ae2); internal: Regression/PreGameUiChecks (К16-b)
+        /// <summary>Экран положений паузы был листаемым на прошлом тике (правка T110y2f):
+        /// смена входа-выхода сбрасывает EdgePager, прогресс у края не переносится.</summary>
+        private bool _pauseCameraList;
+        /// <summary>Слой жестов поверх обеих ступеней окна (S74, S75).</summary>
+        internal readonly GestureOverlay gestureOverlay = new GestureOverlay(); // internal: Regression/PreGameStyleGesturesRegression (К16-j)
+        /// <summary>Отладочная строка, когда сцены нет и курсор жеста не показывается (S115).</summary>
+        internal const string GestureSceneMissingText = "жесты: сцена не настроена"; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
+        /// <summary>Внутренний выключатель регрессии (S120, T110d): плоскость курсора берётся
+        /// только из сцены — сохранённый экран, иначе экран по предположению, иначе null;
+        /// демо-подмены нет даже без сенсора.</summary>
+        private bool gesturePlaneFromScene;
+        internal ReconstructedPose? gestureDemoPose = null;       // синтетический человек вместо сенсора (снимки, регрессия); internal: Regression/PreGameStyleGesturesRegression (К16-j)
+        private PreGameScreen? gestureScreen;                    // экран прошлого тика: при смене жесты сбрасываются
+        private string gestureFitsNote = string.Empty;           // последняя заметка о непомещающихся зонах (регрессия, S99)
+        /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80-S82, T78; редакция 3, S137: шаг «Остановка танца»): шаг, часы наставника, голос.</summary>
+        private bool tutorialOn { get => tutorial.tutorialOn; } // пересылка: поле переехало в TutorialFeature (T111f5b); зовёт вход
+        private TutorialStep tutorialStep { get => tutorial.tutorialStep; } // пересылка: поле переехало в TutorialFeature (T111f5b); зовёт вход
+        /// <summary>Голосовые команды (specs/player/trial-voice-menu.md, S84-S90, T82).</summary>
+        internal readonly VoiceController voice; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2), поле только для чтения
+        /// <summary>Текущая ступень окна (S66, T70): PreGame до «Старта», Play с загруженной записью.</summary>
+        private Stage stage = Stage.Play;
+        /// <summary>Корень игровой площади (S69, T68): игровой экран или экраны до трека;
+        /// размеры задаёт обёртка (ApplyPlayArea), все расчёты размеров меряют shell, то есть
+        /// площадь, а не окно (T109lf).</summary>
+        internal readonly Grid shell = new Grid(); // internal: Regression/PreGameUiChecks (К16-b)
+        internal double speedFactor { get => carrierState.SpeedFactor; set => carrierState.SpeedFactor = value; } // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
+        internal readonly GestureInput gestureInput;
     }
 }

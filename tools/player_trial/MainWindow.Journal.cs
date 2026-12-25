@@ -213,5 +213,10 @@ namespace PlayerTrial
         private void AppendAttempt(bool done, double sec) => historyFeature.AppendAttempt(done, sec);
 
         private void AppendAttempt(bool done, double sec, PlayerRun run) => historyFeature.AppendAttempt(done, sec, new DuoRunForward(run)); // адаптер над вложенным типом окна (T111f5b2)
+
+        // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
+        private LiveRecorder? sessionRecorder;
+        private DateTime? lastSensorFrameUtc;
+        private DateTime lastGapNoteUtc = DateTime.MinValue;
     }
 }

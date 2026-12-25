@@ -562,5 +562,39 @@ namespace PlayerTrial
             run.LastComparison = null;
         }
 
+
+        // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
+        /// <summary>Панель видео: видимое окно следящего кадра (высота окна для клампа и центра панорамы).</summary>
+        internal readonly Grid videoPanel = new Grid { Background = new SolidColorBrush(Color.FromRgb(0x0a, 0x0b, 0x0e)), Margin = new Thickness(10, 0, 5, 10), ClipToBounds = true }; // internal: Regression/CatalogBrowseRegression (К16-cat1)
+        internal readonly GhostCanvas ghost = new GhostCanvas { UserAtReferenceRoot = true }; // фигура игрока у корня эталона (S123, T110g); internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2), поле только для чтения
+        /// <summary>Панель сцены: призрак + HUD + оверлеи; её снимает тур (S34) вместе с HUD.</summary>
+        internal readonly Grid ghostPanel = new Grid { Margin = new Thickness(5, 0, 10, 10) }; // internal: Regression/CatalogBrowseRegression (К16-cat1)
+        /// <summary>Панель второго вида внутри ghostPanel: правый нижний угол, ширину и высоту
+        /// (16:9) ведёт UpdateSecondView; сквозные жесты не ловит. Прячется при одном ракурсе (S136).</summary>
+        private readonly Grid secondViewPanel = new Grid
+        {
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 0, 8, 8),
+            IsHitTestVisible = false,
+            Visibility = Visibility.Collapsed,
+        };
+        /// <summary>Число игроков для запуска попытки (trial-duel, раздел 4): 1 или 2; по умолчанию 2 при duo.</summary>
+        private int playersCount = 1;
+        /// <summary>Игроки пары: индекс 0 — левое место, 1 — правое (trial-duel, раздел 4, T107c).</summary>
+        private readonly PlayerRun[] duoPlayers = { new PlayerRun(), new PlayerRun() };
+        /// <summary>Места игроков на попытке (trial-duel, раздел 4 «Ход попытки», T107d): экземпляр
+        /// попытки, отдельный от мест входа; стороны и тела закреплены на старте попытки.</summary>
+        private readonly PlayerSlots attemptSlots = new PlayerSlots();
+        /// <summary>Профили, закреплённые за местами (trial-duel, раздел 4, T107c2): узнанный
+        /// сам при конце счёта, «Это я», выбранный или созданный; «Играть вдвоём» — только
+        /// когда закреплены оба. null — место ещё без профиля.</summary>
+        private UserProfile?[] duoSlotProfiles => Profiles.duoSlotProfiles;
+        /// <summary>Центральная колонка duoViews: то же, что колонка видео одиночной игры —
+        /// панель сцены с призраком эталона, поверх неё панель видео, когда запись с видео.</summary>
+        private readonly Grid duoCenter = new Grid();
+        private readonly Grid views = new Grid();
+        private CanonicalTrack? track;
+        private GhostLengths ghostLen { get => attemptFeature.ghostLen; set => attemptFeature.ghostLen = value; } // пересылка: поле переехало в AttemptFeature (T111f5b); зовут Duo и Card
     }
 }

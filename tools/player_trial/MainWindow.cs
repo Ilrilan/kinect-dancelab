@@ -71,10 +71,8 @@ namespace PlayerTrial
         /// <summary>Тёмная подпись на выбранной (синей) кнопке камеры (S24): тёмный текст на синем.</summary>
         private static readonly Brush RingActiveText = Frozen(new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14)));
 
-        private Options opts; // не readonly: «Старт» из карточки меняет запись (specs/player/trial-pre-game.md, S66, T70)
         internal Options OptsForChecks => opts; // internal: Regression/CatalogBrowseRegression (К16-cat1), только чтение: поле окна переписывается при смене записи
         private readonly ComboBox trackerBox = new ComboBox { Width = 150, Margin = new Thickness(10, 8, 8, 8) };
-        private readonly Button sensorButton = new Button { Content = "Старт сенсора", Width = 110, Margin = new Thickness(0, 8, 8, 8) };
         private readonly Button recordButton = new Button { Content = "Запись", Width = 90, Margin = new Thickness(0, 8, 8, 8) };
 
         // переключатель режимов одного окна (S16): «Проба» / «Сцена сенсора»
@@ -235,8 +233,6 @@ namespace PlayerTrial
         private double coverageSum { get => soloBody.CoverageSum; set => soloBody.CoverageSum = value; }
         private int coverageCount { get => soloBody.CoverageCount; set => soloBody.CoverageCount = value; }
 
-        private LiveRecorder? recorder;
-        internal readonly TextBlock status = new TextBlock { Foreground = Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0), MaxWidth = 640, TextTrimming = TextTrimming.CharacterEllipsis }; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
         private readonly ScaleTransform videoZoom = new ScaleTransform(1.0, 1.0); // зум кадра видео (S21), ведёт авто-кадр × слайдер на тике
         private readonly TranslateTransform videoPan = new TranslateTransform(); // авто-панорама видео (S21, T12), ведёт следящий кадр
         internal readonly MediaElement media = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true }; // internal: Regression/CatalogBrowseRegression (К16-cat1)
@@ -274,17 +270,9 @@ namespace PlayerTrial
         private List<string> restartDiagLines => restartState.DiagLines;
         private int restartDiagRun { get => restartState.DiagRun; set => restartState.DiagRun = value; }
         private DateTime restartClockGuardUtc { get => restartState.ClockGuardUtc; set => restartState.ClockGuardUtc = value; }
-        private DateTime restartClockStartUtc { get => restartState.ClockStartUtc; set => restartState.ClockStartUtc = value; }
         private int restartClockFixes { get => restartState.ClockFixes; set => restartState.ClockFixes = value; }
         // T111f8ab: ходовое состояние попытки хранит PlayState фичи; имя прежнее, регрессии читают в ходе попытки
         private double stopPoseStartClock => attemptFeature.StopPoseStartClock;
-
-        /// <summary>Панель видео: видимое окно следящего кадра (высота окна для клампа и центра панорамы).</summary>
-        internal readonly Grid videoPanel = new Grid { Background = new SolidColorBrush(Color.FromRgb(0x0a, 0x0b, 0x0e)), Margin = new Thickness(10, 0, 5, 10), ClipToBounds = true }; // internal: Regression/CatalogBrowseRegression (К16-cat1)
-        internal readonly GhostCanvas ghost = new GhostCanvas { UserAtReferenceRoot = true }; // фигура игрока у корня эталона (S123, T110g); internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2), поле только для чтения
-
-        /// <summary>Панель сцены: призрак + HUD + оверлеи; её снимает тур (S34) вместе с HUD.</summary>
-        internal readonly Grid ghostPanel = new Grid { Margin = new Thickness(5, 0, 10, 10) }; // internal: Regression/CatalogBrowseRegression (К16-cat1)
 
         // --- Второй вид эталона (specs/player/trial-reference-views.md, S131-S133, S135, S136, T109zb):
         // окно поменьше в правом нижнем углу панели сцены — видео второй камеры (media2) или призрак
@@ -353,66 +341,24 @@ namespace PlayerTrial
             IsHitTestVisible = false,
         };
 
-        /// <summary>Панель второго вида внутри ghostPanel: правый нижний угол, ширину и высоту
-        /// (16:9) ведёт UpdateSecondView; сквозные жесты не ловит. Прячется при одном ракурсе (S136).</summary>
-        private readonly Grid secondViewPanel = new Grid
-        {
-            HorizontalAlignment = HorizontalAlignment.Right,
-            VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(0, 0, 8, 8),
-            IsHitTestVisible = false,
-            Visibility = Visibility.Collapsed,
-        };
-
-        /// <summary>Игровое оформление (S50-S56): полосы HUD и слой над сценой; в отладке скрыты.</summary>
-        internal readonly GameChrome game = new GameChrome(); // internal: Regression/CatalogBrowseRegression (К16-cat1)
-
-        /// <summary>Экраны до трека (specs/player/trial-pre-game.md, S64, T68): шапка и библиотека.</summary>
-        internal readonly PreGameChrome preGame = new PreGameChrome(); // internal: Regression/PreGameUiChecks (К16-b)
         private RitualTracker ritual; // создаётся в конструкторе в темпе настройки (T110ae2)
         private double ritualT;                                   // часы ритуала, секунды
         private double leaderT;                                   // часы призрака-руководителя, секунды
         private ProfileMatch ritualMatch = new ProfileMatch(null, 0.0);
         private BodyMeasures? ritualMeasures;
-        private RitualState lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
         private bool ritualFinished;                              // Done обработан
-        private bool ritualDemo;                                  // демо-человек вместо сенсора
-        private bool ritualFrozen;                                // часы стоят (снимки состояний)
         private string? remeasureProfileId { get => Profiles.remeasureProfileId; set => Profiles.remeasureProfileId = value; }
         private DateTime ritualLastTickUtc = DateTime.MinValue;
-        private bool ritualDemoStand;                               // демо-человек стоит неподвижно (таймаут)
-
-        /// <summary>Верхняя граница прогона демо-ритуала в регрессиях и снимках (секунды
-        /// ритуала, T110v): конец расписания руководителя, задержка демо-человека, удержание
-        /// счёта, устаканивание и запас. Считается от настройки при обращении (T110ae2):
-        /// смена удержания поднимает её сама; циклы с прерыванием (середина счёта,
-        /// Done, таймаут) выходят раньше границы.</summary>
-        internal double RitualDemoLimitSec => ritualLeader.DurationSec + RitualDemo.LagSec // internal: Regression/PreGameLoginRegression (К16-d)
-            + tuning.HoldSec + RitualTracker.SettleSec + 2.0;
-
         /// <summary>Верхняя граница прогона демо-ритуала до таймаута (секунды ритуала, T110v):
         /// TimeoutSec с запасом на перестановку часов призрака; цикл выходит по TimedOut.</summary>
         internal const double RitualTimeoutLimitSec = RitualTracker.TimeoutSec + RitualTracker.GraceSec + 2.0; // internal: Regression/PreGameRitualProfilesRegression (К16-i)
 
         // --- Режим «Два игрока» (specs/player/trial-duel.md, раздел 4, T107c) ---
 
-        /// <summary>Игра вдвоём (trial-duel, S1-S3, T107c): поднимается «Играть вдвоём», правый
-        /// игрок живёт только здесь — хранилище профилей не меняется.</summary>
-        private bool duo;
-
-        /// <summary>Число игроков для запуска попытки (trial-duel, раздел 4): 1 или 2; по умолчанию 2 при duo.</summary>
-        private int playersCount = 1;
-
-        /// <summary>Игроки пары: индекс 0 — левое место, 1 — правое (trial-duel, раздел 4, T107c).</summary>
-        private readonly PlayerRun[] duoPlayers = { new PlayerRun(), new PlayerRun() };
-
         /// <summary>Идентификаторы демо-людей входа вдвоём (синтетика снимков и регрессии, не сенсор).</summary>
         private const int DuoDemoLeftId = 9001;
 
         private const int DuoDemoRightId = 9002;
-
-        /// <summary>Демо-вход вдвоём (состояния снимков login-duo и регрессия duo): два демо-человека по сторонам.</summary>
-        private bool duoLoginDemo;
 
         /// <summary>Отказ на вопросе «Играем вдвоём?» (trial-duel-change, T110z1, S13): «нет»
         /// запоминается, пока в кадре двое и больше; людей меньше двух — сбрасывается, вопрос
@@ -421,10 +367,6 @@ namespace PlayerTrial
 
         /// <summary>Места входа вдвоём: тела кадра раскладывает PlayerSlots (trial-duel, раздел 4).</summary>
         private PlayerSlots loginSlots = new PlayerSlots();
-
-        /// <summary>Места игроков на попытке (trial-duel, раздел 4 «Ход попытки», T107d): экземпляр
-        /// попытки, отдельный от мест входа; стороны и тела закреплены на старте попытки.</summary>
-        private readonly PlayerSlots attemptSlots = new PlayerSlots();
 
         /// <summary>Счёт «Три счёта» входа вдвоём: экземпляр на место (trial-duel, раздел 4);
         /// создаётся в конструкторе в темпе настройки (T110ae2).</summary>
@@ -444,17 +386,6 @@ namespace PlayerTrial
 
 
         private readonly bool[] duoRitualFinished = { false, false };
-
-        /// <summary>Профили, закреплённые за местами (trial-duel, раздел 4, T107c2): узнанный
-        /// сам при конце счёта, «Это я», выбранный или созданный; «Играть вдвоём» — только
-        /// когда закреплены оба. null — место ещё без профиля.</summary>
-        private UserProfile?[] duoSlotProfiles => Profiles.duoSlotProfiles;
-
-        /// <summary>Место, ждущее выбор профиля на экране профилей (T107c2): 0 — левое, 1 — правое.</summary>
-        private int? duoSlotChoosing { get => Profiles.duoSlotChoosing; set => Profiles.duoSlotChoosing = value; }
-
-        /// <summary>Место, ждущее новый профиль на карточке создания (T107c2): 0 — левое, 1 — правое.</summary>
-        private int? duoSlotCreating { get => Profiles.duoSlotCreating; set => Profiles.duoSlotCreating = value; }
 
 
         /// <summary>Вопрос «войти одному?» в строке места (T110aa, S21): покачивание места
@@ -490,10 +421,6 @@ namespace PlayerTrial
         /// игроков по DuoLayout.Layout с разделителями, в центре — панели видео/сцены;
         /// вместо views при DuoAttemptOn, размеры пересчитываются на каждом тике.</summary>
         private readonly Grid duoViews = new Grid { Visibility = Visibility.Collapsed };
-
-        /// <summary>Центральная колонка duoViews: то же, что колонка видео одиночной игры —
-        /// панель сцены с призраком эталона, поверх неё панель видео, когда запись с видео.</summary>
-        private readonly Grid duoCenter = new Grid();
 
         /// <summary>Зоны игроков (trial-duel, S5, T107e): строка «имя NN%» и холст с бледным
         /// эталоном и призраком игрока; панель заполняет свою колонку целиком (ширины колонок
@@ -555,9 +482,6 @@ namespace PlayerTrial
         /// через тот же PlayerSlots.Update на тиках меню; попытка ещё не идёт, attemptSlots не тикает.</summary>
         private readonly PlayerSlots gestureMenuSlots = new PlayerSlots();
 
-        /// <summary>Часы мест жестов, секунды: монотонные, для EmptySinceSec мест меню.</summary>
-        private double gestureMenuSec;
-
         /// <summary>
         /// Журнал окна (specs/player/trial-labels.md, S3, раздел 5): куда уходят строки Say из кода
         /// окна; в обычном прогоне журнала нет (null — строка не пишется), регрессия pregame
@@ -566,30 +490,11 @@ namespace PlayerTrial
         private Action<string>? saySink;
 
 
-        /// <summary>Жесты (specs/player/trial-gesture-menu.md, редакция 2, S72-S77): курсор строго за рукой,
-        /// выбор по ореолу, нажатие кивком, покачивание.</summary>
-        internal readonly GestureController gestures = new GestureController(); // internal: Regression/PreGameUiChecks (К16-b)
-
         // Листание у края экрана (specs/player/trial-gesture-menu.md, «Листание у края экрана»,
         // T110x; правило T110y3a): рука за краем окна держится время удержания из настроек —
         // страница переворачивается, зона начинается за краем дальше GestureTracker.PageEdgeZone
         // доли ширины. Константа зоны живёт в ядре (specs/player/trial-gesture-menu.md, блок
         // T110x), локальных копий у окна больше нет; HoldSec листалки обновляет ApplyTuning.
-
-        /// <summary>Листание у края листаемых экранов (T110y2, S149): на экране один листаемый
-        /// список — один EdgePager; Reset при входе на экран. Покой руки — LastPointing
-        /// основного контроллера жестов (второго трекера нет, пункт 10 брифа).</summary>
-        internal readonly EdgePager edgePager; // создаётся в конструкторе с удержанием из настройки (T110ae2); internal: Regression/PreGameUiChecks (К16-b)
-
-        /// <summary>Экран положений паузы был листаемым на прошлом тике (правка T110y2f):
-        /// смена входа-выхода сбрасывает EdgePager, прогресс у края не переносится.</summary>
-        private bool _pauseCameraList;
-
-        /// <summary>Слой жестов поверх обеих ступеней окна (S74, S75).</summary>
-        internal readonly GestureOverlay gestureOverlay = new GestureOverlay(); // internal: Regression/PreGameStyleGesturesRegression (К16-j)
-
-        /// <summary>Сцена комнаты (specs/player/trial-scene.md, S110): загружена при старте окна; экран сцены ведёт курсор жеста (S115). В регрессиях и на снимках читается data/preview/scene-demo.json, иначе data/scene/scene.json.</summary>
-        private SceneSettings scene = SceneSettings.Empty;
 
         /// <summary>Файл сцены этого запуска (S110, T109s): туда же окно пишет сцену после ритуала и проверки.</summary>
         private string scenePath = string.Empty;
@@ -671,24 +576,12 @@ namespace PlayerTrial
         /// <summary>Диагональ выбранного шага полной настройки, дюймы; до «Дальше ›» — null.</summary>
         private double? sceneSetupDiagonal;
 
-        /// <summary>Принятые показы всех мест по порядку (S113): показы копятся, решатель идёт по всем сразу.</summary>
-        internal readonly List<ScreenAim> sceneSetupAims = new(); // internal: Regression/PreGameSceneDemos читает (К16-c)
-
-        /// <summary>Принятые показы текущего места (S113): сбрасываются, когда решатель не сошёлся.</summary>
-        internal readonly List<ScreenAim> sceneSetupPassAims = new(); // internal: Regression/PreGameSceneDemos читает (К16-c)
-
-        /// <summary>Круг настройки, 1..SetupMaxRounds (S113, T110af3b): круг — три места, центр, лево, право.</summary>
-        private int sceneSetupRound = 1;
-
         /// <summary>Место круга, показы которого идут или в зону которого игра требует сместиться
         /// (S113, S128, T110af3b).</summary>
         private SceneSetupPlace sceneSetupPlace = SceneSetupPlace.Center;
 
         /// <summary>Номер подсвеченной точки места, 0..4 (S112).</summary>
         private int sceneSetupPoint;
-
-        /// <summary>Экран, действовавший в текущем месте: начальное приближение решателя (S112).</summary>
-        private ScreenPlane? sceneSetupActing;
 
         /// <summary>Экран прошлого решения: действует после поправки (S113).</summary>
         private ScreenPlane? sceneSetupSolved;
@@ -728,16 +621,8 @@ namespace PlayerTrial
         /// руки; порог из настройки задаёт конструктор (T110ae2).</summary>
         private readonly SceneSetupShowAccept sceneSetupAccept = new(TuningSettings.DefaultHoldSec, SceneSetupHoldDriftDeg);
 
-        /// <summary>Отладочная строка, когда сцены нет и курсор жеста не показывается (S115).</summary>
-        internal const string GestureSceneMissingText = "жесты: сцена не настроена"; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
-
         /// <summary>Выключатель «плоскости нет вовсе» для отладки и регрессии (T109u, T110d): временно прячет и демо-подмену сцены.</summary>
         internal bool gestureSceneSuppressed; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
-
-        /// <summary>Внутренний выключатель регрессии (S120, T110d): плоскость курсора берётся
-        /// только из сцены — сохранённый экран, иначе экран по предположению, иначе null;
-        /// демо-подмены нет даже без сенсора.</summary>
-        private bool gesturePlaneFromScene;
 
         /// <summary>Тело, которое даёт позу жестов до игры (S131, T131b1): человек игрока от
         /// PlayerPicker.PlayerId; поле каждый тик пишет UpdatePlayerPicker.</summary>
@@ -747,17 +632,7 @@ namespace PlayerTrial
         /// и ореолов нет, кивок и покачивание считаются.</summary>
         private static readonly IReadOnlyList<GestureTarget> NoGestureTargets = new GestureTarget[0];
 
-        internal ReconstructedPose? gestureDemoPose = null;       // синтетический человек вместо сенсора (снимки, регрессия); internal: Regression/PreGameStyleGesturesRegression (К16-j)
-        private bool gesturesFrozen = false;                     // часы жестов стоят (снимки состояний)
-        private PreGameScreen? gestureScreen;                    // экран прошлого тика: при смене жесты сбрасываются
-        private string gestureFitsNote = string.Empty;           // последняя заметка о непомещающихся зонах (регрессия, S99)
-
-        /// <summary>Обучение жестам (specs/player/trial-gesture-menu.md, S80-S82, T78; редакция 3, S137: шаг «Остановка танца»): шаг, часы наставника, голос.</summary>
-        private bool tutorialOn { get => tutorial.tutorialOn; } // пересылка: поле переехало в TutorialFeature (T111f5b); зовёт вход
-        private TutorialStep tutorialStep { get => tutorial.tutorialStep; } // пересылка: поле переехало в TutorialFeature (T111f5b); зовёт вход
         private bool tutorialFrozen { get => tutorial.tutorialFrozen; set => tutorial.tutorialFrozen = value; } // пересылка: поле переехало в TutorialFeature (T111f5b); ставят снимки
-        private DateTime sceneLastTickUtc = DateTime.MinValue; // часы реального времени сцены: проверка и настройка (T109t3)
-
         /// <summary>Шаг «Остановка танца» обучения (S137, T109ze): трекер позы игрока; выдержка
         /// по умолчанию StopPoseParams.HoldSec (четыре секунды) — та же, что в танце, по правилу
         /// владельца о задержках на неподвижное положение 3-5 секунд (T109zg); сработал — шаг
@@ -768,13 +643,7 @@ namespace PlayerTrial
         /// StopPoseDemo.Pose(), T109ze): его видят сцена обучения и трекер шага; null — как обычно.</summary>
         internal CanonicalFrame? tutorialDemoFrame { get => tutorial.tutorialDemoFrame; set => tutorial.tutorialDemoFrame = value; } // пересылка: поле переехало в TutorialFeature (T111f5b); ставит регрессия; internal: Regression/PreGameTutorialStepsRegression (К16-j)
 
-        /// <summary>Голосовые команды (specs/player/trial-voice-menu.md, S84-S90, T82).</summary>
-        internal readonly VoiceController voice; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2), поле только для чтения
-
         private bool voiceFrozen;                              // часы индикатора голоса стоят (снимок состояния)
-
-        /// <summary>Хранилище профилей запуска (S67, T71): список и текущий профиль.</summary>
-        internal ProfileStoreState profiles { get => Profiles.profiles; set => Profiles.profiles = value; } // internal: Regression/PreGameLoginRegression читает (К16-d), Regression/PreGameRitualProfilesRegression пишет (К16-i)
 
         /// <summary>Файл хранилища профилей из --profiles; относительный путь от корня репозитория (S68, T71).</summary>
         internal string profilesPath { get => Profiles.profilesPath; private set => Profiles.profilesPath = value; } // internal: Regression/PreGameLoginRegression читает (К16-d)
@@ -782,18 +651,11 @@ namespace PlayerTrial
         /// <summary>Текущий профиль из последнего применения хранилища: смена сбрасывает калибровку (S67, T71).</summary>
         private string? appliedProfileId { get => Profiles.appliedProfileId; set => Profiles.appliedProfileId = value; }
 
-        /// <summary>Текущая ступень окна (S66, T70): PreGame до «Старта», Play с загруженной записью.</summary>
-        private Stage stage = Stage.Play;
         internal Stage StageForChecks => stage; // internal: Regression/PreGameUiChecks (К16-b), только чтение
 
         /// <summary>Запись открытой карточки (S66, T70): «Старт» грузит её, пусто — карточка не открыта.</summary>
         private string cardSeq = string.Empty;
 
-
-        /// <summary>Корень игровой площади (S69, T68): игровой экран или экраны до трека;
-        /// размеры задаёт обёртка (ApplyPlayArea), все расчёты размеров меряют shell, то есть
-        /// площадь, а не окно (T109lf).</summary>
-        internal readonly Grid shell = new Grid(); // internal: Regression/PreGameUiChecks (К16-b)
 
         /// <summary>Обёртка игровой площади (T109lf, «Считалка» specs/player/trial-layout-gesture.md):
         /// контейнер площади внутри окна; Content окна. Shell лежит в ней.</summary>
@@ -806,8 +668,6 @@ namespace PlayerTrial
         /// <summary>Игровой экран — прежний корень окна (S50-S57); скрыт, пока открыты экраны до трека.</summary>
         internal readonly DockPanel playRoot = new DockPanel(); // internal: Regression/PreGameLoginRegression читает (К16-d)
 
-        /// <summary>Каталог записей набора (S64, T68): грузится для --game-state library.</summary>
-        private List<RecordEntry> catalog = new List<RecordEntry>();
         internal List<RecordEntry> CatalogForChecks => catalog; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2), только чтение: поле переписывается при загрузке каталога
 
         /// <summary>Текущее оформление окна (S50): отладка или игра.</summary>
@@ -828,7 +688,6 @@ namespace PlayerTrial
 
         /// <summary>Обе панели отладки (строка режима и управление).</summary>
         private readonly StackPanel bars = new StackPanel { Background = Panel };
-        private readonly Grid views = new Grid();
         private readonly Grid sceneView = new Grid { Visibility = Visibility.Collapsed };
 
         private readonly TextBlock hud = new TextBlock
@@ -855,7 +714,6 @@ namespace PlayerTrial
         private readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         private readonly StopwatchLike fallbackClock = new StopwatchLike();
 
-        private CanonicalTrack? track;
         internal CanonicalTrack? TrackForChecks => track; // internal: Regression/PreGameUiChecks (К16-b), только чтение
         internal string CardSeqForChecks => cardSeq; // internal: Regression/PreGameLoginRegression (К16-d), Regression/CatalogBrowseRegression (К16-cat1), только чтение
         internal ProfileMatch RitualMatchForChecks => ritualMatch; // internal: Regression/PreGameLoginRegression (К16-d), только чтение
@@ -885,29 +743,12 @@ namespace PlayerTrial
         // окно на тике кормит его числами окна/видео/слайдера и применяет итог к трансформам
         private FrameFollower follower = new FrameFollower(new Dictionary<string, CamTrack>());
 
-        /// <summary>Данные cams.json записи (камера → CamTrack), как у follower; тур (S34) берёт рамки cur* отсюда.</summary>
-        private Dictionary<string, CamTrack> camTracks = new Dictionary<string, CamTrack>();
         // пробные пороги оценки (DeadZone 0.35, Saturation 1.0, MinCoverageBones 4): один экземпляр
         // и для скорера, и для гейта подсветки/процента позы — значения не расходятся
         private readonly TrialParams trialParams = new TrialParams();
 
-        // Счётчик оценки и последняя оценка одного игрока (T107d): состояние живёт в soloBody,
-        // у окна прежние имена полей; игрок пары держит те же поля в своём PlayerRun.
-        private TrialScorer? scorer { get => soloBody.Scorer; set => soloBody.Scorer = value; }
-        private TrialScore? lastScore { get => soloBody.LastScore; set => soloBody.LastScore = value; }
-
         /// <summary>Личное состояние одиночной игры (T107d): окно даёт к нему прежние имена полей.</summary>
         private readonly UserBody soloBody = new UserBody();
-
-        /// <summary>Попытка в ходу (specs/player/trial-history.md, раздел 2, T103c): поднимается на
-        /// первом оценённом кадре (где копится coverageSum); гасится после каждой записи в историю,
-        /// в RestartFromZero и при загрузке записи. Состояние одного игрока — soloBody (T107d).</summary>
-        private bool attemptOpen { get => soloBody.AttemptOpen; set => soloBody.AttemptOpen = value; }
-
-        /// <summary>История попыток текущего профиля в памяти окна (trial-history, раздел 6,
-        /// T103d2a): читается при первом показе экрана профиля или карточки записи (не при старте
-        /// окна), держится до смены профиля и пополняется после каждой записанной попытки.</summary>
-        private IReadOnlyList<TrialAttempt> history { get => historyFeature.history; set => historyFeature.history = value; }
 
         /// <summary>Чей список в history: id профиля, в состояниях снимков — с префиксом демо-
         /// режима; смена профиля сбрасывает список при следующем EnsureHistory.</summary>
@@ -924,38 +765,16 @@ namespace PlayerTrial
         /// с него, остановка при закрытии окна.</summary>
         private AdvisorClient? advisor;
 
-        private PlayerSession? session;
-
         // разворот направления взгляда живой позы (S39): состояние через кадры; Reset при
         // рестарте с нуля и при пропаже пользователя (новое появление — направление заново);
         // соло — разворот из soloBody, у игрока пары свой (T107d)
         private HeadingUnwrapper userHeading => soloBody.Heading;
 
         private AppMode mode = AppMode.Probe;
-        private bool busy;
-        private bool wantRunning;
-
-        // сторож сессии Nuitrack-триала (T19, аудит P1.8): триальная лицензия убивает сессию
-        // каждые 3 минуты — скелетный поток замирает, призрак пользователя стоит
-        private const double TrialDeadFps = 0.5;          // поток мёртв: SkeletonFps ниже порога
-        private const double TrialDeadSeconds = 5.0;      // сколько секунд поток мёртв до рестарта
-        private const double TrialStartupGraceSec = 20.0; // грейс на загрузку нейросети nuitrack-ai (Elapsed)
-        private const int TrialRestartLimit = 10;         // перезапусков подряд, дальше — вручную
-        private DateTime? trialDeadSince;                 // с какого момента скелетный поток мёртв
-        private int trialRestarts;                        // перезапуски за запуск окна, сброс ручным Стоп/Старт
-        private bool trialRestarting;                     // цикл Stop->Start идёт, сторож молчит
-        private bool trialRestartLimitHit;                // лимит достигнут, ждём ручного включения
         private bool mediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; }
         internal bool MediaOkForChecks => mediaOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии носителя
         private bool videoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; }
         internal bool VideoOkForChecks => videoOk; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression (К16-cat2), только чтение: поле переписывается при открытии записи
-        private int tick;
-
-        // время трека последней оценки одного игрока (пауза и повторный кадр оценку не повторяют, T107d):
-        // соло — из soloBody, игрок пары держит своё
-        private double lastScoredT { get => soloBody.LastScoredT; set => soloBody.LastScoredT = value; }
-        private GhostLengths ghostLen { get => attemptFeature.ghostLen; set => attemptFeature.ghostLen = value; } // пересылка: поле переехало в AttemptFeature (T111f5b); зовут Duo и Card
-
         // пол сцены (S15 + T17): валидный FloorY Kinect-кадра приоритетен, fallback — лодыжки
         // (2-й перцентиль высот, скользящее окно)
         private const int FloorRecalcTicks = 30; // пересчёт по лодыжкам не чаще раза в секунду (тики по 33 мс)
@@ -977,10 +796,7 @@ namespace PlayerTrial
         private int mediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
         private TimeSpan? pendingRestore;
         private bool pendingResume;
-        internal double speedFactor { get => carrierState.SpeedFactor; set => carrierState.SpeedFactor = value; } // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
         private bool switchingCamera;
-        private double lastVideoSeconds;
-
         // Поза остановки (specs/player/trial-dance-flow.md, S101-S103): распознавание каждый тик
         // идущего трека, срабатывание ставит паузу с меню паузы и отметкой отката к началу позы
         private readonly StopPoseTracker[] stopPoseTrackers; // создаётся в конструкторе с общими параметрами (T110ae2)
@@ -991,9 +807,6 @@ namespace PlayerTrial
         // и держалась время удержания из настроек (T110v, T110ae2) у каждого игрока
         private CanonicalFrame? startGateDemoFrame; // синтетический кадр игрока вместо сенсора (регрессия, снимок start-gate)
         private bool startGateSessionDemo;          // суррогат сенсорной сессии без человека в кадре: ожидание
-                                                    // открывается, подсказка «Войдите в кадр целиком» (регрессия ui, T109zg)
-        private string? previewOfferShownSeq;       // запись, которой предложение показа уже показывали (S106, T109o2)
-
         /// <summary>Режимы одного окна (S16): проба с видео и оценкой либо сцена сенсора без видео.</summary>
         private enum AppMode
         {
@@ -1017,16 +830,11 @@ namespace PlayerTrial
         internal readonly FlowActions actions;
         internal readonly FlowGuards guards; // реестр условий строк (specs/player/trial-architecture-change.md): фичи регистрируют условия по именам из PlayerFlow.Guards, как действия в actions
         internal readonly PreGameStepReaders stepReaders; // реестр читателей шага экрана до игры (T111f4b): линза берёт шаг из данных фич и вида
-        internal readonly PreGameFlow preGameFlow; // раковина событий до игры (T111f4): фича подаёт события через эту поверхность, переходников ввода не знает
         internal readonly FlowCoordinator coordinator;
-        internal readonly GestureInput gestureInput;
         internal readonly PointerInput pointerInput;
         internal readonly VoiceInput voiceInput;
         private readonly KeyboardInput keyboardInput; // Space и R на ступени Play идут через общий вход (T111f3b1)
-        private LiveRecorder? sessionRecorder;
         private int sessionSkeletonFrames;
-        private DateTime? lastSensorFrameUtc;
-        private DateTime lastGapNoteUtc = DateTime.MinValue;
         // класс-обработчик кликов RegisterClassHandler копится на классе ButtonBase: в тестах окон
         // много и обработчики накапливались бы вместе с замыканием старого окна — регистрация
         // один раз на процесс (T110ad2, правка приёмки), текущее окно берётся из кнопки
@@ -1784,12 +1592,6 @@ namespace PlayerTrial
             Loaded += async (s, e) => await ApplyStartup();
         }
 
-        /// <summary>Модель советов запускается сама только в обычной игре: в состояниях снимков
-        /// (--game-state) и в регрессиях раздел показывает шаблонную фразу без запуска модели
-        /// (trial-history, S12, T103d2b); в регрессии pregame модель включает явный шаг
-        /// --live-advisor (AdvisorOpenAndAsk напрямую).</summary>
-        private bool AdvisorAutoEnabled => opts.GameState == null && opts.Regress == null;
-
         /// <summary>Зацепка проверок без сенсора (trial-duel-change, T110z1, S16): число людей на
         /// экране входа в демо — его ведут UpdateLoginMode и StepRitual; −1 (по умолчанию) — число
         /// людей не подменяется, демо-вход ведут состояния снимков и регрессия, как прежде.</summary>
@@ -1830,16 +1632,6 @@ namespace PlayerTrial
         // S7-S12, T106b): на ступени не 1 звучит заранее подготовленный файл вариантов с тем же
         // тоном, носитель беззвучен, второй элемент воспроизведения ведётся за временем трека ---
 
-        private string SelectedKey => trackerBox.SelectedIndex == 2 ? "nuitrack-ai" : trackerBox.SelectedIndex == 1 ? "nuitrack-native" : "kinect";
-
-        // --replay (specs/player/trial-replay.md, раздел «Игра», T111b): секунда записи по кадрам
-        // источника (первый кадр записи — минимум DeviceTimeUs; ManualTime у ReplayPoseSource на
-        // настоящих часах не идёт) и троттлинг строки отладки не чаще 4 раз в секунду
-        private readonly object replayClockSync = new object();
-        private double replayFirstUs = double.NaN;
-        private double replayLastUs = double.NaN;
-        private long lastReplayDebugTicks; // DateTime.UtcNow.Ticks: 250 мс = 2 500 000 тиков
-
         // --regress capture (specs/player/trial-replay.md, S126, T111c): отдельный трекер жестов
         // протокола — на игру не влияет; питается позой первого человека кадра по времени записи.
         // Кадры приходят из фонового потока ReplayPoseSource, поэтому строка протокола и буфер
@@ -1847,17 +1639,11 @@ namespace PlayerTrial
         // плоскости — SnapshotCapturePlane, выемку событий — PumpCaptureProtocol в регрессии)
         private readonly GestureTracker captureGestures = new GestureTracker();
         private readonly object captureSync = new object();
-        private readonly List<string> captureEvents = new List<string>(); // строки «<сек> nod|shake|cursor …» из потока кадров
         private readonly List<CaptureCursorSample> captureCursorBuffer = new List<CaptureCursorSample>();
         private readonly List<CursorFrameSample> captureCursorFrames = new List<CursorFrameSample>(); // честные метрики курсора, T110h5
         private readonly List<double> captureNodSecs = new List<double>();
         private readonly List<double> captureShakeSecs = new List<double>();
-        private double captureCursorLastSec = -1.0; // секунда записи последней строки cursor: строка раз в 0,5 с записи
         private long captureLastFrameTicks; // DateTime.UtcNow.Ticks последнего кадра записи: конец записи — 3 секунды тишины
-        private ScreenPlane? capturePlane; // снимок GestureScreenPlane с тика окна: фоновый поток WPF не трогает
-        private double captureWidth;       // снимок shell.ActualWidth с тика окна
-        private double captureHeight;      // снимок shell.ActualHeight с тика окна
-
     }
 }
 

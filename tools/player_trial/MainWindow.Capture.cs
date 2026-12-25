@@ -523,5 +523,30 @@ namespace PlayerTrial
                 + " кадров"); // кадры скелета — в итог закрытия (S2; сигнатура Dispose из T110ad1 не меняется)
             journal?.Dispose(); // строка exit — в конце StopNow (T110ad2, контракт «Закрытие»)
         }
+
+        // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
+        private readonly Button sensorButton = new Button { Content = "Старт сенсора", Width = 110, Margin = new Thickness(0, 8, 8, 8) };
+        private LiveRecorder? recorder;
+        private PlayerSession? session;
+        private bool busy;
+        private bool wantRunning;
+        // сторож сессии Nuitrack-триала (T19, аудит P1.8): триальная лицензия убивает сессию
+        // каждые 3 минуты — скелетный поток замирает, призрак пользователя стоит
+        private const double TrialDeadFps = 0.5;          // поток мёртв: SkeletonFps ниже порога
+        private const double TrialDeadSeconds = 5.0;      // сколько секунд поток мёртв до рестарта
+        private const double TrialStartupGraceSec = 20.0; // грейс на загрузку нейросети nuitrack-ai (Elapsed)
+        private const int TrialRestartLimit = 10;         // перезапусков подряд, дальше — вручную
+        private DateTime? trialDeadSince;                 // с какого момента скелетный поток мёртв
+        private int trialRestarts;                        // перезапуски за запуск окна, сброс ручным Стоп/Старт
+        private bool trialRestarting;                     // цикл Stop->Start идёт, сторож молчит
+        private bool trialRestartLimitHit;                // лимит достигнут, ждём ручного включения
+        private string SelectedKey => trackerBox.SelectedIndex == 2 ? "nuitrack-ai" : trackerBox.SelectedIndex == 1 ? "nuitrack-native" : "kinect";
+        // --replay (specs/player/trial-replay.md, раздел «Игра», T111b): секунда записи по кадрам
+        // источника (первый кадр записи — минимум DeviceTimeUs; ManualTime у ReplayPoseSource на
+        // настоящих часах не идёт) и троттлинг строки отладки не чаще 4 раз в секунду
+        private readonly object replayClockSync = new object();
+        private double replayFirstUs = double.NaN;
+        private double replayLastUs = double.NaN;
+        private long lastReplayDebugTicks; // DateTime.UtcNow.Ticks: 250 мс = 2 500 000 тиков
     }
 }

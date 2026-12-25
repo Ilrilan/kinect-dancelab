@@ -265,5 +265,21 @@ namespace PlayerTrial
                 captureCursorFrames.Add(frameSample); // честные метрики курсора (T110h5)
             }
         }
+
+        // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
+        /// <summary>Принятые показы всех мест по порядку (S113): показы копятся, решатель идёт по всем сразу.</summary>
+        internal readonly List<ScreenAim> sceneSetupAims = new(); // internal: Regression/PreGameSceneDemos читает (К16-c)
+        /// <summary>Принятые показы текущего места (S113): сбрасываются, когда решатель не сошёлся.</summary>
+        internal readonly List<ScreenAim> sceneSetupPassAims = new(); // internal: Regression/PreGameSceneDemos читает (К16-c)
+        /// <summary>Круг настройки, 1..SetupMaxRounds (S113, T110af3b): круг — три места, центр, лево, право.</summary>
+        private int sceneSetupRound = 1;
+        /// <summary>Экран, действовавший в текущем месте: начальное приближение решателя (S112).</summary>
+        private ScreenPlane? sceneSetupActing;
+        internal readonly PreGameFlow preGameFlow; // раковина событий до игры (T111f4): фича подаёт события через эту поверхность, переходников ввода не знает
+        private readonly List<string> captureEvents = new List<string>(); // строки «<сек> nod|shake|cursor …» из потока кадров
+        private double captureCursorLastSec = -1.0; // секунда записи последней строки cursor: строка раз в 0,5 с записи
+        private ScreenPlane? capturePlane; // снимок GestureScreenPlane с тика окна: фоновый поток WPF не трогает
+        private double captureWidth;       // снимок shell.ActualWidth с тика окна
+        private double captureHeight;      // снимок shell.ActualHeight с тика окна
     }
 }

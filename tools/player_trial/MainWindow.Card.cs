@@ -152,5 +152,17 @@ namespace PlayerTrial
 
             public int CoverageCount => run.CoverageCount;
         }
+
+        // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
+        /// <summary>Данные cams.json записи (камера → CamTrack), как у follower; тур (S34) берёт рамки cur* отсюда.</summary>
+        private Dictionary<string, CamTrack> camTracks = new Dictionary<string, CamTrack>();
+        // Счётчик оценки и последняя оценка одного игрока (T107d): состояние живёт в soloBody,
+        // у окна прежние имена полей; игрок пары держит те же поля в своём PlayerRun.
+        private TrialScorer? scorer { get => soloBody.Scorer; set => soloBody.Scorer = value; }
+        // время трека последней оценки одного игрока (пауза и повторный кадр оценку не повторяют, T107d):
+        // соло — из soloBody, игрок пары держит своё
+        private double lastScoredT { get => soloBody.LastScoredT; set => soloBody.LastScoredT = value; }
+                                                    // открывается, подсказка «Войдите в кадр целиком» (регрессия ui, T109zg)
+        private string? previewOfferShownSeq;       // запись, которой предложение показа уже показывали (S106, T109o2)
     }
 }

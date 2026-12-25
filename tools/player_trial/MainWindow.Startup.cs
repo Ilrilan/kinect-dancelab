@@ -986,5 +986,41 @@ namespace PlayerTrial
                     + " от_нуля=" + (DateTime.UtcNow - restartClockStartUtc).TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture));
             }
         }
+
+        // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
+        private Options opts; // не readonly: «Старт» из карточки меняет запись (specs/player/trial-pre-game.md, S66, T70)
+        private DateTime restartClockStartUtc { get => restartState.ClockStartUtc; set => restartState.ClockStartUtc = value; }
+        /// <summary>Экраны до трека (specs/player/trial-pre-game.md, S64, T68): шапка и библиотека.</summary>
+        internal readonly PreGameChrome preGame = new PreGameChrome(); // internal: Regression/PreGameUiChecks (К16-b)
+        private RitualState lastRitualState = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
+        private bool ritualDemo;                                  // демо-человек вместо сенсора
+        private bool ritualFrozen;                                // часы стоят (снимки состояний)
+        private bool ritualDemoStand;                               // демо-человек стоит неподвижно (таймаут)
+        /// <summary>Верхняя граница прогона демо-ритуала в регрессиях и снимках (секунды
+        /// ритуала, T110v): конец расписания руководителя, задержка демо-человека, удержание
+        /// счёта, устаканивание и запас. Считается от настройки при обращении (T110ae2):
+        /// смена удержания поднимает её сама; циклы с прерыванием (середина счёта,
+        /// Done, таймаут) выходят раньше границы.</summary>
+        internal double RitualDemoLimitSec => ritualLeader.DurationSec + RitualDemo.LagSec // internal: Regression/PreGameLoginRegression (К16-d)
+            + tuning.HoldSec + RitualTracker.SettleSec + 2.0;
+        /// <summary>Игра вдвоём (trial-duel, S1-S3, T107c): поднимается «Играть вдвоём», правый
+        /// игрок живёт только здесь — хранилище профилей не меняется.</summary>
+        private bool duo;
+        /// <summary>Демо-вход вдвоём (состояния снимков login-duo и регрессия duo): два демо-человека по сторонам.</summary>
+        private bool duoLoginDemo;
+        /// <summary>Сцена комнаты (specs/player/trial-scene.md, S110): загружена при старте окна; экран сцены ведёт курсор жеста (S115). В регрессиях и на снимках читается data/preview/scene-demo.json, иначе data/scene/scene.json.</summary>
+        private SceneSettings scene = SceneSettings.Empty;
+        private bool gesturesFrozen = false;                     // часы жестов стоят (снимки состояний)
+        private DateTime sceneLastTickUtc = DateTime.MinValue; // часы реального времени сцены: проверка и настройка (T109t3)
+        /// <summary>Хранилище профилей запуска (S67, T71): список и текущий профиль.</summary>
+        internal ProfileStoreState profiles { get => Profiles.profiles; set => Profiles.profiles = value; } // internal: Regression/PreGameLoginRegression читает (К16-d), Regression/PreGameRitualProfilesRegression пишет (К16-i)
+        /// <summary>Каталог записей набора (S64, T68): грузится для --game-state library.</summary>
+        private List<RecordEntry> catalog = new List<RecordEntry>();
+        /// <summary>История попыток текущего профиля в памяти окна (trial-history, раздел 6,
+        /// T103d2a): читается при первом показе экрана профиля или карточки записи (не при старте
+        /// окна), держится до смены профиля и пополняется после каждой записанной попытки.</summary>
+        private IReadOnlyList<TrialAttempt> history { get => historyFeature.history; set => historyFeature.history = value; }
+        private int tick;
+        private double lastVideoSeconds;
     }
 }
