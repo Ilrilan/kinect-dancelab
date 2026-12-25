@@ -354,18 +354,25 @@ namespace PlayerTrial
         /// сетка views, сетка трёх колонок duoViews, сцена сенсора и оверлей игры.</summary>
         private readonly Grid mainArea = new Grid();
 
-        /// <summary>Сетка трёх колонок игрового экрана вдвоём (trial-duel, S4, T107e): зоны
-        /// игроков по DuoLayout.Layout с разделителями, в центре — панели видео/сцены;
-        /// вместо views при DuoAttemptOn, размеры пересчитываются на каждом тике.</summary>
-        private readonly Grid duoViews = new Grid { Visibility = Visibility.Collapsed };
+        /// <summary>Игровой экран вдвоём (trial-duel, S4, T107e) — подвид (T111f8vw2): сетка
+        /// duoViews, зоны игроков, призраки зон и разделители; построение у подвида.</summary>
+        private readonly DuoScreenView duoScreen = null!;
 
-        /// <summary>Зоны игроков (trial-duel, S5, T107e): строка «имя NN%» и холст с бледным
-        /// эталоном и призраком игрока; панель заполняет свою колонку целиком (ширины колонок
-        /// равны точно), поле 2 пикселя у разделителя несёт холст.</summary>
-        private readonly Grid duoLeftZone = new Grid();
-        private readonly Grid duoRightZone = new Grid();
-        private readonly GhostCanvas zoneGhostLeft = new GhostCanvas();
-        private readonly GhostCanvas zoneGhostRight = new GhostCanvas();
+        private Grid duoViews => duoScreen.DuoViews;
+
+        private Grid duoLeftZone => duoScreen.LeftZone;
+
+        private Grid duoRightZone => duoScreen.RightZone;
+
+        private GhostCanvas zoneGhostLeft => duoScreen.ZoneGhostLeft;
+
+        private GhostCanvas zoneGhostRight => duoScreen.ZoneGhostRight;
+
+        private Canvas duoDividerLayer => duoScreen.DividerLayer;
+
+        private System.Windows.Shapes.Rectangle duoLeftDivider => duoScreen.LeftDivider;
+
+        private System.Windows.Shapes.Rectangle duoRightDivider => duoScreen.RightDivider;
 
         // Призраки для безоконных тестов (S123, T110g): переключатель UserAtReferenceRoot включён
         // у призрака игрового экрана и у зон игры вдвоём (T110k): ось середины зоны — корень
@@ -375,23 +382,9 @@ namespace PlayerTrial
 
         internal GhostCanvas SecondGameGhost => secondGhost;
 
-        internal GhostCanvas DuoZoneGhostLeft => zoneGhostLeft;
+        internal GhostCanvas DuoZoneGhostLeft => duoScreen.ZoneGhostLeft;
 
-        internal GhostCanvas DuoZoneGhostRight => zoneGhostRight;
-
-        /// <summary>Разделители трёх частей (trial-duel, S4, T107e): линии по 2 пикселя
-        /// цветом линий игрового оформления, позиции — LeftDividerX и RightDividerX DuoLayout.</summary>
-        private readonly Canvas duoDividerLayer = new Canvas { IsHitTestVisible = false };
-        private readonly System.Windows.Shapes.Rectangle duoLeftDivider = new System.Windows.Shapes.Rectangle
-        {
-            Width = DuoLayout.DividerPx,
-            Fill = GameStyle.Solid(GameStyle.PanelBorder),
-        };
-        private readonly System.Windows.Shapes.Rectangle duoRightDivider = new System.Windows.Shapes.Rectangle
-        {
-            Width = DuoLayout.DividerPx,
-            Fill = GameStyle.Solid(GameStyle.PanelBorder),
-        };
+        internal GhostCanvas DuoZoneGhostRight => duoScreen.ZoneGhostRight;
 
         /// <summary>Отставание правого демонстрационного игрока, секунд (trial-duel, S12, T107e):
         /// контракт уточнён по T107d — при 0,3 с скорер почти догонял (разница 1-2 %).</summary>
@@ -593,16 +586,14 @@ namespace PlayerTrial
         internal string cardSeq = string.Empty; // internal: Regression/PreGamePlaybackRegression, PreGameDemoHistoryRegression (T111f8sr)
 
 
-        /// <summary>Обёртка игровой площади (T109lf, «Считалка» specs/player/trial-layout-gesture.md):
-        /// контейнер площади внутри окна; Content окна. Shell лежит в ней.</summary>
-        internal readonly Grid playAreaHost = new Grid(); // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
+        /// <summary>Игровое оформление (S52) — подвид (T111f8vw2): корень игрового экрана,
+        /// обёртка игровой площади и сборка ступеней окна; построение у подвида.</summary>
+        private readonly HudShellView hudShell = null!;
+        private Grid playArea => hudShell.PlayArea;
 
-        /// <summary>Игровая площадь: отношение сторон не уже 1,65 к 1 (T109lf). Окно уже —
-        /// площадь ниже, по центру по вертикали, сверху и снизу полосы цвета фона окна.</summary>
-        private readonly Grid playArea = new Grid();
+        internal Grid playAreaHost => hudShell.PlayAreaHost; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
 
-        /// <summary>Игровой экран — прежний корень окна (S50-S57); скрыт, пока открыты экраны до трека.</summary>
-        internal readonly DockPanel playRoot = new DockPanel(); // internal: Regression/PreGameLoginRegression читает (К16-d)
+        internal DockPanel playRoot => hudShell.PlayRoot; // internal: Regression/PreGameLoginRegression читает (К16-d)
 
         internal List<RecordEntry> CatalogForChecks => catalog; // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2), только чтение: поле переписывается при загрузке каталога
 
@@ -1208,86 +1199,16 @@ namespace PlayerTrial
             // панель сцены сенсора (S16) и подложка mainArea — подвид SensorPanelView (T111f8vw1)
             sensorPanel = new SensorPanelView(Text, views, mainArea);
 
-            // игровой экран вдвоём (trial-duel, S4, T107e): три колонки DuoLayout вместо views,
-            // зоны игроков слева и справа, в центре панели видео/сцены, поверх — разделители
-            duoViews.Margin = views.Margin;
-            mainArea.Children.Add(duoViews);
-            duoViews.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            duoViews.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            duoViews.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            duoLeftZone.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            duoLeftZone.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            Grid.SetRow(game.ZoneScoreElement(0), 0);
-            duoLeftZone.Children.Add(game.ZoneScoreElement(0));
-            zoneGhostLeft.ShowLabels = false;
-            zoneGhostLeft.ShowFloor = false; // сетка пола, подписи и стрелка направления в зонах не рисуются
-            zoneGhostLeft.ShowDirectionArrow = false;
-            zoneGhostLeft.ReferenceOpacity = 0.35; // бледный призрак эталона (trial-duel, S5)
-            zoneGhostLeft.UserAtReferenceRoot = true; // призрак игрока у корня эталона: ось середины зоны — корень эталона (T110k, S123)
-            Grid.SetRow(zoneGhostLeft, 1);
-            zoneGhostLeft.Margin = new Thickness(0, 0, DuoLayout.DividerPx, 0); // контент не рисуется в полосе разделителя
-            duoLeftZone.Children.Add(zoneGhostLeft);
-            Grid.SetRow(game.ZoneHintElement(0), 1); // подсказка «игрока не видно» поверх холста зоны (S8, T107f)
-            duoLeftZone.Children.Add(game.ZoneHintElement(0));
-            Grid.SetColumn(duoLeftZone, 0);
-            duoViews.Children.Add(duoLeftZone);
-            Grid.SetColumn(duoCenter, 1);
-            duoViews.Children.Add(duoCenter);
-            duoRightZone.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            duoRightZone.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            Grid.SetRow(game.ZoneScoreElement(1), 0);
-            duoRightZone.Children.Add(game.ZoneScoreElement(1));
-            zoneGhostRight.ShowLabels = false;
-            zoneGhostRight.ShowFloor = false;
-            zoneGhostRight.ShowDirectionArrow = false;
-            zoneGhostRight.ReferenceOpacity = 0.35;
-            zoneGhostRight.UserAtReferenceRoot = true; // как у левой зоны (T110k, S123)
-            Grid.SetRow(zoneGhostRight, 1);
-            zoneGhostRight.Margin = new Thickness(DuoLayout.DividerPx, 0, 0, 0);
-            duoRightZone.Children.Add(zoneGhostRight);
-            Grid.SetRow(game.ZoneHintElement(1), 1);
-            duoRightZone.Children.Add(game.ZoneHintElement(1));
-            Grid.SetColumn(duoRightZone, 2);
-            duoViews.Children.Add(duoRightZone);
-            Grid.SetColumnSpan(duoDividerLayer, 3);
-            duoDividerLayer.Children.Add(duoLeftDivider);
-            duoDividerLayer.Children.Add(duoRightDivider);
-            duoViews.Children.Add(duoDividerLayer);
+            // игровой экран вдвоём (trial-duel, S4, T107e) — подвид DuoScreenView (T111f8vw2)
+            duoScreen = new DuoScreenView(views, mainArea, duoCenter, game);
 
             mainArea.Children.Add(sceneView);
             game.Overlay.Visibility = Visibility.Collapsed;
             mainArea.Children.Add(game.Overlay); // слой паузы, отсчёта и результатов над сценой (S54)
 
-            DockPanel.SetDock(bars, Dock.Top);
-            playRoot.Children.Add(bars);
-
-            // игровое оформление (S52): полосы HUD над и под сценой, в отладке скрыты
-            DockPanel.SetDock(game.Top, Dock.Top);
-            game.Top.Visibility = Visibility.Collapsed;
-            playRoot.Children.Add(game.Top);
-            DockPanel.SetDock(game.Bottom, Dock.Bottom);
-            game.Bottom.Visibility = Visibility.Collapsed;
-            playRoot.Children.Add(game.Bottom);
-            playRoot.Children.Add(mainArea);
-
-            // ступени окна (specs/player/trial-pre-game.md, S69, T68): игровой экран или экраны до трека
-            shell.Children.Add(playRoot);
-            preGame.Root.Visibility = Visibility.Collapsed;
-            shell.Children.Add(preGame.Root);
-            shell.Children.Add(gestureOverlay.Root); // слой жестов поверх обеих ступеней (S74, T76)
-            // обёртка игровой площади (T109lf, «Считалка» specs/player/trial-layout-gesture.md):
-            // содержимое окна лежит в контейнере площади, отношение сторон не уже 1,65 к 1; на
-            // узком окне площадь по центру по вертикали, сверху и снизу полосы цвета фона окна.
-            // Все расчёты размеров меряют shell, то есть площадь: UpdateGridMetrics, слой жестов
-            // (курсор, зоны целей, проверка «помещается в сетку»), SetWindowSize меню паузы
-            playArea.VerticalAlignment = VerticalAlignment.Top; // сдвиг сверху, полосы поровну
-            playAreaHost.Children.Add(playArea);
-            playArea.Children.Add(shell);
-            Content = playAreaHost;
-            playAreaHost.SizeChanged += (s, e) => ApplyPlayArea();
-            // размеры меню паузы от площади (S148, T109m5): оверлей между полосами HUD площади по
-            // высоте не равен — размеры передаются так же, как PreGameChrome.UpdateGridMetrics
-            shell.SizeChanged += (s, e) => game.SetWindowSize(shell.ActualWidth, shell.ActualHeight);
+            // игровое оформление (S52) и ступени окна — подвид HudShellView (T111f8vw2)
+            hudShell = new HudShellView(game, mainArea, shell, preGame.Root, gestureOverlay.Root, bars, () => ApplyPlayArea());
+            Content = hudShell.PlayAreaHost;
             preGame.DebugRequested += () => SetUiMode(UiMode.Debug);
 
             // Общий вход команд (T111f2b2, «Переходники: один вход команд»): окно только
