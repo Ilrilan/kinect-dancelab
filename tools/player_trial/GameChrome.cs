@@ -54,10 +54,9 @@ namespace PlayerTrial
         /// <summary>Ползунок кадра (T111f8m) — подвид нижней полосы: ползунок и значение.</summary>
         private readonly ZoomControl zoomControl = null!;
 
-        private Border _pausePill = null!;
+        // Кольцо отсчёта — подвид CountdownView (T111f8sl24); поле оставлено виду: его читает
+        // частица GameChrome.NoButton.cs (правило кнопки «Нет»).
         private Grid _countdown = null!;
-        private TextBlock _countdownText = null!;
-        private int? _countdownShown;
         private Border _finalCard = null!;
 
         /// <summary>Карточка результатов (S55) — подвид FinalCard (T111f8sl16): построение
@@ -76,6 +75,22 @@ namespace PlayerTrial
         /// построение, раскладка и доля удержания у подвида; открытие ведёт вид.</summary>
         private readonly StartGate startGate = null!;
 
+        /// <summary>Таблетка «Пауза» (S54) — подвид PausePillView (T111f8sl24): построение
+        /// и правило видимости у подвида; состояние и соседние элементы вид передаёт
+        /// функциями.</summary>
+        private readonly PausePillView pausePill = null!;
+
+        /// <summary>Отсчёт и «Приготовиться» (S54, S102) — подвид CountdownView (T111f8sl24):
+        /// построение, анимация и показ у подвида.</summary>
+        private readonly CountdownView countdown = null!;
+
+        /// <summary>Надпись «Показ» (S106, T109o2) — подвид PreviewPillView (T111f8sl24).</summary>
+        private readonly PreviewPillView previewPill = null!;
+
+        /// <summary>Индикатор позы остановки (S107, T110p) — подвид StopPoseHoldView
+        /// (T111f8sl24): построение и текст секунд у подвида; видимость и флаги ведёт вид.</summary>
+        private readonly StopPoseHoldView stopPose = null!;
+
         /// <summary>Итоговая карточка показана (S151, T110y4): нижняя полоса HUD скрыта
         /// правилом UpdateBottomVisibility, полоса итогов видна.</summary>
         private bool _finalShown;
@@ -88,6 +103,8 @@ namespace PlayerTrial
         /// <summary>Подсказки «игрока не видно» в зонах (trial-duel, S8, T107f).</summary>
         private readonly Border[] _zoneHints = new Border[2];
 
+        // Состояние паузы: читают правило таблетки (подвид через функцию) и частица
+        // GameChrome.NoButton.cs.
         private bool _pausePaused;
         private Border _voicePill = null!;
         private TextBlock _voicePillText = null!;
@@ -107,22 +124,6 @@ namespace PlayerTrial
         /// <summary>Меню паузы открыто (SetPauseMenu): экран положений прячет его планшет,
         /// закрытие экрана возвращает.</summary>
         private bool _pauseMenuRequested;
-
-        /// <summary>Режим показа (S106, trial-dance-flow.md, T109o2): надпись «Показ» вверху
-        /// по центру — носитель идёт без оценки, подсчёта, призрака игрока и курсора жеста;
-        /// показ останавливают поза остановки и кнопка «Остановить показ».</summary>
-        private Border _previewPill = null!;
-
-        /// <summary>Надпись «Приготовиться» под кольцом отсчёта: короткий отсчёт после отката (S102).</summary>
-        private TextBlock _prepareText = null!;
-
-        /// <summary>Индикатор позы остановки (S107, trial-dance-flow.md, T110p): плашка по центру
-        /// игрового экрана — силуэт с рукой вбок и число секунд до паузы. Показывает и прячет
-        /// SetStopPoseHold; без анимации.</summary>
-        private Grid _stopPoseHold = null!;
-
-        /// <summary>Число секунд на индикаторе позы остановки (S107, T110p), шрифт цифры отсчёта.</summary>
-        private TextBlock _stopPoseHoldSeconds = null!;
 
         /// <summary>Верхняя полоса HUD (S52).</summary>
         public FrameworkElement Top { get; }
@@ -181,7 +182,7 @@ namespace PlayerTrial
         public FrameworkElement CameraButtonElement => bottomBand.CameraButtonElement;
 
         /// <summary>Надпись «Приготовиться» под кольцом отсчёта — для проверок регрессии (T109m).</summary>
-        public FrameworkElement PrepareTextElement => _prepareText;
+        public FrameworkElement PrepareTextElement => countdown.PrepareText;
 
         /// <summary>Индикатор позы остановки показан (S107, T110p) — для тестов и регрессии.</summary>
         public bool StopPoseHoldVisible { get; private set; }
@@ -258,6 +259,21 @@ namespace PlayerTrial
                 () => _pauseMenuRequested, () => _finalShown);
             bottomBand.SpeedSelected += (sender, e) => SpeedSelected?.Invoke(this, e);
             Bottom = bottomBand.Build();
+
+            // Плашка паузы, отсчёт и «Приготовиться», плашка показа, индикатор позы
+            // остановки — подвиды (T111f8sl24): построение и правило видимости у подвида.
+            pausePill = new PausePillView(
+                () => _pausePaused,
+                () => _countdown.Visibility,
+                () => _finalCard.Visibility,
+                () => pauseMenu.Root.Visibility,
+                () => screens.CameraOpen,
+                () => screens.ViewsOpen,
+                () => startGate.Root.Visibility);
+            countdown = new CountdownView(CountdownFillColor, UpdatePausePill);
+            _countdown = countdown.Root;
+            previewPill = new PreviewPillView();
+            stopPose = new StopPoseHoldView(CountdownFillColor);
             Overlay = BuildOverlay();
         }
 
@@ -276,76 +292,19 @@ namespace PlayerTrial
             return hint;
         }
 
-        /// <summary>Силуэт человека для индикатора позы остановки (S107, trial-dance-flow.md,
-        /// T110p): 72 на 96, светлый, нарисован геометрией кодом, без картинок — голова (круг),
-        /// торс, две ноги, левая рука вдоль тела, правая рука поднята вбок под 60 градусов от
-        /// вертикали (как поза StopPoseDemo).</summary>
-        private static Canvas MakeStopPoseIcon()
-        {
-            var ink = GameStyle.Solid(GameStyle.TextColor);
-            var canvas = new Canvas { Width = 72, Height = 96 };
-
-            void Bone(double x1, double y1, double x2, double y2, double thickness)
-            {
-                canvas.Children.Add(new Line
-                {
-                    X1 = x1,
-                    Y1 = y1,
-                    X2 = x2,
-                    Y2 = y2,
-                    Stroke = ink,
-                    StrokeThickness = thickness,
-                    StrokeStartLineCap = PenLineCap.Round,
-                    StrokeEndLineCap = PenLineCap.Round,
-                });
-            }
-
-            // голова: круг радиуса 8 с центром (36, 14)
-            var head = new Ellipse { Width = 16, Height = 16, Fill = ink };
-            Canvas.SetLeft(head, 28);
-            Canvas.SetTop(head, 6);
-            canvas.Children.Add(head);
-            // торс: от плеч (36, 26) до таза (36, 56)
-            Bone(36, 26, 36, 56, 8);
-            // левая рука вдоль тела: от плеча (34, 30) к кисти (28, 56)
-            Bone(34, 30, 28, 56, 6);
-            // правая рука вбок под 60 градусов от вертикали: из плеча (38, 30), длина 26 —
-            // вбок 22,5 (26·sin 60°), вверх 13 (26·cos 60°); конец (60,5, 17)
-            Bone(38, 30, 60.5, 17, 6);
-            // ноги от таза (36, 56): левая к ступне (28, 90), правая к (44, 90)
-            Bone(36, 56, 28, 90, 6);
-            Bone(36, 56, 44, 90, 6);
-            return canvas;
-        }
-
         /// <summary>Слой Overlay: таблетка паузы, отсчёт, карточка результатов, меню ракурса (S54-S55).</summary>
         private FrameworkElement BuildOverlay()
         {
             var overlay = new Grid();
 
-            // Таблетка «Пауза» вверху по центру; клики сквозь неё не нужны.
-            _pausePill = GameStyle.MakePlate();
-            _pausePill.Padding = new Thickness(16, 6, 16, 6);
-            _pausePill.HorizontalAlignment = HorizontalAlignment.Center;
-            _pausePill.VerticalAlignment = VerticalAlignment.Top;
-            _pausePill.Margin = new Thickness(0, 12, 0, 0);
-            _pausePill.IsHitTestVisible = false;
-            _pausePill.Child = GameStyle.MakeText("Пауза", 16, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            _pausePill.Visibility = Visibility.Collapsed;
-            overlay.Children.Add(_pausePill);
+            // Таблетка «Пауза» вверху по центру — подвид PausePillView (T111f8sl24):
+            // построение и правило видимости у подвида; клики сквозь неё не нужны.
+            overlay.Children.Add(pausePill.Root);
 
-            // Надпись «Показ» (S106, trial-dance-flow.md, T109o2): таблетка на месте таблетки
-            // «Пауза» — в режиме показа паузы нет (поза остановки не ставит паузу, а останавливает
-            // показ); показывается только в режиме показа (SetPreview)
-            _previewPill = GameStyle.MakePlate();
-            _previewPill.Padding = new Thickness(16, 6, 16, 6);
-            _previewPill.HorizontalAlignment = HorizontalAlignment.Center;
-            _previewPill.VerticalAlignment = VerticalAlignment.Top;
-            _previewPill.Margin = new Thickness(0, 12, 0, 0);
-            _previewPill.IsHitTestVisible = false;
-            _previewPill.Child = GameStyle.MakeText("Показ", 16, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            _previewPill.Visibility = Visibility.Collapsed;
-            overlay.Children.Add(_previewPill);
+            // Надпись «Показ» (S106, trial-dance-flow.md, T109o2) — подвид PreviewPillView
+            // (T111f8sl24): таблетка на месте таблетки «Пауза»; показывается только в режиме
+            // показа (SetPreview).
+            overlay.Children.Add(previewPill.Root);
 
             // последняя голосовая фраза на паузе (specs/player/trial-voice-menu.md, S88, T82): пластина под таблеткой «Пауза»
             _voicePillText = GameStyle.MakeText(string.Empty, 15, GameStyle.Solid(GameStyle.DimColor));
@@ -359,78 +318,17 @@ namespace PlayerTrial
             _voicePill.Visibility = Visibility.Collapsed;
             overlay.Children.Add(_voicePill);
 
-            // Отсчёт: эллипс 260 с затемнением и крупная цифра; масштаб анимируется в ShowCountdown.
-            _countdown = new Grid
-            {
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                IsHitTestVisible = false,
-                RenderTransform = new ScaleTransform(0.7, 0.7),
-                RenderTransformOrigin = new Point(0.5, 0.5),
-                Visibility = Visibility.Collapsed,
-            };
-            var ring = new Ellipse
-            {
-                Width = 260,
-                Height = 260,
-                Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(CountdownFillColor)),
-                Stroke = GameStyle.Solid(GameStyle.AccentColor),
-                StrokeThickness = 2,
-            };
-            _countdownText = GameStyle.MakeText(string.Empty, 150, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
-            _countdownText.HorizontalAlignment = HorizontalAlignment.Center;
-            _countdownText.VerticalAlignment = VerticalAlignment.Center;
-            _countdown.Children.Add(ring);
-            _countdown.Children.Add(_countdownText);
-            overlay.Children.Add(_countdown);
+            // Отсчёт и надпись «Приготовиться» — подвид CountdownView (T111f8sl24):
+            // кольцо 260 с цифрой и надпись под кольцом построены у подвида.
+            overlay.Children.Add(countdown.Root);
+            overlay.Children.Add(countdown.PrepareText);
 
-            // Надпись «Приготовиться» под кольцом отсчёта (S102, trial-dance-flow.md): короткий
-            // отсчёт 3 секунды после отката к началу позы остановки.
-            _prepareText = GameStyle.MakeText(string.Empty, 26, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
-            _prepareText.HorizontalAlignment = HorizontalAlignment.Center;
-            _prepareText.VerticalAlignment = VerticalAlignment.Center;
-            _prepareText.Margin = new Thickness(0, 160, 0, 0); // ниже кольца отсчёта (радиус 130)
-            _prepareText.IsHitTestVisible = false;
-            _prepareText.Visibility = Visibility.Collapsed;
-            overlay.Children.Add(_prepareText);
-
-            // Индикатор позы остановки (S107, trial-dance-flow.md, T110p): плашка 220 на 140 по
-            // центру игрового экрана — слева силуэт человека 72 на 96 с правой рукой, поднятой
-            // вбок под 60 градусов от вертикали (как поза StopPoseDemo), справа число секунд
-            // до паузы шрифтом цифры отсчёта. Фон и скругление — как у кольца отсчёта
-            // (CountdownFillColor) и плашек (GameStyle.Radius); кликов не ловит, без анимации;
-            // показывает и прячет SetStopPoseHold.
-            _stopPoseHold = new Grid
-            {
-                Width = 220,
-                Height = 140,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                IsHitTestVisible = false,
-                Visibility = Visibility.Collapsed,
-            };
-            var stopPosePlate = new Border
-            {
-                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(CountdownFillColor)),
-                BorderBrush = GameStyle.Solid(GameStyle.AccentColor),
-                BorderThickness = new Thickness(2),
-                CornerRadius = new CornerRadius(GameStyle.Radius),
-            };
-            var stopPoseContent = new Grid { Margin = new Thickness(8, 0, 8, 0) };
-            stopPoseContent.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(88) });
-            stopPoseContent.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var stopPoseIcon = MakeStopPoseIcon();
-            Grid.SetColumn(stopPoseIcon, 0);
-            stopPoseContent.Children.Add(stopPoseIcon);
-            _stopPoseHoldSeconds = GameStyle.MakeText(string.Empty, 100, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
-            _stopPoseHoldSeconds.HorizontalAlignment = HorizontalAlignment.Center;
-            _stopPoseHoldSeconds.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(_stopPoseHoldSeconds, 1);
-            stopPoseContent.Children.Add(_stopPoseHoldSeconds);
-            stopPosePlate.Child = stopPoseContent;
-            _stopPoseHold.Children.Add(stopPosePlate);
-            StopPoseHoldRoot = _stopPoseHold;
-            overlay.Children.Add(_stopPoseHold);
+            // Индикатор позы остановки (S107, trial-dance-flow.md, T110p) — подвид
+            // StopPoseHoldView (T111f8sl24): плашка 220 на 140 по центру игрового экрана
+            // построена у подвида; кликов не ловит, без анимации; показывает и прячет
+            // SetStopPoseHold.
+            StopPoseHoldRoot = stopPose.Root;
+            overlay.Children.Add(stopPose.Root);
 
             // Карточка результатов — подвид FinalCard (T111f8sl16): построение у подвида.
             _finalCard = finalCard.Build();
@@ -515,7 +413,7 @@ namespace PlayerTrial
         public void SetPreview(bool on)
         {
             topBand.SetPreview(on); // плашка «Совпадение» — подвид (T111f8m)
-            _previewPill.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            previewPill.SetVisible(on);
             bottomBand.SetPreviewStopVisible(on);
         }
 
@@ -551,21 +449,11 @@ namespace PlayerTrial
             UpdatePausePill();
         }
 
-        /// <summary>Таблетка «Пауза» (S54): видна только при паузе без отсчёта, без карточки
-        /// результатов, без меню паузы — у открытого меню свой заголовок «Пауза» (S103) —, без
-        /// экранов ракурсов паузы (S148, T109le: у экрана свой заголовок) и без ожидания
-        /// начальной позы: у него своя надпись «Встаньте, как призрак» (S104).</summary>
+        /// <summary>Таблетка «Пауза» (S54): правило видимости ведёт подвид PausePillView
+        /// (T111f8sl24); после него обновляется кнопка «Нет» (S155, T155b).</summary>
         private void UpdatePausePill()
         {
-            _pausePill.Visibility = _pausePaused
-                && _countdown.Visibility != Visibility.Visible
-                && _finalCard.Visibility != Visibility.Visible
-                && pauseMenu.Root.Visibility != Visibility.Visible
-                && !screens.CameraOpen
-                && !screens.ViewsOpen
-                && startGate.Root.Visibility != Visibility.Visible
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+            pausePill.Update();
             UpdateNoButton(); // «Нет» на паузе и итогах (S155, T155b) — видимость ведёт частица GameChrome.NoButton.cs
         }
 
@@ -608,12 +496,10 @@ namespace PlayerTrial
             pauseMenu.Hint.Text = text ?? string.Empty;
         }
 
-        /// <summary>Надпись «Приготовиться» под кольцом отсчёта (S102): пусто или null — скрыта.</summary>
+        /// <summary>Надпись «Приготовиться» под кольцом отсчёта (S102): пусто или null — скрыта.
+        /// Пересылка подвиду CountdownView (T111f8sl24).</summary>
         public void ShowPrepare(string? text)
-        {
-            _prepareText.Text = text ?? string.Empty;
-            _prepareText.Visibility = text != null && text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        }
+            => countdown.ShowPrepare(text);
 
         /// <summary>Ожидание начальной позы (S104): открыть или закрыть; закрывает и таблетку
         /// «Пауза» — у ожидания своя надпись по центру.</summary>
@@ -655,7 +541,7 @@ namespace PlayerTrial
         public double StartGateProgressFraction => startGate.FillColumn.Width.Value;
 
         /// <summary>Надпись «Показ» — для проверок регрессии и снимков (T109o2).</summary>
-        public FrameworkElement PreviewRoot => _previewPill;
+        public FrameworkElement PreviewRoot => previewPill.Root;
 
         /// <summary>Кнопка «Остановить показ» нижней полосы — для проверок регрессии (T109o2).</summary>
         public FrameworkElement PreviewStopButtonElement => bottomBand.PreviewStopButtonElement;
@@ -683,58 +569,29 @@ namespace PlayerTrial
 
         /// <summary>Секунды до паузы на индикаторе позы остановки (S107, trial-dance-flow.md,
         /// T110p): holdSec − heldSec с округлением вверх, минимум 1. Нечисловой аргумент или
-        /// не положительный holdSec дают 1.</summary>
+        /// не положительный holdSec дают 1. Пересылка подвиду StopPoseHoldView (T111f8sl24).</summary>
         public static int StopPoseSecondsLeft(double heldSec, double holdSec)
-        {
-            if (double.IsNaN(heldSec) || double.IsNaN(holdSec) || holdSec <= 0)
-            {
-                return 1;
-            }
-
-            var left = Math.Ceiling(holdSec - heldSec);
-            return left < 1.0 ? 1 : (int)Math.Min(left, int.MaxValue);
-        }
+            => StopPoseHoldView.SecondsLeft(heldSec, holdSec);
 
         /// <summary>Индикатор позы остановки (S107, T110p): visible — плашка с силуэтом и числом
         /// секунд по центру игрового экрана, иначе скрыта; без анимации. Зовёт окно каждый тик
         /// распознавания позы; пауза, отсчёт попытки, «Приготовиться», итоговая карточка,
-        /// ожидание начальной позы и показ зовут с visible=false.</summary>
+        /// ожидание начальной позы и показ зовут с visible=false. Флаги остаются свойствами
+        /// вида, текст и видимость ведёт подвид (T111f8sl24).</summary>
         public void SetStopPoseHold(bool visible, int secondsLeft)
         {
             StopPoseHoldVisible = visible;
             StopPoseHoldSeconds = secondsLeft;
-            _stopPoseHoldSeconds.Text = secondsLeft.ToString(CultureInfo.InvariantCulture);
-            _stopPoseHold.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            stopPose.SetVisible(visible, secondsLeft);
         }
 
         /// <summary>
         /// Отсчёт (S54): null или меньше 1 — скрыт; иначе цифра видна, при смене числа —
-        /// анимация масштаба 0.7 → 1.0 за 200 мс.
+        /// анимация масштаба 0.7 → 1.0 за 200 мс. Пересылка подвиду CountdownView
+        /// (T111f8sl24).
         /// </summary>
         public void ShowCountdown(int? seconds)
-        {
-            if (seconds is null || seconds.Value < 1)
-            {
-                _countdown.Visibility = Visibility.Collapsed;
-                _countdownShown = null;
-                UpdatePausePill();
-                return;
-            }
-
-            _countdownText.Text = seconds.Value.ToString(CultureInfo.InvariantCulture);
-            bool animate = _countdownShown != seconds.Value;
-            _countdownShown = seconds.Value;
-            _countdown.Visibility = Visibility.Visible;
-            UpdatePausePill();
-            if (animate)
-            {
-                var scale = (ScaleTransform)_countdown.RenderTransform;
-                scale.BeginAnimation(ScaleTransform.ScaleXProperty,
-                    new DoubleAnimation(0.7, 1.0, TimeSpan.FromMilliseconds(200)));
-                scale.BeginAnimation(ScaleTransform.ScaleYProperty,
-                    new DoubleAnimation(0.7, 1.0, TimeSpan.FromMilliseconds(200)));
-            }
-        }
+            => countdown.ShowCountdown(seconds);
 
         /// <summary>Карточка результатов (S55): title null — скрыта; иначе заголовок, число и статистика;
         /// bigFontSize — размер крупного текста (по умолчанию 88, длинное пояснение — меньше).

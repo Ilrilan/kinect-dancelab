@@ -1,0 +1,73 @@
+// T111f8sl24: таблетка «Пауза» игрового HUD — подвид GameChrome (S54): построение
+// таблетки и правило видимости. Состояние паузы и соседние элементы вида (отсчёт,
+// карточка результатов, меню паузы, экраны ракурсов, ожидание начальной позы) вид
+// передаёт функциями; кнопка «Нет» обновляется видом после подвида.
+// Спека: specs/player/trial.md, раздел «Игровой экран (S50-S57)».
+
+using System;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace PlayerTrial
+{
+    /// <summary>
+    /// Таблетка «Пауза» (S54) — подвид GameChrome (T111f8sl24): построение и правило
+    /// видимости у подвида; состояние паузы ведёт вид (SetPaused).
+    /// </summary>
+    internal sealed class PausePillView
+    {
+        private readonly Border _pill = null!;
+
+        // Соседние элементы и состояние вида — читаются правилом Update.
+        private readonly Func<bool> _paused;
+        private readonly Func<Visibility> _countdownVisibility;
+        private readonly Func<Visibility> _finalCardVisibility;
+        private readonly Func<Visibility> _pauseMenuVisibility;
+        private readonly Func<bool> _cameraOpen;
+        private readonly Func<bool> _viewsOpen;
+        private readonly Func<Visibility> _startGateVisibility;
+
+        public PausePillView(Func<bool> paused, Func<Visibility> countdownVisibility,
+            Func<Visibility> finalCardVisibility, Func<Visibility> pauseMenuVisibility,
+            Func<bool> cameraOpen, Func<bool> viewsOpen, Func<Visibility> startGateVisibility)
+        {
+            _paused = paused;
+            _countdownVisibility = countdownVisibility;
+            _finalCardVisibility = finalCardVisibility;
+            _pauseMenuVisibility = pauseMenuVisibility;
+            _cameraOpen = cameraOpen;
+            _viewsOpen = viewsOpen;
+            _startGateVisibility = startGateVisibility;
+
+            // Таблетка «Пауза» вверху по центру; клики сквозь неё не нужны.
+            _pill = GameStyle.MakePlate();
+            _pill.Padding = new Thickness(16, 6, 16, 6);
+            _pill.HorizontalAlignment = HorizontalAlignment.Center;
+            _pill.VerticalAlignment = VerticalAlignment.Top;
+            _pill.Margin = new Thickness(0, 12, 0, 0);
+            _pill.IsHitTestVisible = false;
+            _pill.Child = GameStyle.MakeText("Пауза", 16, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
+            _pill.Visibility = Visibility.Collapsed;
+        }
+
+        /// <summary>Таблетка «Пауза» — элемент слоя Overlay.</summary>
+        public FrameworkElement Root => _pill;
+
+        /// <summary>Таблетка «Пауза» (S54): видна только при паузе без отсчёта, без карточки
+        /// результатов, без меню паузы — у открытого меню свой заголовок «Пауза» (S103) —, без
+        /// экранов ракурсов паузы (S148, T109le: у экрана свой заголовок) и без ожидания
+        /// начальной позы: у него своя надпись «Встаньте, как призрак» (S104).</summary>
+        public void Update()
+        {
+            _pill.Visibility = _paused()
+                && _countdownVisibility() != Visibility.Visible
+                && _finalCardVisibility() != Visibility.Visible
+                && _pauseMenuVisibility() != Visibility.Visible
+                && !_cameraOpen()
+                && !_viewsOpen()
+                && _startGateVisibility() != Visibility.Visible
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+    }
+}
