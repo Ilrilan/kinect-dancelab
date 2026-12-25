@@ -7,7 +7,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -309,7 +308,7 @@ namespace PlayerTrial
                 }
 
                 var canonicalPath = Path.Combine(RepoRoot(), "data", "derived", "trial", opts.Seq + ".canonical.json");
-                var source = ReadCanonicalSource(canonicalPath);
+                var source = CanonicalSourceReader.ReadCanonicalSource(canonicalPath);
 
                 // моменты тура: из --tour-times либо пять равномерных точек от длительности эталона
                 // (последний кадр track.Frames; совсем короткая запись — минимум 0.4 с)
@@ -321,7 +320,7 @@ namespace PlayerTrial
 
                 var moments = opts.TourTimes ?? TourSchedule.Times(duration, 5);
                 var zooms = opts.TourZooms ?? new double[] { 1.0, 2.0, 3.0 };
-                Say("seq=" + opts.Seq + " source=" + source + " moments=" + JoinNums(moments, inv) + " zooms=" + JoinNums(zooms, inv));
+                Say("seq=" + opts.Seq + " source=" + source + " moments=" + TourSheetWriter.JoinNums(moments, inv) + " zooms=" + TourSheetWriter.JoinNums(zooms, inv));
 
                 // камеры с файлами видео: имя track.Video с заменённым кодом камеры (как в SwitchAngle)
                 var camFiles = new List<(string Cam, string VideoPath)>();
@@ -398,7 +397,7 @@ namespace PlayerTrial
                     }
 
                     File.AppendAllLines(tsvPath, rows);
-                    var minOpaque = MinSceneOpaquePx(rows);
+                    var minOpaque = TourBitmapChecks.MinSceneOpaquePx(rows, TourTsvColumns);
                     Say("камера " + cam + ": " + moments.Count + " моментов, " + zooms.Count + " зумов, "
                         + rows.Count + " строк, sceneOpaquePx минимум " + minOpaque.ToString(inv));
                     if (minOpaque == 0)
@@ -435,7 +434,7 @@ namespace PlayerTrial
                     {
                         if (shots.TryGetValue((t, z), out var cells) && cells.Count > 0)
                         {
-                            SaveTourSheet(seqDir, opts.Seq, source, t, z, cells, inv);
+                            TourSheetWriter.SaveTourSheet(seqDir, opts.Seq, source, t, z, cells, inv);
                         }
                     }
                 }
@@ -475,55 +474,22 @@ namespace PlayerTrial
                 return 0;
             }
 
-            var before = CaptureElement(videoPanel);
-            var beforeHash = before == null ? 0 : ImageHash(before);
+            var before = TourBitmapChecks.CaptureElement(videoPanel);
+            var beforeHash = before == null ? 0 : TourBitmapChecks.ImageHash(before);
 
             var sw = System.Diagnostics.Stopwatch.StartNew();
             media.Position = TimeSpan.FromSeconds(t);
             while (sw.ElapsedMilliseconds < 2000)
             {
                 await Task.Delay(250);
-                var now = CaptureElement(videoPanel);
-                if (now != null && ImageHash(now) != beforeHash)
+                var now = TourBitmapChecks.CaptureElement(videoPanel);
+                if (now != null && TourBitmapChecks.ImageHash(now) != beforeHash)
                 {
                     break; // кадр сменился
                 }
             }
 
             return (int)sw.ElapsedMilliseconds;
-        }
-
-
-        /// <summary>Дёшевый хеш пикселей снимка для сравнения двух кадров одной панели: снимок
-        /// приводится к Bgra32 (FormatConvertedBitmap, если формат другой), пиксели копируются в
-        /// массив байт, FNV-1a по каждому четвёртому байту (синий канал — содержимое кадра, альфа у
-        /// непрозрачного рендера постоянна и смены кадра не покажет); любое исключение даёт 0.</summary>
-        private static int ImageHash(BitmapSource bmp)
-        {
-            try
-            {
-                if (bmp.Format != PixelFormats.Bgra32)
-                {
-                    bmp = new FormatConvertedBitmap(bmp, PixelFormats.Bgra32, null, 0);
-                }
-
-                var pixels = new byte[bmp.PixelWidth * bmp.PixelHeight * 4];
-                bmp.CopyPixels(pixels, bmp.PixelWidth * 4, 0);
-                unchecked
-                {
-                    var hash = (int)2166136261;
-                    for (var i = 0; i < pixels.Length; i += 4)
-                    {
-                        hash = (hash ^ pixels[i]) * 16777619;
-                    }
-
-                    return hash;
-                }
-            }
-            catch (Exception)
-            {
-                return 0;
-            }
         }
 
 
@@ -557,11 +523,11 @@ namespace PlayerTrial
             ghost.InvalidateVisual();
             await Task.Delay(250);
 
-            var videoShot = CaptureElement(videoPanel);
-            var sceneShot = CaptureElement(ghostPanel)!;
+            var videoShot = TourBitmapChecks.CaptureElement(videoPanel);
+            var sceneShot = TourBitmapChecks.CaptureElement(ghostPanel)!;
 
             // число непрозрачных пикселей кадра сцены (альфа > 0): 0 — призрак и HUD не отрисовались
-            var sceneOpaquePx = CountOpaquePixels(sceneShot);
+            var sceneOpaquePx = TourBitmapChecks.CountOpaquePixels(sceneShot);
             if (!shots.TryGetValue((t, z), out var cells))
             {
                 cells = new List<(string Cam, BitmapSource? Video, BitmapSource Scene)>();
@@ -581,291 +547,9 @@ namespace PlayerTrial
                 cells.Add((cam, videoShot, sceneShot));
             }
 
-            return BuildTourRow(cam, t, z, source, last, inv, sceneOpaquePx);
+            return TourTsvRow.BuildTourRow(cam, t, z, source, last, inv, sceneOpaquePx, follower, media, videoPanel, videoOk, mediaOk, camTracks, ghost, ghostPanel, opts.Seq);
         }
 
 
-        /// <summary>Строка tour.tsv (S34): числа InvariantCulture «0.###», пустое поле — значения нет.
-        /// Рамка cur* — bbox текущего кадра cams.json этой камеры (без расширения по времени и без
-        /// запаса обуви) тем же отображением, что строит FrameFollower; ghost* — ReferenceBounds;
-        /// feetDy — низ габарита призрака минус линия ног танцора, пересчитанная в панель сцены;
-        /// sceneOpaquePx — число непрозрачных пикселей кадра сцены; curRootDx — корень танцора
-        /// текущего кадра cams.json тем же отображением минус половина ширины окна; ghostRootDx —
-        /// проекция корня эталон-призрака (ReferenceRootX) минус половина ширины панели сцены.</summary>
-        private string BuildTourRow(string cam, double t, double z, string source,
-                (double Zoom, double PanX, double PanY, ScreenBox Box) step, CultureInfo inv, int sceneOpaquePx)
-        {
-            string Num(double v) => v.ToString("0.###", inv);
-
-            var target = follower.LastTarget;
-            var winW = media.ActualWidth;
-            var winH = videoPanel.ActualHeight;
-            var videoW = (double)media.NaturalVideoWidth;
-            var videoH = (double)media.NaturalVideoHeight;
-            var hasVideo = videoOk && mediaOk && videoW > 0 && winW > 0 && winH > 0;
-            var panAtLimitX = target.MaxPanX > 0 && Math.Abs(step.PanX) >= target.MaxPanX - 0.5;
-            var panAtLimitY = target.MaxPanY > 0 && Math.Abs(step.PanY) >= target.MaxPanY - 0.5;
-
-            var boxLeft = string.Empty;
-            var boxTop = string.Empty;
-            var boxRight = string.Empty;
-            var boxBottom = string.Empty;
-            var feetY = string.Empty;
-            var boxCenterDx = string.Empty;
-            if (step.Box.IsValid)
-            {
-                boxLeft = Num(step.Box.Left);
-                boxTop = Num(step.Box.Top);
-                boxRight = Num(step.Box.Right);
-                boxBottom = Num(step.Box.Bottom);
-                feetY = Num(step.Box.FeetY);
-                boxCenterDx = Num(step.Box.CenterX - (winW / 2.0));
-            }
-
-            var curLeft = string.Empty;
-            var curTop = string.Empty;
-            var curRight = string.Empty;
-            var curBottom = string.Empty;
-            var curRootDx = string.Empty;
-            if (hasVideo && cam.Length > 0 && camTracks.TryGetValue(cam, out var camTrack)
-                    && camTrack.TryGetBox(t, 0.0, out var cur))
-            {
-                var s = Math.Min(winW / videoW, winH / videoH);
-                curLeft = Num((winW / 2.0) + ((cur.UMin - (videoW / 2.0)) * s * step.Zoom) + step.PanX);
-                curTop = Num((winH / 2.0) + ((cur.VMin - (videoH / 2.0)) * s * step.Zoom) + step.PanY);
-                curRight = Num((winW / 2.0) + ((cur.UMax - (videoW / 2.0)) * s * step.Zoom) + step.PanX);
-                curBottom = Num((winH / 2.0) + ((cur.VMax - (videoH / 2.0)) * s * step.Zoom) + step.PanY);
-
-                // корень танцора кадра ровно t: то же отображение, z — итоговый зум шага (step.Zoom)
-                if (camTrack.TryGetRoot(t, out var root))
-                {
-                    curRootDx = Num(((root.U - (videoW / 2.0)) * s * step.Zoom) + step.PanX);
-                }
-            }
-
-            var bounds = ghost.ReferenceBounds();
-            var ghostLeft = string.Empty;
-            var ghostTop = string.Empty;
-            var ghostRight = string.Empty;
-            var ghostBottom = string.Empty;
-            var feetDy = string.Empty;
-            if (!bounds.IsEmpty && winH > 0)
-            {
-                ghostLeft = Num(bounds.Left);
-                ghostTop = Num(bounds.Top);
-                ghostRight = Num(bounds.Right);
-                ghostBottom = Num(bounds.Bottom);
-                var gh = ghostPanel.ActualHeight;
-                feetDy = Num(bounds.Bottom - (step.Box.FeetY * (gh / winH)));
-            }
-
-            // проекция корня эталон-призрака относительно центра панели сцены; эталона нет — NaN
-            var ghostRootDx = string.Empty;
-            var rootX = ghost.ReferenceRootX();
-            var panelW = ghostPanel.ActualWidth;
-            if (!double.IsNaN(rootX) && panelW > 0)
-            {
-                ghostRootDx = Num(rootX - (panelW / 2.0));
-            }
-
-            var cols = new[]
-            {
-                opts.Seq, source, cam, Num(t), Num(z), Num(step.Zoom), Num(target.ZAutoTarget),
-                Num(step.PanX), Num(step.PanY),
-                panAtLimitX ? "1" : "0", panAtLimitY ? "1" : "0",
-                Num(winW), Num(winH), Num(videoW), Num(videoH),
-                boxLeft, boxTop, boxRight, boxBottom, feetY, boxCenterDx,
-                curLeft, curTop, curRight, curBottom,
-                ghostLeft, ghostTop, ghostRight, ghostBottom, feetDy,
-                sceneOpaquePx.ToString(inv),
-                curRootDx, ghostRootDx,
-            };
-            return string.Join("\t", cols);
-        }
-
-
-        /// <summary>Минимум столбца sceneOpaquePx по строкам tour.tsv; нет ни одного числа — 0.
-        /// Столбец ищется по имени в TourTsvColumns: он больше не последний (дальше curRootDx и
-        /// ghostRootDx, S34/E54).</summary>
-        private static int MinSceneOpaquePx(IEnumerable<string> rows)
-        {
-            var opaqueIndex = Array.IndexOf(TourTsvColumns, "sceneOpaquePx");
-            var min = int.MaxValue;
-            foreach (var row in rows)
-            {
-                var cols = row.Split('\t');
-                if (cols.Length > opaqueIndex && int.TryParse(cols[opaqueIndex], out var v) && v < min)
-                {
-                    min = v;
-                }
-            }
-
-            return min == int.MaxValue ? 0 : min;
-        }
-
-
-        /// <summary>Лист «девять ракурсов» sheet-z&lt;Z&gt;-t&lt;T&gt;.png (S34): фон #0A0B0E, строка-заголовок,
-        /// сетка 3 на 3 по камерам, в ячейке подпись камеры и кадры видео и сцены по 300 px шириной
-        /// (высота по пропорции исходника), в режиме без видео — только кадр сцены; зазоры 8 px.</summary>
-        private static void SaveTourSheet(string dir, string seq, string source, double t, double z,
-                List<(string Cam, BitmapSource? Video, BitmapSource Scene)> cells, CultureInfo inv)
-        {
-            const double FrameW = 300.0;
-            const double Gap = 8.0;
-            const double CaptionH = 16.0;
-            const double HeaderH = 24.0;
-            var columns = 3;
-
-            double FrameH(BitmapSource bmp) => bmp.PixelWidth > 0 ? FrameW * bmp.PixelHeight / bmp.PixelWidth : FrameW * 9.0 / 16.0;
-
-            // камеры по порядку номера слева направо и сверху вниз
-            var ordered = new List<(string Cam, BitmapSource? Video, BitmapSource Scene)>(cells);
-            ordered.Sort((a, b) => string.CompareOrdinal(a.Cam, b.Cam));
-
-            // высоты строк по самой высокой ячейке строки, верха строк, итоговый размер листа
-            var rowHeights = new double[columns];
-            for (var i = 0; i < ordered.Count; i++)
-            {
-                var frameH = Math.Max(
-                    ordered[i].Video == null ? 0 : FrameH(ordered[i].Video!),
-                    FrameH(ordered[i].Scene));
-                rowHeights[i / columns] = Math.Max(rowHeights[i / columns], CaptionH + frameH);
-            }
-
-            var rowTops = new double[columns];
-            var y = HeaderH + Gap;
-            for (var r = 0; r < columns; r++)
-            {
-                rowTops[r] = y;
-                y += rowHeights[r] + Gap;
-            }
-
-            var cellW = ordered.Count > 0 && ordered[0].Video != null ? (2 * FrameW) + Gap : FrameW;
-            var width = (4 * Gap) + (columns * cellW);
-            var height = y;
-
-            var dv = new DrawingVisual();
-            using (var dc = dv.RenderOpen())
-            {
-                dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x0A, 0x0B, 0x0E)), null, new Rect(0, 0, width, height));
-                var header = new FormattedText(
-                    seq + "  источник " + source + "  Кадр x" + z.ToString("0.0", inv) + "  t=" + t.ToString("0.0", inv) + " с",
-                    inv, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 14, Brushes.White, 1.0);
-                dc.DrawText(header, new Point(Gap, 4));
-
-                var caption = new Typeface("Segoe UI");
-                for (var i = 0; i < ordered.Count; i++)
-                {
-                    var x0 = Gap + ((i % columns) * (cellW + Gap));
-                    var y0 = rowTops[i / columns];
-                    dc.DrawText(new FormattedText(ordered[i].Cam, inv, FlowDirection.LeftToRight, caption, 12, Brushes.White, 1.0),
-                        new Point(x0, y0));
-
-                    var frameY = y0 + CaptionH;
-                    if (ordered[i].Video != null)
-                    {
-                        dc.DrawImage(ordered[i].Video, new Rect(x0, frameY, FrameW, FrameH(ordered[i].Video!)));
-                        dc.DrawImage(ordered[i].Scene, new Rect(x0 + FrameW + Gap, frameY, FrameW, FrameH(ordered[i].Scene)));
-                    }
-                    else
-                    {
-                        dc.DrawImage(ordered[i].Scene, new Rect(x0, frameY, FrameW, FrameH(ordered[i].Scene)));
-                    }
-                }
-            }
-
-            var bmp = new RenderTargetBitmap((int)Math.Round(width), (int)Math.Round(height), 96, 96, PixelFormats.Pbgra32);
-            bmp.Render(dv);
-            var enc = new PngBitmapEncoder();
-            enc.Frames.Add(BitmapFrame.Create(bmp));
-            var path = Path.Combine(dir, "sheet-z" + z.ToString("0.0", inv) + "-t" + t.ToString("0.0", inv) + ".png");
-            using (var fs = File.Create(path))
-            {
-                enc.Save(fs);
-            }
-        }
-
-
-        /// <summary>Снимок элемента в PNG-совместимый BitmapSource (панели тура); пустой элемент — null.
-        /// Рендер через VisualBrush: RenderTargetBitmap.Render(элемент-потомок) рисует содержимое со
-        /// сдвигом VisualOffset элемента внутри окна — панель сцены (вторая колонка сетки) уезжала
-        /// целиком за границы снимка, кадр выходил пустым; кисть же рисует содержимое от (0, 0).</summary>
-        private static BitmapSource? CaptureElement(FrameworkElement element)
-        {
-            var w = (int)Math.Round(element.ActualWidth);
-            var h = (int)Math.Round(element.ActualHeight);
-            if (w <= 0 || h <= 0)
-            {
-                return null;
-            }
-
-            var rect = new System.Windows.Shapes.Rectangle
-            {
-                Width = w,
-                Height = h,
-                Fill = new VisualBrush(element),
-            };
-            rect.Measure(new Size(w, h));
-            rect.Arrange(new Rect(0, 0, w, h));
-
-            var bmp = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
-            bmp.Render(rect);
-            bmp.Freeze();
-            return bmp;
-        }
-
-
-        /// <summary>Число непрозрачных пикселей кадра (байт альфы, каждый четвёртый, больше 0); null — 0.</summary>
-        private static int CountOpaquePixels(BitmapSource? bmp)
-        {
-            if (bmp == null)
-            {
-                return 0;
-            }
-
-            var pixels = new byte[bmp.PixelWidth * bmp.PixelHeight * 4];
-            bmp.CopyPixels(pixels, bmp.PixelWidth * 4, 0);
-            var count = 0;
-            for (var i = 3; i < pixels.Length; i += 4)
-            {
-                if (pixels[i] > 0)
-                {
-                    count++;
-                }
-            }
-
-            return count;
-        }
-
-
-        /// <summary>Поле source из canonical.json записи (как LoadCamRoot — JsonDocument); нет поля — пусто.</summary>
-        private static string ReadCanonicalSource(string path)
-        {
-            try
-            {
-                using var stream = File.OpenRead(path);
-                using var doc = JsonDocument.Parse(stream);
-                return doc.RootElement.TryGetProperty("source", out var s) && s.ValueKind == JsonValueKind.String
-                        ? s.GetString() ?? string.Empty
-                        : string.Empty;
-            }
-            catch (Exception)
-            {
-                return string.Empty;
-            }
-        }
-
-
-        /// <summary>Список чисел через запятую для строки tour.log (InvariantCulture, одна десятая минимум).</summary>
-        private static string JoinNums(IEnumerable<double> values, CultureInfo inv)
-        {
-            var parts = new List<string>();
-            foreach (var v in values)
-            {
-                parts.Add(v.ToString("0.0#", inv));
-            }
-
-            return string.Join(",", parts);
-        }
     }
 }
