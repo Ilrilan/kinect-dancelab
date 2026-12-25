@@ -1,0 +1,186 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DanceLab.Capture;
+using System.Windows;
+using System.Windows.Controls;
+using DanceLab.Core.Canonical;
+using DanceLab.Core.Flow;
+using DanceLab.Core.Gestures;
+using DanceLab.Core.Profiles;
+using DanceLab.Core.Reconstruction;
+using DanceLab.Core.Settings;
+using PlayerTrial;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+
+    /// <summary>Заглушка вида: записывает показы экранов, шагов обучения, состояний звука и профилей.</summary>
+    internal sealed class TutorialViewStub : ITutorialView
+    {
+        internal readonly List<PreGameScreen> Shown = new List<PreGameScreen>();
+        internal readonly List<(TutorialStep Step, CanonicalFrame Leader, CanonicalFrame? User)> Tutorials
+            = new List<(TutorialStep, CanonicalFrame, CanonicalFrame?)>();
+        internal readonly List<bool> SpeakerStates = new List<bool>();
+        internal readonly List<ProfileStoreState> ProfilesShown = new List<ProfileStoreState>();
+
+        /// <summary>Учебная кнопка для проверок нажатий шагов «да» (S157); по умолчанию — null.</summary>
+        internal Button? PracticeButton;
+
+        /// <summary>Планы, переданные видом фичи (S157, T157): последний — текущий план вида.</summary>
+        internal List<IReadOnlyList<TutorialStep>> Plans = new List<IReadOnlyList<TutorialStep>>();
+
+        /// <summary>Маски, переданные виду (SetConfirmMethods, правка первого контура T157b):
+        /// подсказки экранов собираются по последней.</summary>
+        internal List<ConfirmMethods> ConfirmMethodsCalls = new List<ConfirmMethods>();
+
+        public PreGameScreen CurrentScreen { get; set; } = PreGameScreen.Tutorial;
+
+        public Button? TutorialPracticeButton => PracticeButton;
+
+        public void ShowTutorialPlan(IReadOnlyList<TutorialStep> plan)
+        {
+            Plans.Add(plan);
+        }
+
+        public void SetConfirmMethods(ConfirmMethods methods)
+        {
+            ConfirmMethodsCalls.Add(methods);
+        }
+
+        public void Show(PreGameScreen screen, string? remeasureProfileId = null)
+        {
+            Shown.Add(screen);
+        }
+
+        public void ShowTutorial(
+            TutorialStep step, CanonicalFrame leader, CanonicalFrame? user, double headShiftXM, double headShiftYM, double tSec)
+        {
+            Tutorials.Add((step, leader, user));
+        }
+
+        public void SetTutorialSpeaker(bool on)
+        {
+            SpeakerStates.Add(on);
+        }
+
+        public void SetProfiles(ProfileStoreState state)
+        {
+            ProfilesShown.Add(state);
+        }
+    }
+
+    /// <summary>Заглушка окна: члены ITutorialHost с записью вызовов процедур окна; чужие фичи —
+    /// заглушки узких поверхностей (правило 9, T111f5b3).</summary>
+    internal sealed class TutorialHostStub : ITutorialHost
+    {
+        internal readonly TutorialProfilesStub ProfilesActions = new TutorialProfilesStub();
+        internal readonly TutorialSceneCheckStub SceneCheckActions = new TutorialSceneCheckStub();
+
+        /// <summary>Заглушка настроек собирает маску из текущих включателей хоста (S156, T156).</summary>
+        internal TutorialSettingsStub SettingsActions => new TutorialSettingsStub(Tuning);
+
+        public UiMode UiMode { get; set; } = UiMode.Game;
+        public Stage Stage { get; set; } = Stage.PreGame;
+        public PlayerSession? Session { get; set; }
+        public ProfileStoreState Profiles { get; set; } = ProfileStoreState.Empty;
+        public double FloorYm { get; set; }
+        public Options Opts { get; set; } = Options.Parse(new[] { "--regress", "pregame" }); // наставник молчит (S6)
+        public TuningSettings Tuning { get; set; } = TuningSettings.Default;
+
+        public ReconstructedPose? NearestPoseForGestures()
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Заглушка фичи профилей: считает записи хранилища после зачёта обучения (S80).</summary>
+    internal sealed class TutorialProfilesStub : IProfilesActions
+    {
+        internal int SaveProfilesCalls;
+
+        public void SaveProfiles() => SaveProfilesCalls++;
+
+        public void OpenProfiles()
+        {
+        }
+
+        public void ApplyProfiles(bool openLibrary)
+        {
+        }
+    }
+
+    /// <summary>Заглушка фичи настроек: маска способов из включателей, как у окна (S156, T156).</summary>
+    internal sealed class TutorialSettingsStub : ISettingsActions
+    {
+        private readonly TuningSettings tuning;
+
+        public TutorialSettingsStub(TuningSettings tuning) => this.tuning = tuning;
+
+        public ConfirmMethods MethodsMask()
+        {
+            return new ConfirmMethods
+            {
+                Nod = tuning.Nod,
+                Shake = tuning.Shake,
+                SideArm = tuning.SideArm,
+                Foot = tuning.Foot,
+                CursorHold = tuning.CursorHold
+            };
+        }
+    }
+
+    /// <summary>Заглушка фичи быстрой проверки: считает открытия проверки после обучения (S114, T110d).</summary>
+    internal sealed class TutorialSceneCheckStub : ISceneCheckActions
+    {
+        internal int SceneCheckCalls;
+
+        public bool SceneCheckActive { get; set; }
+
+        public double SceneCheckDoneUntil { get; set; }
+
+        public void SaveScene()
+        {
+        }
+
+        public void OpenSceneCheckAfterLogin() => SceneCheckCalls++;
+
+        public void CalibrateSceneFromRitual(SceneInfo? frameScene)
+        {
+        }
+    }
+
+    public partial class TutorialFeatureTests
+    {
+        /// <summary>Время удержания из настроек игры для тестов (TuningSettings.DefaultHoldSec).</summary>
+        private const double HoldSec = 2.5;
+
+        private static TutorialFeature MakeFeature(TutorialHostStub host, TutorialViewStub view)
+        {
+            return MakeFeature(host, view, new GestureController());
+        }
+
+        private static TutorialFeature MakeFeature(TutorialHostStub host, TutorialViewStub view, GestureController controller)
+        {
+            controller.HoldSec = HoldSec;
+            return new TutorialFeature(host, view, null, controller, new StopPoseTracker(new StopPoseParams()),
+                () => host.ProfilesActions, host.SettingsActions, host.SceneCheckActions); // правило 9, T111f5b3
+        }
+
+        /// <summary>Включатели настройки (полный конструктор TuningSettings, S156).</summary>
+        private static TuningSettings Tuning(bool nod, bool shake, bool sideArm, bool foot, bool cursorHold)
+        {
+            return new TuningSettings(HoldSec, nod, shake, sideArm, foot, cursorHold, voice: true);
+        }
+
+        private static TutorialHostStub HostWithOpenProfile()
+        {
+            var host = new TutorialHostStub();
+            var profile = UserProfile.Create("Тест", "#112233", new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc));
+            host.Profiles = new ProfileStoreState(new[] { profile }, profile.Id);
+            return host;
+        }
+
+    }
+}
