@@ -32,7 +32,7 @@ using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
 
 namespace PlayerTrial
 {
-    internal sealed partial class MainWindow : Window
+    internal sealed partial class MainWindow : Window, IDuoAttemptHost // T111f8du1: поверхность DuoAttemptRunner, реализация явная ниже
     {
 
         // --- Фича входа: поле области, которое читают оставшиеся в окне методы (шаблон выноса, пункт 5) ---
@@ -41,7 +41,7 @@ namespace PlayerTrial
         // --- Пересылки (шаблон выноса, пункт 5): методы зовутся из других областей окна и из проверок ---
         private void ApplyDuoAnswer(int? place, bool yes) => login.ApplyDuoAnswer(place, yes);
         private void StepDuoHead(int side, double dtSec, ReconstructedPose? pose) => login.StepDuoHead(side, dtSec, pose);
-        private static List<BodySpot> CollectBodySpots(SkeletonFrame frame, string trackerId) => LoginFeature.CollectBodySpots(frame, trackerId);
+        private static List<BodySpot> CollectBodySpots(SkeletonFrame frame, string trackerId) => LoginFeature.CollectBodySpots(frame, trackerId); // зовёт MainWindow.Input.cs:390
         private void EnterSolo(PlayerSide side) => login.EnterSolo(side);
         private void AcceptDuoSlot(PlayerSide side) => login.AcceptDuoSlot(side);
         private void OpenDuoSlotProfiles(PlayerSide side) => login.OpenDuoSlotProfiles(side);
@@ -51,193 +51,35 @@ namespace PlayerTrial
         internal void SetDuoDemoRightBody(int? bodyId) => login.SetDuoDemoRightBody(bodyId); // internal: Regression/DuoPlayerLossRegression (T111f8sr)
         private static ProfileStoreState DuoDemoProfiles() => LoginFeature.DuoDemoProfiles();
         private void EnterAs(UserProfile profile, BodyMeasures? measures) => login.EnterAs(profile, measures);
-        private List<BodySpot> AttemptBodySpots() => login.AttemptBodySpots();
 
-        /// <summary>Игрок по стороне места (trial-duel, раздел 4): тот, чья сторона совпала; до
-        /// первого закрепления — по индексу (0 — левый, 1 — правый). Стороны игроков закрепляются
-        /// на старте попытки (T107d), так что после неё игрок со стороной Left и есть левый.</summary>
-        private PlayerRun PlayerBySide(PlayerSide side)
-        {
-            foreach (var run in duoPlayers)
-            {
-                if (run.Side == side)
-                {
-                    return run;
-                }
-            }
+        // --- Попытка вдвоём (T111f8du1): тела ушли в Features/DuoAttemptRunner.cs слово в слово,
+        // окно держит переходники; данные пары (duoPlayers, attemptSlots) живут в раннере, окно
+        // отдаёт те же экземпляры под прежними именами. ---
+        private DuoAttemptRunner? duoAttemptField;
+        private DuoAttemptRunner duoAttempt => duoAttemptField ??= new DuoAttemptRunner(this);
 
-            return duoPlayers[side == PlayerSide.Left ? 0 : 1];
-        }
+        /// <summary>Игрок по стороне места (trial-duel, раздел 4): переходник к DuoAttemptRunner (T111f8du1).</summary>
+        private PlayerRun PlayerBySide(PlayerSide side) => duoAttempt.PlayerBySide(side);
 
         /// <summary>Попытка вдвоём в ходу (trial-duel, раздел 4, T107d): игра вдвоём и выбраны два игрока.</summary>
         private bool DuoAttemptOn() => duo && playersCount == 2;
 
-        /// <summary>Кадр демонстрационного игрока на полу (trial-duel, раздел 4 «Демонстрация без
-        /// сенсора», T107f2): копия кадра эталона, у корня высота минус поправка пола — призрак
-        /// эталона в зоне опущен той же поправкой (SetGroundShift, S32); без неё демонстрационный
-        /// игрок висел над полом на 0,156 длины ноги (замер регрессии duo на связке mLO5).
-        /// Конструктор CanonicalFrame клонирует
-        /// массивы — исходный кадр не меняется; высота корня в метрику не входит, оценка от
-        /// поправки не меняется.</summary>
-        internal static CanonicalFrame DemoFrameOnFloor(CanonicalFrame frame, double groundShift) // internal: Regression/DuoGestureFloorRegression (T111f8sr)
-        {
-            return new CanonicalFrame(frame.TSec, frame.Bones, frame.BoneValid,
-                frame.TorsoLeanRad, frame.TorsoTurnRad, frame.HeadTiltRad,
-                frame.RootForward, frame.RootSide, frame.RootHeight - groundShift, frame.HeadingRad,
-                frame.TorsoRollRad, frame.TorsoBasis);
-        }
+        /// <summary>Кадр демонстрационного игрока на полу (trial-duel, T107f2): переходник к DuoAttemptRunner (T111f8du1).</summary>
+        internal static CanonicalFrame DemoFrameOnFloor(CanonicalFrame frame, double groundShift) => DuoAttemptRunner.DemoFrameOnFloor(frame, groundShift); // internal: Regression/DuoGestureFloorRegression (T111f8sr)
 
-        /// <summary>Игрок, чьё тело стоит в данном месте (trial-duel, раздел 4 «Ход попытки», T107d):
-        /// совпадение по BodyId из входа; не найден — null.</summary>
-        private PlayerRun? FindPlayerByBody(int? bodyId)
-        {
-            if (bodyId == null)
-            {
-                return null;
-            }
+        /// <summary>Игрок, чьё тело стоит в данном месте (trial-duel, T107d): переходник к DuoAttemptRunner (T111f8du1).</summary>
+        private PlayerRun? FindPlayerByBody(int? bodyId) => duoAttempt.FindPlayerByBody(bodyId);
 
-            foreach (var run in duoPlayers)
-            {
-                if (run.BodyId == bodyId.Value)
-                {
-                    return run;
-                }
-            }
+        /// <summary>Второй игрок пары (trial-duel, T107d): переходник к DuoAttemptRunner.</summary>
+        private PlayerRun OtherPlayer(PlayerRun run) => duoAttempt.OtherPlayer(run);
 
-            return null;
-        }
+        /// <summary>Старт попытки вдвоём с нуля (trial-duel, раздел 4 «Ход попытки», T107d):
+        /// переходник к DuoAttemptRunner (T111f8du1).</summary>
+        private void StartDuoAttempt() => duoAttempt.StartDuoAttempt();
 
-        /// <summary>Второй игрок пары (trial-duel, T107d).</summary>
-        private PlayerRun OtherPlayer(PlayerRun run) => ReferenceEquals(run, duoPlayers[0]) ? duoPlayers[1] : duoPlayers[0];
-
-        /// <summary>
-        /// Старт попытки вдвоём с нуля (trial-duel, раздел 4 «Ход попытки», T107d). Игроки
-        /// закрепляются по местам: чьё тело (BodyId из входа) в этот момент в левом месте, тот
-        /// на эту попытку левый; тела игроков в кадре не найдены и тел два — левым становится
-        /// тело с меньшим X (левое место его уже выбрало); найдено одно тело — сторона по знаку
-        /// X, второй игрок остаётся без тела. До конца попытки стороны и тела игроков не
-        /// меняются. Каждому игроку новый TrialScorer с теми же параметрами, что у одиночной
-        /// игры, пустая оценка, обнулённые накопители покрытия и личный признак «попытка в
-        /// ходу», разворот взгляда заново — как RestartFromZero делает для одного.
-        /// </summary>
-        private void StartDuoAttempt()
-        {
-            var views = attemptSlots.Update(AttemptBodySpots(), ClockSeconds());
-            var left = views[0];
-            var right = views[1];
-
-            var leftPlayer = duoPlayers[0];
-            var rightPlayer = duoPlayers[1];
-            var byLeft = FindPlayerByBody(left.Id);
-            if (byLeft != null)
-            {
-                leftPlayer = byLeft;
-                rightPlayer = OtherPlayer(byLeft);
-            }
-            else if (FindPlayerByBody(right.Id) is PlayerRun byRight)
-            {
-                // левое место никого не узнало, правое узнало: узнанный остаётся справа
-                rightPlayer = byRight;
-                leftPlayer = OtherPlayer(byRight);
-            }
-
-            leftPlayer.Side = PlayerSide.Left;
-            leftPlayer.BodyId = left.Id;
-            rightPlayer.Side = PlayerSide.Right;
-            rightPlayer.BodyId = right.Id;
-
-            foreach (var run in duoPlayers)
-            {
-                run.Scorer = track != null ? new TrialScorer(track, trialParams) : null;
-                run.LastScore = null;
-                run.LastScoredT = double.NaN;
-                run.CoverageSum = 0;
-                run.CoverageCount = 0;
-                run.AttemptOpen = false;
-                run.LostSinceSec = null;
-                run.LastFrame = null;
-                run.LastComparison = null;
-                run.Heading.Reset(); // разворот взгляда заново, как userHeading.Reset() у одного
-            }
-        }
-
-        /// <summary>
-        /// Тик попытки вдвоём (trial-duel, раздел 4 «Ход попытки» и «Счёт», T107d): тела кадра
-        /// (CollectBodySpots, без сенсора — демонстрационные) проходят через места попытки
-        /// attemptSlots; поза занятого места (session.TryGetUser) идёт коду игрока этого места
-        /// (StepUserBody), оценка обновляется на новый момент времени трека и не на паузе — как
-        /// у одиночной игры. Пустое место: игрок не оценивается, призрак не рисуется; центральный
-        /// холст ghost в игре вдвоём призрака пользователя не получает.
-        /// </summary>
-        private void UpdateLiveDuo(double t)
-        {
-            var s = session;
-            var frame = s?.Latest;
-            List<BodySpot> spots;
-            long deviceTimeUs = 0;
-            var demo = opts.NoSensor || s == null;
-            if (demo)
-            {
-                spots = AttemptBodySpots();
-            }
-            else if (frame != null)
-            {
-                spots = CollectBodySpots(frame, s!.TrackerId);
-                deviceTimeUs = frame.DeviceTimeUs;
-            }
-            else
-            {
-                spots = new List<BodySpot>(); // сенсор жив, кадра ещё нет: места пустеют
-            }
-
-            var views = attemptSlots.Update(spots, t);
-            for (var i = 0; i < views.Count; i++)
-            {
-                var view = views[i];
-                var run = PlayerBySide(view.Side);
-                if (!view.IsOccupied)
-                {
-                    // пустое место: игрок не оценивается, призрак в зоне не рисуется (T107e);
-                    // разворот взгляда начнётся заново при возврате тела (S8, T107f) — как
-                    // ResetUserDisplay делает в одиночной игре; потеря — время трека первого
-                    // пустого тика (LostSinceSec, T107f2), «Сначала» его обнуляет
-                    run.LastFrame = null;
-                    run.LastComparison = null;
-                    run.Heading.Reset();
-                    run.LostSinceSec ??= t;
-                    continue;
-                }
-
-                run.LostSinceSec = null; // тело места в кадре: потеря закончилась (S8, T107f2)
-
-                if (demo)
-                {
-                    // демонстрация (S12): левый — кадр эталона в текущий момент, правый — на 2 с
-                    // раньше (T107e, контракт уточнён по T107d: при 0,3 с скорер почти догонял и
-                    // разница процентов была 1-2 %), так что проценты игроков заметно различаются;
-                    // кадр стоит на полу — из высоты корня вычтена поправка пола эталона (T107f2);
-                    // готовые канонические кадры напрямую в код игрока
-                    var ready = DemoFrameOnFloor(i == 0 ? track!.Sample(t) : track!.Sample(t - DuoDemoLagSec),
-                        referenceGroundShift);
-                    var comparison = StepUserBody(run, t, null, null, ready, 0, run.LegM, out var userFrame,
-                        score: !previewMode); // в показе (S106, T109o2) оценка не ведётся
-                    run.LastFrame = userFrame;         // результат тика — зоне игрока (trial-duel, S5, T107e)
-                    run.LastComparison = comparison;
-                }
-                else if (s!.TryGetUser(view.Id!.Value, out var pose, out var lengths))
-                {
-                    var comparison = StepUserBody(run, t, pose, lengths, null, deviceTimeUs, run.LegM, out var userFrame,
-                        score: !previewMode); // в показе (S106, T109o2) оценка не ведётся
-                    run.LastFrame = userFrame;
-                    run.LastComparison = comparison;
-                }
-                else
-                {
-                    run.LastFrame = null;
-                    run.LastComparison = null;
-                }
-            }
-        }
+        /// <summary>Тик попытки вдвоём (trial-duel, раздел 4 «Ход попытки» и «Счёт», T107d):
+        /// переходник к DuoAttemptRunner (T111f8du1).</summary>
+        private void UpdateLiveDuo(double t) => duoAttempt.UpdateLiveDuo(t);
 
         /// <summary>
         /// Раскладка игрового экрана вдвоём (trial-duel, S4, T107e), на каждом тике окна: при
@@ -580,11 +422,12 @@ namespace PlayerTrial
         };
         /// <summary>Число игроков для запуска попытки (trial-duel, раздел 4): 1 или 2; по умолчанию 2 при duo.</summary>
         internal int playersCount = 1; // internal: Regression/DuoLoginEntranceRegression (T111f8sr)
-        /// <summary>Игроки пары: индекс 0 — левое место, 1 — правое (trial-duel, раздел 4, T107c).</summary>
-        internal readonly PlayerRun[] duoPlayers = { new PlayerRun(), new PlayerRun() }; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
+        /// <summary>Игроки пары: индекс 0 — левое место, 1 — правое (trial-duel, раздел 4, T107c);
+        /// только чтение: тот же массив из DuoAttemptRunner (T111f8du1), элементы не переназначаются.</summary>
+        internal PlayerRun[] duoPlayers => duoAttempt.DuoPlayers; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
         /// <summary>Места игроков на попытке (trial-duel, раздел 4 «Ход попытки», T107d): экземпляр
-        /// попытки, отдельный от мест входа; стороны и тела закреплены на старте попытки.</summary>
-        internal readonly PlayerSlots attemptSlots = new PlayerSlots(); // internal: Regression/DuoPlayStartRegression, DuoPlayerLossRegression (T111f8sr)
+        /// попытки, отдельный от мест входа; только чтение: тот же экземпляр из DuoAttemptRunner (T111f8du1).</summary>
+        internal PlayerSlots attemptSlots => duoAttempt.AttemptSlots; // internal: Regression/DuoPlayStartRegression, DuoPlayerLossRegression (T111f8sr)
         /// <summary>Профили, закреплённые за местами (trial-duel, раздел 4, T107c2): узнанный
         /// сам при конце счёта, «Это я», выбранный или созданный; «Играть вдвоём» — только
         /// когда закреплены оба. null — место ещё без профиля.</summary>
@@ -595,5 +438,21 @@ namespace PlayerTrial
         internal readonly Grid views = new Grid(); // internal: Regression/DuoPlayStartRegression, DuoPlaySoloRegression (T111f8sr)
         internal CanonicalTrack? track; // internal: Regression/PreGamePlaybackRegression (T111f8sr)
         private GhostLengths ghostLen { get => attemptFeature.ghostLen; set => attemptFeature.ghostLen = value; } // пересылка: поле переехало в AttemptFeature (T111f5b); зовут Duo и Card
+
+        // --- Явная реализация IDuoAttemptHost (T111f8du1): поверхность DuoAttemptRunner, по одной строке на член ---
+        bool IDuoAttemptHost.DuoAttemptOn() => DuoAttemptOn();
+        PlayerSession? IDuoAttemptHost.Session => session;
+        bool IDuoAttemptHost.NoSensor => opts.NoSensor;
+        CanonicalTrack? IDuoAttemptHost.Track => track;
+        bool IDuoAttemptHost.PreviewMode => previewMode;
+        double IDuoAttemptHost.ReferenceGroundShift => referenceGroundShift;
+        double IDuoAttemptHost.DuoDemoLagSec => DuoDemoLagSec;
+        TrialParams IDuoAttemptHost.TrialParams => trialParams;
+        double IDuoAttemptHost.ClockSeconds() => ClockSeconds();
+        List<BodySpot> IDuoAttemptHost.AttemptBodySpots() => login.AttemptBodySpots();
+        TrialComparison? IDuoAttemptHost.StepUserBody(UserBody body, double t, ReconstructedPose? pose,
+            IReadOnlyDictionary<string, LimbLengths>? lengths, CanonicalFrame? readyFrame,
+            long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame, bool score)
+            => StepUserBody(body, t, pose, lengths, readyFrame, deviceTimeUs, profileLegM, out userFrame, score);
     }
 }
