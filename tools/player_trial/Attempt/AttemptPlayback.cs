@@ -8,6 +8,11 @@
 // эффекту (Pause, PauseFromStopPose, Resume и семейство PrepareEnd) тело делает один эффект и
 // шаг не пишет: его пишет автомат по строке; входы (PlayOrResume, ResumeFromPause, TogglePlay,
 // SetPauseMenu, FinishPlayback) остались для экранов до игры и снимков и шаг тоже не пишут.
+// Задача T111f8sl10 (правило размеров): изолированные группы вынесены в соседние файлы слово
+// в слово — итог попытки и конец носителя (AttemptFinalizer.cs), операции носителя
+// «стоит или идёт» (CarrierOps.cs), отсчёт «Приготовиться» (PrepareCountdown.cs), входы
+// экранов до игры (PlayEntries.cs). Имена и сигнатуры членов AttemptPlayback прежние: входы
+// и действия зовут фича и автомат, тела делегируют новым типам.
 using System;
 using System.Globalization;
 using System.Windows.Controls;
@@ -19,7 +24,9 @@ namespace PlayerTrial
     /// <summary>Управление воспроизведением (T111f8w): кнопки и клавиша «плей/пауза», меню паузы,
     /// «Продолжить» с откатом позы остановки и конец носителя. Состояние хода — в держателе
     /// PlayState; узел и чужие группы — через IPlaybackOwner. Действия по эффекту (B1, B3)
-    /// делают один эффект и шаг не пишут; шаг на ступени Play пишет только автомат.</summary>
+    /// делают один эффект и шаг не пишут; шаг на ступени Play пишет только автомат. С задачи
+    /// T111f8sl10 тела изолированных групп живут в соседних типах; здесь входы, меню паузы,
+    /// подготовка продолжения, кнопка и композиция действий.</summary>
     internal sealed class AttemptPlayback
     {
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
@@ -30,8 +37,12 @@ namespace PlayerTrial
         private readonly DispatcherTimer countdownTimer;
         private readonly SessionJournal? journal;
         private readonly IPlaybackOwner owner; // узкая поверхность владельца (фичи) — правило 9 шаблона выноса
+        private readonly AttemptFinalizer finalizer; // итог попытки и конец носителя (T111f8sl10)
+        private readonly CarrierOps carrierOps; // операции носителя «стоит или идёт» (T111f8sl10)
+        private readonly PrepareCountdown countdown; // отсчёт «Приготовиться» (T111f8sl10)
+        private readonly PlayEntries entries; // входы экранов до игры (T111f8sl10)
 
-        /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
+        /// <summary>Конструктор запоминает переданное и собирает вынесенные группы (T111f8sl10).</summary>
         public AttemptPlayback(IAttemptView game, PlayState state, AttemptFlags flags, CarrierState carrier, MediaElement media, MediaElement media2,
             MediaElement speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IPlaybackOwner owner)
         {
@@ -45,6 +56,10 @@ namespace PlayerTrial
             this.countdownTimer = countdownTimer;
             this.journal = journal;
             this.owner = owner;
+            this.finalizer = new AttemptFinalizer(journal, media, media2, speedMedia, carrier, state, flags, owner, UpdatePlayButton);
+            this.carrierOps = new CarrierOps(media, media2, speedMedia, carrier, owner, () => SetPauseMenuCore(true), UpdatePlayButton);
+            this.countdown = new PrepareCountdown(game, state, media, media2, countdownTimer, owner, () => SetPauseMenuCore(false));
+            this.entries = new PlayEntries(flags, state, media, owner, carrierOps, countdown, ResumePrep, UpdatePlayButton);
         }
 
         /// <summary>Кнопки и клавиша «плей/пауза» (S102): на паузе — продолжение, на идущем
@@ -53,19 +68,12 @@ namespace PlayerTrial
         /// (ResumeFromPause); пауза без позы — с места, без отката и без отсчёта. На финале и
         /// на конце трека прежний путь TogglePlay: Space там рестартует с нуля (T20). Вход для
         /// экранов до игры и снимков (клавиша Space и кнопка отладочной панели вне ступени Play);
-        /// шаг не пишет (B7d): на ступени Play идут команды автомата и его действия по эффекту.</summary>
+        /// шаг не пишет (B7d): на ступени Play идут команды автомата и его действия по эффекту.
+        /// Тело перенесено в PlayEntries (T111f8sl10).</summary>
         internal void PlayOrResume()
         {
-            if (flags.Paused && !flags.FinalShown)
-            {
-                ResumeFromPause();
-            }
-            else
-            {
-                TogglePlay();
-            }
+            entries.PlayOrResume();
         }
-
 
         /// <summary>Меню паузы (S103): открыть или закрыть. Открывается на любой паузе трека;
         /// отметка отката задаётся отдельно (только у паузы позой остановки, S102). При открытии
@@ -90,7 +98,6 @@ namespace PlayerTrial
             game.SetPauseMenu(open);
         }
 
-
         /// <summary>
         /// «Продолжить» в меню паузы (S102, S103): с отметкой отката — носитель ставится на момент
         /// начала позы (для видео media.Position; для музыки тем же путём, что перемотка, с
@@ -98,28 +105,13 @@ namespace PlayerTrial
         /// отсчёт 3 секунды «Приготовиться» и продолжение; отметка снимается. Без отметки —
         /// продолжение с места паузы, как раньше (вход TogglePlay, переход внутри него).
         /// Вход для экранов до игры и снимков: охраны и действие по эффекту (ResumeWithRollback);
-        /// шаг не пишет (B7d): на ступени Play продолжение ведёт автомат по строке.
+        /// шаг не пишет (B7d): на ступени Play продолжение ведёт автомат по строке. Тело
+        /// перенесено в PlayEntries (T111f8sl10).
         /// </summary>
         internal void ResumeFromPause()
         {
-            if (flags.StartGate)
-            {
-                return; // ожидание начальной позы (S104): «продолжить» не работает, трек ждёт позу
-            }
-            if (!flags.Paused || flags.FinalShown || state.CountdownRemaining > 0)
-            {
-                return; // продолжение — только с паузы трека без отсчёта и без итога
-            }
-
-            if (!flags.StopPoseRollback)
-            {
-                TogglePlay();
-                return;
-            }
-
-            ResumeWithRollback(); // откат и отсчёт «Приготовиться»: тело действия строки (S102)
+            entries.ResumeFromPause();
         }
-
 
         /// <summary>Ядро подготовки продолжения (B1): меню и экраны ракурсов паузы закрываются;
         /// отметку отката снимает шаг, куда строка ведёт автомат до действия (C1c-1). Зовут
@@ -131,109 +123,48 @@ namespace PlayerTrial
             owner.ClosePauseCameraScreensCore(); // продолжение закрывает экраны ракурсов паузы (T109le)
         }
 
-        /// <summary>Ядро пуска носителя (B1): продолжение с места паузы — носитель и второй
-        /// вид играются, ускоренное звучание сразу на время трека. Шаг не пишет: его пишет
-        /// автомат по строке.</summary>
-        private void ResumeCarrier()
-        {
-            media.Play();
-            carrier.Halted = false;
-            if (owner.ViewCount == 2 && owner.Media2Ok)
-            {
-                media2.Position = media.Position; // продолжение с места паузы для обоих видов (S131)
-                media2.Play();
-            }
-
-            if (owner.SpeedSoundFile != null && owner.SpeedSoundOpened)
-            {
-                // продолжение действует на оба (T106b): второй сразу на время трека и играется
-                var expectedResume = owner.ClockSeconds() / owner.SpeedSoundStep;
-                speedMedia.Position = TimeSpan.FromSeconds(Math.Max(0.0, expectedResume));
-                owner.RestartDiag("продолжение", "ожидаемая=" + expectedResume.ToString("0.000", CultureInfo.InvariantCulture));
-                speedMedia.Play();
-            }
-        }
-
-        /// <summary>Ядро хвоста музыки (B1): часы трека идут с места конца файла (S4, T98c),
-        /// сам носитель остаётся на конце. Шаг не пишет: его пишет автомат по строке.</summary>
-        private void ResumeTailCarrier()
-        {
-            owner.MusicTailClock.SetRate(owner.SpeedFactor);
-            carrier.Halted = false;
-        }
-
-        /// <summary>Ядро паузы (B1): отметка отката задаётся входом, носитель и часы хвоста
-        /// останавливаются, меню паузы открывается (S103), экраны ракурсов закрываются
-        /// (T109le3). Шаг не пишет: его пишет автомат по строке.</summary>
-        private void PauseCore(bool fromStopPose)
-        {
-            // отметка отката — суффикс .Stop шага PauseMenu.Stop строки позы остановки (C1c-1); здесь только носитель и вид
-            media.Pause();
-            carrier.Halted = true;
-            if (owner.ViewCount == 2 && owner.Media2Ok)
-            {
-                media2.Pause(); // пауза действует на оба вида (S131, T109zb)
-            }
-
-            if (owner.SpeedSoundFile != null)
-            {
-                speedMedia.Pause(); // пауза действует на оба (T106b)
-            }
-
-            if (owner.MusicEnded)
-            {
-                owner.MusicTailClock.SetRate(0); // пауза останавливает и часы после конца файла (S4, T98c)
-            }
-
-            SetPauseMenuCore(true); // меню паузы открывается на любой паузе трека (S103)
-            owner.ClosePauseCameraScreensCore(); // постановка паузы закрывает экраны ракурсов, если были открыты (S103, T109le3: клавиша, кнопка и поза остановки при открытом экране)
-            UpdatePlayButton();
-        }
-
         /// <summary>Ядро конца отсчёта «Приготовиться» (B1): последний тик — число скрыто,
         /// часы остановлены; отметку «Приготовиться» снимает шаг, куда строка ведёт автомат до
         /// действия (C1c-1). Зовут действия PrepareEnd*. Шаг не пишет: его пишет автомат по
-        /// строке; причину «часы: отсчёт» ставит координатор до смены шага (C1b).</summary>
+        /// строке; причину «часы: отсчёт» ставит координатор до смены шага (C1b). Тело
+        /// перенесено в PrepareCountdown (T111f8sl10).</summary>
         internal void PrepareEndCore()
         {
-            state.CountdownRemaining--;
-            countdownTimer.Stop();
-            game.SetCountdownOverlay(false); // отсчёт кончился: оверлей скрыт
-            game.ShowCountdown(null);
-            game.ShowPrepare(null); // текст «Приготовиться» скрыт
+            countdown.PrepareEndCore();
         }
 
-
         /// <summary>Действие строки «Pause» (B1): пауза с меню паузы (S102, S103). Шаг не
-        /// пишет: его пишет автомат по строке.</summary>
+        /// пишет: его пишет автомат по строке. Ядро — CarrierOps.PauseCore (T111f8sl10).</summary>
         internal void Pause()
         {
-            PauseCore(fromStopPose: false);
+            carrierOps.PauseCore(fromStopPose: false);
         }
 
         /// <summary>Действие строки «PauseByStopPose» (B3): пауза с меню и отметкой отката
-        /// (S101, S102). Шаг не пишет: его пишет автомат по строке.</summary>
+        /// (S101, S102). Шаг не пишет: его пишет автомат по строке. Ядро — CarrierOps.PauseCore
+        /// (T111f8sl10).</summary>
         internal void PauseFromStopPose()
         {
-            PauseCore(fromStopPose: true);
+            carrierOps.PauseCore(fromStopPose: true);
         }
 
         /// <summary>Действие строки «Resume» (B1): продолжение с места паузы (S102). Шаг не
-        /// пишет: его пишет автомат по строке.</summary>
+        /// пишет: его пишет автомат по строке. Пуск носителя — CarrierOps.ResumeCarrier
+        /// (T111f8sl10).</summary>
         internal void Resume()
         {
             ResumePrep();
-            ResumeCarrier();
+            carrierOps.ResumeCarrier();
             UpdatePlayButton();
         }
 
         /// <summary>Действие строки «ResumeTail» (B1): продолжение, когда музыка кончилась:
         /// часы хвоста идут с места конца файла (S4, T98c). Шаг не пишет: его пишет автомат
-        /// по строке.</summary>
+        /// по строке. Пуск хвоста — CarrierOps.ResumeTailCarrier (T111f8sl10).</summary>
         internal void ResumeTail()
         {
             ResumePrep();
-            ResumeTailCarrier();
+            carrierOps.ResumeTailCarrier();
             UpdatePlayButton();
         }
 
@@ -241,37 +172,11 @@ namespace PlayerTrial
         /// позы остановки — носитель на момент начала позы (для видео media.Position; для
         /// музыки тем же путём, что перемотка, с закрытием окна защиты часов,
         /// specs/player/trial-sound.md, раздел 4) и отсчёт «Приготовиться» (S102). Шаг не
-        /// пишет: его пишет автомат по строке.</summary>
+        /// пишет: его пишет автомат по строке. Тело перенесено в PrepareCountdown
+        /// (T111f8sl10).</summary>
         internal void ResumeWithRollback()
         {
-            var target = Math.Max(0.0, owner.StopPoseStartClock);
-            if (owner.MediaOk)
-            {
-                media.Position = TimeSpan.FromSeconds(target);
-                if (owner.ViewCount == 2 && owner.Media2Ok)
-                {
-                    media2.Position = TimeSpan.FromSeconds(target); // откат действует на оба вида (S131, T109zb)
-                }
-
-                if (!owner.VideoOk)
-                {
-                    // пользовательская перемотка обязана закрывать окно защиты часов (trial-sound.md,
-                    // раздел 4): иначе защита вернёт носитель с точки отката на линию от нуля
-                    owner.RestartClockGuardUtc = DateTime.MinValue;
-                }
-            }
-
-            owner.RestartDiag("продолжить-откат", "clock=" + owner.Pos() + "s");
-            SetPauseMenuCore(false); // меню уходит, идёт отсчёт «Приготовиться» (ядро: своя группа записей, T111f3c1a)
-            owner.ClosePauseCameraScreensCore(); // экраны ракурсов паузы тоже (T109le)
-            // отметка «Приготовиться» — шаг Prepare, его ставит автомат по строке (C1c-1)
-            state.CountdownRemaining = 3;
-            game.SetCountdown(state.CountdownRemaining);
-            game.SetCountdownOverlay(owner.UiMode != UiMode.Game); // в игре отсчёт рисует игровой слой
-            game.ShowCountdown(state.CountdownRemaining);
-            game.ShowPrepare("Приготовиться");
-            countdownTimer.Stop(); // повторное «Продолжить» во время отсчёта перезапускает отсчёт
-            countdownTimer.Start();
+            countdown.ResumeWithRollback();
         }
 
         /// <summary>Действие строки «PrepareEnd» (B1): конец отсчёта «Приготовиться» и обычный
@@ -279,7 +184,7 @@ namespace PlayerTrial
         internal void PrepareEnd()
         {
             PrepareEndCore();
-            ResumeCarrier();
+            carrierOps.ResumeCarrier();
             UpdatePlayButton();
         }
 
@@ -289,7 +194,7 @@ namespace PlayerTrial
         internal void PrepareEndTail()
         {
             PrepareEndCore();
-            ResumeTailCarrier();
+            carrierOps.ResumeTailCarrier();
             UpdatePlayButton();
         }
 
@@ -311,59 +216,15 @@ namespace PlayerTrial
             PrepareEndCore();
         }
 
-
         /// <summary>Кнопки и клавиша «плей/пауза» (S102): на паузе — продолжение, на идущем
         /// треке — пауза. Вход для экранов до игры и снимков (клавиша Space и кнопка отладочной
         /// панели вне ступени Play): ветки зовут ядра действий по эффекту и не дублируют тела;
-        /// шаг вход не пишет (B7d), у действий таблицы шаг пишет автомат.</summary>
+        /// шаг вход не пишет (B7d), у действий таблицы шаг пишет автомат. Тело перенесено
+        /// в PlayEntries (T111f8sl10).</summary>
         internal void TogglePlay(bool fromStopPose = false)
         {
-            if (!owner.MediaOk)
-            {
-                return;
-            }
-
-            if (flags.StartGate || flags.PreviewMode)
-            {
-                return; // ожидание начальной позы (S104) и показ (S106): пуск и пауза не работают
-            }
-
-            if (flags.Paused && flags.ResumeCountdown)
-            {
-                return; // отсчёт «Приготовиться» не перебивается паузой-продолжением (S102): по его конце TogglePlay сам продолжит
-            }
-
-            if (flags.Paused)
-            {
-                ResumePrep();
-
-                // конец файла музыки (S4, T98c): продолжение пускает часы трека с места конца файла;
-                // сам носитель остаётся на конце — Play() с конца сразу даёт MediaEnded и сбросил бы часы.
-                // Итоговый экран не трогаем: Space на итоге ведёт в ветку IsAtEnd (рестарт с нуля)
-                if (owner.MusicEnded && !flags.FinalShown)
-                {
-                    ResumeTailCarrier();
-                    UpdatePlayButton();
-                    return;
-                }
-
-                // после MediaEnded Play() продолжает с конца и сразу кончается: начинаем с нуля
-                // (порог и сравнение с NaturalDuration — в MediaQuirks.IsAtEnd, T23)
-                if (MediaQuirks.IsAtEnd(media.Position, media.NaturalDuration))
-                {
-                    owner.RestartFromZeroCore(); // рестарт с нуля (T23)
-                    return;
-                }
-
-                ResumeCarrier();
-                UpdatePlayButton();
-            }
-            else
-            {
-                PauseCore(fromStopPose);
-            }
+            entries.TogglePlay(fromStopPose);
         }
-
 
         /// <summary>Текст кнопки плей/пауза всегда синхронен состоянию (кнопка и Space меняют одно и то же).
         /// Вход совместимый, до B7: по автомату идут действия по эффекту.</summary>
@@ -374,73 +235,31 @@ namespace PlayerTrial
             game.SetPaused(flags.Paused);
         }
 
-
-        /// <summary>Ядро итога попытки (B4): конец носителя (specs/player/trial-sound.md, раздел 3,
-        /// T91) одним путём для конца видео (MediaEnded) и конца движения у музыки (тик окна). Пауза
-        /// ставится явно: у музыки тик ловит конец движения раньше естественного конца файла; постановка
-        /// на паузу законченного носителя (музыка короче движения, S4) ошибкой не является. У музыки,
-        /// дошедшей до конца движения после конца файла, часы трека
-        /// останавливаются вместе с носителем. Ядро шага не пишет; причину «конец трека» ставит
-        /// координатор до смены шага (C1b), совместимый вход FinishPlayback ставит её сам. Зовут
-        /// действие по эффекту и совместимый вход.</summary>
-        private void ShowFinalCore()
-        {
-            journal?.Note("event", "попытка окончена"); // конец попытки (T110ad2)
-            media.Pause(); // безусловная остановка (C1c-2): повторная остановка безопасна
-
-            if (owner.ViewCount == 2 && owner.Media2Ok)
-            {
-                media2.Pause(); // конец: носитель стоит — второй вид на паузе (S131, T109zb)
-            }
-
-            if (owner.SpeedSoundFile != null)
-            {
-                speedMedia.Pause(); // конец: носитель стоит — второй на паузе (T106b)
-            }
-
-            if (owner.MusicEnded)
-            {
-                owner.MusicTailClock.SetRate(0); // итог: часы трека стоят, как у видео на паузе (S4, T98c)
-            }
-
-            carrier.Halted = true;
-            state.FinalDurationSec = owner.ClockSeconds(); // длительность трека на конец (T20)
-            owner.AppendAttemptsForAll(done: true, sec: state.FinalDurationSec); // оконченная попытка в историю (trial-history, раздел 2; вдвоём — по записи игроку каждому, T107d)
-            owner.ClosePauseCameraScreensCore(); // конец трека закрывает экраны ракурсов: итог не остаётся под ними (S103, T109le3)
-            owner.ShowFinalOverlayByMode(); // с оценкой — итоги (T20), без оценки — карточка «Трек закончен» (S28); вдвоём — две колонки (T107d)
-        }
-
         /// <summary>Действие строки «AttemptFinish» (B4): итог попытки. Шаг не пишет: его пишет
-        /// автомат по строке (Final); причину «конец трека» ставит координатор (C1b).</summary>
+        /// автомат по строке (Final); причину «конец трека» ставит координатор (C1b). Тело
+        /// перенесено в AttemptFinalizer (T111f8sl10).</summary>
         internal void AttemptFinish()
         {
-            ShowFinalCore();
-            UpdatePlayButton();
+            finalizer.AttemptFinish();
         }
 
         /// <summary>Действие строки «PreviewEndByCarrier» (B4): конец носителя останавливает показ
         /// (S106, T109o2): конец показа с итогом «просмотрен»; причину «конец трека» ставит
-        /// координатор (C1b). Шаг не пишет: его пишет автомат по строке.</summary>
+        /// координатор (C1b). Шаг не пишет: его пишет автомат по строке. Тело перенесено
+        /// в AttemptFinalizer (T111f8sl10).</summary>
         internal void PreviewEndByCarrier()
         {
-            owner.EndPreview(done: true, sec: owner.ClockSeconds()); // конец носителя останавливает показ (S106, T109o2)
+            finalizer.PreviewEndByCarrier();
         }
 
         /// <summary>Конец носителя для экранов до игры (прямой вызов драйвера регрессии):
         /// прежний выбор по признаку показа и тело итога; шаг не пишет (B7d). По автомату идут
         /// действия по эффекту AttemptFinish и PreviewEndByCarrier; причину «конец трека» ставит
-        /// сам перед ядром: по таблице её ставит координатор (C1b).</summary>
+        /// сам перед ядром: по таблице её ставит координатор (C1b). Тело перенесено
+        /// в AttemptFinalizer (T111f8sl10).</summary>
         internal void FinishPlayback()
         {
-            journal?.Reason("конец трека"); // прямой вход вне таблицы ставит причину сам (C1b): по таблице её ставит координатор до смены шага
-            if (flags.PreviewMode)
-            {
-                PreviewEndByCarrier();
-                return;
-            }
-
-            ShowFinalCore(); // итог попытки (T20, S28)
-            UpdatePlayButton();
+            finalizer.FinishPlayback();
         }
     }
 }
