@@ -58,7 +58,7 @@ knowledge/         база знаний (Zettelkasten): zettel/, reference/, st
 Код слоя захвата уже есть (спек specs/capture/index.md): решение DanceLab.sln,
 src/DanceLab.Capture (общая библиотека), src/DanceLab.Capture.Kinect и
 src/DanceLab.Capture.Nuitrack (реализации под трекерами), tools/sensor_probe
-(консоль и сценарий записей), tools/capture_report (сводка по записям, Node TS), tools/sensor_view (WPF, живой просмотр и воспроизведение записей),
+(консоль и сценарий записей), tools/capture_report (сводка по записям, Node TS), tools/code_size (счётчик строк кода без комментариев и пустых строк: node tools/code_size/code_size.ts [limit]), tools/sensor_view (WPF, живой просмотр и воспроизведение записей),
 tests/DanceLab.Capture.Tests. Сборка: dotnet build DanceLab.sln, тесты: dotnet test
 tests/DanceLab.Capture.Tests и tests/DanceLab.Core.Tests (достройка суставов, src/DanceLab.Core). Скрипты на Node TS: npm run check (типы, линтер, prettier, тесты).
 src/DanceLab.Core реализует достройку суставов: PoseReconstructor, Conversion.
