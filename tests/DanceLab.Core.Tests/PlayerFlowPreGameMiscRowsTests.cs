@@ -30,7 +30,8 @@ namespace DanceLab.Core.Tests
         }
 
         /// <summary>(1) Кнопки главного меню: «Обучение» ведёт в шаг наведения экрана
-        /// обучения (T111f4f), «Настройки» на экран настроек; имя действия равно ключу цели.</summary>
+        /// обучения (T111f4f), «Настройки» в шаг Hold экрана настроек (T111f4: показ экрана
+        /// ставит первую страницу); имя действия равно ключу цели.</summary>
         [Fact]
         public void MenuButtons_OpenTutorialAndSettings()
         {
@@ -39,7 +40,7 @@ namespace DanceLab.Core.Tests
             Assert.Equal(Targets.TutorialOpen, tutorial.Action);
 
             var settings = SingleEdge(Screen(PreGameScreen.Menu), Targets.SettingsOpen);
-            Assert.Equal(Screen(PreGameScreen.Settings), settings.To);
+            Assert.Equal(PreGameSteps.State(PreGameScreen.Settings, "Hold"), settings.To);
             Assert.Equal(Targets.SettingsOpen, settings.Action);
         }
 

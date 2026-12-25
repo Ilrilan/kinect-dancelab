@@ -16,5 +16,11 @@ namespace DanceLab.Core.Flow
         /// загруженную запись: условие строки вычисляется до действия. Предложение один раз
         /// на запись за запуск окна.</summary>
         public const string PreviewOfferWanted = "PreviewOfferWanted";
+
+        /// <summary>Ряд второго ракурса открыт (T111f4, specs/player/trial-pregame-states.md,
+        /// «Настройки, ряд ракурса»): тот же признак вида, что читает читатель шага экрана
+        /// Camera (MainWindow.Flow.Record.cs, preGame.SecondRowOpen); читает данные вида,
+        /// прежний шаг и состояние автомата не читает.</summary>
+        public const string CameraSecondRowOpen = "CameraSecondRowOpen";
     }
 }

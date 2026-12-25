@@ -35,8 +35,11 @@ namespace DanceLab.Core.Flow
             // строки Back и Cancel объявлены на шагах Camera.Main и Camera.Second
             // (PlayerFlow.PreGame.Record.cs, «Настройки, ряд ракурса»).
             [S(PreGameScreen.Views)] = Row(
-                (CommandKind.Cancel, S(PreGameScreen.Camera), "ShowCamera"),
-                (CommandKind.Back, S(PreGameScreen.Camera), "HeaderBack")),
+                // T111f4: цель — шаг основного ряда «Ракурса» (выход с «Ракурсов эталона»
+                // сбрасывает ряд второго ракурса перед показом: PreGameChrome.Navigation.cs,
+                // ветка Views)
+                (CommandKind.Cancel, PreGameSteps.State(PreGameScreen.Camera, "Main"), "ShowCamera"),
+                (CommandKind.Back, PreGameSteps.State(PreGameScreen.Camera, "Main"), "HeaderBack")),
             [S(PreGameScreen.SceneCheck)] = Row(
                 (CommandKind.Confirm, S(PreGameScreen.SceneCheck), "LegacyHeadYes"),
                 (CommandKind.Cancel, S(PreGameScreen.SceneCheck), "LegacyHeadNo"),

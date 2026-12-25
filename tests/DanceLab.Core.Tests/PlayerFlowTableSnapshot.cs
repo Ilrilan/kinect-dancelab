@@ -33,7 +33,7 @@ namespace DanceLab.Core.Tests
             new("Menu", 7, 0),
             new("Styles", 4, 0),
             new("Records", 7, 0),
-            new("Record", 9, 1),
+            new("Record", 10, 2),
             new("Camera", 19, 0),
             new("Views", 5, 0),
             new("Profiles", 30, 0),

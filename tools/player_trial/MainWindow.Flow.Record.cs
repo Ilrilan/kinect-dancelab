@@ -18,6 +18,8 @@
 // открытая поверхность SecondRowOpen) и действие Camera.RowBack строк Back и Cancel шагов
 // Camera.Main и Camera.Second (тело различает цель по step.To); существующий метод вида
 // CameraRowBack остаётся у шапки и регистрации LegacyCameraRowBack (MainWindow.Input.cs).
+// T111f4: условие клетки «Ракурс ›» CameraSecondRowOpen — та же поверхность вида,
+// регистрация лямбдой рядом с читателем шага экрана (SubscribeRecordPreviewFlow).
 using DanceLab.Core.Flow;
 
 namespace PlayerTrial
@@ -89,6 +91,9 @@ namespace PlayerTrial
             // читатель шага «Ракурса» (T111f4c): шаг из открытой поверхности вида — признака
             // ряда второго ракурса; Main в основном ряду, Second в ряду второго
             stepReaders.Register(PreGameScreen.Camera, () => preGame.SecondRowOpen ? "Second" : "Main");
+            // условие клетки «Ракурс ›» (T111f4, правило связки): тот же признак вида, что
+            // читает читатель шага экрана Camera, без нового члена IRecordFlowNode
+            guards.Register(PreGameGuards.CameraSecondRowOpen, step => preGame.SecondRowOpen);
         }
 
         /// <summary>Тело команд Record.Open и Recommend.Open (регистрации RecordOpenPrefix
@@ -110,7 +115,9 @@ namespace PlayerTrial
         /// <summary>Условия строк семейства Record до игры (T111f4c-j) регистрируются здесь.
         /// T111f4h: условие предложения показа; GateWanted строки не регистрируют — имя
         /// называет условие ступени Play, зарегистрированное той же проверкой
-        /// (MainWindow.Input.cs, RegisterFlowGuards).</summary>
+        /// (MainWindow.Input.cs, RegisterFlowGuards). Условие ряда второго ракурса
+        /// CameraSecondRowOpen (T111f4) регистрирует SubscribeRecordPreviewFlow: лямбда на
+        /// данные вида рядом с читателем шага экрана Camera, как у условий Misc.</summary>
         internal static void RegisterRecordFlowGuards(FlowGuards guards, IRecordFlowNode node)
         {
             guards.Register(PreGameGuards.PreviewOfferWanted, step => node.PreviewOfferWanted());

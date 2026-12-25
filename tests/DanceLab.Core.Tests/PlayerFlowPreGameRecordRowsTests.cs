@@ -18,7 +18,8 @@ namespace DanceLab.Core.Tests
         /// состояние после действия (T111f4c: у клеток шагов «Ракурса» состояние с шагом;
         /// T111f4h: клетки с вариантами старта попытки — «Старт», «Посмотреть», «Сразу
         /// танцевать» и «Танцевать» после показа — и «Танцевать» меню сверяет с таблицей
-        /// контракта PlayerFlowPreGameRecordStartRowsTests, мостов пути нет).</summary>
+        /// контракта PlayerFlowPreGameRecordStartRowsTests, мостов пути нет; T111f4: клетку
+        /// «Ракурс ›» с вариантами ряда второго сверяет PlayerFlowSteppedTargetsTests).</summary>
         private static readonly (PreGameScreen Screen, string Target, FlowState To)[] ExpectedCells =
         {
             (PreGameScreen.Styles, "Record.Genre:", FlowState.PreGame(PreGameScreen.Records)), // T111f5d2z1
@@ -28,7 +29,6 @@ namespace DanceLab.Core.Tests
             (PreGameScreen.Records, "Record.ClassFull", FlowState.PreGame(PreGameScreen.Records)),
             (PreGameScreen.History, "Record.Open:", FlowState.PreGame(PreGameScreen.Record)),
             (PreGameScreen.Record, "Record.Take:", FlowState.PreGame(PreGameScreen.Record)),
-            (PreGameScreen.Record, "Record.Camera", FlowState.PreGame(PreGameScreen.Camera)),
             (PreGameScreen.PreviewDone, "PreviewDone.Library", FlowState.PreGame(PreGameScreen.Menu)),
             (PreGameScreen.Camera, "Camera.Pick:", FlowState.PreGame(PreGameScreen.Record)), // T111f5d2a4: PickCardViewAndClose безусловно зовёт Show(Record)
             (PreGameScreen.Camera, "Camera.Second:", PreGameSteps.State(PreGameScreen.Camera, "Second")), // T111f4c: ряд второго остаётся открытым
@@ -179,14 +179,17 @@ namespace DanceLab.Core.Tests
         /// <summary>(6) У каждой Press-клетки семейства имя действия равно ключу цели,
         /// условие пусто; у строк старта попытки и «Танцевать» меню имя действия не равно
         /// цели кнопки (T111f4h), их сверяет с таблицей контракта
-        /// PlayerFlowPreGameRecordStartRowsTests; клетки строк шагов (T111f4c: Back и
-        /// Cancel шагов Camera) проверяет PlayerFlowPreGameCameraStepRowsTests.</summary>
+        /// PlayerFlowPreGameRecordStartRowsTests; у «Ракурса ›» (T111f4) первый вариант
+        /// с условием ряда второго, его сверяет PlayerFlowSteppedTargetsTests; клетки строк
+        /// шагов (T111f4c: Back и Cancel шагов Camera) проверяет
+        /// PlayerFlowPreGameCameraStepRowsTests.</summary>
         [Fact]
         public void EveryCell_ActionEqualsTargetKey_GuardEmpty()
         {
             var contractChecked = new HashSet<string>
             {
                 "Record.Dance", "Record.Start", "Preview.Watch", "Preview.Dance", "PreviewDone.Dance",
+                "Record.Camera", // T111f4: вариант с условием ряда второго, сверяет PlayerFlowSteppedTargetsTests
             };
 
             foreach (var pair in PlayerFlow.PreGameRecordRows())

@@ -31,10 +31,11 @@ namespace DanceLab.Core.Flow
             // (T111f4f: OpenTutorial -> StartTutorialStep(Point), TutorialFeature.cs:191;
             // ранний выход OpenTutorial — инвариант режима и ступени, у видимой кнопки они
             // всегда выполнены); «Настройки» — подписка прямо зовёт
-            // Show(PreGameScreen.Settings) (MainWindow.Flow.Misc.cs:21).
+            // Show(PreGameScreen.Settings) (MainWindow.Flow.Misc.cs:21), цель — шаг Hold:
+            // показ экрана ставит первую страницу (T111f4, PreGameChrome.Settings.cs).
             AddRow(S(PreGameScreen.Menu),
                 PressCell(Targets.TutorialOpen, PreGameSteps.State(PreGameScreen.Tutorial, "Point"), Targets.TutorialOpen),
-                PressCell(Targets.SettingsOpen, S(PreGameScreen.Settings), Targets.SettingsOpen));
+                PressCell(Targets.SettingsOpen, PreGameSteps.State(PreGameScreen.Settings, "Hold"), Targets.SettingsOpen));
 
             // Экран обучения (T111f4f, specs/player/trial-pregame-states.md, таблица
             // «Обучение»): строки шагов. «Пропустить» на каждом из семи шагов ведёт целью

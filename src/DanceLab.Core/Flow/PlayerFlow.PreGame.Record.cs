@@ -54,15 +54,19 @@ namespace DanceLab.Core.Flow
                 // Record: выбор исполнения — тот же OpenRecord (Show(Record)); «Старт» —
                 // строки с условиями (T111f4h): предложение показа, ожидание начальной позы
                 // (GateWanted ступени Play) и отсчёт; попытку из окна начинает StartAttempt,
-                // он же пишет шаг до тела, тот же, что цель строки; «Ракурс ›» —
-                // безусловный Show(Camera) (PreGameChrome.Card.cs:247-257).
+                // он же пишет шаг до тела, тот же, что цель строки; «Ракурс ›» — Show(Camera)
+                // (PreGameChrome.Card.cs:247-257) строкой с условиями ряда второго (T111f4):
+                // ряд открыт ведёт на шаг Camera.Second, без условия на Camera.Main; тело
+                // действия ряд не сбрасывает, ряд остаётся данным вида.
                 [S(PreGameScreen.Record)] = RecordPressRow(
                     PressCell(Targets.RecordTakePrefix, S(PreGameScreen.Record), Targets.RecordTakePrefix),
                     StepCell(CommandKind.Press, Targets.RecordStart,
                         (PreGameGuards.PreviewOfferWanted, S(PreGameScreen.PreviewOffer), Targets.RecordOfferPreview),
                         (PlayGuards.GateWanted, PlaySteps.State(PlaySteps.WaitStartPose), Targets.RecordStart),
                         (null, PlaySteps.State(PlaySteps.Countdown), Targets.RecordStart)),
-                    PressCell(Targets.RecordCamera, S(PreGameScreen.Camera), Targets.RecordCamera)),
+                    StepCell(CommandKind.Press, Targets.RecordCamera,
+                        (PreGameGuards.CameraSecondRowOpen, PreGameSteps.State(PreGameScreen.Camera, "Second"), Targets.RecordCamera),
+                        (null, PreGameSteps.State(PreGameScreen.Camera, "Main"), Targets.RecordCamera))),
 
                 // PreviewOffer: «Посмотреть» начинает показ и скрывает экраны до игры, окно
                 // уходит на игровой экран показа (Attempt.BeginPreview, ShowPreGame(false)):

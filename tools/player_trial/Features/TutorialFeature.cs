@@ -337,6 +337,7 @@ namespace PlayerTrial
                 if (tutorialStopTracker.Update(tutorialStopWallSec, tutorialT, TutorialUserFrame())
                     == StopPoseState.Fired)
                 {
+                    journal?.Reason("обучение пройдено"); // последний шаг засчитан, завершение не от ввода (T110ad4)
                     flow.Emit(CommandKind.StopPoseFired, null); // поза остановки сработала: шаг ведёт строка таблицы (T111f4f, часть b)
                 }
             }

@@ -45,6 +45,20 @@ namespace DanceLab.View.Tests
             });
         }
 
+        /// <summary>(1b) Условие ряда второго ракурса (T111f4) зарегистрировано в реестре
+        /// условий окна, как соседние условия семейства Record.</summary>
+        [Fact]
+        public void CameraSecondRowOpen_RegisteredInWindowGuards()
+        {
+            StaRunner.Run(() =>
+            {
+                var window = WindowInGame(out _);
+                var guards = (FlowGuards)typeof(MainWindow).GetField("guards", Private)!.GetValue(window)!;
+                Assert.True(guards.IsRegistered(PreGameGuards.CameraSecondRowOpen),
+                    "условие ряда второго ракурса не зарегистрировано");
+            });
+        }
+
         /// <summary>(2) На экранах карточки записи и показа общая проверка шага проходит:
         /// строки есть у каждой видимой цели жеста и каждого вида (экраны без шагов).</summary>
         [Fact]
