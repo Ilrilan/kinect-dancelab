@@ -1,6 +1,8 @@
 // PreGameChrome.SceneParams.cs — сцена: параметры сцены (таблица величин), быстрая проверка знания диагонали.
 // Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
 // методов, свойств с телами и вложенных типов группы «SceneParams» в partial-класс, без изменения кода.
+// Чистые расчёты вынесены в SceneParamStepMath, SceneParamRowTexts, SceneParamsFontFit и
+// SceneParamsBandItems (T111f8sl22, правило о размерах файлов); обвязка состояния окна осталась здесь.
 
 using System;
 using System.Collections.Generic;
@@ -165,12 +167,8 @@ namespace PlayerTrial
 
             BuildSceneParamsBand();
         }
-        /// <summary>Границы ступеней высоты сенсора (S133): 0,80-2,00 м, шаг 1 см.</summary>
-        private const double SensorHeightMinM = 0.80;
-
-        private const double SensorHeightMaxM = 2.00;
-
-        /// <summary>Имя строки высоты сенсора в таблице (S133).</summary>
+        /// <summary>Имя строки высоты сенсора в таблице (S133); границы ступеней — в
+        /// SceneParamStepMath (T111f8sl22).</summary>
         private const string SensorHeightRowName = "Высота сенсора от пола";
 
         /// <summary>Выбранная ступень высоты сенсора, м (S133); null — не выбрана или «по сенсору».</summary>
@@ -216,33 +214,8 @@ namespace PlayerTrial
             heightButtonTitles.Clear();
             sceneParamsSaveButton = null;
             var inv = System.Globalization.CultureInfo.InvariantCulture;
-            var items = new List<BandItem>();
-            if (sceneParamsHeightBand)
-            {
-                // кнопки полосы высоты подают команды таблицы (T111f5d2ze); их тела — методы
-                // вида ниже: StepSensorHeightDown, StepSensorHeightUp, SelectHeightBySensor,
-                // ShowDiagonalBand
-                items.Add(new BandItem("− 1 см", CommandKind.Press, Targets.SceneParamsHeightDown));
-                items.Add(new BandItem("+ 1 см", CommandKind.Press, Targets.SceneParamsHeightUp));
-                items.Add(new BandItem("по сенсору", CommandKind.Press, Targets.SceneParamsHeightBySensor));
-                items.Add(new BandItem("‹ Диагональ", CommandKind.Press, Targets.SceneParamsDiagonalMode));
-                heightButtonTitles.AddRange(new[] { "− 1 см", "+ 1 см", "по сенсору", "‹ Диагональ" });
-            }
-            else
-            {
-                for (var i = 0; i < DiagonalSteps.Length; i++)
-                {
-                    var title = DiagonalSteps[i].ToString("0", inv);
-                    items.Add(new BandItem(title, CommandKind.Press, Targets.SceneParamsDiagonalStep(title)));
-                }
-
-                // «Высота сенсора ›» подаёт команду таблицы; то же тело зовёт действие
-                // таблицы (OpenHeightBand, T111f5d2g)
-                items.Add(new BandItem("Высота сенсора ›", CommandKind.Press, Targets.SceneParamsHeight));
-                heightButtonTitles.Add("Высота сенсора ›");
-            }
-
-            items.Add(new BandItem("Сохранить", CommandKind.Press, Targets.SceneParamsSave));
+            var (items, heightTitles) = SceneParamsBandItems.Build(sceneParamsHeightBand, DiagonalSteps);
+            heightButtonTitles.AddRange(heightTitles);
             SetBand(false, items.ToArray());
             if (!sceneParamsHeightBand)
             {
@@ -278,27 +251,10 @@ namespace PlayerTrial
         /// пишется только кнопкой «Сохранить».</summary>
         private void StepSensorHeight(int centimetres)
         {
-            double startM;
-            if (selectedSensorHeight is { } chosen)
-            {
-                startM = chosen;
-            }
-            else if (sceneData.SensorHeightManualM is { } manual)
-            {
-                startM = manual;
-            }
-            else if (sceneData.Floor is { } floor)
-            {
-                startM = Math.Round(floor.SensorHeightM * 100.0) / 100.0;
-            }
-            else
-            {
-                startM = 1.0;
-            }
-
             selectedHeightBySensor = false;
-            selectedSensorHeight = Math.Min(SensorHeightMaxM, Math.Max(SensorHeightMinM,
-                (Math.Round(startM * 100.0) + centimetres) / 100.0));
+            selectedSensorHeight = SceneParamStepMath.NextSensorHeight(
+                selectedSensorHeight, sceneData.SensorHeightManualM, sceneData.Floor?.SensorHeightM,
+                centimetres);
             RenderSensorHeightRow();
         }
         /// <summary>Измеренная сенсором высота пола под камерой, м (S133): пишет окно
@@ -364,15 +320,7 @@ namespace PlayerTrial
         /// <summary>Ступень диагонали, совпадающая с внесённой (S117, T109t1); не совпала — null.</summary>
         private static double? StepOfDiagonal(double diagonalIn)
         {
-            foreach (var step in DiagonalSteps)
-            {
-                if (Math.Abs(diagonalIn - step) < 0.05)
-                {
-                    return step;
-                }
-            }
-
-            return null;
+            return SceneParamStepMath.DiagonalStepOf(diagonalIn, DiagonalSteps);
         }
         /// <summary>Подсветка ступени диагонали по подписи; чужие гасятся.</summary>
         private void ApplyDiagonalHighlight(string? title)
@@ -437,104 +385,12 @@ namespace PlayerTrial
         /// измерены игрой; чего нет — прочерк.</summary>
         private List<(string Name, string Value, string Mark)> SceneParamRows()
         {
-            var inv = System.Globalization.CultureInfo.InvariantCulture;
-            var rows = new List<(string Name, string Value, string Mark)>();
-            void Add(string name, string value, string mark)
-            {
-                rows.Add((name, value, mark));
-            }
-
-            Add("Диагональ", sceneData.DiagonalIn.ToString("0.#", inv) + "″", "внесено");
-            if (sceneData.Screen is { } screen)
-            {
-                Add("Центр экрана", PointM(screen.Center), "измерено");
-                Add("Азимут экрана", screen.YawDeg.ToString("0", inv) + "°", "измерено");
-                Add("Наклон экрана", screen.PitchDeg.ToString("0", inv) + "°", "измерено");
-                Add("Ширина экрана", screen.WidthM.ToString("0.00", inv) + " м", "измерено");
-                Add("Высота экрана", screen.HeightM.ToString("0.00", inv) + " м", "измерено");
-            }
-            else
-            {
-                Add("Центр экрана", "—", "—");
-                Add("Азимут экрана", "—", "—");
-                Add("Наклон экрана", "—", "—");
-                Add("Ширина экрана", "—", "—");
-                Add("Высота экрана", "—", "—");
-            }
-
-            if (sceneData.Floor is { } floor)
-            {
-                // «Высота сенсора от пола» (S133): внесённая рулеткой величина с измеренной
-                // сенсором «рядом» и пометкой «внесено руками»; без внесённой — измеренная
-                if (sceneData.SensorHeightManualM is { } manual)
-                {
-                    Add(SensorHeightRowName, manual.ToString("0.00", inv) + " м"
-                        + (double.IsNaN(measuredSensorHeightM)
-                            ? string.Empty
-                            : " (сенсор " + measuredSensorHeightM.ToString("0.00", inv) + " м)"),
-                        "внесено руками");
-                }
-                else
-                {
-                    Add(SensorHeightRowName, floor.SensorHeightM.ToString("0.00", inv) + " м", "измерено");
-                }
-
-                Add("Наклон сенсора", "тангаж " + floor.PitchDeg.ToString("0", inv) + "°, крен "
-                    + floor.RollDeg.ToString("0", inv) + "°", "измерено");
-            }
-            else if (sceneData.SensorHeightManualM is { } manualWithoutFloor)
-            {
-                // высота внесена, а пола сенсор не давал: внесённая величина без «рядом» (S133)
-                Add(SensorHeightRowName, manualWithoutFloor.ToString("0.00", inv) + " м", "внесено руками");
-                Add("Наклон сенсора", "—", "—");
-            }
-            else
-            {
-                Add(SensorHeightRowName, "—", "—");
-                Add("Наклон сенсора", "—", "—");
-            }
-
-            if (sceneData.Screen is { } setupScreen && sceneData.PlayerStart is { } ritualPoint)
-            {
-                // расстояние от игрока до экрана из точки ритуала (S117, T109t2): перпендикуляр
-                // из точки игрока на плоскость экрана; нормаль считается как в ScreenPlane
-                var yaw = setupScreen.YawDeg * Math.PI / 180.0;
-                var pitch = setupScreen.PitchDeg * Math.PI / 180.0;
-                var axisU = new DanceLab.Core.Scene.Vec3(Math.Cos(yaw), 0.0, -Math.Sin(yaw));
-                var axisV = new DanceLab.Core.Scene.Vec3(Math.Sin(yaw) * Math.Sin(pitch), Math.Cos(pitch), Math.Cos(yaw) * Math.Sin(pitch));
-                var normal = DanceLab.Core.Scene.Vec3.Cross(axisU, axisV);
-                var distance = Math.Abs(DanceLab.Core.Scene.Vec3.Dot(setupScreen.Center - ritualPoint, normal));
-                // «Дистанция до экрана»: от игрока до экрана перпендикуляром (S117; сокращено 19.12.2026, T109t5b)
-                Add("Дистанция до экрана", distance.ToString("0.00", inv) + " м", "измерено");
-            }
-            else
-            {
-                Add("Дистанция до экрана", "—", "—");
-            }
-
-            Add("Средняя ошибка проверки", double.IsNaN(sceneData.CheckErrorM)
-                ? "—" : (sceneData.CheckErrorM * 100.0).ToString("0.0", inv) + " см",
-                double.IsNaN(sceneData.CheckErrorM) ? "—" : "измерено");
-            Add("Направление игрока", double.IsNaN(sceneData.FacingDeg)
-                ? "—" : sceneData.FacingDeg.ToString("0", inv) + "°",
-                double.IsNaN(sceneData.FacingDeg) ? "—" : "измерено");
-            Add("Точка игрока", sceneData.PlayerStart is { } start ? PointM(start) : "—",
-                sceneData.PlayerStart == null ? "—" : "измерено");
-            Add("Дата калибровки", sceneData.CalibratedUtc is { } calibrated
-                ? calibrated.ToLocalTime().ToString("dd.MM.yyyy HH:mm", inv) : "—",
-                sceneData.CalibratedUtc == null ? "—" : "измерено");
-            Add("Дата проверки", sceneData.CheckedUtc is { } checkedUtc
-                ? checkedUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm", inv) : "—",
-                sceneData.CheckedUtc == null ? "—" : "измерено");
-            return rows;
+            return SceneParamRowTexts.Build(sceneData, measuredSensorHeightM, SensorHeightRowName);
         }
         /// <summary>Точка в метрах для таблицы параметров: «(0.00; 0.95; 0.00) м».</summary>
         private static string PointM(DanceLab.Core.Scene.Vec3 point)
         {
-            var inv = System.Globalization.CultureInfo.InvariantCulture;
-            return "(" + point.X.ToString("0.00", inv) + "; "
-                + point.Y.ToString("0.00", inv) + "; "
-                + point.Z.ToString("0.00", inv) + ") м";
+            return SceneParamRowTexts.PointM(point);
         }
         /// <summary>Блок таблицы величин (S117, T109t4; колонки S140, T109t5b): по строке на
         /// величину; имя по левому краю, значение по правому краю колонки значений блока,
@@ -592,15 +448,7 @@ namespace PlayerTrial
         /// NaN.</summary>
         private double SceneParamsBlockWidth()
         {
-            var height = root.ActualHeight;
-            var width = root.ActualWidth;
-            if (height <= 0 || width <= 0)
-            {
-                return double.NaN;
-            }
-
-            var slots = StripMath.Row(5, width, height, false);
-            return slots[1].Right - slots[0].X;
+            return SceneParamsFontFit.BlockWidth(root.ActualWidth, root.ActualHeight);
         }
         /// <summary>Шрифт блоков таблицы по ширине (S140, T109t5b): базовый 0,023 высоты
         /// площади; если сумма ширин колонок блока не входит в две колонки ряда, шрифт блока
@@ -609,34 +457,14 @@ namespace PlayerTrial
         /// смене размера площади.</summary>
         private void FitSceneParamsFonts()
         {
-            var height = root.ActualHeight;
             var available = SceneParamsBlockWidth();
             if (double.IsNaN(available))
             {
                 return; // площадь ещё не разметлена
             }
 
-            var minFont = 0.02 * height;
-            foreach (var child in sceneParamsTable.Children)
-            {
-                if (child is not Grid block)
-                {
-                    continue;
-                }
-
-                var font = sceneParamsFontPx;
-                ApplyTableFonts(block, font); // базовый 0,023 высоты площади
-                block.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                for (var guard = 0; guard < 8 && font > minFont
-                        && block.DesiredSize.Width > available + 0.5; guard++)
-                {
-                    // ширина текста линейна по шрифту; шаг не меньше 0,25, чтобы цикл не застрял
-                    var next = Math.Max(minFont, font * available / Math.Max(block.DesiredSize.Width, 1.0));
-                    font = Math.Max(next, font - 0.25);
-                    ApplyTableFonts(block, font);
-                    block.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                }
-            }
+            SceneParamsFontFit.Fit(sceneParamsTable, sceneParamsFontPx, available,
+                0.02 * root.ActualHeight, ApplyTableFonts);
         }
 
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
