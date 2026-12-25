@@ -45,10 +45,7 @@ namespace PlayerTrial
         private readonly StopPoseTracker[] stopPoseTrackers;
         private readonly StopPoseParams stopPoseParams;
         private readonly StopPoseWatcher stopPose;  // сущность «поза остановки» (T111f8c): тики, интервалы, лидер
-        private readonly CanonicalFrame?[] stopPoseFrames; // переиспользуемый массив кадров тика: без выделения памяти на тик
         private readonly StartGateWatcher startGateWatcher; // сущность «ожидание начальной позы» (T111f8h): удержание, подсказки, время удержания
-        private readonly CanonicalFrame?[] startGateFrames; // переиспользуемый массив кадров тика: без выделения памяти на тик
-        private readonly string?[] startGateNames; // переиспользуемый массив имён тика: без выделения памяти на тик
         private readonly DispatcherTimer countdownTimer;
         private readonly Func<IRecordCardActions> cardFactory;  // лениво: карточка зовёт ход танца в ответ (правило 9, T111f5b3-2)
         private readonly Func<IMediaActions> mediaFactory;      // лениво: носители зовут ход танца в ответ (правило 9, T111f5b3-2)
@@ -85,9 +82,7 @@ namespace PlayerTrial
         private int viewCount => Views.ViewCount;
         private string secondViewCamera => Views.SecondViewCamera;
         private TrialParams trialParams => host.TrialParams;
-        private CanonicalFrame? stopPoseDemoFrame { get => host.StopPoseDemoFrame; set => host.StopPoseDemoFrame = value; }
-        private CanonicalFrame? startGateDemoFrame { get => host.StartGateDemoFrame; set => host.StartGateDemoFrame = value; }
-        private bool startGateSessionDemo { get => host.StartGateSessionDemo; set => host.StartGateSessionDemo = value; }
+        private IAttemptDemoInput demoInput => host.DemoInput; // суррогаты регрессий и снимков: чтение через узкий контракт (T111f8sl37); пишут регрессии и снимки через окно
         private bool DuoAttemptOn() => host.DuoAttemptOn();
         private void UpdateLiveDuo(double t) => host.UpdateLiveDuo(t);
         private void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs) => Scene.CollectFloorSample(pose, deviceTimeUs);
@@ -187,10 +182,7 @@ namespace PlayerTrial
             this.stopPoseTrackers = stopPoseTrackers;
             this.stopPoseParams = stopPoseParams;
             stopPose = new StopPoseWatcher(stopPoseTrackers, stopPoseParams); // T111f8c: из уже переданных трекеров и параметров
-            stopPoseFrames = new CanonicalFrame?[stopPoseTrackers.Length];
-            startGateWatcher = new StartGateWatcher(CoverageOk); // T111f8h: правило покрытия — от фичи (CoverageOk)
-            startGateFrames = new CanonicalFrame?[2]; // переиспользуемые массивы тика ожидания: два игрока
-            startGateNames = new string?[2];
+            startGateWatcher = new StartGateWatcher(CoverageOk); // T111f8h: правило покрытия — от фичи (CoverageOk); буферы тика — в собственности наблюдателей (T111f8ad)
             this.countdownTimer = countdownTimer;
             this.cardFactory = card;
             this.mediaFactory = mediaActions;
@@ -676,8 +668,8 @@ namespace PlayerTrial
         private void RestartFromZeroCore(bool viaStartGate = false) => restart.RestartFromZeroCore(viaStartGate);
 
         /// <summary>
-        /// Тик позы остановки фичи (S101, S107): собирает кадры игроков в переиспользуемый массив
-        /// (без выделения памяти на тик) и передаёт их наблюдателю StopPoseWatcher (T111f8c) —
+        /// Тик позы остановки фичи (S101, S107): собирает кадры игроков в буфер наблюдателя
+        /// StopPoseWatcher (тот же экземпляр от тика к тику, T111f8c, T111f8ad) —
         /// тем же каноническим кадром, что идёт в оценку (IAttemptBody.LastFrame из StepUserBody).
         /// По результату тика: вне идущего трека (не пауза, не отсчёт, не итоговая карточка) и на
         /// отрезках эталона — сброс трекеров, при срабатывании — событие StopPoseFired в автомат (B3), иначе —
@@ -689,19 +681,19 @@ namespace PlayerTrial
             var duoAttempt = DuoAttemptOn();
             if (duoAttempt)
             {
-                for (var i = 0; i < stopPoseFrames.Length && i < duoPlayers.Length; i++)
+                for (var i = 0; i < stopPose.TickFrames.Length && i < duoPlayers.Length; i++)
                 {
-                    stopPoseFrames[i] = duoPlayers[i].LastFrame;
+                    stopPose.TickFrames[i] = duoPlayers[i].LastFrame;
                 }
             }
             else
             {
-                stopPoseFrames[0] = soloBody.LastFrame;
+                stopPose.TickFrames[0] = soloBody.LastFrame;
             }
 
             var running = !(track == null || flags.Paused || countdownRemaining > 0 || flags.FinalShown);
             var players = duoAttempt ? Math.Min(stopPoseTrackers.Length, duoPlayers.Length) : 1;
-            var tick = stopPose.Update(DateTime.UtcNow, t, running, stopPoseDemoFrame, players, stopPoseFrames);
+            var tick = stopPose.Update(DateTime.UtcNow, t, running, demoInput.StopPoseDemoFrame, players, stopPose.TickFrames);
             if (!tick.Active)
             {
                 ResetStopPoseTrackers(); // поза ничего не делает вне идущего трека или на отрезке эталона (S101)
@@ -756,10 +748,10 @@ namespace PlayerTrial
 
 
         /// <summary>Ожидание начальной позы включается, когда есть сенсорная сессия; синтетический
-        /// кадр startGateDemoFrame — суррогат сенсора для регрессии и снимков (как
-        /// stopPoseDemoFrame), startGateSessionDemo — суррогат сессии без человека в кадре
+        /// кадр StartGateDemoFrame — суррогат сенсора для регрессии и снимков (как
+        /// StopPoseDemoFrame), StartGateSessionDemo — суррогат сессии без человека в кадре
         /// (регрессия ui: ожидание открыто, подсказка «Войдите в кадр целиком», T109zg).</summary>
-        internal bool StartGateWanted() => session != null || startGateSessionDemo || startGateDemoFrame != null;
+        internal bool StartGateWanted() => session != null || demoInput.StartGateSessionDemo || demoInput.StartGateDemoFrame != null;
 
         /// <summary>Условие строки «CountdownRunning» спеки изменения (этап B, задача B2):
         /// таймер отсчёта попытки идёт; только читает.</summary>
@@ -812,24 +804,25 @@ namespace PlayerTrial
             }
 
             var start = track.Sample(0);
-            var demo = startGateDemoFrame;
+            var demo = demoInput.StartGateDemoFrame;
             var players = 1;
             if (DuoAttemptOn())
             {
                 players = duoPlayers.Length;
                 for (var i = 0; i < players; i++)
                 {
-                    startGateFrames[i] = demo ?? duoPlayers[i].LastFrame;
-                    startGateNames[i] = duoPlayers[i].Name;
+                    startGateWatcher.TickFrames[i] = demo ?? duoPlayers[i].LastFrame;
+                    startGateWatcher.TickNames[i] = duoPlayers[i].Name;
                 }
             }
             else
             {
-                startGateFrames[0] = demo ?? soloBody.LastFrame;
-                startGateNames[0] = null;
+                startGateWatcher.TickFrames[0] = demo ?? soloBody.LastFrame;
+                startGateWatcher.TickNames[0] = null;
             }
 
-            var tick = startGateWatcher.Update(DateTime.UtcNow, start, trialParams.DeadZone, players, startGateFrames, startGateNames);
+            var tick = startGateWatcher.Update(DateTime.UtcNow, start, trialParams.DeadZone, players,
+                startGateWatcher.TickFrames, startGateWatcher.TickNames);
             game.SetStartGateHint(string.Join(Environment.NewLine, tick.Hints));
             game.ShowStartGate(true); // надпись и подсказка живут, пока идёт ожидание
             if (!tick.AllReady)

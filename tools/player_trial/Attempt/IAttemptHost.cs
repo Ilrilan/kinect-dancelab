@@ -40,11 +40,11 @@ namespace PlayerTrial
         /// контрол окну не передаётся (T111f5e).</summary>
         int CountdownIndex { get; }
 
-        // --- пороги оценки (общие) и состояние позы остановки и ожидания ---
+        // --- пороги оценки (общие); суррогаты регрессий и снимков фича читает через узкий
+        // контракт IAttemptDemoInput (T111f8sl37): состояние проверок живёт в Regression/,
+        // пишут водители регрессий и снимки через окно (образец — IAttemptClock выше) ---
         TrialParams TrialParams { get; }
-        CanonicalFrame? StopPoseDemoFrame { get; set; }
-        CanonicalFrame? StartGateDemoFrame { get; set; }
-        bool StartGateSessionDemo { get; set; }
+        IAttemptDemoInput DemoInput { get; }
         string MenuHintText { get; }
     }
 }

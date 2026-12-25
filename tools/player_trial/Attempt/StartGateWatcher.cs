@@ -41,9 +41,17 @@ namespace PlayerTrial
         private readonly Func<TrialComparison, bool> coverageOk; // правило покрытия — от фичи (CoverageOk)
         private readonly DateTime?[] readySince = { null, null }; // с какого мгновения игрок непрерывно в позе
 
+        /// <summary>Буферы тика в собственности наблюдателя (T111f8ad): по игроку, тот же
+        /// экземпляр от тика к тику — без выделения памяти на тик. Свойства только для чтения
+        /// массивов: тик фичи заполняет их как прежде, наблюдатель читает.</summary>
+        internal CanonicalFrame?[] TickFrames { get; }
+        internal string?[] TickNames { get; }
+
         internal StartGateWatcher(Func<TrialComparison, bool> coverageOk)
         {
             this.coverageOk = coverageOk;
+            TickFrames = new CanonicalFrame?[2]; // переиспользуемые массивы тика ожидания: два игрока
+            TickNames = new string?[2];
         }
 
         /// <summary>Удержание «встал» начинается заново у каждого игрока.</summary>

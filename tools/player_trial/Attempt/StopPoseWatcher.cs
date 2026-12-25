@@ -43,10 +43,16 @@ namespace PlayerTrial
         private double wallSec;                            // реальное время тиков: удержание позы не зависит от скорости трека
         private DateTime lastTickUtc = DateTime.MinValue;
 
+        /// <summary>Буфер кадров тика в собственности наблюдателя (T111f8ad): по игроку, тот же
+        /// экземпляр от тика к тику — без выделения памяти на тик. Свойство только для чтения
+        /// массива: тик фичи заполняет его как прежде, наблюдатель читает.</summary>
+        internal CanonicalFrame?[] TickFrames { get; }
+
         internal StopPoseWatcher(StopPoseTracker[] trackers, StopPoseParams stopPoseParams)
         {
             this.trackers = trackers;
             this.stopPoseParams = stopPoseParams;
+            TickFrames = new CanonicalFrame?[trackers.Length]; // те же размеры и начальные значения (null), что у прежнего поля фичи
         }
 
         /// <summary>Интервалы эталона, где позу остановки держит сам танцор записи

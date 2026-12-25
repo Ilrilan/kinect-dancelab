@@ -15,7 +15,7 @@ namespace DanceLab.View.Tests
 {
     /// <summary>Записывающая заглушка окна: члены IAttemptHost; состояние (поля области живут
     /// в окне) хранят простые поля, устройства и элементы — реальные, создаются в STA.</summary>
-    internal sealed class StubAttemptHost : IAttemptHost
+    internal sealed class StubAttemptHost : IAttemptHost, IAttemptDemoInput
     {
         public List<string> Calls { get; } = new List<string>();
         public double ClockSecondsValue = 12.0;
@@ -94,6 +94,7 @@ namespace DanceLab.View.Tests
         public CanonicalFrame? StopPoseDemoFrame { get => StopPoseDemoFrameValue; set => StopPoseDemoFrameValue = value; }
         public CanonicalFrame? StartGateDemoFrame { get => StartGateDemoFrameValue; set => StartGateDemoFrameValue = value; }
         public bool StartGateSessionDemo { get => StartGateSessionDemoValue; set => StartGateSessionDemoValue = value; }
+        public IAttemptDemoInput DemoInput => this; // контракт суррогатов реализуют те же свойства, что пишут регрессии (T111f8sl37)
         public string MenuHintText => MenuHintTextValue;
     }
 }

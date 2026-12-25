@@ -35,7 +35,7 @@ using DuoSlotButtons = PlayerTrial.PreGameChrome.DuoSlotButtons;
 
 namespace PlayerTrial
 {
-    internal sealed partial class MainWindow : Window, IAttemptHost, IGameChecks
+    internal sealed partial class MainWindow : Window, IAttemptHost, IAttemptDemoInput, IGameChecks
     {
         private AttemptFeature? _attemptFeature;
 
@@ -235,9 +235,10 @@ namespace PlayerTrial
         IAttemptClock IAttemptHost.FallbackClock => attemptFallbackClock;
         int IAttemptHost.CountdownIndex => countdownBox.SelectedIndex;
         TrialParams IAttemptHost.TrialParams => trialParams;
-        CanonicalFrame? IAttemptHost.StopPoseDemoFrame { get => stopPoseDemoFrame; set => stopPoseDemoFrame = value; }
-        CanonicalFrame? IAttemptHost.StartGateDemoFrame { get => startGateDemoFrame; set => startGateDemoFrame = value; }
-        bool IAttemptHost.StartGateSessionDemo { get => startGateSessionDemo; set => startGateSessionDemo = value; }
+        IAttemptDemoInput IAttemptHost.DemoInput => this; // суррогаты регрессий: окно реализует IAttemptDemoInput поверх своих нынешних свойств (T111f8sl37)
+        CanonicalFrame? IAttemptDemoInput.StopPoseDemoFrame => stopPoseDemoFrame;
+        CanonicalFrame? IAttemptDemoInput.StartGateDemoFrame => startGateDemoFrame;
+        bool IAttemptDemoInput.StartGateSessionDemo => startGateSessionDemo;
         string IAttemptHost.MenuHintText => preGame.MenuHintText;
 
         // --- Поверхность проверок IGameChecks (T111f5a2): записи состояния хода танца от водителей
