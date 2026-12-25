@@ -5,6 +5,9 @@
 // RecordCardsBuilder (группировка записей), RecordsCardFactory (карточка записи),
 // RecordTabsBuilder (вкладки класса), StylesGridModel (страница «Стиль»); здесь прежняя
 // поверхность, состояние экрана и обёртки к вынесенным типам.
+// T111f8pgy1: библиотека записей (записи каталога, стиль, вкладка класса) вынесена в тип
+// RecordsLibrary; здесь прежняя поверхность: переходники к типу, BuildCards (карточка RecordCard
+// приватно вложена в PreGameChrome.cs), состояние страниц и экраны.
 
 using System;
 using System.Collections.Generic;
@@ -30,15 +33,20 @@ namespace PlayerTrial
     /// specs/player/trial-layout-gesture.md). Построение страницы стилей, группировка записей, карточка и вкладки
     /// вынесены в свои типы (T111f8sl9); имена и сигнатуры членов прежние.
     /// </summary>
-    internal sealed partial class PreGameChrome
+    internal sealed partial class PreGameChrome : IRecordsLibraryHost
     {
-        /// <summary>Группировка записей в карточки стиля (T111f8sl9): связки по номеру типа,
-        /// полные по танцам; сравнение — CompareTakes.</summary>
-        private readonly RecordCardsBuilder recordCards = new RecordCardsBuilder(CompareTakes);
+        private RecordsLibrary? recordsLibraryField;
+        /// <summary>Библиотека записей (T111f8pgy1): состояние и тела SetRecords, SetGenre,
+        /// SetClass и RecordOfType; создана на месте прежних полей группы.</summary>
+        private RecordsLibrary recordsLibrary => recordsLibraryField ??= new RecordsLibrary(this, (genre, advanced, full) => BuildCards(genre, advanced, full).Count);
 
-        /// <summary>Карточка записи на «Записях» (T111f8sl9): длительность и звёзды —
-        /// FormatDuration и MakeStars.</summary>
-        private readonly RecordsCardFactory recordsCard = new RecordsCardFactory(FormatDuration, stars => MakeStars(stars));
+        /// <summary>Группировка записей в карточки стиля (T111f8sl9) — в типе библиотеки записей
+        /// (T111f8pgy1).</summary>
+        private RecordCardsBuilder recordCards => recordsLibrary.RecordCards;
+
+        /// <summary>Карточка записи на «Записях» (T111f8sl9) — в типе библиотеки записей
+        /// (T111f8pgy1).</summary>
+        private RecordsCardFactory recordsCard => recordsLibrary.RecordsCard;
 
         /// <summary>Код выбранного стиля библиотеки (S64, T76).</summary>
         public string CurrentGenre => genreCode;
@@ -61,68 +69,17 @@ namespace PlayerTrial
         /// (S144; T98, пункт 10; T110y3a).</summary>
         public int RecordsPageCount => PageCount();
         /// <summary>Запоминает записи, стиль и вкладку класса, перестраивает записи (S144, T68;
-        /// T95, разделы 3, 6): при входе открыты базовые — от простого к сложному (S3).</summary>
-        public void SetRecords(List<RecordEntry> entries, string genreCode, bool advanced = false)
-        {
-            records = entries;
-            this.genreCode = genreCode;
-            classAdvanced = advanced;
-            classFull = false;
-            recordsPage = 0;
-            if (CurrentScreen == PreGameScreen.Records)
-            {
-                RebuildRecords();
-                SetBreadcrumbs();
-            }
-        }
+        /// T95, разделы 3, 6): при входе открыты базовые — от простого к сложному (S3);
+        /// тело в типе библиотеки записей (T111f8pgy1).</summary>
+        public void SetRecords(List<RecordEntry> entries, string genreCode, bool advanced = false) => recordsLibrary.SetRecords(entries, genreCode, advanced);
         /// <summary>Меняет выбранный стиль и открывает его записи (S143, S144; T95, раздел 3):
         /// выбор класса сохраняется; в новом стиле связок этого класса нет — открывается первый
-        /// класс, в котором у стиля есть связки (порядок: базовые, продвинутые, полные).</summary>
-        public void SetGenre(string genreCode)
-        {
-            this.genreCode = genreCode;
-            recordsPage = 0;                        // смена стиля — первая страница (S144)
-            if (BuildCards(genreCode, classAdvanced, classFull).Count == 0)
-            {
-                if (BuildCards(genreCode, false, false).Count > 0)
-                {
-                    classAdvanced = false;
-                    classFull = false;
-                }
-                else if (BuildCards(genreCode, true, false).Count > 0)
-                {
-                    classAdvanced = true;
-                    classFull = false;
-                }
-                else
-                {
-                    classAdvanced = false;
-                    classFull = true;   // связок нет ни в базовом, ни в продвинутом: полные или пусто
-                }
-            }
-
-            if (CurrentScreen == PreGameScreen.Records)
-            {
-                RebuildRecords();
-                SetBreadcrumbs();
-            }
-            else
-            {
-                Show(PreGameScreen.Records); // выбор стиля и голос «локинг» открывают записи (S143)
-            }
-        }
+        /// класс, в котором у стиля есть связки (порядок: базовые, продвинутые, полные);
+        /// тело в типе библиотеки записей (T111f8pgy1).</summary>
+        public void SetGenre(string genreCode) => recordsLibrary.SetGenre(genreCode);
         /// <summary>Вкладка класса записей (S144; T95, разделы 3, 6, 9; T98, раздел 12):
-        /// страница открывается первая.</summary>
-        public void SetClass(bool advanced, bool full = false)
-        {
-            classAdvanced = advanced;
-            classFull = full;
-            recordsPage = 0;
-            if (CurrentScreen == PreGameScreen.Records)
-            {
-                RebuildRecords();
-            }
-        }
+        /// страница открывается первая; тело в типе библиотеки записей (T111f8pgy1).</summary>
+        public void SetClass(bool advanced, bool full = false) => recordsLibrary.SetClass(advanced, full);
         /// <summary>Число страниц стилей (S143): девятнадцать стилей страницами по пять.</summary>
         private int CountStylesPages()
         {
@@ -155,12 +112,9 @@ namespace PlayerTrial
             RebuildStyles();
         }
         /// <summary>Первая запись связки номера типа на открытой вкладке класса (T95, разделы 9-10;
-        /// S87, T82): связки с таким номером на вкладке нет — null.</summary>
-        public RecordEntry? RecordOfType(int typeNumber)
-        {
-            var group = recordCards.FindOfType(records, genreCode, classAdvanced, classFull, typeNumber);
-            return group == null ? null : group.Takes[0];
-        }
+        /// S87, T82): связки с таким номером на вкладке нет — null; тело в типе библиотеки
+        /// записей (T111f8pgy1).</summary>
+        public RecordEntry? RecordOfType(int typeNumber) => recordsLibrary.RecordOfType(typeNumber);
         /// <summary>Показанная страница стилей с нуля (T110y1, S143).</summary>
         public int StylesPage => stylesPage;
         /// <summary>Число страниц стилей (T110y1, S143).</summary>
@@ -276,17 +230,17 @@ namespace PlayerTrial
             return cards;
         }
 
-        // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
-        /// <summary>Записи каталога из последнего SetRecords (S64).</summary>
-        private List<RecordEntry> records = new List<RecordEntry>();
-        /// <summary>Выбранный стиль из последнего SetRecords/SetGenre (S64).</summary>
-        private string genreCode = "LO";
+        // --- T111f8pgy1: поля группы стали переходниками к типу библиотеки записей ---
+        /// <summary>Записи каталога из последнего SetRecords (S64) — в типе библиотеки записей.</summary>
+        private List<RecordEntry> records => recordsLibrary.Records;
+        /// <summary>Выбранный стиль из последнего SetRecords/SetGenre (S64) — в типе библиотеки записей.</summary>
+        private string genreCode => recordsLibrary.GenreCode;
         /// <summary>Выбранная вкладка класса (T95, раздел 6): true — «Продвинутые», false — «Базовые»;
-        /// SetGenre выбор класса сохраняет (раздел 3).</summary>
-        private bool classAdvanced;
+        /// SetGenre выбор класса сохраняет (раздел 3) — в типе библиотеки записей.</summary>
+        private bool classAdvanced => recordsLibrary.ClassAdvanced;
         /// <summary>Выбран класс «Полные» (T95, SetClass; T98, раздел 12): вкладка показывает
-        /// карточки танцев — по одной на запись Full.</summary>
-        private bool classFull;
+        /// карточки танцев — по одной на запись Full — в типе библиотеки записей.</summary>
+        private bool classFull => recordsLibrary.ClassFull;
         /// <summary>Число карточек записей на странице (S144): пять в ряду 2.</summary>
         private const int CardsPerPage = 5;
         /// <summary>Стилей на странице экрана «Стиль» (S143, редакция 3): пять в полосе,
@@ -307,5 +261,12 @@ namespace PlayerTrial
         private readonly List<string> styleButtonTitles = new List<string>();
         /// <summary>Название выбранной кнопки стиля из последнего RebuildStyles (S143); нет — null.</summary>
         private string? selectedStyleButtonTitle;
+
+        // --- T111f8pgy1: поверхность окна для библиотеки записей, реализация IRecordsLibraryHost явная ---
+        PreGameScreen IRecordsLibraryHost.CurrentScreen => CurrentScreen;
+        int IRecordsLibraryHost.RecordsPage { set => recordsPage = value; }
+        void IRecordsLibraryHost.RebuildRecords() => RebuildRecords();
+        void IRecordsLibraryHost.SetBreadcrumbs() => SetBreadcrumbs();
+        void IRecordsLibraryHost.Show(PreGameScreen screen) => Show(screen);
     }
 }
