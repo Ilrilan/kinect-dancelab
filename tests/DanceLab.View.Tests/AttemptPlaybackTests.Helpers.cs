@@ -1,0 +1,65 @@
+using System;
+using System.Collections.Generic;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using DanceLab.Core.Flow;
+using PlayerTrial;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    public partial class AttemptPlaybackTests
+    {
+        /// <summary>Сущность создаётся и вызывается в одном STA-потоке (владение WPF: таймер). Шаг автомата
+        /// ставит тест через двойник потока: признаки хода выводятся из шага (C1c-1); данные носителя
+        /// «стоит или идёт» — через держатель CarrierState: их пишут операции носителя (C1c-2).</summary>
+        private void Run(Action<AttemptPlayback, StubAttemptView, RecordingOwner, PlayState, CarrierState, StubAttemptFlow, AttemptFlags> body)
+        {
+            StaRunner.Run(() =>
+            {
+                var view = new StubAttemptView();
+                var state = new PlayState();
+                var owner = new RecordingOwner();
+                var flow = new StubAttemptFlow(); // двойник потока: шаг ставит тест, как автомат до действия
+                var carrier = new CarrierState(); // данные носителя «стоит или идёт»: пишут операции носителя (C1c-2)
+                var flags = new AttemptFlags(flow, carrier);
+                var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual }; // носителем управляет тело (S102)
+                var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
+                var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
+                body(new AttemptPlayback(view, state, flags, carrier, media, media2, speedMedia, new DispatcherTimer(), null, owner), view, owner, state, carrier, flow, flags); // носители без источника: Play/Pause безопасны, файлы не грузятся
+            });
+        }
+
+        /// <summary>Записывающий владелец (IPlaybackOwner): читаемые флаги и вызовы тел AttemptPlayback.</summary>
+        private sealed class RecordingOwner : IPlaybackOwner
+        {
+            public List<string> Calls = new List<string>();
+            public (bool Done, double Sec)? EndPreviewArgs, AppendAttemptsArgs;
+            public bool MediaOk { get; set; } public bool Media2Ok { get; set; } public bool VideoOk { get; set; }
+            public bool MusicEnded { get; set; } public bool SpeedSoundOpened { get; set; }
+            public double SpeedFactor { get; set; } = 1.0; public double SpeedSoundStep { get; set; } = 1.0;
+            public int ViewCount { get; set; } = 1; public double StopPoseStartClock { get; set; } public double Seconds { get; set; }
+            public DateTime RestartClockGuardUtc { set { } }
+            public string? SpeedSoundFile { get; set; }
+            public UiMode UiMode { get; set; } = UiMode.Debug; public string MenuHintText { get; } = "подсказка владельца";
+            public StubClock TailClock { get; } = new StubClock(); // часы хвоста доступны факту для проверки скорости
+            public IAttemptClock MusicTailClock => TailClock;
+            public string Pos() => "pos"; public double ClockSeconds() => Seconds;
+            public void EndPreview(bool done, double sec) { EndPreviewArgs = (done, sec); Calls.Add("EndPreview"); }
+            public void AppendAttemptsForAll(bool done, double sec) { AppendAttemptsArgs = (done, sec); Calls.Add("AppendAttemptsForAll"); }
+            public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
+            public void RestartFromZeroCore(bool viaStartGate) { } // в фактах не зовётся: ветки с носителем закрыты охранами
+            public void RestartFromZeroByEffect(string fromStep) => Calls.Add("RestartFromZeroByEffect"); // пуск с нуля действием Restart задачи B2 (B1)
+            public void ClosePauseCameraScreensCore() => Calls.Add("ClosePauseCameraScreensCore");
+            public void ShowFinalOverlayByMode() => Calls.Add("ShowFinalOverlayByMode");
+        }
+
+        /// <summary>Заглушка часов трека (IAttemptClock): факты не ведут музыку, хранит запись скорости.</summary>
+        internal sealed class StubClock : IAttemptClock
+        {
+            public double LastRate = -1;
+            public void SetRate(double rate) => LastRate = rate;
+            public void Restart() { }
+        }
+    }
+}

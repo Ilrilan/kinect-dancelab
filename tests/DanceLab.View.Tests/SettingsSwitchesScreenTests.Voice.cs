@@ -1,0 +1,38 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using DanceLab.Core.Gestures;
+using DanceLab.Core.Settings;
+using DanceLab.Core.Flow;
+using PlayerTrial;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    public partial class SettingsSwitchesScreenTests
+    {
+
+        /// <summary>Шапка при голосе, выключенном в настройках (S156, T156): SetTuning с
+        /// voice false и статус «выключен» — кнопки микрофона нет; с включённым голосом
+        /// статус «выключен» кнопку не прячет (выключен клавишей V).</summary>
+        [Fact]
+        public void VoiceSwitch_HidesMicrophoneButton_InHeader()
+        {
+            StaRunner.Run(() =>
+            {
+                var chrome = BuildChrome();
+                chrome.Show(PreGameScreen.Styles); // экран голоса: кнопка микрофона видна
+                chrome.SetVoice(VoiceStatus.Listening, 0.2, string.Empty);
+                Assert.Equal(Visibility.Visible, chrome.VoiceButtonVisibility);
+
+                chrome.SetTuning(new TuningSettings(2.5, nod: true, shake: true, sideArm: true, foot: true, cursorHold: true, voice: false));
+                chrome.SetVoice(VoiceStatus.Off, 0.0, string.Empty);
+                Assert.Equal(Visibility.Collapsed, chrome.VoiceButtonVisibility); // выключен в «Настройках»: кнопки нет
+            });
+        }
+    }
+}
