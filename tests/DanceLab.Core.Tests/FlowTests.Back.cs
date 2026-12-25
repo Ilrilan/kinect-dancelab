@@ -10,28 +10,30 @@ namespace DanceLab.Core.Tests
         /// <summary>Цели строк Back с безусловным выходом — буквально по переключателю GoBack()
         /// (arch-facts-press.md, раздел C); условные выходы (Camera, Profiles, ProfileEdit) в
         /// списке нет — они мосты (T111f2c1).</summary>
-        private static readonly IReadOnlyDictionary<PreGameScreen, PreGameScreen> BackTargets =
-            new Dictionary<PreGameScreen, PreGameScreen>
+        private static readonly IReadOnlyDictionary<PreGameScreen, FlowState> BackTargets =
+            new Dictionary<PreGameScreen, FlowState>
         {
-            [PreGameScreen.Styles] = PreGameScreen.Menu,
-            [PreGameScreen.SceneCheck] = PreGameScreen.Menu,
-            [PreGameScreen.SceneParams] = PreGameScreen.Menu,
-            [PreGameScreen.Settings] = PreGameScreen.Menu,
-            [PreGameScreen.SceneSetup] = PreGameScreen.Menu,
-            [PreGameScreen.Scene3d] = PreGameScreen.Menu,
-            [PreGameScreen.Stub] = PreGameScreen.Menu,
-            [PreGameScreen.Tutorial] = PreGameScreen.Menu,
-            [PreGameScreen.Records] = PreGameScreen.Styles,
-            [PreGameScreen.Record] = PreGameScreen.Records,
-            [PreGameScreen.Views] = PreGameScreen.Camera,
-            [PreGameScreen.Profile] = PreGameScreen.Profiles,
-            [PreGameScreen.ProfileColours] = PreGameScreen.ProfileEdit,
-            [PreGameScreen.ProfileDelete] = PreGameScreen.Profile,
-            [PreGameScreen.History] = PreGameScreen.Profile,
-            [PreGameScreen.NextUp] = PreGameScreen.Profile,
-            [PreGameScreen.Measures] = PreGameScreen.Profile,
-            [PreGameScreen.PreviewOffer] = PreGameScreen.Record,
-            [PreGameScreen.PreviewDone] = PreGameScreen.Record,
+            [PreGameScreen.Styles] = FlowState.PreGame(PreGameScreen.Menu),
+            [PreGameScreen.SceneCheck] = FlowState.PreGame(PreGameScreen.Menu),
+            [PreGameScreen.SceneParams] = FlowState.PreGame(PreGameScreen.Menu),
+            [PreGameScreen.Settings] = FlowState.PreGame(PreGameScreen.Menu),
+            [PreGameScreen.SceneSetup] = FlowState.PreGame(PreGameScreen.Menu),
+            [PreGameScreen.Scene3d] = FlowState.PreGame(PreGameScreen.Menu),
+            [PreGameScreen.Stub] = FlowState.PreGame(PreGameScreen.Menu),
+            [PreGameScreen.Tutorial] = FlowState.PreGame(PreGameScreen.Menu),
+            [PreGameScreen.Records] = FlowState.PreGame(PreGameScreen.Styles),
+            [PreGameScreen.Record] = FlowState.PreGame(PreGameScreen.Records),
+            // T111f4: Back «Ракурсов эталона» ведёт на шаг основного ряда (specs/player/
+            // trial-pregame-states.md, «Настройки, ряд ракурса»)
+            [PreGameScreen.Views] = PreGameSteps.State(PreGameScreen.Camera, "Main"),
+            [PreGameScreen.Profile] = FlowState.PreGame(PreGameScreen.Profiles),
+            [PreGameScreen.ProfileColours] = FlowState.PreGame(PreGameScreen.ProfileEdit),
+            [PreGameScreen.ProfileDelete] = FlowState.PreGame(PreGameScreen.Profile),
+            [PreGameScreen.History] = FlowState.PreGame(PreGameScreen.Profile),
+            [PreGameScreen.NextUp] = FlowState.PreGame(PreGameScreen.Profile),
+            [PreGameScreen.Measures] = FlowState.PreGame(PreGameScreen.Profile),
+            [PreGameScreen.PreviewOffer] = FlowState.PreGame(PreGameScreen.Record),
+            [PreGameScreen.PreviewDone] = FlowState.PreGame(PreGameScreen.Record),
         };
 
         /// <summary>(14, в T111f2c1) Строки Back — по переключателю GoBack() шапки: у
@@ -60,7 +62,7 @@ namespace DanceLab.Core.Tests
                     if (BackTargets.TryGetValue(stateRow.Key.Screen, out var target))
                     {
                         Assert.Equal("HeaderBack", edge.Action);
-                        Assert.Equal(FlowState.PreGame(target), edge.To);
+                        Assert.Equal(target, edge.To);
                     }
                     else
                     {
