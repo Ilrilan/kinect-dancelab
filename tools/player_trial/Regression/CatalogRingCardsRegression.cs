@@ -73,13 +73,13 @@ namespace PlayerTrial
                 + " source=" + (window.media.Source == sourceBefore8).ToString(inv)
                 + " музыка=" + (window.carrierState.CurrentMusicFile == musicFileBefore8).ToString(inv)
                 + " videoPanel=" + window.videoPanel.Visibility);
-            checks.Assert(window.ghost.CameraYawRad == MainWindow.YawRad("c01")
+            checks.Assert(window.ghost.CameraYawRad == ViewsFeature.YawRad("c01")
                 && ((TextBlock)window.game.CameraTextElement).Text == "Ракурс 1"
                 && window.videoPanel.Visibility == Visibility.Collapsed
                 && window.media.Source == sourceBefore8
                 && window.carrierState.CurrentMusicFile == musicFileBefore8,
                 "выбор положения 1 поворачивает сцену, подпись «Ракурс 1», видео по-прежнему скрыто, источник и путь музыки не изменились",
-                "yaw=" + window.ghost.CameraYawRad.ToString("0.000", inv) + " против " + MainWindow.YawRad("c01").ToString("0.000", inv)
+                "yaw=" + window.ghost.CameraYawRad.ToString("0.000", inv) + " против " + ViewsFeature.YawRad("c01").ToString("0.000", inv)
                 + ", текст=" + ((TextBlock)window.game.CameraTextElement).Text
                 + ", videoPanel=" + window.videoPanel.Visibility
                 + ", source=" + (window.media.Source == sourceBefore8).ToString(inv)

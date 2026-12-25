@@ -198,11 +198,11 @@ namespace PlayerTrial
                     // примечание по причине отказа модели (trial-history, раздел 5, T103d2c):
                     // «Модель не установлена.» оставляет строку «Модель не установлена: совет
                     // составлен по правилам.», любая другая причина снимает примечание
-                    checks.Assert(MainWindow.AdvisorFailNote("Модель не установлена.") == "Модель не установлена: совет составлен по правилам."
-                            && MainWindow.AdvisorFailNote("Готовность не достигнута.") == string.Empty,
+                    checks.Assert(HistoryFeature.AdvisorFailNote("Модель не установлена.") == "Модель не установлена: совет составлен по правилам."
+                            && HistoryFeature.AdvisorFailNote("Готовность не достигнута.") == string.Empty,
                         "примечание по причине отказа: не установлена остаётся, прочая снимается",
-                        "не установлена=«" + MainWindow.AdvisorFailNote("Модель не установлена.") + "», прочая=«"
-                            + MainWindow.AdvisorFailNote("Готовность не достигнута.") + "»");
+                        "не установлена=«" + HistoryFeature.AdvisorFailNote("Модель не установлена.") + "», прочая=«"
+                            + HistoryFeature.AdvisorFailNote("Готовность не достигнута.") + "»");
                     var firstPickSeq = expectedPicks[0].Seq;
                     window.shell.UpdateLayout();
                     checks.Assert(window.preGame.NextUpRowButtons.Count > 0,

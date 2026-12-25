@@ -38,7 +38,6 @@ namespace PlayerTrial
         // --- Пересылки (шаблон выноса, пункт 5): методы зовутся из других областей окна и из проверок ---
         private void ApplyDuoAnswer(int? place, bool yes) => login.ApplyDuoAnswer(place, yes);
         private void StepDuoHead(int side, double dtSec, ReconstructedPose? pose) => login.StepDuoHead(side, dtSec, pose);
-        internal static List<BodySpot> CollectBodySpots(SkeletonFrame frame, string trackerId) => LoginFeature.CollectBodySpots(frame, trackerId); // зовёт MainWindow.Input.cs:390; internal: InputWindowHost (T111f8in4)
         private void EnterSolo(PlayerSide side) => login.EnterSolo(side);
         private void AcceptDuoSlot(PlayerSide side) => login.AcceptDuoSlot(side);
         private void OpenDuoSlotProfiles(PlayerSide side) => login.OpenDuoSlotProfiles(side);
@@ -46,7 +45,6 @@ namespace PlayerTrial
         private void SetPlayersCount(int count) => login.SetPlayersCount(count);
         internal void StartDuoDemo() => login.StartDuoDemo(); // internal: StartupRecordShots (T111f8st2)
         internal void SetDuoDemoRightBody(int? bodyId) => login.SetDuoDemoRightBody(bodyId); // internal: Regression/DuoPlayerLossRegression (T111f8sr)
-        internal static ProfileStoreState DuoDemoProfiles() => LoginFeature.DuoDemoProfiles(); // internal: WindowStartup (T111f8st4)
         private void EnterAs(UserProfile profile, BodyMeasures? measures) => login.EnterAs(profile, measures);
 
         // --- Попытка вдвоём (T111f8du1): тела ушли в Features/DuoAttemptRunner.cs слово в слово,

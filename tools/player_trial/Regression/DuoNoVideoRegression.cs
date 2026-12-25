@@ -83,10 +83,10 @@ namespace PlayerTrial
                     "у записи без видео второй вид — призрак второй камеры",
                     "панель=" + window.secondViewPanel.Visibility + ", media2=" + window.media2.Visibility
                     + ", призрак=" + window.secondGhost.Visibility + ", media2Ok=" + window.carrierState.Media2Ok);
-                checks.Assert(Math.Abs(window.secondGhost.CameraYawRad - MainWindow.YawRad(window.viewsFeature.SecondViewCamera)) < 1e-9,
+                checks.Assert(Math.Abs(window.secondGhost.CameraYawRad - ViewsFeature.YawRad(window.viewsFeature.SecondViewCamera)) < 1e-9,
                     "второй призрак повёрнут на камеру второго вида",
                     "yaw=" + window.secondGhost.CameraYawRad.ToString("0.000", inv)
-                    + ", ожидался=" + MainWindow.YawRad(window.viewsFeature.SecondViewCamera).ToString("0.000", inv)
+                    + ", ожидался=" + ViewsFeature.YawRad(window.viewsFeature.SecondViewCamera).ToString("0.000", inv)
                     + ", камера=" + window.viewsFeature.SecondViewCamera);
             }
             checks.Assert(window.game.ZoneScoreLine(0).Contains("Аня")
@@ -107,9 +107,9 @@ namespace PlayerTrial
                 + " подпись=" + ((TextBlock)window.game.CameraTextElement).Text
                 + " зоны=" + window.duoScreen.ZoneGhostLeft.CameraYawRad.ToString("0.000", inv)
                 + "/" + window.duoScreen.ZoneGhostRight.CameraYawRad.ToString("0.000", inv));
-            checks.Assert(window.ghost.CameraYawRad == MainWindow.YawRad("c01"),
+            checks.Assert(window.ghost.CameraYawRad == ViewsFeature.YawRad("c01"),
                 "выбор положения 1 поворачивает центральный эталон",
-                "yaw=" + window.ghost.CameraYawRad.ToString("0.000", inv) + " против " + MainWindow.YawRad("c01").ToString("0.000", inv));
+                "yaw=" + window.ghost.CameraYawRad.ToString("0.000", inv) + " против " + ViewsFeature.YawRad("c01").ToString("0.000", inv));
             checks.Assert(window.duoScreen.ZoneGhostLeft.CameraYawRad == zoneLeftYawBefore && window.duoScreen.ZoneGhostRight.CameraYawRad == zoneRightYawBefore,
                 "зоны игроков остались фронтальными",
                 "left=" + window.duoScreen.ZoneGhostLeft.CameraYawRad.ToString("0.000", inv) + " против " + zoneLeftYawBefore.ToString("0.000", inv)

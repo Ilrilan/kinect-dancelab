@@ -163,7 +163,7 @@ namespace PlayerTrial
             foreach (var (cam, videoPath) in camFiles)
             {
                 window.viewsFeature.CurrentCamera = cam;
-                window.ghost.CameraYawRad = MainWindow.YawRad(cam);
+                window.ghost.CameraYawRad = ViewsFeature.YawRad(cam);
                 window.Checks.SetMediaOk(false);
                 window.media.Source = new Uri(videoPath);
                 window.media.Play();

@@ -127,7 +127,7 @@ namespace PlayerTrial
                     // экрана может не быть — для снимка подставляется известная сцена
                     if (window.scene.Screen == null)
                     {
-                        window.scene = MainWindow.DemoSceneParams();
+                        window.scene = SceneCheckFeature.DemoSceneParams();
                     }
 
                     window.preGame.SetScene(window.scene);
@@ -175,7 +175,7 @@ namespace PlayerTrial
                     // как у «Параметров сцены»
                     if (window.scene.Screen == null)
                     {
-                        window.scene = MainWindow.DemoSceneParams();
+                        window.scene = SceneCheckFeature.DemoSceneParams();
                         window.preGame.SetScene(window.scene);
                     }
 
@@ -198,7 +198,7 @@ namespace PlayerTrial
                     // известная сцена, как у «Параметров сцены»
                     if (window.scene.Screen == null)
                     {
-                        window.scene = MainWindow.DemoSceneParams();
+                        window.scene = SceneCheckFeature.DemoSceneParams();
                     }
 
                     window.preGame.SetScene(window.scene);

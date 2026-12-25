@@ -25,7 +25,6 @@ namespace PlayerTrial
         // SceneSetup, Startup), из подписок окна и из проверок (Regression/).
         internal void SaveScene() => sceneCheckFeature.SaveScene(); // internal: Regression/PreGameSceneCheckRegression (К16-e)
         private void ApplySceneParamsSave() => sceneCheckFeature.ApplySceneParamsSave();
-        internal static SceneSettings DemoSceneParams() => SceneCheckFeature.DemoSceneParams(); // internal: StartupProfileShots (T111f8st2)
         internal void OpenSceneCheckAfterLogin() => sceneCheckFeature.OpenSceneCheckAfterLogin(); // internal: Regression/PreGameSceneCheckRegression (К16-e)
         internal void StartSceneCheck() => sceneCheckFeature.StartSceneCheck(); // internal: Regression/PreGameLoginRegression (К16-d)
         internal void StepSceneCheck(double dt) => sceneCheckFeature.StepSceneCheck(dt); // internal: Regression/PreGameSceneDemos (К16-c)

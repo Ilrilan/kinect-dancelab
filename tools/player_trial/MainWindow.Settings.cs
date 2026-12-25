@@ -34,9 +34,7 @@ namespace PlayerTrial
         /// стал экземплярным — кисти окна фича читает через ISettingsHost.</summary>
         internal Style CreateDarkButtonStyle() => settingsFeature.CreateDarkButtonStyle(); // internal: WindowChromeSetup (T111f8mw3)
 
-        internal static Style CreateDarkComboBoxStyle() => SettingsFeature.CreateDarkComboBoxStyle(); // internal: WindowChromeSetup (T111f8mw3)
 
-        internal static Style CreateDarkComboBoxItemStyle() => SettingsFeature.CreateDarkComboBoxItemStyle(); // internal: WindowChromeSetup (T111f8mw3)
 
         internal void ApplyTuning(TuningSettings next) => settingsFeature.ApplyTuning(next); // internal: Regression/PreGameMenuRegression (К16-f)
 

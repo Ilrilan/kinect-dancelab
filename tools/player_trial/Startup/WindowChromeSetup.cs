@@ -37,7 +37,7 @@ namespace PlayerTrial
         internal static DebugPanelView MakeDebugPanel(MainWindow window)
         {
             return new DebugPanelView(WindowBrushes.Text, WindowBrushes.Panel, window.Resources,
-                window.CreateDarkButtonStyle(), MainWindow.CreateDarkComboBoxStyle(), MainWindow.CreateDarkComboBoxItemStyle(),
+                window.CreateDarkButtonStyle(), SettingsFeature.CreateDarkComboBoxStyle(), SettingsFeature.CreateDarkComboBoxItemStyle(),
                 MainWindow.IndexOfTracker(window.opts.Tracker), window.opts.Zoom, window.opts.Speed, window.status, window.sensorButton, window.angleRing);
         }
 

@@ -32,7 +32,6 @@ namespace PlayerTrial
 
         internal void AdvisorOpenAndAsk() => historyFeature.AdvisorOpenAndAsk(); // internal: Regression/PreGameHistoryTailRegression (T111f8sr)
 
-        internal static string AdvisorFailNote(string reason) => HistoryFeature.AdvisorFailNote(reason); // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)
 
         internal DanceRef? FindDanceRef(string seq) => historyFeature.FindDanceRef(seq); // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)
 

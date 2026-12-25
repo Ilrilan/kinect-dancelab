@@ -78,7 +78,7 @@ namespace PlayerTrial
         int? IGesturePoseHost.GesturePersonId => window.gesturePersonId;
         Stage IGesturePoseHost.Stage => window.stage;
         int IGesturePoseHost.NearestUserId(SkeletonFrame frame, string trackerId) => MainWindow.NearestUserId(frame, trackerId);
-        List<BodySpot> IGesturePoseHost.CollectBodySpots(SkeletonFrame frame, string trackerId) => MainWindow.CollectBodySpots(frame, trackerId);
+        List<BodySpot> IGesturePoseHost.CollectBodySpots(SkeletonFrame frame, string trackerId) => LoginFeature.CollectBodySpots(frame, trackerId);
 
         // --- Явная реализация IVoiceGateHost (T111f8in2): поверхность VoiceGate ---
         bool IVoiceGateHost.VoiceFrozen => window.voiceFrozen;
@@ -120,7 +120,7 @@ namespace PlayerTrial
         void IUiModeSwitchHost.PauseScreensClosedByWindow() => window.PauseScreensClosedByWindow();
         void IUiModeSwitchHost.UpdatePlayButton() => window.UpdatePlayButton();
         void IUiModeSwitchHost.UpdateCardViewCamera() => window.UpdateCardViewCamera();
-        string IUiModeSwitchHost.GameTrackTitle(string seq, bool gameForm, RecordEntry? entry) => MainWindow.GameTrackTitle(seq, gameForm, entry);
+        string IUiModeSwitchHost.GameTrackTitle(string seq, bool gameForm, RecordEntry? entry) => RecordCardFeature.GameTrackTitle(seq, gameForm, entry);
         RecordEntry? IUiModeSwitchHost.TitleEntry(string seq) => window.TitleEntry(seq);
         string IUiModeSwitchHost.AngleButtonLabel(string cam) => window.AngleButtonLabel(cam);
         void IUiModeSwitchHost.FollowerReset(double zoom) => window.follower?.Reset(zoom);
