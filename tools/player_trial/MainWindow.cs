@@ -109,7 +109,8 @@ namespace PlayerTrial
         /// <summary>Стрелка танцора в центре кольца (T108e): не кнопка и не цель жеста — для
         /// проверок регрессии.</summary>
         public FrameworkElement RingArrowElement => ringArrow;
-        private System.Windows.Shapes.Path ringArrow = null!;
+        private System.Windows.Shapes.Path ringArrow => cameraRing.Arrow; // переходник: стрелка построена подвидом CameraRingView (T111f8vw3)
+        private readonly CameraRingView cameraRing = null!;
         // T111f8z: хранит ViewsFeature; имена прежние, чтобы код окна, регрессий и снимков не менялся
         internal string? currentCamera { get => viewsFeature.CurrentCamera; set => viewsFeature.CurrentCamera = value; } // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
 
@@ -930,30 +931,10 @@ namespace PlayerTrial
                 speedSlider.Value = opts.Speed.Value;
             }
 
-            // стрелка танцора в центре кольца камер (S13, S24: позиции из CameraRing; T108e —
-            // вместо кружка стрелка): остриё вверх, к камере 1 (CameraRing.DancerGazeDeg = 270,
-            // камера у острия видит лицо); Path полным именем: Path из Shapes конфликтует с
-            // System.IO; стрелка и подпись не кнопки и не цели жеста
-            ringArrow = new System.Windows.Shapes.Path
-            {
-                Data = Geometry.Parse("M 7,0 L 14,8 L 8.5,8 L 8.5,20 L 5.5,20 L 5.5,8 L 0,8 Z"),
-                Fill = Text,
-                Width = 14,
-                Height = 20,
-                ToolTip = RingArrowToolTip,
-                // направление стрелки берётся из CameraRing.DancerGazeDeg, чтобы стрелка
-                // следовала за раскладкой: геометрия нарисована остриём вверх (на угол 270),
-                // поворот добавляет разницу (сейчас DancerGazeDeg - 270 = 0)
-                RenderTransformOrigin = new Point(0.5, 0.5),
-                RenderTransform = new RotateTransform(CameraRing.DancerGazeDeg - 270.0),
-            };
-            Canvas.SetLeft(ringArrow, CameraRing.CenterX - 7);
-            Canvas.SetTop(ringArrow, CameraRing.CenterY - 24);
-            var dancerLabel = new TextBlock { Text = "танцор", Foreground = Text, FontSize = 10, Width = CameraRing.CanvasW, TextAlignment = TextAlignment.Center, ToolTip = RingArrowToolTip };
-            Canvas.SetLeft(dancerLabel, 0);
-            Canvas.SetTop(dancerLabel, CameraRing.CenterY + 2);
-            angleRing.Children.Add(ringArrow);
-            angleRing.Children.Add(dancerLabel);
+            // стрелка танцора в центре кольца камер (S13, S24, T108e) — подвид
+            // CameraRingView (T111f8vw3): стрелка и подпись «танцор» построены у подвида,
+            // окно держит переходник ringArrow; порядок детей angleRing прежний
+            cameraRing = new CameraRingView(angleRing, Text);
 
             var bar = new DockPanel { Background = Panel, LastChildFill = false };
             DockPanel.SetDock(status, Dock.Right);
