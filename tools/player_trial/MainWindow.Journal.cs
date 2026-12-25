@@ -206,7 +206,6 @@ namespace PlayerTrial
 
         private double TrackDurationSec() => historyFeature.TrackDurationSec();
 
-        private void DeleteHistoryFile(string profileId) => historyFeature.DeleteHistoryFile(profileId);
 
         private void AppendAttemptsForAll(bool done, double sec) => historyFeature.AppendAttemptsForAll(done, sec);
 

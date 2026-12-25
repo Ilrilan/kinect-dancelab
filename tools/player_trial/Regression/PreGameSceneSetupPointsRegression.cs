@@ -40,8 +40,6 @@ namespace PlayerTrial
         }
 
         private void SetupDrivePass(double offsetXpx, double shiftXM) => demos.SetupDrivePass(offsetXpx, shiftXM);
-        private void SetupPlaceWait() => demos.SetupPlaceWait();
-        private void SetupEnterPoints() => demos.SetupEnterPoints();
 
         public void Run()
         {

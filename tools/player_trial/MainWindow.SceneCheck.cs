@@ -23,7 +23,6 @@ namespace PlayerTrial
 
         // Пересылки (шаблон выноса, п. 5): зовутся из других областей окна (Login, Tutorial, Solver,
         // SceneSetup, Startup), из подписок окна и из проверок (Regression/).
-        private void CalibrateSceneFromRitual(SceneInfo? frameScene) => sceneCheckFeature.CalibrateSceneFromRitual(frameScene);
         internal void SaveScene() => sceneCheckFeature.SaveScene(); // internal: Regression/PreGameSceneCheckRegression (К16-e)
         private void ApplySceneParamsSave() => sceneCheckFeature.ApplySceneParamsSave();
         private static SceneSettings DemoSceneParams() => SceneCheckFeature.DemoSceneParams();

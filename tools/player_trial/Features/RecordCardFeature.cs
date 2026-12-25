@@ -126,8 +126,6 @@ namespace PlayerTrial
         private void ShowPreGame(bool on) => Login.ShowPreGame(on);
         private double ClockSeconds() => host.ClockSeconds();
         private void AppendAttemptsForAll(bool done, double sec) => History.AppendAttemptsForAll(done, sec);
-        private void RecomputeStopPoseIntervals() => Attempt.RecomputeStopPoseIntervals();
-        private void ApplySpeedSound() => Media.ApplySpeedSound();
         private string RepoRoot() => host.RepoRoot();
 
         // --- методы области (перенесены из MainWindow.Card.cs слово в слово); выбор исполнений

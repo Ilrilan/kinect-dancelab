@@ -169,7 +169,6 @@ namespace PlayerTrial
             long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame, bool score = true)
             => attemptFeature.StepUserBody(new AttemptBodyForward(body), t, pose, lengths, readyFrame, deviceTimeUs, profileLegM, out userFrame, score);
 
-        private void ResetUserDisplay() => attemptFeature.ResetUserDisplay();
 
         private void ResetBodyCalibration() => attemptFeature.ResetBodyCalibration();
 
@@ -185,7 +184,6 @@ namespace PlayerTrial
 
         private void SetPauseMenu(bool open) => attemptFeature.SetPauseMenu(open);
 
-        private void ResumeFromPause() => attemptFeature.ResumeFromPause();
 
         private void TogglePlay(bool fromStopPose = false) => attemptFeature.TogglePlay(fromStopPose);
 

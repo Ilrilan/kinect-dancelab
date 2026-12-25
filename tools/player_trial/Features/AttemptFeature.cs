@@ -95,8 +95,6 @@ namespace PlayerTrial
         private bool CoverageOk(TrialComparison comparison) => host.CoverageOk(comparison);
         private double PoseScore01(double meanDevRad) => host.PoseScore01(meanDevRad);
         private double ProfileLegM() => Login.ProfileLegM();
-        private List<int> CardViewCameras() => Views.CardViewCameras();
-        private int CameraNumber(string? camera) => Views.CameraNumber(camera);
         private void RestartDiag(string who, string extra) => host.RestartDiag(who, extra);
         private string Pos() => Media.Pos();
         private double ClockSeconds() => host.ClockSeconds();
@@ -110,16 +108,12 @@ namespace PlayerTrial
         // --- личное состояние одиночной игры (soloBody передан окном): прежние имена полей окна ---
         private TrialScorer? scorer { get => soloBody.Scorer; set => soloBody.Scorer = value; }
         private TrialScore? lastScore { get => soloBody.LastScore; set => soloBody.LastScore = value; }
-        private double lastScoredT { get => soloBody.LastScoredT; set => soloBody.LastScoredT = value; }
-        private double coverageSum { get => soloBody.CoverageSum; set => soloBody.CoverageSum = value; }
-        private int coverageCount { get => soloBody.CoverageCount; set => soloBody.CoverageCount = value; }
         private HeadingUnwrapper userHeading => soloBody.Heading;
 
         // --- состояние области (перенесено из MainWindow.cs: строки полей одной области удалены
         // из главного файла окна; поле переезжает, если его пользователи — только файлы этой
         // области и инициализатор не зависит от членов окна) ---
         private readonly PlayState state = new PlayState(); // данные попытки (T111f8t): семь признаков хода с C1c выводятся из шага автомата и данных носителя (AttemptFlags)
-        private double finalDurationSec { get => state.FinalDurationSec; set => state.FinalDurationSec = value; } // длительность трека, ClockSeconds на момент MediaEnded
         private DateTime? lastUserSeen { get => state.LastUserSeen; set => state.LastUserSeen = value; }
         private double livePose01 { get => state.LivePose01; set => state.LivePose01 = value; }   // мгновенный процент позы для HUD паузы (S22), пересчёт каждый кадр
         private bool livePoseValid { get => state.LivePoseValid; set => state.LivePoseValid = value; }  // гейт покрытия для «поза: NN%» (T14/P0.4): ниже — «поза: —»
@@ -397,7 +391,6 @@ namespace PlayerTrial
 
         /// <summary>Ядро открытия экрана положений (B5): прежние строки входа слово в слово;
         /// зовут совместимый вход и действия по эффекту. Шаг не пишет: его пишет автомат.</summary>
-        private void OpenPauseCameraCore() => pauseScreens.OpenPauseCameraCore();
 
         /// <summary>Действие строки «PauseCameraOpen» на паузе (B5): экран положений открывается
         /// на уже стоящей паузе. Шаг не пишет: его пишет автомат по строке.</summary>

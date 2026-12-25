@@ -526,7 +526,6 @@ namespace PlayerTrial
 
         /// <summary>До каких часов проверки итог простоя стоит на экране, затем меню само
         /// (S126, T110ac); итога нет — −1.</summary>
-        private double sceneCheckDoneUntil { get => sceneCheckFeature.sceneCheckDoneUntil; set => sceneCheckFeature.sceneCheckDoneUntil = value; }
 
         /// <summary>Приём показа быстрой проверки (S114, T110s3): тот же счётчик удержаний, что
         /// в полной настройке (SceneSetupShowAccept, T110s2) — время удержания из настроек,

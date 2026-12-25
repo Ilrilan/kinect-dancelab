@@ -103,8 +103,6 @@ namespace PlayerTrial
         private Grid shell => host.Shell;
         private ReconstructedPose? gestureDemoPose { get => host.GestureDemoPose; set => host.GestureDemoPose = value; }
         private void SayDebug(string line) => host.SayDebug(line);
-        private void SolveSceneSetup() => host.SolveSceneSetup();
-        private void SaveScene() => sceneCheck.SaveScene(); // запись сцены — владелец SceneCheckFeature (S110, T109s)
         private ReconstructedPose? NearestPoseForGestures() => host.NearestPoseForGestures();
         // --- Поля области, оставшиеся в окне (потребители вне области): строки окна, фича ходит через host. ---
         private bool sceneSetupActive { get => host.SceneSetupActive; set => host.SceneSetupActive = value; }
