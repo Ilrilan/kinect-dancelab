@@ -209,19 +209,9 @@ namespace PlayerTrial
             preGame.SetSceneSetupStatus("Кивните или нажмите «Готов», когда встанете");
         }
 
-        /// <summary>Ступень, совпадающая с внесённой диагональю сцены; не совпала — 65 (S112).</summary>
-        internal double StepOfCurrentSceneDiagonal()
-        {
-            foreach (var step in new[] { 43.0, 50.0, 55.0, 65.0 })
-            {
-                if (Math.Abs(scene.DiagonalIn - step) < 0.05)
-                {
-                    return step;
-                }
-            }
-
-            return SceneSettings.DefaultDiagonalIn;
-        }
+        /// <summary>Ступень, совпадающая с внесённой диагональю сцены; не совпала — 65 (S112).
+        /// Тело — в SceneSetupDiagonal (T111f8sl2).</summary>
+        internal double StepOfCurrentSceneDiagonal() => SceneSetupDiagonal.StepOf(scene.DiagonalIn);
 
         /// <summary>«Готов» шага готовности (S112, T110s2): игрок встал на своё место; начинаются
         /// показы центра первого круга по пяти точкам. Экран, действовавший в первом месте, —
@@ -317,14 +307,12 @@ namespace PlayerTrial
 
         /// <summary>Подсказка шага места (S128, T110af3b): заголовок — куда сместиться; вторая
         /// строка — «Стойте на месте» в зоне, иначе «Осталось N см» (N округлён вверх до пяти
-        /// сантиметров); человека нет — остаётся вся дистанция места.</summary>
+        /// сантиметров); человека нет — остаётся вся дистанция места. Тело — в
+        /// SceneSetupPlaceHint (T111f8sl2).</summary>
         internal void UpdateSceneSetupPlaceHint(double? offsetM)
         {
-            preGame.SetSceneSetupPlaceHint(
-                SceneSetupPlaceTitle(),
-                offsetM is { } o && SceneSetupZoneEnter(o)
-                    ? SceneSetupTexts.SceneSetupPlaceStay
-                    : SceneSetupPlaceRemainingText(SceneSetupPlaceRemainingM(offsetM)));
+            var (title, line) = SceneSetupPlaceHint.Lines(sceneSetupPlace, offsetM);
+            preGame.SetSceneSetupPlaceHint(title, line);
         }
 
         /// <summary>Подсветка точки, счётчик и строка круга (S112, T110s2; строка круга T110af3b).</summary>
@@ -366,49 +354,16 @@ namespace PlayerTrial
         /// Тело — в SceneSetupTexts (T111f8aj).</summary>
         internal string SceneSetupZoneReturnText() => SceneSetupTexts.ZoneReturnText(sceneSetupPlace);
 
-        /// <summary>Положение игрока на кадре (S128, T110af3b): X и Z середины плеч и
-        /// горизонтальный единичный вектор «влево» (от правого плеча к левому); человека нет
-        /// или плечи не читаются — null.</summary>
+        /// <summary>Положение игрока на кадре (S128, T110af3b). Тело — в SceneSetupPoseMath
+        /// (T111f8sl2).</summary>
         internal (double X, double Z, double LeftX, double LeftZ)? SceneSetupPlayerPosition()
-        {
-            var pose = gestureDemoPose ?? NearestPoseForGestures();
-            var left = pose?.Find("ShoulderLeft");
-            var right = pose?.Find("ShoulderRight");
-            if (left == null || right == null
-                || left.Origin == JointOrigin.Invalid || right.Origin == JointOrigin.Invalid)
-            {
-                return null;
-            }
+            => SceneSetupPoseMath.PlayerPosition(gestureDemoPose ?? NearestPoseForGestures());
 
-            var dx = left.X - right.X;
-            var dz = left.Z - right.Z;
-            var len = Math.Sqrt((dx * dx) + (dz * dz));
-            if (len < 1e-6)
-            {
-                return null; // плечи слились — направления нет
-            }
-
-            return (((left.X + right.X) / 2.0, (left.Z + right.Z) / 2.0, dx / len, dz / len));
-        }
-
-        /// <summary>Смещение игрока от центра настройки (S128, T110af3b): скалярное
-        /// произведение (положение − центр) на вектор «влево»; плюс — в сторону левой руки
-        /// игрока. Человека нет или центр ещё не определён — null.</summary>
+        /// <summary>Смещение игрока от центра настройки (S128, T110af3b). Тело — в
+        /// SceneSetupPoseMath (T111f8sl2).</summary>
         internal double? SceneSetupPlayerOffset()
-        {
-            if (double.IsNaN(sceneSetupCenterX) || double.IsNaN(sceneSetupCenterZ))
-            {
-                return null;
-            }
-
-            if (SceneSetupPlayerPosition() is not { } player)
-            {
-                return null;
-            }
-
-            return ((player.X - sceneSetupCenterX) * player.LeftX)
-                + ((player.Z - sceneSetupCenterZ) * player.LeftZ);
-        }
+            => SceneSetupPoseMath.PlayerOffset(gestureDemoPose ?? NearestPoseForGestures(),
+                sceneSetupCenterX, sceneSetupCenterZ);
 
         /// <summary>Игрок в зоне места на шаге места (S128, T110af3b): лево — смещение не
         /// меньше SetupPlaceShiftM, право — не больше минус SetupPlaceShiftM, центр — не
@@ -710,21 +665,11 @@ namespace PlayerTrial
             }
 
             var tip = pointing.StillTip - pointing.StillOrigin;
-            var az = Math.Atan2(tip.X, -tip.Z) * 180.0 / Math.PI;
-            var el = Math.Atan2(tip.Y, Math.Sqrt((tip.X * tip.X) + (tip.Z * tip.Z))) * 180.0 / Math.PI;
-            SayDebug("Настройка сцены: круг " + sceneSetupRound.ToString(CultureInfo.InvariantCulture)
-                + ", место " + SceneSetupPlaceName(sceneSetupPlace)
-                + ", точка " + (sceneSetupPoint + 1).ToString(CultureInfo.InvariantCulture) + " из "
-                + SceneSetupTargets.Length.ToString(CultureInfo.InvariantCulture) + " принята, направление "
-                + az.ToString("0.0", CultureInfo.InvariantCulture) + " " + el.ToString("0.0", CultureInfo.InvariantCulture)
-                + " градусов");
             var offsetM = sceneSetupActing is { } actingPlane ? ScreenSolver.ResidualM(actingPlane, aim) : double.NaN;
-            journal?.Note("event", "точка принята: круг " + sceneSetupRound.ToString(CultureInfo.InvariantCulture)
-                + ", место " + SceneSetupPlaceName(sceneSetupPlace)
-                + ", точка " + (sceneSetupPoint + 1).ToString(CultureInfo.InvariantCulture)
-                + ", луч " + az.ToString("0.0", CultureInfo.InvariantCulture) + "° "
-                + el.ToString("0.0", CultureInfo.InvariantCulture) + "°, смещение "
-                + (double.IsNaN(offsetM) ? "нет" : (offsetM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см")); // приём точки (T110ad2, контракт «Явные причины»)
+            var report = SceneSetupPointReport.Lines(tip, sceneSetupRound, sceneSetupPlace, sceneSetupPoint,
+                SceneSetupTargets.Length, offsetM);
+            SayDebug(report.Debug);
+            journal?.Note("event", report.Journal); // приём точки (T110ad2, контракт «Явные причины»)
             preGame.SetSceneSetupResult("Принято");
             sceneSetupAcceptedUntil = sceneSetupClock + 1.2;
             System.Media.SystemSounds.Asterisk.Play();
