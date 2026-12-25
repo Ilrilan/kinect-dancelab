@@ -206,19 +206,23 @@
 | Profile.DuoSlot | Press Profile.Select:<id> | | Login.Duo | Profile.Select:<id> |
 | Profile (оба шага) | Cancel | | Profiles (шаг по данным читателя) | ProfileBack |
 | Profile (оба шага) | Back | | Profiles (шаг по данным читателя) | HeaderBack |
-| ProfileEdit.New | Press Profile.Save | TutorialDue, иначе | Tutorial, Menu | Profile.Create |
-| ProfileEdit.New | Press Profile.EditCancel, Cancel, Back | | Login | Profiles.Close |
-| ProfileEdit.DuoNew | Press Profile.Save | | Login.Duo | Profile.CreateForPlace |
-| ProfileEdit.DuoNew | Press Profile.EditCancel, Cancel, Back | | Login.Duo | Profiles.Close |
-| ProfileEdit.NewFromList | Press Profile.Save | TutorialDue, иначе | Tutorial, Menu | Profile.Create |
-| ProfileEdit.NewFromList | Press Profile.EditCancel, Cancel, Back | | Profiles (шаг по данным читателя) | ProfileEdit.Cancel |
-| ProfileEdit.Edit | Press Profile.Save | | Profile.Plain | ProfileEdit.ApplyEdit |
-| ProfileEdit.Edit | Press Profile.EditCancel, Cancel, Back | | Profile.Plain | ProfileEdit.Cancel |
+| ProfileEdit.New | Press Profile.Save | TutorialDue | Tutorial.Point | Profile.Save |
+| ProfileEdit.New | Press Profile.Save | иначе | Menu | Profile.Save |
+| ProfileEdit.New | Press Profile.EditCancel, Cancel, Back | | Login | Profile.EditCancel |
+| ProfileEdit.DuoNew | Press Profile.Save | | Login.Duo | Profile.Save |
+| ProfileEdit.DuoNew | Press Profile.EditCancel, Cancel, Back | | Login.Duo | Profile.EditCancel |
+| ProfileEdit.NewFromList | Press Profile.Save | TutorialDue | Tutorial.Point | Profile.Save |
+| ProfileEdit.NewFromList | Press Profile.Save | иначе | Menu | Profile.Save |
+| ProfileEdit.NewFromList | Press Profile.EditCancel, Cancel, Back | | Profiles (шаг по данным читателя) | Profile.EditCancel |
+| ProfileEdit.Edit | Press Profile.Save | | Profile.Plain | Profile.Save |
+| ProfileEdit.Edit | Press Profile.EditCancel, Cancel, Back | | Profile.Plain | Profile.EditCancel |
 | ProfileEdit (все шаги) | Press Profile.Colours | | ProfileColours | Profile.Colours |
-| ProfileColours | Press Profile.Colour:<n> | | ProfileEdit (тот же шаг) | Profile.Colour |
+| ProfileColours | Press Profile.Colour:<n> | | ProfileEdit (тот же шаг) | Profile.Colour:<n> |
 | ProfileColours | Cancel, Back | | ProfileEdit (тот же шаг) | ShowProfileEdit, HeaderBack |
 | ProfileEdit (все шаги) | Press Profile.Open | | Profiles (шаг по данным читателя) | Profile.Open |
-| ProfileEdit (все шаги) | Press Ritual.RemeasureMeasures | | Login.Remeasure | Login.Remeasure |
+| ProfileEdit (все шаги) | Press Ritual.RemeasureMeasures | | Login.Remeasure | Ritual.RemeasureMeasures |
+
+Поправка таблицы 25.12.2026 (08:28, перед задачей редактора профилей): имена действий приведены к правилу имени цели. «Сохранить» на всех четырёх шагах зовёт `Profile.Save`, кнопка «Отмена», покачивание и «Назад» редактора зовут `Profile.EditCancel`: тела сами различают создание, правку и карточку места входа вдвоём. Выбор пятна зовёт своё имя с номером, перезапись мерок зовёт имя своей кнопки. Вход в обучение называет первый шаг Point. Кнопка «Сохранить» при пустом имени недоступна, поэтому отдельной строки для отказа по имени нет.
 
 Создание профиля быструю проверку сцены не открывает (как сегодня: `CreateProfile` зовёт `ApplyProfiles` без `OpenSceneCheckAfterLogin`). Условие `ProfilesReturn<Экран>` читает адрес возврата списка (`ProfileReturnScreen`); адрес остаётся данным вида, автомат стека возврата не ведёт.
 
@@ -226,7 +230,7 @@
 
 Поправка таблицы 25.12.2026 (08:20, перед задачей карточки профиля): имя действия выбора профиля равно ключу цели (одна регистрация `Profile.Select:<id>`, тело само различает выбор для места входа вдвоём); вход в обучение называет первый шаг Point (правило 3); возврат с карточки на список идёт целью без шага: шаг списка определяет окно по данным читателя (правило 3 механизма).
 
-Поправка таблицы 25.12.2026 по сверке с кодом до задачи (решение ведущего по умолчанию, показано владельцу; факты: `knowledge/status/reports/facts-t111f4-profiles-rows.md`): «Новый профиль» списка с любого шага списка открывает редактор с возвратом в список (шаг NewFromList); создание профиля для места вдвоём открывается строкой экрана входа (задача j), в списке такой клетки нет; карточка списка открывает профиль, в том числе при перезаписи мерок (шаг профиля по данным читателя); кнопка перезаписи мерок стоит на редакторе, а не на карточке профиля; отмена редактора, открытого из списка, возвращает в список на шаг по данным читателя. Клетка перезаписи мерок на ProfileEdit сегодня объявлена в файле строк семейства входа: задача семейства профилей переносит её объявление в файл строк профилей, действие остаётся за входом. «Выбрать» на карточке профиля ведёт двумя вариантами, как «Сохранить»: `ApplyProfiles` без открытия быстрой проверки, обучение назначено → Tutorial, иначе Menu (прежняя запись «Вход» обещала проверку сцены, которой на этом пути нет).
+Поправка таблицы 25.12.2026 по сверке с кодом до задачи (решение ведущего по умолчанию, показано владельцу; факты: `knowledge/status/reports/facts-t111f4-profiles-rows.md`): «Новый профиль» списка с любого шага списка открывает редактор с возвратом в список (шаг NewFromList); создание профиля для места вдвоём открывается строкой экрана входа (задача j), в списке такой клетки нет; карточка списка открывает профиль, в том числе при перезаписи мерок (шаг профиля по данным читателя); кнопка перезаписи мерок стоит на редакторе, а не на карточке профиля; отмена редактора, открытого из списка, возвращает в список на шаг по данным читателя. Клетка перезаписи мерок на ProfileEdit сегодня объявлена в файле строк семейства входа: задача семейства профилей переносит её объявление в файл строк профилей, действие остаётся за входом. «Выбрать» на карточке профиля ведёт двумя вариантами, как «Сохранить» редактора: `ApplyProfiles` без открытия быстрой проверки, обучение назначено → Tutorial, иначе Menu (прежняя запись «Вход» обещала проверку сцены, которой на этом пути нет).
 
 ### Записи и показ (старт попытки)
 
