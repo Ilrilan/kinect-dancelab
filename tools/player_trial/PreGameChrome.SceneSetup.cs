@@ -252,7 +252,7 @@ namespace PlayerTrial
         private void RebuildSceneSetup()
         {
             sceneSetupDoneButton = null; // кнопка шага итога ставится заново на шаге Done (S126, T110ac)
-            HeadAnswer = (null, null); // шаги Points, Done и AccuracyLow без «нет» задают свой ответ (S121, T110b)
+            HeadAnswer = (null, null); // пары ответов шагов сняты (T111f4d, часть a): кивок и покачивание идут командами Confirm и Cancel
 
             // пара «макет + колонка» или панель шага места в поле содержания рамки
             // (T110y3b; место S128, T110af3a); видимость по шагу
@@ -289,11 +289,6 @@ namespace PlayerTrial
                     items.Add(new BandItem(title, CommandKind.Press, Targets.SceneSetupDiagonalStep(title)));
                 }
 
-                void GoNext()
-                {
-                    SceneSetupNext?.Invoke(); // диагональ читает окно (SelectedSetupDiagonalStep, S112)
-                }
-
                 items.Add(new BandItem("Дальше ›", CommandKind.Press, Targets.SceneSetupNext));
                 SetBand(false, items.ToArray());
                 // подсветка ступеней полосы: выбранная — по ступени, хранимой за кнопкой,
@@ -305,63 +300,35 @@ namespace PlayerTrial
                         && setupDiagonalSteps[i] == selectedSetupDiagonal.Value);
                 }
 
-                HeadAnswer = (GoNext, null); // кивок «Дальше ›», покачивание, как прежде, в меню (S121, T110b)
+                // кивок и покачивание идут командами Confirm и Cancel (T111f4d, часть a):
+                // пары HeadAnswer сняты вместе с событиями шагов
                 return;
             }
 
             if (sceneSetupStep == SceneSetupStep.Ready)
             {
-                void GoReady()
-                {
-                    SceneSetupReady?.Invoke(); // начинается первый проход показов (S112, T110s2)
-                }
-
                 SetBand(false, new BandItem("Готов", CommandKind.Press, Targets.SceneSetupReady));
-                HeadAnswer = (GoReady, null); // кивок «Готов»; покачивание на готовности ничего не делает (S121, T110b)
                 return;
             }
 
             if (sceneSetupStep == SceneSetupStep.Retry)
             {
-                void GoRetry()
-                {
-                    SceneSetupRetry?.Invoke(); // проход показами заново (S113, T110s2)
-                }
-
                 SetBand(false, new BandItem("Повторить показ", CommandKind.Press, Targets.SceneSetupRetry));
-                HeadAnswer = (GoRetry, null); // кивок «Повторить показ» (S121, T110b)
                 return;
             }
 
             if (sceneSetupStep == SceneSetupStep.AccuracyLow)
             {
-                void GoRestart()
-                {
-                    SceneSetupRestart?.Invoke(); // показы сбрасываются, настройка сначала (S113, T110s2)
-                }
-
-                void GoKeep()
-                {
-                    SceneSetupKeep?.Invoke(); // окно пишет последний экран и последнее среднее (S113, T110s2)
-                }
-
                 SetBand(false,
                     new BandItem("Повторить настройку", CommandKind.Press, Targets.SceneSetupRestart),
                     new BandItem("Сохранить как есть", CommandKind.Press, Targets.SceneSetupKeep));
-                HeadAnswer = (GoRestart, GoKeep); // кивок «Повторить настройку», покачивание «Сохранить как есть» (S121, T110b)
                 return;
             }
 
             if (sceneSetupStep == SceneSetupStep.Done)
             {
-                void GoDone()
-                {
-                    SceneSetupFinishRequested?.Invoke(); // меню открывает окно, пока шаг Done (S126, T110ac)
-                }
-
                 SetBand(false, new BandItem("Готов", CommandKind.Press, Targets.SceneSetupFinish));
                 sceneSetupDoneButton = FindBandButton("Готов"); // для проверок регрессии (S126, T110ac)
-                HeadAnswer = (GoDone, null); // кивок «Готов», покачивание ничего не делает (S124, T110ac)
                 return;
             }
 

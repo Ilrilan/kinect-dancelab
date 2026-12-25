@@ -89,14 +89,16 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void RegisterScene_RegistersAllFourteenTargets()
+        public void RegisterScene_RegistersAllThirteenTargets()
         {
             var (_, actions) = RegisterAll();
             AssertRegistered(actions, Targets.SceneCheckSkipped, Targets.SceneParamsOpen, Targets.SceneParamsSave,
                 Targets.SceneParamsHeight, Targets.SceneParamsDiagonalStepPrefix, Targets.SceneSetupRequested,
-                Targets.Scene3dOpen, Targets.SceneSetupNext, Targets.SceneSetupReady, Targets.SceneSetupRetry,
+                Targets.Scene3dOpen, Targets.SceneSetupNext, Targets.SceneSetupPoints, // T111f4d: действие строк шагов Ready и Retry
                 Targets.SceneSetupRestart, Targets.SceneSetupKeep, Targets.SceneSetupFinish,
                 Targets.SceneSetupDiagonalStepPrefix);
+            Assert.False(actions.IsRegistered(Targets.SceneSetupReady), "снято (T111f4d): строка Ready зовёт SceneSetup.Points");
+            Assert.False(actions.IsRegistered(Targets.SceneSetupRetry), "снято (T111f4d): строка Retry зовёт SceneSetup.Points");
         }
 
         [Fact]

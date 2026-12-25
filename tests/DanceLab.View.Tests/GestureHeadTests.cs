@@ -226,47 +226,24 @@ namespace DanceLab.View.Tests
                 chrome.Show(PreGameScreen.Settings);
                 Assert.False(chrome.HasHeadAnswer);
 
-                // полная настройка по шагам (S121)
-                var next = false;
-                var ready = false;
-                var retry = false;
-                var restart = false;
-                var keep = false;
-                var finished = false;
-                chrome.SceneSetupNext += () => next = true;
-                chrome.SceneSetupReady += () => ready = true;
-                chrome.SceneSetupRetry += () => retry = true;
-                chrome.SceneSetupRestart += () => restart = true;
-                chrome.SceneSetupKeep += () => keep = true;
-                chrome.SceneSetupFinishRequested += () => finished = true;
+                // полная настройка по шагам (S121): пары ответов сняты (T111f4d, часть a) —
+                // кивок и покачивание идут командами Confirm и Cancel, вопроса на шагах нет
                 chrome.Show(PreGameScreen.SceneSetup);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Diagonal);
-                Assert.True(chrome.HasHeadAnswer);
-                chrome.HeadAnswer.Yes!.Invoke();
-                Assert.True(next, "диагональ: кивок «Дальше ›»");
-                Assert.Null(chrome.HeadAnswer.No);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
-                chrome.HeadAnswer.Yes!.Invoke();
-                Assert.True(ready, "готовность: кивок «Готов»");
-                Assert.Null(chrome.HeadAnswer.No);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Place);
-                Assert.False(chrome.HasHeadAnswer, "шаг места: кивок и покачивание ничего не делают (S128, T110af3a)");
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry);
-                chrome.HeadAnswer.Yes!.Invoke();
-                Assert.True(retry, "повтор решателя: кивок «Повторить показ»");
-                Assert.Null(chrome.HeadAnswer.No);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
-                chrome.HeadAnswer.Yes!.Invoke();
-                chrome.HeadAnswer.No!.Invoke();
-                Assert.True(restart, "низкая точность: кивок «Повторить настройку»");
-                Assert.True(keep, "низкая точность: покачивание «Сохранить как есть»");
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points);
-                Assert.False(chrome.HasHeadAnswer, "показы точек: вопроса нет");
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Done);
-                Assert.True(chrome.HasHeadAnswer);
-                chrome.HeadAnswer.Yes!.Invoke();
-                Assert.True(finished, "итог настройки: кивок «Готов» (S126, T110ac)");
-                Assert.Null(chrome.HeadAnswer.No);
+                foreach (var step in new[]
+                {
+                    PreGameChrome.SceneSetupStep.Diagonal,
+                    PreGameChrome.SceneSetupStep.Ready,
+                    PreGameChrome.SceneSetupStep.Place,
+                    PreGameChrome.SceneSetupStep.Points,
+                    PreGameChrome.SceneSetupStep.Retry,
+                    PreGameChrome.SceneSetupStep.AccuracyLow,
+                    PreGameChrome.SceneSetupStep.Done,
+                })
+                {
+                    chrome.SetSceneSetupStep(step);
+                    Assert.False(chrome.HasHeadAnswer, step + ": вопроса нет (T111f4d)");
+                    Assert.Equal((null, null), chrome.HeadAnswer);
+                }
 
                 // быстрая проверка: обычная без вопроса, без экрана сцены — «да» и «нет» (S114, S121)
                 var checkSkipped = false;

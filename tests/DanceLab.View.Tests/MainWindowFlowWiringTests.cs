@@ -1,9 +1,9 @@
 // T111f2b2: проверка подключения окна (specs/player/trial-architecture.md, «Проверки»):
 // окно собирает общий вход команд — после создания окна все действия таблицы для видов
-// Confirm и Cancel зарегистрированы в реестре; мост LegacyHeadYes зовёт прежний код
-// (голосовое «да» на экране-вопросе исполняет действие, кивок в первые полторы секунды
-// шага «Точность низка» — нет, S130); настоящая строка Cancel на «Стилях» ведёт в меню;
-// после перехода в журнале появляется строка flow. Окно в тестовом хосте без Show —
+// Confirm и Cancel зарегистрированы в реестре; условие AccuracyLowNodAllowed строки
+// Confirm шага «Точность низка» настройки сцены различает голос и ранний кивок (S130,
+// T111f4d); настоящая строка Cancel на «Стилях» ведёт в меню; после перехода в журнале
+// появляется строка flow. Окно в тестовом хосте без Show —
 // как в LoginLayoutTests; в игровое оформление переводится тем же путём, каким это
 // делают регрессии (SetUiMode + ShowPreGame). Поверхность проверок окна ещё не собрана
 // (T111f5a), поэтому частные методы, поле preGame и журнал координатора тест достаёт
@@ -206,22 +206,20 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(б) Мост зовёт прежний код (Login, HeadAnswer от вопроса «Играем вдвоём?»):
-        /// Confirm с источником Voice исполняет «да» — вход переходит в режим вдвоём; Confirm
-        /// с источником Gesture на шаге «Точность низка» в первые полторы секунды — «да» не
-        /// зовётся (S130, T110af3b). Шаг в тесте выставляется полями окна, как их ставит
-        /// настройка сцены: sceneSetupActive, sceneSetupStage, часы шага.</summary>
+        /// <summary>(б, T111f4d, часть a) Строка с условием настройки сцены: ранний кивок
+        /// на шаге «Точность низка» (первые полторы секунды) даёт строку отказа, окно
+        /// остаётся на шаге; после задержки кивок ведёт на готовность; голосовое «да»
+        /// задержки не имеет (S130, T110af3b). Отличие от прежнего поведения: раньше
+        /// ранний кивок проходил молча (specs/player/trial-pregame-states.md,
+        /// «Отличия от поведения»). Прежний факт о мосте LegacyHeadYes на входе снят
+        /// вместе с мостом настройки: различие голоса и раннего кивка живёт в условии.</summary>
         [Fact]
-        public void Bridge_LegacyHeadYes_VoiceConfirms_GestureWithinDelayBlocked()
+        public void AccuracyLowNodAllowed_GestureWithinDelayDenied_VoiceConfirms()
         {
             StaRunner.Run(() =>
             {
                 var window = CreateWindowInGame(out var preGame, out var coordinator, out _);
-                preGame.Show(PreGameScreen.Login);
-                preGame.SetDuoConfirmOffer(true); // вопрос «Играем вдвоём?»: HeadAnswer = (Confirm, Decline)
-                Assert.True(preGame.HasHeadAnswer, "вопрос входа поставил ответ головой");
-
-                // шаг «Точность низка» открыт только что: полторы секунды не прошло (S130, T110af3b)
+                preGame.Show(PreGameScreen.SceneSetup);
                 var type = typeof(MainWindow);
                 const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
                 type.GetField("sceneSetupActive", Private)!.SetValue(window, true);
@@ -229,13 +227,25 @@ namespace DanceLab.View.Tests
                 stageField.SetValue(window, Enum.Parse(stageField.FieldType, "AccuracyLow"));
                 type.GetField("sceneSetupClock", Private)!.SetValue(window, 0.0);
                 type.GetField("sceneSetupAccuracyLowOpenedAt", Private)!.SetValue(window, 0.0);
+                var journal = AttachJournal(coordinator);
 
                 coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Gesture));
-                Assert.False(preGame.LoginDuoMode, "кивок в первые полторы секунды шага «да» не зовёт");
+                Assert.Equal("AccuracyLow", type.GetField("sceneSetupStage", Private)!.GetValue(window)!.ToString());
+                var lines = ParseAll(journal.Path);
+                Assert.Contains(
+                    "отказано: AccuracyLowNodAllowed",
+                    lines[lines.Length - 1].Details); // новая строка отказа в журнале (T111f4d)
 
-                type.GetField("sceneSetupActive", Private)!.SetValue(window, false); // задержка снята
+                type.GetField("sceneSetupClock", Private)!.SetValue(window, 2.0); // задержка истекла
+                coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Gesture));
+                Assert.Equal("Ready", type.GetField("sceneSetupStage", Private)!.GetValue(window)!.ToString());
+
+                stageField.SetValue(window, Enum.Parse(stageField.FieldType, "AccuracyLow")); // шаг открыт заново
+                type.GetField("sceneSetupClock", Private)!.SetValue(window, 0.0);
+                type.GetField("sceneSetupAccuracyLowOpenedAt", Private)!.SetValue(window, 0.0);
                 coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Voice));
-                Assert.True(preGame.LoginDuoMode, "голосовое «да» задержки не имеет и зовёт действие вопроса");
+                Assert.Equal("Ready", type.GetField("sceneSetupStage", Private)!.GetValue(window)!.ToString());
+                journal.Dispose();
             });
         }
 

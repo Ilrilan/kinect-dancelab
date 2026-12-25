@@ -27,5 +27,10 @@ namespace DanceLab.View.Tests
         public void KeepSceneSetupAsIs() => Note("KeepSceneSetupAsIs");
         public void FinishSceneSetupAtDone() => Note("FinishSceneSetupAtDone");
         public void SelectSceneSetupDiagonal(string step) => Note("SelectSceneSetupDiagonal:" + step);
+        public bool SceneSetupAccuracyLowNodAllowed() // T111f4d: условие строки Confirm шага AccuracyLow
+        {
+            Note("SceneSetupAccuracyLowNodAllowed");
+            return true;
+        }
     }
 }

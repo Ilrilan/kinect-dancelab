@@ -57,6 +57,10 @@ namespace DanceLab.Core.Flow
         /// <summary>«Повторить показ» шага повтора настройки.</summary>
         public const string SceneSetupRetry = "SceneSetup.Retry";
 
+        /// <summary>Действие строк шагов Ready и Retry: показы точек начинаются заново
+        /// (T111f4d, строки шагов настройки сцены).</summary>
+        public const string SceneSetupPoints = "SceneSetup.Points";
+
         /// <summary>«Повторить настройку» при низкой точности.</summary>
         public const string SceneSetupRestart = "SceneSetup.Restart";
 

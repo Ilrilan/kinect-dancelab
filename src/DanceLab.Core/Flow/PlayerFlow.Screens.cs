@@ -85,8 +85,6 @@ namespace DanceLab.Core.Flow
                 (CommandKind.Cancel, S(PreGameScreen.Tutorial), "LegacyTutorialShake"),
                 (CommandKind.Back, S(PreGameScreen.Menu), "HeaderBack")),
             [S(PreGameScreen.SceneSetup)] = Row(
-                (CommandKind.Confirm, S(PreGameScreen.SceneSetup), "LegacyHeadYes"),
-                (CommandKind.Cancel, S(PreGameScreen.SceneSetup), "LegacyHeadNo"),
                 (CommandKind.Back, S(PreGameScreen.Menu), "HeaderBack")),
             [S(PreGameScreen.Stub)] = Row(
                 (CommandKind.Cancel, S(PreGameScreen.Menu), "ShowMenu"),

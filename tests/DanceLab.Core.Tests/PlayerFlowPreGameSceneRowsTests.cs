@@ -1,8 +1,9 @@
 // T111f5d2a2: тесты ядра — строки Press семейства Scene: у каждой цели есть клетка
-// на ожидаемом экране с именем действия, равным ключу цели; новых целей Press по
-// именам 18 (SceneSetup.Requested повторён на трёх экранах); таблица сливается с
-// строками экранов без ошибки повтора ключа; строители ступени диагонали строят
-// цель из приставки с двоеточием и отвергают пустой аргумент и аргумент
+// на ожидаемом экране или шаге; целей Press по именам 18 (SceneSetup.Requested повторён
+// на трёх экранах); T111f4d, часть a: клетки кнопок шагов настройки ушли из строки
+// экрана на свои шаги, клетки SceneSetup.Requested целятся в шаг Diagonal; таблица
+// сливается со строками экранов без ошибки повтора ключа; строители ступени диагонали
+// строят цель из приставки с двоеточием и отвергают пустой аргумент и аргумент
 // с двоеточием (ArgumentException).
 
 using System;
@@ -20,55 +21,65 @@ namespace DanceLab.Core.Tests
         private static readonly FlowState SceneParams = FlowState.PreGame(PreGameScreen.SceneParams);
         private static readonly FlowState SceneSetup = FlowState.PreGame(PreGameScreen.SceneSetup);
 
-        /// <summary>Ожидаемые клетки: экран кнопки, цель, экран после действия
-        /// (мост — тот же экран).</summary>
-        private static (FlowState Screen, string Target, FlowState To)[] ExpectedCells()
+        /// <summary>Шаг настройки сцены по имени.</summary>
+        private static FlowState SetupStep(string step)
         {
-            return new (FlowState, string, FlowState)[]
+            return PreGameSteps.State(PreGameScreen.SceneSetup, step);
+        }
+
+        /// <summary>Ожидаемые клетки Press: экран кнопки, цель, состояние после действия,
+        /// имя действия (T111f4d: у «Готов» и «Повторить показ» действие — SceneSetup.Points,
+        /// у SceneSetup.Requested цель-состояние — шаг Diagonal).</summary>
+        private static (FlowState Screen, string Target, FlowState To, string Action)[] ExpectedCells()
+        {
+            return new (FlowState, string, FlowState, string)[]
             {
-                (Menu, Targets.SceneParamsOpen, SceneParams),
-                (Menu, Targets.SceneSetupRequested, SceneSetup),
-                (Menu, Targets.Scene3dOpen, FlowState.PreGame(PreGameScreen.Scene3d)),
-                (SceneCheck, Targets.SceneCheckSkipped, SceneCheck),
-                (SceneCheck, Targets.SceneSetupRequested, SceneSetup),
-                (SceneParams, Targets.SceneParamsDiagonalStepPrefix, SceneParams),
-                (SceneParams, Targets.SceneParamsHeight, SceneParams),
-                (SceneParams, Targets.SceneParamsSave, SceneParams),
-                (SceneParams, Targets.SceneSetupRequested, SceneSetup),
-                (SceneParams, Targets.SceneParamsHeightDown, SceneParams),
-                (SceneParams, Targets.SceneParamsHeightUp, SceneParams),
-                (SceneParams, Targets.SceneParamsHeightBySensor, SceneParams),
-                (SceneParams, Targets.SceneParamsDiagonalMode, SceneParams),
-                (SceneSetup, Targets.SceneSetupDiagonalStepPrefix, SceneSetup),
-                (SceneSetup, Targets.SceneSetupNext, SceneSetup),
-                (SceneSetup, Targets.SceneSetupReady, SceneSetup),
-                (SceneSetup, Targets.SceneSetupRetry, SceneSetup),
-                (SceneSetup, Targets.SceneSetupRestart, SceneSetup),
-                (SceneSetup, Targets.SceneSetupKeep, SceneSetup),
-                (SceneSetup, Targets.SceneSetupFinish, SceneSetup),
+                (Menu, Targets.SceneParamsOpen, SceneParams, Targets.SceneParamsOpen),
+                (Menu, Targets.SceneSetupRequested, SetupStep("Diagonal"), Targets.SceneSetupRequested),
+                (Menu, Targets.Scene3dOpen, FlowState.PreGame(PreGameScreen.Scene3d), Targets.Scene3dOpen),
+                (SceneCheck, Targets.SceneCheckSkipped, SceneCheck, Targets.SceneCheckSkipped),
+                (SceneCheck, Targets.SceneSetupRequested, SetupStep("Diagonal"), Targets.SceneSetupRequested),
+                (SceneParams, Targets.SceneParamsDiagonalStepPrefix, SceneParams, Targets.SceneParamsDiagonalStepPrefix),
+                (SceneParams, Targets.SceneParamsHeight, SceneParams, Targets.SceneParamsHeight),
+                (SceneParams, Targets.SceneParamsSave, SceneParams, Targets.SceneParamsSave),
+                (SceneParams, Targets.SceneSetupRequested, SetupStep("Diagonal"), Targets.SceneSetupRequested),
+                (SceneParams, Targets.SceneParamsHeightDown, SceneParams, Targets.SceneParamsHeightDown),
+                (SceneParams, Targets.SceneParamsHeightUp, SceneParams, Targets.SceneParamsHeightUp),
+                (SceneParams, Targets.SceneParamsHeightBySensor, SceneParams, Targets.SceneParamsHeightBySensor),
+                (SceneParams, Targets.SceneParamsDiagonalMode, SceneParams, Targets.SceneParamsDiagonalMode),
+                (SetupStep("Diagonal"), Targets.SceneSetupDiagonalStepPrefix, SetupStep("Diagonal"), Targets.SceneSetupDiagonalStepPrefix),
+                (SetupStep("Diagonal"), Targets.SceneSetupNext, SetupStep("Ready"), Targets.SceneSetupNext),
+                (SetupStep("Ready"), Targets.SceneSetupReady, SetupStep("Points"), Targets.SceneSetupPoints),
+                (SetupStep("Retry"), Targets.SceneSetupRetry, SetupStep("Points"), Targets.SceneSetupPoints),
+                (SetupStep("AccuracyLow"), Targets.SceneSetupRestart, SetupStep("Ready"), Targets.SceneSetupRestart),
+                (SetupStep("AccuracyLow"), Targets.SceneSetupKeep, SetupStep("Done"), Targets.SceneSetupKeep),
+                (SetupStep("Done"), Targets.SceneSetupFinish, Menu, Targets.SceneSetupFinish),
             };
         }
 
         /// <summary>(1) Таблица строится: у каждой цели есть клетка на ожидаемом
-        /// экране, экран после действия ожидаемый, условие нет.</summary>
+        /// экране или шаге, состояние после действия ожидаемое, действие ожидаемое,
+        /// условие нет.</summary>
         [Fact]
         public void SceneRows_HasCellOnExpectedScreen_ForEveryTarget()
         {
             var rows = PlayerFlow.PreGameSceneRows();
 
-            foreach (var (screen, target, to) in ExpectedCells())
+            foreach (var (screen, target, to, action) in ExpectedCells())
             {
                 var key = new FlowKey(CommandKind.Press, target);
                 Assert.True(rows[screen].ContainsKey(key), target);
                 var edge = Assert.Single(rows[screen][key]);
                 Assert.Equal(to, edge.To);
-                Assert.Equal(target, edge.Action);
+                Assert.Equal(action, edge.Action);
                 Assert.Null(edge.Guard);
             }
         }
 
-        /// <summary>(2) Число целей семейства по именам: 18 (SceneSetup.Requested
-        /// повторён на трёх экранах, остальные без повторов).</summary>
+        /// <summary>(2) Число целей Press семейства по именам: 18 (SceneSetup.Requested
+        /// повторён на трёх экранах, остальные без повторов); T111f4d не меняет перечень:
+        /// ключи кнопок шагов настройки называются теми же целями; клетки Confirm и Cancel
+        /// шагов цели в ключе не несут и в перечень не входят.</summary>
         [Fact]
         public void SceneRows_UniqueTargets_CountedByNames()
         {
@@ -78,15 +89,20 @@ namespace DanceLab.Core.Tests
             {
                 foreach (var key in row.Keys)
                 {
-                    names.Add(key.TargetId!);
+                    if (key.Kind == CommandKind.Press)
+                    {
+                        names.Add(key.TargetId!);
+                    }
                 }
             }
 
             Assert.Equal(18, names.Count);
         }
 
-        /// <summary>(3) Клетки по экранам: Menu 3, SceneCheck 2, SceneParams 8,
-        /// SceneSetup 7; всего 20.</summary>
+        /// <summary>(3) Клетки по экранам и шагам: Menu 3, SceneCheck 2, SceneParams 8,
+        /// строки экрана SceneSetup у семейства нет (T111f4d: кнопки шагов объявлены на
+        /// шагах), строки шагов: Diagonal 3, Ready 2, Retry 2, AccuracyLow 4, Done 2;
+        /// всего Press-клеток 20.</summary>
         [Fact]
         public void SceneRows_CellCounts_PerScreen()
         {
@@ -95,14 +111,18 @@ namespace DanceLab.Core.Tests
             Assert.Equal(3, rows[Menu].Count);
             Assert.Equal(2, rows[SceneCheck].Count);
             Assert.Equal(8, rows[SceneParams].Count);
-            Assert.Equal(7, rows[SceneSetup].Count);
+            Assert.False(rows.ContainsKey(SceneSetup));
+            Assert.Equal(3, rows[SetupStep("Diagonal")].Count);
+            Assert.Equal(2, rows[SetupStep("Ready")].Count);
+            Assert.Equal(2, rows[SetupStep("Retry")].Count);
+            Assert.Equal(4, rows[SetupStep("AccuracyLow")].Count);
+            Assert.Equal(2, rows[SetupStep("Done")].Count);
             Assert.Equal(20, ExpectedCells().Length);
         }
 
         /// <summary>(4) Полная таблица сливается без ошибки повтора ключа: у меню
-        /// есть строка с целью «Параметры сцены», у настройки 7 целей Press рядом
-        /// с Confirm, Cancel и Back; 10 стало 11 с слиянием пяти семейств: на всех
-        /// экранах до игры появилась клетка Profile.Open (T111f5d2a2-profiles).</summary>
+        /// есть строка с целью «Параметры сцены», строка экрана настройки — только
+        /// Back (T111f4d: Confirm и Cancel сняты, кнопки шагов на своих шагах).</summary>
         [Fact]
         public void Table_MergesSceneRows_WithoutDuplicateKeys()
         {
@@ -110,10 +130,11 @@ namespace DanceLab.Core.Tests
             Assert.True(PlayerFlow.Table[Menu].ContainsKey(menuParamsKey));
 
             var setupRow = PlayerFlow.Table[SceneSetup];
-            Assert.Equal(11, setupRow.Count); // было 10: +1 ключ Profile.Open на всех экранах до игры (T111f5d2a2)
-            Assert.True(setupRow.ContainsKey(new FlowKey(CommandKind.Press, Targets.SceneSetupFinish)));
-            Assert.True(setupRow.ContainsKey(new FlowKey(CommandKind.Confirm, null)));
+            Assert.Equal(2, setupRow.Count); // было 11: без Confirm, Cancel и семи Press-клеток шагов (T111f4d, часть a); Back и общий Profile.Open остались
             Assert.True(setupRow.ContainsKey(new FlowKey(CommandKind.Back, null)));
+            Assert.True(PlayerFlow.Table[SetupStep("Diagonal")].ContainsKey(new FlowKey(CommandKind.Press, Targets.SceneSetupDiagonalStepPrefix)));
+            Assert.True(PlayerFlow.Table[SetupStep("Diagonal")].ContainsKey(new FlowKey(CommandKind.Confirm, null)));
+            Assert.True(PlayerFlow.Table[SetupStep("AccuracyLow")].ContainsKey(new FlowKey(CommandKind.Cancel, null)));
         }
 
         /// <summary>(5) Строители ступени диагонали строят цель из приставки,

@@ -14,6 +14,12 @@
 // были на кнопках главного меню, те подают команды таблицы; объявления событий сняты вместе
 // с последними подъёмами (читателей не осталось). Подписка SceneSetupRequested остаётся:
 // кивки проверки и параметров поднимают событие дальше.
+// T111f4d (часть a): настройка сцена идёт строками состояния шага
+// (specs/player/trial-pregame-states.md, «Настройка сцены»): подписки на шесть событий
+// шагов настройки сняты вместе с парами HeadAnswer и самими событиями, читатель шага
+// регистрируется здесь (стадия настройки), условие AccuracyLowNodAllowed и действия
+// строк (SceneSetup.Next, SceneSetup.Points, SceneSetup.Restart, SceneSetup.Keep,
+// SceneSetup.Finish) зарегистрированы в RegisterSceneFlowGuards/RegisterSceneFlowActions.
 using System.Globalization;
 using DanceLab.Core.Flow;
 
@@ -47,6 +53,10 @@ namespace PlayerTrial
         void KeepSceneSetupAsIs();
         void FinishSceneSetupAtDone();
         void SelectSceneSetupDiagonal(string step);
+
+        /// <summary>Условие AccuracyLowNodAllowed строки Confirm шага AccuracyLow (T111f4d):
+        /// задержка кивка истекла; зовёт метод фичи с тем же именем.</summary>
+        bool SceneSetupAccuracyLowNodAllowed();
     }
 
     internal sealed partial class MainWindow : ISceneFlowNode
@@ -68,12 +78,11 @@ namespace PlayerTrial
 
         private void SubscribeSceneSetupFlow()
         {
-            preGame.SceneSetupNext += GoSceneSetupNext; // «Дальше ›» диагонали (S112, T109t2)
-            preGame.SceneSetupReady += GoSceneSetupReady; // «Готов» края зоны сенсора (S112, T109t2)
-            preGame.SceneSetupRetry += RestartSceneSetupShow; // «Повторить показ» (S113, T110s2)
-            preGame.SceneSetupRestart += RestartSceneSetup; // «Повторить настройку» (S113, T110s2)
-            preGame.SceneSetupKeep += KeepSceneSetupAsIs; // «Сохранить как есть» (S113, T109t2)
-            preGame.SceneSetupFinishRequested += FinishSceneSetupAtDone;
+            // подписки на шесть событий шагов настройки сняты (T111f4d, часть a): кивок и
+            // покачивание идут командами Confirm и Cancel, кнопки полосы — Press, их ведут
+            // строки шагов; события сняты вместе с парами HeadAnswer и подъёмами.
+            // Читатель шага (T111f4, «Механизм» п.1): линза читает стадию настройки.
+            stepReaders.Register(PreGameScreen.SceneSetup, () => sceneSetupStage.ToString());
         }
 
         /// <summary>Тело подписки SceneParamsRequested (T111f5d2a3): таблица строится по
@@ -94,9 +103,14 @@ namespace PlayerTrial
             }
         }
 
-        /// <summary>Условия строк семейства Scene до игры (T111f4c-j) регистрируются здесь.</summary>
+        /// <summary>Условия строк семейства Scene до игры (T111f4d, часть a): условие
+        /// AccuracyLowNodAllowed строки Confirm шага AccuracyLow: источник не жест
+        /// (голосовое «да» задержки не имеет, как сегодня), либо задержка кивка истекла
+        /// (SceneSetupFeature.SceneSetupAccuracyLowNodAllowed).</summary>
         internal static void RegisterSceneFlowGuards(FlowGuards guards, ISceneFlowNode node)
         {
+            guards.Register(PreGameGuards.AccuracyLowNodAllowed, step =>
+                step.Command.Source != FlowSource.Gesture || node.SceneSetupAccuracyLowNodAllowed());
         }
 
         /// <summary>Регистрации действий строк Press целей до игры семейства Scene
@@ -116,12 +130,27 @@ namespace PlayerTrial
             actions.Register(Targets.SceneParamsDiagonalStepPrefix, step => node.SelectSceneParamsDiagonal(Targets.AfterColon(step)));
             actions.Register(Targets.SceneSetupRequested, step => node.StartSceneSetup()); // Menu, SceneCheck и SceneParams: один безусловный Show(SceneSetup) (SceneSetupFeature.cs:168)
             actions.Register(Targets.Scene3dOpen, step => node.OpenScene3d());
-            actions.Register(Targets.SceneSetupNext, step => node.GoSceneSetupNext()); // мост: шаг меняется внутри экрана
-            actions.Register(Targets.SceneSetupReady, step => node.GoSceneSetupReady()); // мост: без Show
-            actions.Register(Targets.SceneSetupRetry, step => node.RestartSceneSetupShow()); // мост: без Show
-            actions.Register(Targets.SceneSetupRestart, step => node.RestartSceneSetup()); // мост: без Show
-            actions.Register(Targets.SceneSetupKeep, step => node.KeepSceneSetupAsIs()); // мост: без Show
-            actions.Register(Targets.SceneSetupFinish, step => node.FinishSceneSetupAtDone()); // мост: Show(Menu) под условием (SceneSetupFeature.cs:646-649)
+
+            // Действия строк шагов настройки (T111f4d, часть a): цель показа берётся из
+            // step.To.Step, прежний шаг из step.From.Step; состояние автомата тела не читают.
+            // В этой части таймеры и решатель меняют шаг внутри фичи, как сегодня, поэтому
+            // тела зовут существующие методы фичи, их внутренние проверки шага совпадают
+            // с условием строки.
+            actions.Register(Targets.SceneSetupNext, step => node.GoSceneSetupNext()); // шаг Diagonal: кивок и «Дальше ›» ведут на Ready
+            actions.Register(Targets.SceneSetupPoints, step =>
+            {
+                if (step.From.Step == "Ready")
+                {
+                    node.GoSceneSetupReady(); // прежний шаг Ready: «Готов» начинает показы
+                }
+                else
+                {
+                    node.RestartSceneSetupShow(); // прежний шаг Retry: «Повторить показ» начинает показы заново
+                }
+            });
+            actions.Register(Targets.SceneSetupRestart, step => node.RestartSceneSetup()); // шаг AccuracyLow: «Повторить настройку» ведёт на Ready
+            actions.Register(Targets.SceneSetupKeep, step => node.KeepSceneSetupAsIs()); // шаг AccuracyLow: «Сохранить как есть» ведёт на Done
+            actions.Register(Targets.SceneSetupFinish, step => node.FinishSceneSetupAtDone()); // шаг Done: «Готов» ведёт в меню, Show(Menu) под условием (SceneSetupFeature.cs:646-649)
             actions.Register(Targets.SceneSetupDiagonalStepPrefix, step => node.SelectSceneSetupDiagonal(Targets.AfterColon(step)));
         }
 
@@ -167,5 +196,7 @@ namespace PlayerTrial
                 preGame.SelectSetupDiagonalStep(value); // прежнее действие кнопки ступени настройки (T111f5d2g)
             }
         }
+
+        bool ISceneFlowNode.SceneSetupAccuracyLowNodAllowed() => SceneSetupAccuracyLowNodAllowed(); // метод фичи с тем же именем (T111f4d)
     }
 }

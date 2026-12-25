@@ -1078,27 +1078,10 @@ namespace PlayerTrial
         /// полную настройку с шага диагонали.</summary>
         public event Action? SceneSetupRequested;
 
-        /// <summary>«Дальше ›» шага диагонали полной настройки (S112, T109t2): диагональ —
-        /// SelectedSetupDiagonalStep.</summary>
-        public event Action? SceneSetupNext;
-
-        /// <summary>«Готов» шага готовности полной настройки (S112, T109t2): игрок встал в край
-        /// зоны сенсора; сторона — по текущему шагу окна.</summary>
-        public event Action? SceneSetupReady;
-
-        /// <summary>«Повторить показ» после неудачи решателя (S112, T109t2).</summary>
-        public event Action? SceneSetupRetry;
-
-        /// <summary>«Повторить настройку» при низкой точности проверки (S113, T109t2).</summary>
-        public event Action? SceneSetupRestart;
-
-        /// <summary>«Сохранить как есть» при низкой точности проверки (S113, T109t2): окно пишет
-        /// решённый экран без результата проверки.</summary>
-        public event Action? SceneSetupKeep;
-
-        /// <summary>«Готов» шага итога полной настройки (S126, T110ac): кивок, голос и кнопка
-        /// ведут в главное меню — решает окно, пока шаг Done.</summary>
-        public event Action? SceneSetupFinishRequested;
+        // События шагов полной настройки (SceneSetupNext, SceneSetupReady, SceneSetupRetry,
+        // SceneSetupRestart, SceneSetupKeep, SceneSetupFinishRequested) сняты (T111f4d,
+        // часть a): кивок и покачивание идут командами Confirm и Cancel, кнопки полосы —
+        // Press, их ведут строки шагов таблицы (specs/player/trial-pregame-states.md).
 
         /// <summary>Кнопка звука на экране обучения (S81, T78).</summary>
         public event Action? TutorialSpeakerToggled;

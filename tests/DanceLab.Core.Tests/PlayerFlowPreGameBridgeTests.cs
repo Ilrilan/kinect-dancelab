@@ -1,8 +1,10 @@
 // T111f5d2a4: мосты пути помечены в таблице (specs/player/trial-architecture.md,
-// пункт T111f5d2a4). Bridge у FlowEdge: у 15 клеток-мостов пути (BridgeCell) флаг стоит,
+// пункт T111f5d2a4). Bridge у FlowEdge: у 14 клеток-мостов пути (BridgeCell) флаг стоит,
 // у остальных клеток с тем же экраном его нет; Camera.Pick: ведёт на карточку записи
-// и не мост; 12 старых строк Legacy… несут тот же флаг через помощник Row (T111f4c:
-// две строки LegacyCameraRowBack экрана Camera сняты, Back и Cancel объявлены на шагах).
+// и не мост; 10 старых строк Legacy… несут тот же флаг через помощник Row (T111f4c:
+// две строки LegacyCameraRowBack экрана Camera сняты, Back и Cancel объявлены на шагах;
+// T111f4d, часть a: мост SceneSetupFinish и строки LegacyHeadYes/LegacyHeadNo настройки
+// сняты).
 
 using System;
 using System.Collections.Generic;
@@ -14,7 +16,8 @@ namespace DanceLab.Core.Tests
     /// <summary>Ядро, таблица Press до игры (T111f5d2a4): флаг Bridge у мостов пути.</summary>
     public class PlayerFlowPreGameBridgeTests
     {
-        /// <summary>15 мостов пути (BridgeCell) по семействам: экран и цель клетки.</summary>
+        /// <summary>14 мостов пути (BridgeCell) по семействам: экран и цель клетки
+        /// (T111f4d: мост SceneSetupFinish снят — шаг Done настройки ведёт строками шагов).</summary>
         private static readonly (PreGameScreen Screen, string Target)[] PathBridges =
         {
             (PreGameScreen.Record, Targets.RecordStart),
@@ -30,7 +33,6 @@ namespace DanceLab.Core.Tests
             (PreGameScreen.ProfileEdit, Targets.ProfileEditCancel), // T111f5d2z1: «Отмена» редактора
             (PreGameScreen.Profile, Targets.ProfileSelectPrefix),
             (PreGameScreen.SceneCheck, Targets.SceneCheckSkipped),
-            (PreGameScreen.SceneSetup, Targets.SceneSetupFinish),
             (PreGameScreen.Tutorial, Targets.TutorialSkip),
         };
 
@@ -47,7 +49,7 @@ namespace DanceLab.Core.Tests
             return false;
         }
 
-        /// <summary>(1) Каждая из 15 клеток-мостов пути: Bridge стоит, вариант один и
+        /// <summary>(1) Каждая из 14 клеток-мостов пути: Bridge стоит, вариант один и
         /// безусловный, цель — тот же экран.</summary>
         [Fact]
         public void PathBridges_MarkedOneUnconditionalVariantToSameScreen()
@@ -110,9 +112,10 @@ namespace DanceLab.Core.Tests
             Assert.Equal(Targets.CameraPickPrefix, edge.Action);
         }
 
-        /// <summary>(4) Старые мосты: на состояниях с пустым шагом все 12 строк с именем
-        /// действия Legacy… несут Bridge, других таких строк нет; на шагах копий моста
-        /// Camera нет (T111f4c: строки шагов Camera объявлены семейством без Legacy).</summary>
+        /// <summary>(4) Старые мосты: на состояниях с пустым шагом все 10 строк с именем
+        /// действия Legacy… несут Bridge, других таких строк нет; на шагах лежат копии
+        /// строк экрана (T111f4a), кроме шагов Camera (T111f4c: объявлены семейством без
+        /// Legacy); строки настройки сцены сняты (T111f4d, часть a).</summary>
         [Fact]
         public void LegacyRows_CarryBridge()
         {
@@ -139,7 +142,7 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(12, legacyRows);
+            Assert.Equal(10, legacyRows);
         }
 
         /// <summary>(5) У прочих строк экранов до игры Bridge нет (Confirm/Cancel/Back
@@ -176,10 +179,11 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(6) Помеченных строк ровно 27 на состояниях с пустым шагом: 15 мостов
-        /// пути и 12 старых мостов Legacy… (T111f4c: было 29, у экрана Camera сняты две
-        /// строки LegacyCameraRowBack); на шагах копии строк экрана и строки шагов
-        /// семейств (T111f4a, T111f4c), помеченных строк шагов нет.</summary>
+        /// <summary>(6) Помеченных строк ровно 24 на состояниях с пустым шагом: 14 мостов
+        /// пути и 10 старых мостов Legacy… (T111f4c: у экрана Camera сняты две строки
+        /// LegacyCameraRowBack; T111f4d, часть a: сняты мост SceneSetupFinish и две строки
+        /// настройки); на шагах копии строк экрана и строки шагов семейств (T111f4a,
+        /// T111f4c), помеченных строк шагов нет.</summary>
         [Fact]
         public void WholeTable_MarkedRows_Are29()
         {
@@ -203,7 +207,7 @@ namespace DanceLab.Core.Tests
                 }
             }
 
-            Assert.Equal(PathBridges.Length + 12, marked);
+            Assert.Equal(PathBridges.Length + 10, marked);
         }
     }
 }

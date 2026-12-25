@@ -39,20 +39,35 @@ namespace DanceLab.Core.Tests
             [PreGameScreen.Tutorial] = new[] { CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.SceneCheck] = new[] { CommandKind.Confirm, CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.SceneParams] = new[] { CommandKind.Confirm, CommandKind.Cancel, CommandKind.Back },
-            [PreGameScreen.SceneSetup] = new[] { CommandKind.Confirm, CommandKind.Cancel, CommandKind.Back },
+            [PreGameScreen.SceneSetup] = new[] { CommandKind.Back }, // T111f4d: Confirm и Cancel ушли в строки шагов настройки
             [PreGameScreen.Scene3d] = new[] { CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.Settings] = new[] { CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.Stub] = new[] { CommandKind.Cancel, CommandKind.Back },
         };
 
+        /// <summary>Пошаговые столбцы вместо столбца экрана (T111f4d, часть a): на шагах
+        /// настройки сцены Confirm и Cancel объявлены строками шагов, на остальных шагах
+        /// экрана действует столбец экрана. Ключ — (экран, шаг).</summary>
+        private static readonly IReadOnlyDictionary<(PreGameScreen, string), CommandKind[]> AllowedStepColumns =
+            new Dictionary<(PreGameScreen, string), CommandKind[]>
+        {
+            [(PreGameScreen.SceneSetup, "Diagonal")] = new[] { CommandKind.Confirm, CommandKind.Back },
+            [(PreGameScreen.SceneSetup, "Ready")] = new[] { CommandKind.Confirm, CommandKind.Back },
+            [(PreGameScreen.SceneSetup, "Place")] = new[] { CommandKind.Back },
+            [(PreGameScreen.SceneSetup, "Points")] = new[] { CommandKind.Back },
+            [(PreGameScreen.SceneSetup, "Retry")] = new[] { CommandKind.Confirm, CommandKind.Back },
+            [(PreGameScreen.SceneSetup, "AccuracyLow")] = new[] { CommandKind.Confirm, CommandKind.Cancel, CommandKind.Back },
+            [(PreGameScreen.SceneSetup, "Done")] = new[] { CommandKind.Confirm, CommandKind.Back },
+        };
+
         /// <summary>Мосты по брифам T111f2b1 и T111f2c1: имя действия начинается с Legacy,
         /// цель — то же состояние. Confirm/Cancel экранов-вопросов — прежние ветки «да»/«нет»
-        /// (Login, SceneCheck, SceneParams, SceneSetup); покачивание Tutorial. Условные
-        /// выходы шапки (T111f2c1): Cancel и Back списков профилей — закрытие туда, откуда
-        /// открыт (ProfileReturnScreen); Cancel и Back редактора профиля — путь решают
-        /// editBack и editBackCloses. Мосты LegacyCameraRowBack сняты T111f4c: Back и Cancel
-        /// «Ракурса» объявлены на шагах без Legacy. Мост корня Play снят T111f3b0: строк
-        /// «Legacy» на ступени Play нет.</summary>
+        /// (Login, SceneCheck, SceneParams; строки настройки сцены сняты T111f4d, часть a);
+        /// покачивание Tutorial. Условные выходы шапки (T111f2c1): Cancel и Back списков
+        /// профилей — закрытие туда, откуда открыт (ProfileReturnScreen); Cancel и Back
+        /// редактора профиля — путь решают editBack и editBackCloses. Мосты LegacyCameraRowBack
+        /// сняты T111f4c: Back и Cancel «Ракурса» объявлены на шагах без Legacy. Мост корня
+        /// Play снят T111f3b0: строк «Legacy» на ступени Play нет.</summary>
         private static readonly (FlowState From, CommandKind Kind, string Action)[] Bridges =
         {
             (FlowState.PreGame(PreGameScreen.Login), CommandKind.Confirm, "LegacyHeadYes"),
@@ -61,8 +76,6 @@ namespace DanceLab.Core.Tests
             (FlowState.PreGame(PreGameScreen.SceneCheck), CommandKind.Confirm, "LegacyHeadYes"),
             (FlowState.PreGame(PreGameScreen.SceneCheck), CommandKind.Cancel, "LegacyHeadNo"),
             (FlowState.PreGame(PreGameScreen.SceneParams), CommandKind.Confirm, "LegacyHeadYes"),
-            (FlowState.PreGame(PreGameScreen.SceneSetup), CommandKind.Confirm, "LegacyHeadYes"),
-            (FlowState.PreGame(PreGameScreen.SceneSetup), CommandKind.Cancel, "LegacyHeadNo"),
             (FlowState.PreGame(PreGameScreen.Profiles), CommandKind.Cancel, "LegacyCloseProfiles"),
             (FlowState.PreGame(PreGameScreen.Profiles), CommandKind.Back, "LegacyCloseProfiles"),
             (FlowState.PreGame(PreGameScreen.ProfileEdit), CommandKind.Cancel, "LegacyCancelEditor"),
@@ -243,8 +256,8 @@ namespace DanceLab.Core.Tests
         /// <summary>(8) Ровно 86 состояний и 86 ключей: было 38 (24 экрана до игры и 14
         /// шагов ступени Play), T111f4a добавил 48 состояний шагов экранов до игры; у
         /// PreGame-экранов строки только из своего столбца таблицы; на каждом шаге экрана
-        /// таблица отвечает только теми видами, что разрешены экрану (обход по
-        /// PreGameSteps.All).</summary>
+        /// таблица отвечает только теми видами, что разрешены экрану или его шагу
+        /// (AllowedStepColumns, T111f4d; обход по PreGameSteps.All).</summary>
         [Fact]
         public void Counts_And_ColumnsMatchSpec()
         {
@@ -268,9 +281,11 @@ namespace DanceLab.Core.Tests
 
             foreach (var pair in PreGameSteps.All)
             {
-                var allowed = AllowedColumns[pair.Key];
                 foreach (var step in pair.Value)
                 {
+                    var allowed = AllowedStepColumns.TryGetValue((pair.Key, step), out var stepAllowed)
+                        ? stepAllowed
+                        : AllowedColumns[pair.Key];
                     var machine = new FlowMachine(PlayerFlow.Table, PreGameSteps.State(pair.Key, step));
                     foreach (CommandKind kind in Enum.GetValues(typeof(CommandKind)))
                     {

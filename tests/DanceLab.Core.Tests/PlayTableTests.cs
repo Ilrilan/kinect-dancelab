@@ -374,9 +374,10 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>(п, B1+B5) PlayerFlow.Guards как множество — ровно двенадцать имён
+        /// <summary>(п, B1+B5) PlayerFlow.Guards как множество — двенадцать имён
         /// PlayGuards: три семейства рестарта и старта (B2), шесть плей/паузы (B1, B3)
-        /// и три экранов ракурсов паузы (B5).</summary>
+        /// и три экранов ракурсов паузы (B5); T111f4d, часть a добавила условие до игры
+        /// AccuracyLowNodAllowed.</summary>
         [Fact]
         public void Guards_NamedByStageB()
         {
@@ -395,6 +396,7 @@ namespace DanceLab.Core.Tests
                     PlayGuards.GameUi,
                     PlayGuards.CameraScreensOnPlay,
                     PlayGuards.AngleAvailable,
+                    PreGameGuards.AccuracyLowNodAllowed,
                 },
                 new HashSet<string>(PlayerFlow.Guards));
         }
