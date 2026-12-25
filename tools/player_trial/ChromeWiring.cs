@@ -3,8 +3,8 @@
 // раздел «Виды»: разрезание класса на файлы-частицы (partial) способом не считается).
 // Тело конструктора и BuildOverlay перенесены из GameChrome.cs слово в слово; порядок
 // создания подвидов и порядок детей в слое наложений прежние, строка в строку.
-// Состояние вида (пауза, запрос меню, скрытие индикатора позы, правило нижней полосы)
-// приходит делегатами от окна.
+// Скрытие индикатора позы и правило нижней полосы приходят делегатами от окна;
+// состояние паузы и запрос меню подвиды держат сами (T111f8gc1).
 // Спека: specs/player/trial.md, раздел «Игровой экран (S50-S57)».
 
 using System;
@@ -16,7 +16,7 @@ namespace PlayerTrial
     /// <summary>
     /// Сборка игрового экрана (S52-S55): создаёт подвиды полос HUD, слоя наложений,
     /// меню паузы и экранов ракурсов, строит Top, Bottom и Overlay. Логики воспроизведения
-    /// нет; состояние вида приходит делегатами.
+    /// нет; скрытие индикатора позы и правило нижней полосы приходят делегатами.
     /// </summary>
     internal sealed class ChromeWiring
     {
@@ -115,9 +115,9 @@ namespace PlayerTrial
 
         /// <summary>Сборка подвидов игрового экрана (T111f8sl38b): тело конструктора
         /// GameChrome перенесено слово в слово, обращения к состоянию вида заменены
-        /// делегатами.</summary>
+        /// делегатами; состояние паузы и запрос меню читаются у подвидов (T111f8gc1).</summary>
         public ChromeWiring(string countdownFillColor, Action hideStopPose, Action updatePausePill,
-            Action updateBottomVisibility, Func<bool> pauseMenuRequested, Func<bool> pausePaused)
+            Action updateBottomVisibility)
         {
             // Карточка результатов и полоса итогов — подвид FinalResultsView (T111f8sl34):
             // построение, показ и флаг итогов у подвида; связь — три действия вида: скрыть
@@ -139,7 +139,7 @@ namespace PlayerTrial
             // обновить таблетку «Пауза»); события затемнений поднимает окно (T111f8sl38b).
             screens = new PauseCameraScreens(
                 hidePauseMenu: () => pauseMenu.Root.Visibility = Visibility.Collapsed,
-                restorePauseMenu: () => pauseMenu.Root.Visibility = pauseMenuRequested() ? Visibility.Visible : Visibility.Collapsed,
+                restorePauseMenu: () => pauseMenu.Root.Visibility = pauseMenu.MenuRequested ? Visibility.Visible : Visibility.Collapsed,
                 updatePill: updatePausePill);
 
             // Верхняя полоса — подвид TopBand (T111f8m): построение и сеттеры у подвида;
@@ -148,19 +148,18 @@ namespace PlayerTrial
             Top = topBand.Build();
 
             // Дорожка времени и ползунок кадра — подвиды нижней полосы (T111f8m); нижняя
-            // полоса читает у вида состояние меню паузы и итогов для правила видимости;
+            // полоса читает у подвидов состояние меню паузы и итогов для правила видимости;
             // её кнопки объявляют команды сами (T111f5d2p), скорость остаётся событием окна.
             progressTrack = new ProgressTrack();
             zoomControl = new ZoomControl();
             bottomBand = new BottomBand(progressTrack, zoomControl,
-                () => pauseMenuRequested(), () => finalOverlay.Shown);
+                () => pauseMenu.MenuRequested, () => finalOverlay.Shown);
             Bottom = bottomBand.Build();
 
             // Плашка паузы, отсчёт и «Приготовиться», плашка показа, плашка голосовой фразы,
             // индикатор позы остановки — подвиды (T111f8sl24, T111f8sl34): построение и
             // правило видимости у подвида.
             pausePill = new PausePillView(
-                () => pausePaused(),
                 () => countdown.Root.Visibility,
                 () => finalOverlay.Card.Visibility,
                 () => pauseMenu.Root.Visibility,

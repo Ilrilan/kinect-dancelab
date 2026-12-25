@@ -3,8 +3,9 @@
 // строка подсказки и полоса из четырёх кнопок «Продолжить», «Сначала», «Ракурс»,
 // «К трекам» (S103, S148, редакция 3, T110y1). Построение (бывший кусок
 // GameChrome.BuildOverlay) и раскладка от игровой площади (бывший
-// GameChrome.UpdatePauseMenuLayout) — здесь; открытие и закрытие меню остаётся за видом.
+// GameChrome.UpdatePauseMenuLayout) — здесь; открытие и закрытие меню ведёт SetOpen (T111f8gc1).
 
+using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
@@ -25,6 +26,10 @@ namespace PlayerTrial
         private readonly Button[] _pauseMenuButtons = new Button[4];
         private TextBlock _pauseMenuHint = null!;
 
+        /// <summary>Меню паузы открыто (SetOpen, бывшее _pauseMenuRequested вида): экран
+        /// положений прячет его планшет, закрытие экрана возвращает (T111f8gc1).</summary>
+        private bool _pauseMenuRequested;
+
         /// <summary>Планшет меню паузы: корень целей жестов на паузе — открытие и
         /// закрытие ведёт вид (SetPauseMenu).</summary>
         public Grid Root { get; private set; } = null!;
@@ -36,6 +41,28 @@ namespace PlayerTrial
         /// <summary>Кнопки меню в порядке «Продолжить», «Сначала», «Ракурс», «К трекам» —
         /// для безоконных тестов подвида.</summary>
         internal IReadOnlyList<Button> Buttons => _pauseMenuButtons;
+
+        /// <summary>Меню паузы открыто — читают экраны ракурсов паузы и правило нижней полосы
+        /// HUD (T111f8gc1).</summary>
+        public bool MenuRequested => _pauseMenuRequested;
+
+        /// <summary>Открыть или закрыть меню паузы (бывшее тело GameChrome.SetPauseMenu,
+        /// T111f8gc1): запрошенное состояние помнится: экран положений прячет планшет меню,
+        /// закрытие экрана возвращает (T109le). Обновление таблетки «Пауза» остаётся за видом,
+        /// правило нижней полосы HUD зовётся через onChanged только при смене состояния.</summary>
+        public void SetOpen(bool open, Action onChanged)
+        {
+            var changed = _pauseMenuRequested != open;
+            _pauseMenuRequested = open;
+            Root.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            if (changed)
+            {
+                // нижняя полоса HUD меняется только при смене состояния меню (правка первого
+                // контура T110y1b): окно зовёт SetPauseMenu(false) вне паузы при каждом
+                // обновлении игры и не должен возвращать полосу, скрытую отладкой
+                onChanged();
+            }
+        }
 
         /// <summary>Построение меню паузы (бывший кусок GameChrome.BuildOverlay).</summary>
         public FrameworkElement Build()

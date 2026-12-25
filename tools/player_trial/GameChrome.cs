@@ -25,16 +25,8 @@ namespace PlayerTrial
     /// </summary>
     internal sealed partial class GameChrome
     {
-        /// <summary>Ступени скорости «0,5×», «1×», «1,5×», «2×» (specs/player/trial-labels.md, раздел 1,
-        /// запятая как десятичный разделитель — решение 18.12.2026, T109le):
-        /// один источник текстов и значений для кнопок игрового экрана и ряда «Скорость» на карточке записи (T93).</summary>
-        public static (string Text, double Speed)[] SpeedSteps { get; } = new[]
-        {
-            ("0,5×", 0.5),
-            ("1×", 1.0),
-            ("1,5×", 1.5),
-            ("2×", 2.0),
-        };
+        /// <summary>Ступени скорости «0,5×», «1×», «1,5×», «2×» — таблица в подвиде SpeedStepTable (T111f8gc1).</summary>
+        public static (string Text, double Speed)[] SpeedSteps => SpeedStepTable.All;
 
         private const string CountdownFillColor = "#B30B0C10";
 
@@ -178,9 +170,7 @@ namespace PlayerTrial
                 countdownFillColor: CountdownFillColor,
                 hideStopPose: () => SetStopPoseHold(false, 0),
                 updatePausePill: UpdatePausePill,
-                updateBottomVisibility: () => UpdateBottomVisibility(wiring.BottomBand.GameUiShown),
-                pauseMenuRequested: () => _pauseMenuRequested,
-                pausePaused: () => _pausePaused);
+                updateBottomVisibility: () => UpdateBottomVisibility(wiring.BottomBand.GameUiShown));
             wiring.Screens.PauseScreensCloseClick += (sender, e) => PauseScreensCloseClick?.Invoke(this, EventArgs.Empty);
             wiring.Screens.PauseViewsCloseClick += (sender, e) => PauseViewsCloseClick?.Invoke(this, EventArgs.Empty);
             wiring.TopBand.DebugClick += (sender, e) => DebugClick?.Invoke(this, EventArgs.Empty);
@@ -195,16 +185,13 @@ namespace PlayerTrial
         }
 
         /// <summary>Название трека: «LO · базовый · mLO5».</summary>
-        public void SetTrack(string title)
-            => topBand.SetTrack(title);
+        public void SetTrack(string title) => topBand.SetTrack(title);
 
         /// <summary>Ракурс (specs/player/trial-labels.md, раздел 3): в игре «Ракурс 5», в отладке «Ракурс c05».</summary>
-        public void SetCamera(string camera, bool gameForm)
-            => topBand.SetCamera(camera, gameForm);
+        public void SetCamera(string camera, bool gameForm) => topBand.SetCamera(camera, gameForm);
 
         /// <summary>Время «m:ss / m:ss» и заполнение дорожки; duration ≤ 0 → «--:--».</summary>
-        public void SetTime(double tSec, double durationSec)
-            => progressTrack.SetTime(tSec, durationSec);
+        public void SetTime(double tSec, double durationSec) => progressTrack.SetTime(tSec, durationSec);
 
         /// <summary>Оценка: число «NN%» и подстрока «итог N% · ошибки E» или прочерк.</summary>
         public void SetScore(bool hasScore, double running01, double total01, int errors)
@@ -226,8 +213,7 @@ namespace PlayerTrial
         /// <summary>Игра вдвоём на экране (trial-duel, S6, T107f): плашка «Совпадение» шапки
         /// скрыта — проценты только над зонами; в одиночной игре и на экранах до трека видна.
         /// Зовёт раскладка duo (UpdateDuoLayout) вместе с переключением сетки.</summary>
-        public void SetDuoScreen(bool duoOn)
-            => topBand.SetDuoScreen(duoOn);
+        public void SetDuoScreen(bool duoOn) => topBand.SetDuoScreen(duoOn);
 
         /// <summary>Режим показа (S106, trial-dance-flow.md, T109o2): надпись «Показ» и кнопка
         /// «Остановить показ» показаны, плашка «Совпадение» скрыта — оценка в показе не
@@ -245,23 +231,19 @@ namespace PlayerTrial
         /// <summary>Подсказка зоны «игрока не видно» (trial-duel, S8, T107f): показывается,
         /// когда тела места нет дольше секунды, убирается при возврате тела
         /// (подвид DuelZoneViews, T111f8sl34).</summary>
-        public void SetZoneLost(int index, bool lost)
-            => zoneViews.SetZoneLost(index, lost);
+        public void SetZoneLost(int index, bool lost) => zoneViews.SetZoneLost(index, lost);
 
         /// <summary>Элемент подсказки зоны для размещения в панели зоны (T107f).</summary>
         public FrameworkElement ZoneHintElement(int index) => zoneViews.ZoneHintElement(index);
 
         /// <summary>Глиф play-кнопки: «⏸» при воспроизведении, иначе «▶»; подсказка меняется вместе с глифом.</summary>
-        public void SetPlaying(bool playing)
-            => bottomBand.SetPlaying(playing);
+        public void SetPlaying(bool playing) => bottomBand.SetPlaying(playing);
 
         /// <summary>Отметить выбранный сегмент скорости (допуск 0.01).</summary>
-        public void SetSpeed(double speed)
-            => bottomBand.SetSpeed(speed);
+        public void SetSpeed(double speed) => bottomBand.SetSpeed(speed);
 
         /// <summary>Задать «Кадр» слайдером и подписью, не вызывая ZoomSelected.</summary>
-        public void SetZoom(double zoom)
-            => zoomControl.SetZoom(zoom);
+        public void SetZoom(double zoom) => zoomControl.SetZoom(zoom);
 
         /// <summary>Видимость нижней полосы HUD одним правилом (правка первого контура
         /// T110y1b): полоса видна, когда игровое оформление показано, меню паузы закрыто
@@ -269,8 +251,7 @@ namespace PlayerTrial
         /// оформления (F4), при открытии и закрытии меню паузы и при показе и уходе с
         /// итогов; прежде полоса ставилась прямым присваиванием в SetPauseMenu и после
         /// возврата в отладку снова становилась видимой.</summary>
-        public void UpdateBottomVisibility(bool gameUiShown)
-            => bottomBand.UpdateBottomVisibility(gameUiShown);
+        public void UpdateBottomVisibility(bool gameUiShown) => bottomBand.UpdateBottomVisibility(gameUiShown);
 
         /// <summary>Ожидание начальной позы (S104): открыть или закрыть; закрывает и таблетку
         /// «Пауза» — у ожидания своя надпись по центру.</summary>
@@ -336,8 +317,7 @@ namespace PlayerTrial
         /// имя игрока, «Трек пройден»/«Трек закончен», итог и статистика каждого, длительность общая;
         /// шрифты и отступы — те же, что у карточки одиночной игры. С итогами показывается полоса
         /// внизу (S151, T110y4). Пересылка подвиду FinalResultsView (T111f8sl34).</summary>
-        public void ShowFinalDuo(IReadOnlyList<DuoFinalColumn> columns, string duration)
-            => finalOverlay.ShowDuo(columns, duration);
+        public void ShowFinalDuo(IReadOnlyList<DuoFinalColumn> columns, string duration) => finalOverlay.ShowDuo(columns, duration);
 
         /// <summary>
         /// Состояние экранов ракурсов паузы (S146, S148, T109le): окно отдаёт доступные
@@ -352,31 +332,26 @@ namespace PlayerTrial
         /// <summary>Открыть экран положений на паузе (S148, T109le): основной ряд, планшет
         /// меню паузы спрятан — цели жестов только у кнопок экрана. Пересылка подвиду
         /// `PauseCameraScreens` (T111f8j).</summary>
-        public void OpenPauseCamera()
-            => screens.Open();
+        public void OpenPauseCamera() => screens.Open();
 
         /// <summary>Закрыть экраны ракурсов паузы (S148, T109le): возврат в меню паузы, если
         /// оно было открыто; зовут окно («нет» головой, продолжение, уход из записи) и
         /// затемнение экрана по клику. Пересылка подвиду `PauseCameraScreens` (T111f8j).</summary>
-        public void ClosePauseCameraScreens()
-            => screens.Close();
+        public void ClosePauseCameraScreens() => screens.Close();
 
         /// <summary>С экрана «Ракурсы эталона» на экран положений (S146, T109le): ряд
         /// второго ракурса не трогается — как «‹ Назад» и «нет» головой на карточке.
         /// Пересылка подвиду `PauseCameraScreens` (T111f8j).</summary>
-        public void ClosePauseViewsToCamera()
-            => screens.CloseViewsToCamera();
+        public void ClosePauseViewsToCamera() => screens.CloseViewsToCamera();
 
         /// <summary>Число страниц экрана положений паузы (S146, T110y2): положения и «Ракурсы ›»
         /// страницами по пять. Пересылка подвиду `PauseCameraScreens` (T111f8j).</summary>
-        public int PauseCameraPagesCount()
-            => screens.PagesCount();
+        public int PauseCameraPagesCount() => screens.PagesCount();
 
         /// <summary>Листание экрана положений паузы (S146, T110y2): шаг −1 или +1, за границей —
         /// ничего; событие переворота от листания у края (S149). Пересылка подвиду
         /// `PauseCameraScreens` (T111f8j).</summary>
-        public void TurnPauseCameraPage(int delta)
-            => screens.TurnPage(delta);
+        public void TurnPauseCameraPage(int delta) => screens.TurnPage(delta);
 
         /// <summary>Страница экрана положений паузы с нуля (T110y2) — для проверок регрессии.
         /// Пересылка подвиду `PauseCameraScreens` (T111f8j).</summary>
@@ -392,32 +367,21 @@ namespace PlayerTrial
         /// <summary>Операция вида: «Ракурсы ›» (S146) — экран «Ракурсы эталона» поверх
         /// (T111f3b3: зовёт тонкий метод фичи попытки через IAttemptView). Пересылка подвиду
         /// `PauseCameraScreens` (T111f8j).</summary>
-        public void OpenPauseViews()
-            => screens.OpenViews();
+        public void OpenPauseViews() => screens.OpenViews();
 
         /// <summary>Операция вида: «Второй ›» (S146) — ряд второго ракурса (T111f3b3).
         /// Пересылка подвиду `PauseCameraScreens` (T111f8j).</summary>
-        public void OpenPauseSecondRow()
-            => screens.OpenSecondRow();
+        public void OpenPauseSecondRow() => screens.OpenSecondRow();
 
         /// <summary>Операция вида: «Основной ›» (S146) — возврат в основной ряд (T111f3b3).
         /// Пересылка подвиду `PauseCameraScreens` (T111f8j).</summary>
-        public void OpenPauseMainRow()
-            => screens.OpenMainRow();
+        public void OpenPauseMainRow() => screens.OpenMainRow();
 
         // --- меню паузы (возвращено из GameChrome.PauseMenu.cs, T111f8sl38b) ---
 
         /// <summary>Меню паузы (S103, S148) — подвид PauseMenuBand (T111f8sl16): построение
         /// и раскладка у подвида; открытие ведёт вид.</summary>
         private PauseMenuBand pauseMenu => wiring.PauseMenu;
-
-        // Состояние паузы: читают правило таблетки (подвид через функцию) и частица
-        // GameChrome.NoButton.cs.
-        private bool _pausePaused;
-
-        /// <summary>Меню паузы открыто (SetPauseMenu): экран положений прячет его планшет,
-        /// закрытие экрана возвращает.</summary>
-        private bool _pauseMenuRequested;
 
         /// <summary>Панель меню паузы (S103, S148): корень целей жестов на паузе — кнопки меню;
         /// полосы HUD целей жеста не имеют (их Tag «no-gesture» целиком).</summary>
@@ -426,7 +390,7 @@ namespace PlayerTrial
         /// <summary>Таблетка «Пауза» (S54): видна только при паузе без отсчёта и без карточки результатов.</summary>
         public void SetPaused(bool paused)
         {
-            _pausePaused = paused;
+            pausePill.Paused = paused;
             UpdatePausePill();
         }
 
@@ -447,17 +411,7 @@ namespace PlayerTrial
         /// паузы при каждом обновлении игры и не должен возвращать полосу, скрытую отладкой.</summary>
         public void SetPauseMenu(bool open)
         {
-            var changed = _pauseMenuRequested != open;
-            _pauseMenuRequested = open;
-            pauseMenu.Root.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            if (changed)
-            {
-                // нижняя полоса HUD меняется только при смене состояния меню (правка первого
-                // контура T110y1b): окно зовёт SetPauseMenu(false) вне паузы при каждом
-                // обновлении игры и не должен возвращать полосу, скрытую отладкой
-                UpdateBottomVisibility(bottomBand.GameUiShown);
-            }
-
+            pauseMenu.SetOpen(open, () => UpdateBottomVisibility(bottomBand.GameUiShown));
             UpdatePausePill();
         }
 
@@ -509,8 +463,7 @@ namespace PlayerTrial
 
         /// <summary>Надпись «Приготовиться» под кольцом отсчёта (S102): пусто или null — скрыта.
         /// Пересылка подвиду CountdownView (T111f8sl24).</summary>
-        public void ShowPrepare(string? text)
-            => countdown.ShowPrepare(text);
+        public void ShowPrepare(string? text) => countdown.ShowPrepare(text);
 
         /// <summary>Индикатор позы остановки показан (S107, T110p) — для тестов и регрессии.</summary>
         public bool StopPoseHoldVisible { get; private set; }
@@ -526,14 +479,12 @@ namespace PlayerTrial
 
         /// <summary>Последняя голосовая фраза на паузе (S88, T82): пусто или null: пластина скрыта.
         /// Пересылка подвиду VoicePhrasePill (T111f8sl34).</summary>
-        public void ShowVoicePhrase(string? phrase)
-            => voicePill.ShowPhrase(phrase);
+        public void ShowVoicePhrase(string? phrase) => voicePill.ShowPhrase(phrase);
 
         /// <summary>Секунды до паузы на индикаторе позы остановки (S107, trial-dance-flow.md,
         /// T110p): holdSec − heldSec с округлением вверх, минимум 1. Нечисловой аргумент или
         /// не положительный holdSec дают 1. Пересылка подвиду StopPoseHoldView (T111f8sl24).</summary>
-        public static int StopPoseSecondsLeft(double heldSec, double holdSec)
-            => StopPoseHoldView.SecondsLeft(heldSec, holdSec);
+        public static int StopPoseSecondsLeft(double heldSec, double holdSec) => StopPoseHoldView.SecondsLeft(heldSec, holdSec);
 
         /// <summary>Индикатор позы остановки (S107, T110p): visible — плашка с силуэтом и числом
         /// секунд по центру игрового экрана, иначе скрыта; без анимации. Зовёт окно каждый тик
@@ -552,8 +503,7 @@ namespace PlayerTrial
         /// анимация масштаба 0.7 → 1.0 за 200 мс. Пересылка подвиду CountdownView
         /// (T111f8sl24).
         /// </summary>
-        public void ShowCountdown(int? seconds)
-            => countdown.ShowCountdown(seconds);
+        public void ShowCountdown(int? seconds) => countdown.ShowCountdown(seconds);
 
         /// <summary>Карточка результатов (S55): title null — скрыта; иначе заголовок, число и статистика;
         /// bigFontSize — размер крупного текста (по умолчанию 88, длинное пояснение — меньше).

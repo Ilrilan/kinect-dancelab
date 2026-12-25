@@ -15,7 +15,7 @@ namespace DanceLab.View.Tests
     public class PausePillViewTests
     {
         /// <summary>Подвид строится в одном STA-потоке (владение WPF), окно не создаётся;
-        /// состояние и соседние элементы вид передаёт функциями-замыканиями.</summary>
+        /// соседние элементы вид передаёт функциями-замыканиями, состояние паузы — свойство.</summary>
         private static void Run(bool paused, Visibility countdown, Visibility finalCard,
             Visibility pauseMenu, bool cameraOpen, bool viewsOpen, Visibility startGate,
             Action<PausePillView> body)
@@ -23,13 +23,13 @@ namespace DanceLab.View.Tests
             StaRunner.Run(() =>
             {
                 var pill = new PausePillView(
-                    () => paused,
                     () => countdown,
                     () => finalCard,
                     () => pauseMenu,
                     () => cameraOpen,
                     () => viewsOpen,
                     () => startGate);
+                pill.Paused = paused;
                 body(pill);
             });
         }

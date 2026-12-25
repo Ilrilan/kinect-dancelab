@@ -18,7 +18,7 @@ namespace DanceLab.View.Tests
     public class ChromeWiringTests
     {
         /// <summary>Сборка строится в одном STA-потоке (владение WPF), окно не создаётся;
-        /// состояние вида подставлено замыканиями, счётчик обновлений таблетки — ячейка массива.</summary>
+        /// состояние паузы и меню у подвидов, счётчик обновлений таблетки — ячейка массива.</summary>
         private static void Run(Action<ChromeWiring, int[]> body)
         {
             var pillUpdates = new int[1];
@@ -28,9 +28,7 @@ namespace DanceLab.View.Tests
                     countdownFillColor: "#B30B0C10",
                     hideStopPose: () => { },
                     updatePausePill: () => pillUpdates[0]++,
-                    updateBottomVisibility: () => { },
-                    pauseMenuRequested: () => false,
-                    pausePaused: () => false);
+                    updateBottomVisibility: () => { });
                 body(wiring, pillUpdates);
             });
         }

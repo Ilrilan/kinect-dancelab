@@ -65,7 +65,7 @@ namespace PlayerTrial
         /// (общий файл) — она вызывается при всех сменах паузы и итогов.</summary>
         private void UpdateNoButton()
         {
-            var onPause = _pausePaused && _countdown.Visibility != Visibility.Visible
+            var onPause = pausePill.Paused && _countdown.Visibility != Visibility.Visible
                 && _finalCard.Visibility != Visibility.Visible;
             _noButton.Visibility = PlayNoButtonShown() && onPause
                 ? Visibility.Visible
