@@ -63,6 +63,10 @@ namespace PlayerTrial
                 }
             }
 
+            // журнал проверок сегмента MediaPlaybackRegression: тот же лог, отказы сегмента
+            // сливаются в список прогона (T111f8sr)
+            var mediaRegressionChecks = new RegressionChecks(log, journal: null);
+
             Say("regress media: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
             try
             {
@@ -97,90 +101,13 @@ namespace PlayerTrial
                         + secondViewCorrections.ToString(inv));
                 }
 
-                SendKey(Key.R);
-                await Task.Delay(300);
-                Say("шаг=старт(R) pos=" + Pos() + "s paused=" + paused + " duration=" + Dur());
-                Assert(media.Position.TotalSeconds < 1.0, "после старт-R позиция<1с", "pos=" + Pos() + "s");
-
-                // пауза Space на 1.5 с
-                SendKey(Key.Space);
-                await Task.Delay(200);
-                var pausedBySpace = paused;
-                var pos2AtPause = viewCount == 2 && media2Ok ? media2.Position.TotalSeconds : double.NaN;
-                await Task.Delay(1500);
-                Say("шаг=пауза(Space) pos=" + Pos() + "s paused=" + paused
-                    + (double.IsNaN(pos2AtPause) ? string.Empty : " pos2=" + media2.Position.TotalSeconds.ToString("0.000", inv)));
-                Assert(pausedBySpace, "Space ставит паузу", "paused=" + pausedBySpace);
-                Assert(media.Position.TotalSeconds >= 0.0 && paused, "позиция на паузе зафиксирована", "pos=" + Pos() + "s paused=" + paused);
-                if (!double.IsNaN(pos2AtPause))
-                {
-                    Assert(paused && Math.Abs(media2.Position.TotalSeconds - pos2AtPause) < 0.02,
-                        "пауза останавливает оба вида (S131)",
-                        "pos2 на паузе=" + pos2AtPause.ToString("0.000", inv) + "s через 1.5с="
-                        + media2.Position.TotalSeconds.ToString("0.000", inv) + "s");
-                }
-
-                // плей
-                SendKey(Key.Space);
-                await Task.Delay(300);
-                Say("шаг=плей(Space) pos=" + Pos() + "s paused=" + paused);
-                Assert(!paused, "Space снимает паузу", "paused=" + paused);
-
-                // замер 1: прирост позиции за 1 с при скорости 1.0
-                var a0 = media.Position.TotalSeconds;
-                await Task.Delay(1000);
-                var delta1 = media.Position.TotalSeconds - a0;
-                Say("замер1 скорость=1.0 delta=" + delta1.ToString("0.000", inv) + "s");
-
-                // скорость 2.0 (слайдер программно), замер 2 за ту же стеночную 1 с
-                speedSlider.Value = 2.0;
-                await Task.Delay(200);
-                Say("шаг=скорость2.0 SpeedRatio=" + media.SpeedRatio.ToString("0.0", inv));
-                var b0 = media.Position.TotalSeconds;
-                await Task.Delay(1000);
-                var delta2 = media.Position.TotalSeconds - b0;
-                Assert(media.SpeedRatio == 2.0, "SpeedRatio=2.0 на лету", "SpeedRatio=" + media.SpeedRatio.ToString("0.000", inv));
-                var ratio = delta1 > 0.05 ? delta2 / delta1 : double.NaN;
-                Assert(!double.IsNaN(ratio) && ratio >= 1.5 && ratio <= 2.5,
-                    "скорость x2 по двум замерам",
-                    "delta1=" + delta1.ToString("0.000", inv) + "s delta2=" + delta2.ToString("0.000", inv) + "s ratio=" + ratio.ToString("0.00", inv));
-                Say("шаг=скорость2.0-замер2 delta=" + delta2.ToString("0.000", inv) + "s ratio=" + ratio.ToString("0.00", inv));
-
-                // обратно 1.0
-                speedSlider.Value = 1.0;
-                await Task.Delay(200);
-                Say("шаг=скорость1.0 SpeedRatio=" + media.SpeedRatio.ToString("0.0", inv));
-                Assert(media.SpeedRatio == 1.0, "скорость вернулась к 1.0", "SpeedRatio=" + media.SpeedRatio.ToString("0.000", inv));
-
-                // R-рестарт
-                SendKey(Key.R);
-                await Task.Delay(300);
-                Say("шаг=рестарт(R) pos=" + Pos() + "s paused=" + paused
-                    + (viewCount == 2 && media2Ok ? " pos2=" + media2.Position.TotalSeconds.ToString("0.000", inv) : string.Empty));
-                Assert(media.Position.TotalSeconds < 1.0, "после R-рестарта позиция<1с", "pos=" + Pos() + "s");
-                if (viewCount == 2 && media2Ok)
-                {
-                    Assert(!paused && media2.Position.TotalSeconds < 1.0,
-                        "«Сначала» ставит оба вида на ноль (S131)",
-                        "paused=" + paused + ", pos2=" + media2.Position.TotalSeconds.ToString("0.000", inv) + "s");
-                }
-
-                // конец трека: MediaEnded ставит paused у конца
-                var ended = await WaitFor(() => paused && MediaQuirks.IsAtEnd(media.Position, media.NaturalDuration), TimeSpan.FromSeconds(20));
-                Say("шаг=конецТрека pos=" + Pos() + "s paused=" + paused + " duration=" + Dur());
-                Assert(ended, "MediaEnded наступил", ended ? "paused=True у конца" : "таймаут 20 с, paused=" + paused + " pos=" + Pos() + "s");
-
-                // Space на конце: quirk Play-с-конца — ветка TogglePlay должна рестартовать с нуля
-                SendKey(Key.Space);
-                await Task.Delay(300);
-                Say("шаг=Space-на-конце pos=" + Pos() + "s paused=" + paused);
-                Assert(media.Position.TotalSeconds < 1.0, "после MediaEnded+Space позиция<1с", "pos=" + Pos() + "s");
-
-                await Task.Delay(1000);
-                SendKey(Key.Space);
-                await Task.Delay(200);
-                Say("шаг=пауза-после-рестарта(Space) pos=" + Pos() + "s paused=" + paused);
-                Assert(paused, "финальный Space ставит паузу", "paused=" + paused);
+                // клавишное управление воспроизведением: старт R, пауза/плей Space, скорость 2.0
+                // слайдером по двум замерам, обратно 1.0, R-рестарт, конец трека, Space на конце
+                // и финальный Space — сегмент MediaPlaybackRegression (T111f8sr)
+                var playback = new MediaPlaybackRegression(this, mediaRegressionChecks, inv);
+                await playback.Run();
+                failures.AddRange(mediaRegressionChecks.Failures); // отказы сегмента (T111f8sr)
+                mediaRegressionChecks.Failures.Clear();
 
                 // подготовленный звук (T106b, S9, S12): на ступени 0.5 видео беззвучно, второй
                 // элемент играет 0.5/mLO5.wav и следует за временем трека; возврат на ступень 1
