@@ -7,6 +7,9 @@
 // состояние приложения и поля окна, фича читает и пишет их через ISettingsHost; устройства
 // (журнал, курсор жестов, голос, вход, приёмники удержания, листалка) фича получает напрямую
 // в конструкторе.
+// T111f8sl8 (правило о размерах файлов): тёмные стили WPF вынесены в Features/SettingsStyles.cs,
+// оформление окна (площадь, полный экран) — в Features/SettingsWindowChrome.cs; тела перенесены
+// слово в слово, публичные и внутренние методы остались обёртками прежних имён и сигнатур.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -102,11 +105,14 @@ namespace PlayerTrial
     /// и быстрой проверки сцены, счётчик позы остановки, листалка краёв — читаются в момент
     /// вызова через ISettingsHost (правка после влива: фича создаётся в конструкторе окна
     /// раньше, чем окно создаёт устройства); состояние настройки живёт в окне и читается
-    /// и пишется через ISettingsHost. Поведение не менялось: методы перенесены слово в слово.</summary>
+    /// и пишется через ISettingsHost. Поведение не менялось: методы перенесены слово в слово.
+    /// Тёмные стили и оформление окна делегированы: SettingsStyles и SettingsWindowChrome
+    /// (T111f8sl8), методы фичи — обёртки прежних имён и сигнатур.</summary>
     internal sealed class SettingsFeature : ISettingsActions
     {
         private readonly ISettingsHost host;
         private readonly ISettingsView preGame; // поверхность показа; имя прежнее — тела методов не менялись
+        private readonly SettingsWindowChrome windowChrome; // оформление окна: площадь и полный экран (T111f8sl8)
 
         // члены окна вне области, которые перенесённые тела зовут по именам: чтение в момент
         // вызова через поверхность, имена сохранены — перенесённые тела не менялись
@@ -116,12 +122,8 @@ namespace PlayerTrial
         private RitualTracker ritual { get => host.Ritual; set => host.Ritual = value; }
         private RitualTracker[] duoRitual => host.DuoRitual;
         private RitualLeader ritualLeader { get => host.RitualLeader; set => host.RitualLeader = value; }
-        private double normalMaxWidth => host.NormalMaxWidth;
-        private double normalMaxHeight => host.NormalMaxHeight;
-        private Brush RingIdle => host.RingIdle;
+        private Brush RingIdle => host.RingIdle;   // кисти тёмного стиля кнопки (SettingsStyles)
         private Brush Text => host.Text;
-        private Grid playAreaHost => host.PlayAreaHost;
-        private Grid playArea => host.PlayArea;
         private SessionJournal? journal => host.Journal;                // устройство: назначается окном, может остаться null
         private GestureController gestures => host.Gestures;            // устройство: владелец курсора, ссылка постоянная
         private VoiceController voice => host.Voice;                    // устройство: владелец голосового управления
@@ -130,23 +132,6 @@ namespace PlayerTrial
         private SceneSetupShowAccept sceneCheckAccept => host.SceneCheckAccept; // приёмник удержания быстрой проверки сцены (T110ae2)
         private StopPoseParams stopPoseParams => host.StopPoseParams;   // общие параметры счётчика позы остановки
         private EdgePager edgePager => host.EdgePager;                  // листалка краёв: удержание из настройки
-        private double MaxWidth { set => host.MaxWidth = value; }
-        private double MaxHeight { set => host.MaxHeight = value; }
-        private System.Windows.WindowStyle WindowStyle { set => host.WindowStyle = value; }
-        private System.Windows.ResizeMode ResizeMode { set => host.ResizeMode = value; }
-        private System.Windows.WindowState WindowState { set => host.WindowState = value; }
-
-        // статические поля зависимостей WPF: в окне они виделись по наследованию от Control,
-        // в фиче — свойства с теми же именами над теми же полями, тела методов не менялись
-        private DependencyProperty BackgroundProperty => Control.BackgroundProperty;
-        private DependencyProperty ForegroundProperty => Control.ForegroundProperty;
-        private DependencyProperty BorderBrushProperty => Control.BorderBrushProperty;
-        private DependencyProperty BorderThicknessProperty => Control.BorderThicknessProperty;
-        private DependencyProperty FocusVisualStyleProperty => FrameworkElement.FocusVisualStyleProperty;
-        private DependencyProperty IsMouseOverProperty => UIElement.IsMouseOverProperty;
-        private DependencyProperty OpacityProperty => UIElement.OpacityProperty;
-        private DependencyProperty IsEnabledProperty => UIElement.IsEnabledProperty;
-        private DependencyProperty TemplateProperty => Control.TemplateProperty;
         private void SetStatus(string text) => Card.SetStatus(text);
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): метод
@@ -168,50 +153,23 @@ namespace PlayerTrial
             this.host = host;
             this.preGame = preGame;
             this.cardFactory = card;
+            windowChrome = new SettingsWindowChrome(host);
         }
 
 
-        internal static Brush Frozen(Brush brush)
-        {
-            brush.Freeze();
-            return brush;
-        }
+        internal static Brush Frozen(Brush brush) => SettingsStyles.Frozen(brush); // тело в SettingsStyles (T111f8sl8)
 
         /// <summary>Размеры игровой площади в окне (T109lf): считает PlayArea.
         /// Окно не уже 1,65 к 1 — площадь равна окну; окно уже — площадь ниже и по центру
         /// по вертикали, сверху и снизу полосы цвета фона окна (фон окна и так заливает).</summary>
-        internal void ApplyPlayArea()
-        {
-            var (width, height, top) = PlayArea.Layout(playAreaHost.ActualWidth, playAreaHost.ActualHeight);
-            playArea.Width = width;
-            playArea.Height = height;
-            playArea.Margin = new Thickness(0, top, 0, 0);
-        }
+        internal void ApplyPlayArea() => windowChrome.ApplyPlayArea(); // тело в SettingsWindowChrome (T111f8sl8)
 
         /// <summary>
         /// Полный экран (specs/player/trial-fullscreen.md, контракт): при истине окно без стиля,
         /// без изменения размера, развёрнутое на максимум — закрывает экран целиком; при лжи —
         /// обычное окно: рамка и заголовок, прежние MaxWidth и MaxHeight из конструктора (S2).
         /// </summary>
-        internal void ApplyFullScreen(bool on)
-        {
-            if (on)
-            {
-                MaxWidth = double.PositiveInfinity;
-                MaxHeight = double.PositiveInfinity;
-                WindowStyle = WindowStyle.None;
-                ResizeMode = ResizeMode.NoResize;
-                WindowState = WindowState.Maximized;
-            }
-            else
-            {
-                MaxWidth = normalMaxWidth;
-                MaxHeight = normalMaxHeight;
-                WindowStyle = WindowStyle.SingleBorderWindow;
-                ResizeMode = ResizeMode.CanResize;
-                WindowState = WindowState.Normal;
-            }
-        }
+        internal void ApplyFullScreen(bool on) => windowChrome.ApplyFullScreen(on); // тело в SettingsWindowChrome (T111f8sl8)
 
         /// <summary>
         /// Тёмный стиль кнопки (S23, аудит 2026-11-23): фон RingIdle и светлая подпись всегда;
@@ -220,55 +178,7 @@ namespace PlayerTrial
         /// Отключённая кнопка тускнеет (bg Opacity 0.4). Шаблон построен кодом (FrameworkElementFactory),
         /// регистрируется как умолчание окна: Resources.Add(typeof(Button), ...).
         /// </summary>
-        internal Style CreateDarkButtonStyle()
-        {
-            var style = new Style(typeof(Button));
-            style.Setters.Add(new Setter(BackgroundProperty, RingIdle));
-            style.Setters.Add(new Setter(ForegroundProperty, Text));
-            style.Setters.Add(new Setter(BorderBrushProperty, new SolidColorBrush(Color.FromRgb(0x3a, 0x3d, 0x47))));
-            style.Setters.Add(new Setter(BorderThicknessProperty, new Thickness(1)));
-            style.Setters.Add(new Setter(FocusVisualStyleProperty, null));
-
-            var grid = new FrameworkElementFactory(typeof(Grid));
-
-            var bg = new FrameworkElementFactory(typeof(Border), "bg");
-            bg.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
-            bg.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Control.BorderBrushProperty));
-            bg.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Control.BorderThicknessProperty));
-            bg.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
-            grid.AppendChild(bg);
-
-            var hover = new FrameworkElementFactory(typeof(Border), "hover");
-            hover.SetValue(Border.BackgroundProperty, Brushes.White);
-            hover.SetValue(Border.OpacityProperty, 0.0);
-            hover.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
-            hover.SetValue(Border.IsHitTestVisibleProperty, false);
-            grid.AppendChild(hover);
-
-            var content = new FrameworkElementFactory(typeof(ContentPresenter));
-            content.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            content.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-            grid.AppendChild(content);
-
-            var template = new ControlTemplate(typeof(Button)) { VisualTree = grid };
-
-            // S23: сеттеры с TargetName допустимы только в Template.Triggers, не в Style.Triggers
-            var over = new Trigger { Property = IsMouseOverProperty, Value = true };
-            over.Setters.Add(new Setter(OpacityProperty, 0.12, "hover"));
-            template.Triggers.Add(over);
-
-            var pressed = new Trigger { Property = Button.IsPressedProperty, Value = true };
-            pressed.Setters.Add(new Setter(OpacityProperty, 0.24, "hover"));
-            template.Triggers.Add(pressed);
-
-            var disabled = new Trigger { Property = IsEnabledProperty, Value = false };
-            disabled.Setters.Add(new Setter(OpacityProperty, 0.4, "bg"));
-            template.Triggers.Add(disabled);
-
-            style.Setters.Add(new Setter(TemplateProperty, template));
-
-            return style;
-        }
+        internal Style CreateDarkButtonStyle() => SettingsStyles.CreateDarkButtonStyle(RingIdle, Text); // тело в SettingsStyles (T111f8sl8)
 
         /// <summary>
         /// Тёмный стиль ComboBox (E32, 2026-11-23): полный шаблон по образцу Aero2 —
@@ -280,87 +190,7 @@ namespace PlayerTrial
         /// отключённый бокс Opacity 0.5. Список: dropDownBorder #FF1B1C22, радиус 4,
         /// отступ сверху 2. Регистрируется как умолчание окна: Resources.Add(typeof(ComboBox), ...).
         /// </summary>
-        internal static Style CreateDarkComboBoxStyle()
-        {
-            const string xaml = @"
-<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
-       xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
-       TargetType='ComboBox'>
-  <Setter Property='Background' Value='#FF2A2C34' />
-  <Setter Property='Foreground' Value='#FFE6E6EA' />
-  <Setter Property='BorderBrush' Value='#FF3A3D47' />
-  <Setter Property='BorderThickness' Value='1' />
-  <Setter Property='Padding' Value='8,2,4,2' />
-  <Setter Property='SnapsToDevicePixels' Value='True' />
-  <Setter Property='Template'>
-    <Setter.Value>
-      <ControlTemplate TargetType='ComboBox'>
-        <Grid x:Name='templateRoot' SnapsToDevicePixels='True'>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width='*' />
-            <ColumnDefinition Width='32' />
-          </Grid.ColumnDefinitions>
-          <ToggleButton x:Name='toggleButton' Grid.ColumnSpan='2'
-                        Background='{TemplateBinding Background}'
-                        BorderBrush='{TemplateBinding BorderBrush}'
-                        BorderThickness='{TemplateBinding BorderThickness}'
-                        Focusable='False' ClickMode='Press'
-                        IsChecked='{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}'>
-            <ToggleButton.Template>
-              <ControlTemplate TargetType='ToggleButton'>
-                <Border x:Name='border' Background='{TemplateBinding Background}'
-                        BorderBrush='{TemplateBinding BorderBrush}'
-                        BorderThickness='{TemplateBinding BorderThickness}'
-                        CornerRadius='3' SnapsToDevicePixels='True'>
-                  <Path Data='M 0 0 L 4 4 L 8 0 Z' Fill='{TemplateBinding Foreground}'
-                        HorizontalAlignment='Right' VerticalAlignment='Center'
-                        Margin='0,0,10,0' IsHitTestVisible='False' />
-                </Border>
-                <ControlTemplate.Triggers>
-                  <Trigger Property='IsMouseOver' Value='True'>
-                    <Setter TargetName='border' Property='BorderBrush' Value='#FF5FB3F8' />
-                  </Trigger>
-                  <Trigger Property='IsChecked' Value='True'>
-                    <Setter TargetName='border' Property='BorderBrush' Value='#FF5FB3F8' />
-                  </Trigger>
-                </ControlTemplate.Triggers>
-              </ControlTemplate>
-            </ToggleButton.Template>
-          </ToggleButton>
-          <ContentPresenter x:Name='contentPresenter' Grid.Column='0'
-                            Content='{TemplateBinding SelectionBoxItem}'
-                            ContentTemplate='{TemplateBinding SelectionBoxItemTemplate}'
-                            ContentTemplateSelector='{TemplateBinding ItemTemplateSelector}'
-                            ContentStringFormat='{TemplateBinding SelectionBoxItemStringFormat}'
-                            Margin='{TemplateBinding Padding}'
-                            HorizontalAlignment='Left' VerticalAlignment='Center'
-                            IsHitTestVisible='False' />
-          <Popup x:Name='PART_Popup' AllowsTransparency='True' Focusable='False'
-                 IsOpen='{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}'
-                 Placement='Bottom' PopupAnimation='Fade'>
-            <Border x:Name='dropDownBorder' Background='#FF1B1C22' BorderBrush='#FF3A3D47'
-                    BorderThickness='1' CornerRadius='4' Margin='0,2,0,0'
-                    MaxHeight='{TemplateBinding MaxDropDownHeight}'
-                    MinWidth='{Binding ActualWidth, ElementName=templateRoot}'
-                    SnapsToDevicePixels='True'>
-              <ScrollViewer Margin='2' VerticalScrollBarVisibility='Auto'
-                            HorizontalScrollBarVisibility='Auto' SnapsToDevicePixels='True'>
-                <ItemsPresenter KeyboardNavigation.DirectionalNavigation='Contained' />
-              </ScrollViewer>
-            </Border>
-          </Popup>
-        </Grid>
-        <ControlTemplate.Triggers>
-          <Trigger Property='IsEnabled' Value='False'>
-            <Setter Property='Opacity' Value='0.5' />
-          </Trigger>
-        </ControlTemplate.Triggers>
-      </ControlTemplate>
-    </Setter.Value>
-  </Setter>
-</Style>";
-            return (Style)System.Windows.Markup.XamlReader.Parse(xaml);
-        }
+        internal static Style CreateDarkComboBoxStyle() => SettingsStyles.CreateDarkComboBoxStyle(); // тело в SettingsStyles (T111f8sl8)
 
         /// <summary>
         /// Тёмный стиль ComboBoxItem (E32, 2026-11-23): пункты выпадающего списка — фон
@@ -369,40 +199,7 @@ namespace PlayerTrial
         /// BorderBrush от шаблона) + ContentPresenter с отступом 10,6. Вторая XAML-строка,
         /// регистрируется как умолчание окна: Resources.Add(typeof(ComboBoxItem), ...).
         /// </summary>
-        internal static Style CreateDarkComboBoxItemStyle()
-        {
-            const string xaml = @"
-<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
-       xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
-       TargetType='ComboBoxItem'>
-  <Setter Property='Background' Value='#FF1B1C22' />
-  <Setter Property='Foreground' Value='#FFE6E6EA' />
-  <Setter Property='SnapsToDevicePixels' Value='True' />
-  <Setter Property='Template'>
-    <Setter.Value>
-      <ControlTemplate TargetType='ComboBoxItem'>
-        <Border x:Name='bd' Background='{TemplateBinding Background}'
-                BorderBrush='{TemplateBinding BorderBrush}' SnapsToDevicePixels='True'>
-          <ContentPresenter Margin='10,6' HorizontalAlignment='Left' VerticalAlignment='Center' />
-        </Border>
-        <ControlTemplate.Triggers>
-          <Trigger Property='IsMouseOver' Value='True'>
-            <Setter TargetName='bd' Property='Background' Value='#FF2F323C' />
-          </Trigger>
-          <Trigger Property='IsSelected' Value='True'>
-            <Setter TargetName='bd' Property='Background' Value='#FF42A5F5' />
-            <Setter Property='Foreground' Value='#FF101114' />
-          </Trigger>
-          <Trigger Property='IsEnabled' Value='False'>
-            <Setter Property='Opacity' Value='0.5' />
-          </Trigger>
-        </ControlTemplate.Triggers>
-      </ControlTemplate>
-    </Setter.Value>
-  </Setter>
-</Style>";
-            return (Style)System.Windows.Markup.XamlReader.Parse(xaml);
-        }
+        internal static Style CreateDarkComboBoxItemStyle() => SettingsStyles.CreateDarkComboBoxItemStyle(); // тело в SettingsStyles (T111f8sl8)
 
         /// <summary>Применение настройки удержания и включателей способов (specs/player/
         /// trial-settings.md, S3, T110ae2; specs/player/trial-gesture-menu-confirmation.md, S156,
