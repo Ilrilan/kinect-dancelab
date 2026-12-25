@@ -58,7 +58,7 @@ namespace DanceLab.View.Tests
             {
                 DemoProfilesInto(chrome);
                 chrome.Show(PreGameScreen.SceneSetup);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
+                chrome.SetSceneSetupStep(SceneSetupStep.Ready);
             });
 
             AssertFieldFits(layout, "Полная настройка: готовность");
@@ -76,7 +76,7 @@ namespace DanceLab.View.Tests
             {
                 DemoProfilesInto(chrome);
                 chrome.Show(PreGameScreen.SceneSetup);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
+                chrome.SetSceneSetupStep(SceneSetupStep.AccuracyLow);
             });
 
             AssertFieldFits(layout, "Полная настройка: точность низка");

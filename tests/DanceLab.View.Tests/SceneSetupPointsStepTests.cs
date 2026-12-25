@@ -141,7 +141,7 @@ namespace DanceLab.View.Tests
     /// <summary>Подставной вид для шага показов точек: собирает вызовы показа полной настройки.</summary>
     internal sealed class PointsStepView : ISceneSetupView
     {
-        public readonly List<PreGameChrome.SceneSetupStep> Steps = new();
+        public readonly List<SceneSetupStep> Steps = new();
         public readonly List<string> Hints = new();
         public readonly List<(int Shown, int Total)> Counters = new();
         public readonly List<string> PassLines = new();
@@ -156,7 +156,7 @@ namespace DanceLab.View.Tests
         public PreGameScreen CurrentScreen { get; set; } = PreGameScreen.SceneSetup;
         public SceneCanvas Scene3dCanvas => null!;
         public void ResetSetupDiagonal() => ResetSetupDiagonalCalls++;
-        public void SetSceneSetupStep(PreGameChrome.SceneSetupStep step) => Steps.Add(step);
+        public void SetSceneSetupStep(SceneSetupStep step) => Steps.Add(step);
         public void SetSceneSetupHint(string text) => Hints.Add(text);
         public void SetSceneSetupCounter(int shown, int total) => Counters.Add((shown, total));
         public void SetSceneSetupPassLine(string text) => PassLines.Add(text);

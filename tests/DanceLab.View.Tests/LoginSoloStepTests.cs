@@ -12,7 +12,7 @@ using DanceLab.Core.Profiles;
 using DanceLab.Core.Settings;
 using DanceLab.Player;
 using Xunit;
-using DuoSlotButtons = DanceLab.Player.PreGameChrome.DuoSlotButtons;
+using DuoSlotButtons = DanceLab.Player.DuoSlotButtons;
 
 namespace DanceLab.View.Tests
 {

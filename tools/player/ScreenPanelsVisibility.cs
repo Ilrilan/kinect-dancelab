@@ -53,7 +53,7 @@ namespace DanceLab.Player
 
         /// <summary>Ставит видимости панелей по экрану; слой точек и верхняя строка показаны
         /// только на «Полной настройке сцены» на шаге точек.</summary>
-        public void Show(PreGameScreen screen, PreGameChrome.SceneSetupStep sceneSetupStep)
+        public void Show(PreGameScreen screen, SceneSetupStep sceneSetupStep)
         {
             loginScreen.Visibility = screen == PreGameScreen.Login ? Visibility.Visible : Visibility.Collapsed;
             measuresScreen.Visibility = screen == PreGameScreen.Measures ? Visibility.Visible : Visibility.Collapsed;
@@ -64,9 +64,9 @@ namespace DanceLab.Player
             scene3dScreen.Visibility = screen == PreGameScreen.Scene3d ? Visibility.Visible : Visibility.Collapsed;
             sceneParamsTable.Visibility = screen == PreGameScreen.SceneParams ? Visibility.Visible : Visibility.Collapsed;
             sceneSetupPointsLayer.Visibility = screen == PreGameScreen.SceneSetup
-                && sceneSetupStep == PreGameChrome.SceneSetupStep.Points ? Visibility.Visible : Visibility.Hidden;
+                && sceneSetupStep == SceneSetupStep.Points ? Visibility.Visible : Visibility.Hidden;
             sceneSetupTopStrip.Visibility = screen == PreGameScreen.SceneSetup
-                && sceneSetupStep == PreGameChrome.SceneSetupStep.Points ? Visibility.Visible : Visibility.Hidden;
+                && sceneSetupStep == SceneSetupStep.Points ? Visibility.Visible : Visibility.Hidden;
         }
     }
 }

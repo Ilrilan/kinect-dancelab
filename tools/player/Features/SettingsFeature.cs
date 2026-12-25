@@ -265,16 +265,16 @@ namespace DanceLab.Player
         /// способа сказать «да» (TuningSettings.HasConfirmMethod), настройки не меняются и не
         /// сохраняются — на экране настроек вместо сообщения о сохранении показывается ошибка
         /// контракта, до следующего успешного нажатия.</summary>
-        internal void ApplyMethodToggle(PreGameChrome.SettingsMethod method, bool value)
+        internal void ApplyMethodToggle(SettingsMethod method, bool value)
         {
             var next = method switch
             {
-                PreGameChrome.SettingsMethod.Nod => new TuningSettings(tuning.HoldSec, nod: value, shake: tuning.Shake, sideArm: tuning.SideArm, foot: tuning.Foot, cursorHold: tuning.CursorHold, voice: tuning.Voice),
-                PreGameChrome.SettingsMethod.Shake => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: value, sideArm: tuning.SideArm, foot: tuning.Foot, cursorHold: tuning.CursorHold, voice: tuning.Voice),
-                PreGameChrome.SettingsMethod.SideArm => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: tuning.Shake, sideArm: value, foot: tuning.Foot, cursorHold: tuning.CursorHold, voice: tuning.Voice),
-                PreGameChrome.SettingsMethod.Foot => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: tuning.Shake, sideArm: tuning.SideArm, foot: value, cursorHold: tuning.CursorHold, voice: tuning.Voice),
-                PreGameChrome.SettingsMethod.CursorHold => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: tuning.Shake, sideArm: tuning.SideArm, foot: tuning.Foot, cursorHold: value, voice: tuning.Voice),
-                PreGameChrome.SettingsMethod.Voice => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: tuning.Shake, sideArm: tuning.SideArm, foot: tuning.Foot, cursorHold: tuning.CursorHold, voice: value),
+                SettingsMethod.Nod => new TuningSettings(tuning.HoldSec, nod: value, shake: tuning.Shake, sideArm: tuning.SideArm, foot: tuning.Foot, cursorHold: tuning.CursorHold, voice: tuning.Voice),
+                SettingsMethod.Shake => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: value, sideArm: tuning.SideArm, foot: tuning.Foot, cursorHold: tuning.CursorHold, voice: tuning.Voice),
+                SettingsMethod.SideArm => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: tuning.Shake, sideArm: value, foot: tuning.Foot, cursorHold: tuning.CursorHold, voice: tuning.Voice),
+                SettingsMethod.Foot => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: tuning.Shake, sideArm: tuning.SideArm, foot: value, cursorHold: tuning.CursorHold, voice: tuning.Voice),
+                SettingsMethod.CursorHold => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: tuning.Shake, sideArm: tuning.SideArm, foot: tuning.Foot, cursorHold: value, voice: tuning.Voice),
+                SettingsMethod.Voice => new TuningSettings(tuning.HoldSec, nod: tuning.Nod, shake: tuning.Shake, sideArm: tuning.SideArm, foot: tuning.Foot, cursorHold: tuning.CursorHold, voice: value),
                 _ => tuning
             };
 

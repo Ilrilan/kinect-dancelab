@@ -43,7 +43,7 @@ namespace DanceLab.View.Tests
                 var b = new Bundle();
                 var visibility = b.Build();
 
-                visibility.Show(PreGameScreen.Login, PreGameChrome.SceneSetupStep.Diagonal);
+                visibility.Show(PreGameScreen.Login, SceneSetupStep.Diagonal);
 
                 Assert.Equal(Visibility.Visible, b.Login.Visibility);
                 Assert.Equal(Visibility.Collapsed, b.Measures.Visibility);
@@ -62,7 +62,7 @@ namespace DanceLab.View.Tests
                 var b = new Bundle();
                 var visibility = b.Build();
 
-                visibility.Show(PreGameScreen.Measures, PreGameChrome.SceneSetupStep.Diagonal);
+                visibility.Show(PreGameScreen.Measures, SceneSetupStep.Diagonal);
 
                 Assert.Equal(Visibility.Visible, b.Measures.Visibility);
                 Assert.Equal(Visibility.Collapsed, b.Login.Visibility);
@@ -80,7 +80,7 @@ namespace DanceLab.View.Tests
                 var b = new Bundle();
                 var visibility = b.Build();
 
-                visibility.Show(PreGameScreen.SceneSetup, PreGameChrome.SceneSetupStep.Points);
+                visibility.Show(PreGameScreen.SceneSetup, SceneSetupStep.Points);
 
                 Assert.Equal(Visibility.Visible, b.SceneSetup.Visibility);
                 Assert.Equal(Visibility.Visible, b.Points.Visibility);
@@ -99,7 +99,7 @@ namespace DanceLab.View.Tests
                 var b = new Bundle();
                 var visibility = b.Build();
 
-                visibility.Show(PreGameScreen.SceneSetup, PreGameChrome.SceneSetupStep.Diagonal);
+                visibility.Show(PreGameScreen.SceneSetup, SceneSetupStep.Diagonal);
 
                 Assert.Equal(Visibility.Visible, b.SceneSetup.Visibility);
                 Assert.Equal(Visibility.Hidden, b.Points.Visibility);
@@ -116,7 +116,7 @@ namespace DanceLab.View.Tests
                 var b = new Bundle();
                 var visibility = b.Build();
 
-                visibility.Show(PreGameScreen.Menu, PreGameChrome.SceneSetupStep.Diagonal);
+                visibility.Show(PreGameScreen.Menu, SceneSetupStep.Diagonal);
 
                 Assert.Equal(Visibility.Collapsed, b.Login.Visibility);
                 Assert.Equal(Visibility.Collapsed, b.Measures.Visibility);

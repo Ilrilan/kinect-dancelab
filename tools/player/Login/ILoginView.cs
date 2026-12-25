@@ -4,7 +4,7 @@
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
-using DuoSlotButtons = DanceLab.Player.PreGameChrome.DuoSlotButtons;
+using DuoSlotButtons = DanceLab.Player.DuoSlotButtons;
 
 namespace DanceLab.Player
 {

@@ -89,8 +89,8 @@ namespace DanceLab.View.Tests
                 chrome.Show(PreGameScreen.Login);
                 chrome.SetLoginDuo(true);
                 chrome.SetRitualDuo("Заголовок", "Пояснение", "Слева", 0.5,
-                    PreGameChrome.DuoSlotButtons.Confirm, "Справа", 0.5,
-                    PreGameChrome.DuoSlotButtons.Choose, playVisible: false);
+                    DuoSlotButtons.Confirm, "Справа", 0.5,
+                    DuoSlotButtons.Choose, playVisible: false);
                 AssertCommand(LoginScreenProbe.DuoSideButton(chrome, 0, "Это я")!, Targets.DuoSlotAccept("Left"));
                 AssertCommand(LoginScreenProbe.DuoSideButton(chrome, 0, "Выбрать профиль")!, Targets.DuoSlotProfile("Left"));
                 AssertCommand(LoginScreenProbe.DuoSideButton(chrome, 1, "Выбрать профиль")!, Targets.DuoSlotProfile("Right"));
@@ -109,8 +109,8 @@ namespace DanceLab.View.Tests
                 chrome.Show(PreGameScreen.Login);
                 chrome.SetLoginDuo(true);
                 chrome.SetRitualDuo("Заголовок", "Пояснение", "Слева", 0.5,
-                    PreGameChrome.DuoSlotButtons.Solo, "Справа", 0.5,
-                    PreGameChrome.DuoSlotButtons.Solo, playVisible: true);
+                    DuoSlotButtons.Solo, "Справа", 0.5,
+                    DuoSlotButtons.Solo, playVisible: true);
                 AssertCommand(chrome.LoginDuoPlayButton!, Targets.DuoPlay);
                 AssertCommand(chrome.LoginDuoLeftSoloButton!, Targets.DuoSolo("Left"));
                 AssertCommand(LoginScreenProbe.DuoSideButton(chrome, 1, "Войти одному")!, Targets.DuoSolo("Right"));

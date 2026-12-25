@@ -55,7 +55,7 @@ namespace DanceLab.Player
             window.DriveGestures(GestureDemo.Shake(0.10), 9);
             window.DriveGestures(GestureDemo.Shake(-0.10), 9);
             checks.Assert(window.sceneSetupState.Stage == SceneSetupStage.Done
-                    && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Done
+                    && window.preGame.SetupStep == SceneSetupStep.Done
                     && window.preGame.SceneSetupHintText == "Сцена сохранена как есть"
                     && !double.IsNaN(window.scene.CheckErrorM),
                 "покачивание на «Точность низка» сохраняет сцену как есть",
@@ -88,7 +88,7 @@ namespace DanceLab.Player
             window.DriveGestures(GestureDemo.WithSideArm(
                 window.GesturePointAt(window.shell.ActualWidth / 2.0, window.shell.ActualHeight / 2.0), 90.0), 20);
             checks.Assert(window.sceneSetupState.Stage == SceneSetupStage.AccuracyLow
-                    && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.AccuracyLow,
+                    && window.preGame.SetupStep == SceneSetupStep.AccuracyLow,
                 "вторая рука без кнопки в первые 1,5 с «Точность низка» ничего не делает (S152, T110ah2b)",
                 "stage=" + window.sceneSetupState.Stage + ", step=" + window.preGame.SetupStep);
             for (var ticks = 0; ticks < 36; ticks++)
@@ -99,7 +99,7 @@ namespace DanceLab.Player
             window.DriveGestures(GestureDemo.Stance(), 26); // рука вниз: новое выдвижение взводится
             window.DriveGestures(GestureDemo.WithSideArm(
                 window.GesturePointAt(window.shell.ActualWidth / 2.0, window.shell.ActualHeight / 2.0), 90.0), 20);
-            checks.Assert(window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready
+            checks.Assert(window.preGame.SetupStep == SceneSetupStep.Ready
                     && window.preGame.SceneSetupHintText == SceneSetupTexts.SceneSetupHintReady,
                 "вторая рука после задержки выполняет «Повторить настройку»: шаг готовности (S152, T110ah2b)",
                 "step=" + window.preGame.SetupStep + ", hint=«" + window.preGame.SceneSetupHintText + "»");
@@ -115,7 +115,7 @@ namespace DanceLab.Player
                 window.voice.FeedFixture(net, net.Length); // команда придёт в поток окна через очередь диспетчера
                 var kept = await MainWindow.WaitFor(() => window.sceneSetupState.Stage == SceneSetupStage.Done,
                     TimeSpan.FromSeconds(3));
-                checks.Assert(kept && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Done
+                checks.Assert(kept && window.preGame.SetupStep == SceneSetupStep.Done
                         && window.preGame.SceneSetupHintText == "Сцена сохранена как есть",
                     "голос «нет» на «Точность низка» сохраняет сцену как есть",
                     "stage=" + window.sceneSetupState.Stage + ", hint=«" + window.preGame.SceneSetupHintText + "»");
@@ -139,7 +139,7 @@ namespace DanceLab.Player
                 var da = MainWindow.ReadWavPcm16(accuracyDaFixture);
                 window.voice.FeedFixture(da, da.Length); // команда придёт в поток окна через очередь диспетчера
                 var voiceRestart = await MainWindow.WaitFor(
-                    () => window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready, TimeSpan.FromSeconds(3));
+                    () => window.preGame.SetupStep == SceneSetupStep.Ready, TimeSpan.FromSeconds(3));
                 checks.Assert(voiceRestart && window.sceneSetupState.Stage == SceneSetupStage.Ready
                         && window.preGame.SceneSetupHintText == SceneSetupTexts.SceneSetupHintReady,
                     "голос «да» на «Точность низка» повторяет настройку: шаг готовности",
@@ -203,7 +203,7 @@ namespace DanceLab.Player
             // шапка с «Нет» и «Повторить показ» — четыре; полоса строит RebuildSceneSetup
             window.StartSceneSetup();
             window.shell.UpdateLayout();
-            window.preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry);
+            window.preGame.SetSceneSetupStep(SceneSetupStep.Retry);
             window.shell.UpdateLayout();
             ui.AssertScreenFits("полная настройка: повтор показа");
             checks.Assert(window.CollectGestureTargets(window.preGame.GestureRoot!).Count == 4,
@@ -226,12 +226,12 @@ namespace DanceLab.Player
                 checks.Assert(daNext != null, "«Дальше ›» шага диагонали для голоса «да» найдена",
                     "screen=" + window.preGame.CurrentScreen);
                 daNext!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                checks.Assert(window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready,
+                checks.Assert(window.preGame.SetupStep == SceneSetupStep.Ready,
                     "вход для голоса «да» открыт шаг готовности", "step=" + window.preGame.SetupStep);
                 var da = MainWindow.ReadWavPcm16(readyDaFixture);
                 window.voice.FeedFixture(da, da.Length); // команда придёт в поток окна через очередь диспетчера
                 var voiceReady = await MainWindow.WaitFor(
-                    () => window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Points, TimeSpan.FromSeconds(3));
+                    () => window.preGame.SetupStep == SceneSetupStep.Points, TimeSpan.FromSeconds(3));
                 checks.Assert(voiceReady && window.preGame.SceneSetupCounterText == "1 из 5"
                         && window.preGame.SceneSetupPassLineText == "Круг 1 из 2 · центр",
                     "голос «да» на шаге готовности нажимает «Готов»: шаг показов открыт",

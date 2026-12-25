@@ -40,7 +40,7 @@ namespace DanceLab.Player
 
         internal ConfirmMethods MethodsMask() => settingsFeature.MethodsMask(); // internal: WindowSettingsLoader (T111f8mw3)
 
-        private void ApplyMethodToggle(PreGameChrome.SettingsMethod method, bool value) => settingsFeature.ApplyMethodToggle(method, value);
+        private void ApplyMethodToggle(SettingsMethod method, bool value) => settingsFeature.ApplyMethodToggle(method, value);
 
         // Поверхность окна ISettingsHost: явные реализации ведут к существующим членам окна.
         TuningSettings ISettingsHost.Tuning { get => settingsState.Tuning; set => settingsState.Tuning = value; }

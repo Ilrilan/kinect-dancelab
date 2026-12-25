@@ -51,7 +51,7 @@ namespace DanceLab.Player
             checks.Assert(window.sceneSetupState.Aims.Count == 5
                     && window.sceneSetupState.Stage == SceneSetupStage.Place
                     && window.sceneSetupState.Place == SceneSetupPlace.Left
-                    && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Place
+                    && window.preGame.SetupStep == SceneSetupStep.Place
                     && window.preGame.SceneSetupPlaceTitleText == SceneSetupTexts.SceneSetupPlaceTitleLeft,
                 "после пяти показов центра открыт шаг места «Сместитесь на шаг влево»",
                 "показов=" + window.sceneSetupState.Aims.Count.ToString(inv)
@@ -171,7 +171,7 @@ namespace DanceLab.Player
             SetupDrivePass(0.0, -0.60);
             checks.Assert(window.sceneSetupState.Aims.Count == 15
                     && window.sceneSetupState.Stage == SceneSetupStage.Done
-                    && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Done
+                    && window.preGame.SetupStep == SceneSetupStep.Done
                     && window.preGame.SceneSetupDoneButton != null
                     && window.preGame.SceneSetupHintText == "Сцена настроена"
                     && window.preGame.SceneSetupResultText.StartsWith("Среднее смещение", StringComparison.Ordinal),

@@ -45,7 +45,7 @@ namespace DanceLab.Player
             window.preGame.Show(PreGameScreen.Settings);
             window.shell.UpdateLayout();
             checks.Assert(window.preGame.SettingsPage == 1
-                    && window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod) == null
+                    && window.preGame.SettingsMethodButton(SettingsMethod.Nod) == null
                     && window.preGame.SettingsMethodsForwardButton != null,
                 "экран «Настройки» открыт на странице удержания, «›» ведёт к способам",
                 "страница=" + window.preGame.SettingsPage + ", «›»=" + (window.preGame.SettingsMethodsForwardButton != null));
@@ -60,7 +60,7 @@ namespace DanceLab.Player
 
             // нажатие выключает кивок: маска контроллера ложь, файл настройки пишет nod:false,
             // подсказка без «Кивок: да» (S156, T156)
-            window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.preGame.SettingsMethodButton(SettingsMethod.Nod)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.shell.UpdateLayout();
             checks.Assert(!window.gestures.Methods.Nod && window.gestures.Methods.Shake && window.gestures.Methods.SideArm
                     && window.gestures.Methods.Foot && window.gestures.Methods.CursorHold
@@ -75,7 +75,7 @@ namespace DanceLab.Player
                 "подсказка=" + window.preGame.StatusLineText);
 
             // обратное нажатие возвращает кивок (S156, T156)
-            window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.preGame.SettingsMethodButton(SettingsMethod.Nod)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.shell.UpdateLayout();
             checks.Assert(window.gestures.Methods.Nod && window.preGame.StatusLineText == GestureHints.GestureHintBand,
                 "обратное нажатие включило кивок: маска и подсказка прежние",
@@ -84,10 +84,10 @@ namespace DanceLab.Player
             // попытка выключить все способы «да»: кивок, вторая рука, нога, удержание
             // применяются, на последнем (голос) экран показывает ошибку и настройки
             // не меняются — голос остаётся включённым (S156, T156)
-            window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.SideArm)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Foot)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.CursorHold)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.preGame.SettingsMethodButton(SettingsMethod.Nod)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.preGame.SettingsMethodButton(SettingsMethod.SideArm)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.preGame.SettingsMethodButton(SettingsMethod.Foot)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.preGame.SettingsMethodButton(SettingsMethod.CursorHold)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.shell.UpdateLayout();
             checks.Assert(!window.gestures.Methods.Nod && !window.gestures.Methods.SideArm && !window.gestures.Methods.Foot
                     && !window.gestures.Methods.CursorHold && window.gestures.Methods.Shake
@@ -96,7 +96,7 @@ namespace DanceLab.Player
                 "Nod=" + window.gestures.Methods.Nod + ", SideArm=" + window.gestures.Methods.SideArm
                 + ", Foot=" + window.gestures.Methods.Foot + ", CursorHold=" + window.gestures.Methods.CursorHold
                 + ", ошибка=" + window.preGame.SettingsErrorText);
-            window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Voice)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.preGame.SettingsMethodButton(SettingsMethod.Voice)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.shell.UpdateLayout();
             checks.Assert(window.preGame.SettingsErrorText == PreGameChrome.SettingsConfirmMethodsError
                     && window.settingsState.Tuning.Voice // голос остаётся включённым: прежний набор в настройках
@@ -108,10 +108,10 @@ namespace DanceLab.Player
                 + ", голос=" + window.settingsState.Tuning.Voice + ", файл.голос=" + TuningStore.Load(window.settingsState.TuningPath).Voice);
 
             // включатели возвращаются: кивок, вторая рука, нога, удержание; ошибка сброшена
-            window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.SideArm)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Foot)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.CursorHold)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            window.preGame.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.preGame.SettingsMethodButton(SettingsMethod.SideArm)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.preGame.SettingsMethodButton(SettingsMethod.Foot)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.preGame.SettingsMethodButton(SettingsMethod.CursorHold)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.preGame.SettingsMethodButton(SettingsMethod.Nod)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.shell.UpdateLayout();
             checks.Assert(window.gestures.Methods.Nod && window.gestures.Methods.SideArm && window.gestures.Methods.Foot
                     && window.gestures.Methods.CursorHold && window.gestures.Methods.Shake && window.settingsState.Tuning.Voice

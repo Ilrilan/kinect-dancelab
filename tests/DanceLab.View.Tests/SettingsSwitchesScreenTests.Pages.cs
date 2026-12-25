@@ -50,7 +50,7 @@ namespace DanceLab.View.Tests
                 // экран открывается на первой странице: удержание, включателей нет (S156, T156)
                 chrome.Show(PreGameScreen.Settings);
                 Assert.Equal(1, chrome.SettingsPage);
-                Assert.Null(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod));
+                Assert.Null(chrome.SettingsMethodButton(SettingsMethod.Nod));
                 Assert.NotNull(chrome.SettingsMinusButton);
                 Assert.NotNull(chrome.SettingsPlusButton);
 
@@ -72,25 +72,25 @@ namespace DanceLab.View.Tests
                 // T111f5d2h): как их читает PointerInput (FlowDecl.GetKind/GetTarget); все
                 // способы включены, обе цели «Off»
                 Assert.Equal(CommandKind.Press,
-                    FlowDecl.GetKind(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!));
+                    FlowDecl.GetKind(chrome.SettingsMethodButton(SettingsMethod.Nod)!));
                 Assert.Equal(Targets.SettingsMethodToggle("NodOff"),
-                    FlowDecl.GetTarget(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!));
+                    FlowDecl.GetTarget(chrome.SettingsMethodButton(SettingsMethod.Nod)!));
                 Assert.Equal(CommandKind.Press,
-                    FlowDecl.GetKind(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Voice)!));
+                    FlowDecl.GetKind(chrome.SettingsMethodButton(SettingsMethod.Voice)!));
                 Assert.Equal(Targets.SettingsMethodToggle("VoiceOff"),
-                    FlowDecl.GetTarget(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Voice)!));
+                    FlowDecl.GetTarget(chrome.SettingsMethodButton(SettingsMethod.Voice)!));
 
                 // окно применяет (SetTuning): тексты кнопок обновляются, страница сохраняется
                 chrome.SetTuning(new TuningSettings(2.5, nod: false, shake: true, sideArm: true, foot: true, cursorHold: true, voice: false));
                 Assert.Equal(2, chrome.SettingsPage);
-                Assert.Equal("выкл", ButtonText(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!));
-                Assert.Equal("вкл", ButtonText(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Shake)!));
-                Assert.Equal("выкл", ButtonText(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Voice)!));
+                Assert.Equal("выкл", ButtonText(chrome.SettingsMethodButton(SettingsMethod.Nod)!));
+                Assert.Equal("вкл", ButtonText(chrome.SettingsMethodButton(SettingsMethod.Shake)!));
+                Assert.Equal("выкл", ButtonText(chrome.SettingsMethodButton(SettingsMethod.Voice)!));
 
                 // «‹» возвращает страницу удержания: включателей нет, «−»/«+» на месте
                 chrome.ShowHoldPage(); // действие таблицы: страница удержания (T111f5d2h)
                 Assert.Equal(1, chrome.SettingsPage);
-                Assert.Null(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod));
+                Assert.Null(chrome.SettingsMethodButton(SettingsMethod.Nod));
                 Assert.NotNull(chrome.SettingsMinusButton);
                 Assert.NotNull(chrome.SettingsPlusButton);
 

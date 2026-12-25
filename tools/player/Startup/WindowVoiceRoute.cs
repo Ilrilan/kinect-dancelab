@@ -33,7 +33,7 @@ namespace DanceLab.Player
         {
             var records = window.stage == Stage.PreGame && window.preGame.CurrentScreen == PreGameScreen.Records;
             var record = window.stage == Stage.PreGame && window.preGame.CurrentScreen == PreGameScreen.Record;
-            var profile = window.stage == Stage.PreGame && PreGameChrome.IsProfileScreen(window.preGame.CurrentScreen);
+            var profile = window.stage == Stage.PreGame && ProfilesLibrary.IsProfileScreen(window.preGame.CurrentScreen);
             // листание голосом (T110x2, T110y3a): на листаемом экране до игры зовёт TurnPage;
             // на паузе при открытом экране положений листание ушла в таблицу (PageNext/PagePrev
             // ступени Play, T111f3b2); на «Ракурсах эталона» и в меню паузы, как и вне листаемых

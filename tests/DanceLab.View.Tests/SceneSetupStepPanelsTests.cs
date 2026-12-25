@@ -27,7 +27,7 @@ namespace DanceLab.View.Tests
             {
                 var panels = MakePanels();
                 SceneSetupStepPanels.Apply(panels.pair, panels.place, panels.low, panels.frame,
-                    PreGameChrome.SceneSetupStep.Diagonal);
+                    SceneSetupStep.Diagonal);
                 Assert.Equal(Visibility.Visible, panels.pair.Visibility);
                 Assert.Equal(Visibility.Visible, panels.frame.Visibility);
                 Assert.Equal(Visibility.Collapsed, panels.place.Visibility);
@@ -43,7 +43,7 @@ namespace DanceLab.View.Tests
             {
                 var panels = MakePanels();
                 SceneSetupStepPanels.Apply(panels.pair, panels.place, panels.low, panels.frame,
-                    PreGameChrome.SceneSetupStep.Points);
+                    SceneSetupStep.Points);
                 Assert.Equal(Visibility.Collapsed, panels.pair.Visibility);
                 Assert.Equal(Visibility.Collapsed, panels.frame.Visibility);
                 Assert.Equal(Visibility.Collapsed, panels.place.Visibility);
@@ -59,7 +59,7 @@ namespace DanceLab.View.Tests
             {
                 var panels = MakePanels();
                 SceneSetupStepPanels.Apply(panels.pair, panels.place, panels.low, panels.frame,
-                    PreGameChrome.SceneSetupStep.Place);
+                    SceneSetupStep.Place);
                 Assert.Equal(Visibility.Collapsed, panels.pair.Visibility);
                 Assert.Equal(Visibility.Visible, panels.place.Visibility);
                 Assert.Equal(Visibility.Collapsed, panels.frame.Visibility);
@@ -76,7 +76,7 @@ namespace DanceLab.View.Tests
             {
                 var panels = MakePanels();
                 SceneSetupStepPanels.Apply(panels.pair, panels.place, panels.low, panels.frame,
-                    PreGameChrome.SceneSetupStep.AccuracyLow);
+                    SceneSetupStep.AccuracyLow);
                 Assert.Equal(Visibility.Visible, panels.pair.Visibility);
                 Assert.Equal(Visibility.Collapsed, panels.place.Visibility);
                 Assert.Equal(Visibility.Visible, panels.low.Visibility);
@@ -92,11 +92,11 @@ namespace DanceLab.View.Tests
             {
                 var panels = MakePanels();
                 SceneSetupStepPanels.Apply(panels.pair, panels.place, panels.low, panels.frame,
-                    PreGameChrome.SceneSetupStep.Ready);
+                    SceneSetupStep.Ready);
                 Assert.Equal(Visibility.Visible, panels.pair.Visibility);
                 Assert.Equal(Visibility.Collapsed, panels.frame.Visibility);
                 SceneSetupStepPanels.Apply(panels.pair, panels.place, panels.low, panels.frame,
-                    PreGameChrome.SceneSetupStep.Done);
+                    SceneSetupStep.Done);
                 Assert.Equal(Visibility.Visible, panels.pair.Visibility);
                 Assert.Equal(Visibility.Collapsed, panels.frame.Visibility);
             });

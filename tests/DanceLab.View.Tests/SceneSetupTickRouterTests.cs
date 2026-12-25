@@ -165,7 +165,7 @@ namespace DanceLab.View.Tests
         public int ResetSetupDiagonalCalls;
         public SceneCanvas Scene3dCanvas => null!;
         public void ResetSetupDiagonal() => ResetSetupDiagonalCalls++;
-        public void SetSceneSetupStep(PreGameChrome.SceneSetupStep step) { }
+        public void SetSceneSetupStep(SceneSetupStep step) { }
         public void SetSceneSetupHint(string text) { }
         public void SetSceneSetupCounter(int shown, int total) { }
         public void SetSceneSetupPassLine(string text) { }

@@ -190,7 +190,7 @@ namespace DanceLab.View.Tests
             {
                 var chrome = new PreGameChrome();
                 chrome.Show(PreGameScreen.SceneSetup);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Diagonal);
+                chrome.SetSceneSetupStep(SceneSetupStep.Diagonal);
                 foreach (var title in new[] { "43", "50", "55", "65" })
                 {
                     AssertCommand(ButtonOf(chrome, title)!, Targets.SceneSetupDiagonalStep(title));
@@ -209,14 +209,14 @@ namespace DanceLab.View.Tests
             {
                 var chrome = new PreGameChrome();
                 chrome.Show(PreGameScreen.SceneSetup);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
+                chrome.SetSceneSetupStep(SceneSetupStep.Ready);
                 AssertCommand(ButtonOf(chrome, "Готов")!, Targets.SceneSetupReady);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry);
+                chrome.SetSceneSetupStep(SceneSetupStep.Retry);
                 AssertCommand(ButtonOf(chrome, "Повторить показ")!, Targets.SceneSetupRetry);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
+                chrome.SetSceneSetupStep(SceneSetupStep.AccuracyLow);
                 AssertCommand(ButtonOf(chrome, "Повторить настройку")!, Targets.SceneSetupRestart);
                 AssertCommand(ButtonOf(chrome, "Сохранить как есть")!, Targets.SceneSetupKeep);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Done);
+                chrome.SetSceneSetupStep(SceneSetupStep.Done);
                 AssertCommand(ButtonOf(chrome, "Готов")!, Targets.SceneSetupFinish);
             });
         }

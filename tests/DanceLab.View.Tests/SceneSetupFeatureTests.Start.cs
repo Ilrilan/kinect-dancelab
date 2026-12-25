@@ -37,7 +37,7 @@ namespace DanceLab.View.Tests
             Assert.True(host.SceneSetupActive);
             Assert.Equal(SceneSetupStage.Diagonal, host.SceneSetupStage);
             Assert.Equal(1, view.ResetSetupDiagonalCalls);
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Diagonal }, view.SceneSetupStepCalls);
+            Assert.Equal(new[] { SceneSetupStep.Diagonal }, view.SceneSetupStepCalls);
             Assert.Equal(new[] { host.SceneSetupHintDiagonal }, view.SceneSetupHintCalls);
             Assert.Equal(new[] { (0, SetupTargets.Length) }, view.SceneSetupCounterCalls);
             Assert.Equal(new[] { string.Empty }, view.SceneSetupPassLineCalls);

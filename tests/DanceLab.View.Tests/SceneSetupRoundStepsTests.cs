@@ -58,7 +58,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(2, host.SceneSetupRound);
             Assert.Equal(SceneSetupPlace.Center, host.SceneSetupPlace);
             Assert.Equal(SceneSetupStage.Place, host.SceneSetupStage);
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Place }, view.Steps);
+            Assert.Equal(new[] { SceneSetupStep.Place }, view.Steps);
             Assert.Equal(new[] { SceneSetupTexts.PassLine(2, 2, SceneSetupPlace.Center) }, view.PassLines);
         }
 
@@ -99,7 +99,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupPlace = SceneSetupPlace.Left;
             step.BeginNextSceneSetupPlace();
             Assert.Equal(SceneSetupPlace.Right, host.SceneSetupPlace);
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Place, PreGameChrome.SceneSetupStep.Place }, view.Steps);
+            Assert.Equal(new[] { SceneSetupStep.Place, SceneSetupStep.Place }, view.Steps);
         }
 
         /// <summary>Итог после сохранения: «Сцена настроена» со средним смещением, срок итога на часах (S126, T110ac).</summary>
@@ -212,7 +212,7 @@ namespace DanceLab.View.Tests
     /// <summary>Подставной вид для раундов и исходов решателя: собирает вызовы показа настройки.</summary>
     internal sealed class RoundStepsView : ISceneSetupView
     {
-        public readonly List<PreGameChrome.SceneSetupStep> Steps = new();
+        public readonly List<SceneSetupStep> Steps = new();
         public readonly List<string> Hints = new();
         public readonly List<(int Shown, int Total)> Counters = new();
         public readonly List<string> PassLines = new();
@@ -227,7 +227,7 @@ namespace DanceLab.View.Tests
         public PreGameScreen CurrentScreen { get; set; } = PreGameScreen.SceneSetup;
         public SceneCanvas Scene3dCanvas => null!;
         public void ResetSetupDiagonal() => ResetSetupDiagonalCalls++;
-        public void SetSceneSetupStep(PreGameChrome.SceneSetupStep step) => Steps.Add(step);
+        public void SetSceneSetupStep(SceneSetupStep step) => Steps.Add(step);
         public void SetSceneSetupHint(string text) => Hints.Add(text);
         public void SetSceneSetupCounter(int shown, int total) => Counters.Add((shown, total));
         public void SetSceneSetupPassLine(string text) => PassLines.Add(text);

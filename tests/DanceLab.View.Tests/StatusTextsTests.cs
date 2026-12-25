@@ -23,15 +23,15 @@ namespace DanceLab.View.Tests
         {
             var hint = GestureHints.HintTextFor(PreGameScreen.Menu, ConfirmMethods.All);
             Assert.Equal("сообщение экрана",
-                StatusTexts.Resolve("сообщение экрана", PreGameScreen.Menu, PreGameChrome.SceneSetupStep.Diagonal, true, ConfirmMethods.All));
+                StatusTexts.Resolve("сообщение экрана", PreGameScreen.Menu, SceneSetupStep.Diagonal, true, ConfirmMethods.All));
             Assert.Equal(hint,
-                StatusTexts.Resolve(string.Empty, PreGameScreen.Menu, PreGameChrome.SceneSetupStep.Diagonal, true, ConfirmMethods.All));
+                StatusTexts.Resolve(string.Empty, PreGameScreen.Menu, SceneSetupStep.Diagonal, true, ConfirmMethods.All));
             Assert.Equal(string.Empty,
-                StatusTexts.Resolve(string.Empty, PreGameScreen.Menu, PreGameChrome.SceneSetupStep.Diagonal, false, ConfirmMethods.All));
+                StatusTexts.Resolve(string.Empty, PreGameScreen.Menu, SceneSetupStep.Diagonal, false, ConfirmMethods.All));
             Assert.Equal(string.Empty,
-                StatusTexts.Resolve(string.Empty, PreGameScreen.SceneSetup, PreGameChrome.SceneSetupStep.Points, true, ConfirmMethods.All));
+                StatusTexts.Resolve(string.Empty, PreGameScreen.SceneSetup, SceneSetupStep.Points, true, ConfirmMethods.All));
             Assert.Equal(GestureHints.GestureHintArmOnly,
-                StatusTexts.Resolve(string.Empty, PreGameScreen.SceneSetup, PreGameChrome.SceneSetupStep.Place, true, ConfirmMethods.All));
+                StatusTexts.Resolve(string.Empty, PreGameScreen.SceneSetup, SceneSetupStep.Place, true, ConfirmMethods.All));
         }
     }
 }

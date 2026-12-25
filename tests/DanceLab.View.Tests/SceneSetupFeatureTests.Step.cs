@@ -68,7 +68,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(-1.0, host.SceneSetupPauseUntil);
             Assert.Equal(2, host.SceneSetupRound);
             Assert.Equal(SceneSetupStage.Place, host.SceneSetupStage);
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Place }, view.SceneSetupStepCalls);
+            Assert.Equal(new[] { SceneSetupStep.Place }, view.SceneSetupStepCalls);
             Assert.Equal(new[] { "Круг 2 из 2 · центр" }, view.SceneSetupPassLineCalls);
             // 0,40 − 0,10 в double больше 0,30 — округление вверх до пяти см даёт 35 (поведение сохранено)
             Assert.Equal(new[] { ("Вернитесь в центр", "Осталось 35 см") }, view.SceneSetupPlaceHintCalls);

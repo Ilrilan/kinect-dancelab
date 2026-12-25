@@ -18,7 +18,7 @@ namespace DanceLab.View.Tests
         private sealed class RecordingView : ISceneSetupView
         {
             public int ResetSetupDiagonalCalls;
-            public readonly List<PreGameChrome.SceneSetupStep> SceneSetupStepCalls = new List<PreGameChrome.SceneSetupStep>();
+            public readonly List<SceneSetupStep> SceneSetupStepCalls = new List<SceneSetupStep>();
             public readonly List<string> SceneSetupHintCalls = new List<string>();
             public readonly List<(int Shown, int Total)> SceneSetupCounterCalls = new List<(int, int)>();
             public readonly List<string> SceneSetupPassLineCalls = new List<string>();
@@ -38,7 +38,7 @@ namespace DanceLab.View.Tests
                 ResetSetupDiagonalCalls++;
             }
 
-            public void SetSceneSetupStep(PreGameChrome.SceneSetupStep step)
+            public void SetSceneSetupStep(SceneSetupStep step)
             {
                 SceneSetupStepCalls.Add(step);
             }

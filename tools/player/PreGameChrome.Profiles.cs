@@ -86,9 +86,6 @@ namespace DanceLab.Player
         /// <summary>«Новый профиль» на входе и под строкой места входа вдвоём (S63, T72a;
         /// duel, раздел 4, T107c2) — тело в ProfileEditorEntry (T111f8pr4).</summary>
         public void OpenNewProfileScreen() => profileEditorEntry.OpenNewProfileScreen();
-        /// <summary>Профильные экраны поддерева (S147, T109ld): «Кто играет», «Профиль», «Изменить»,
-        /// «Цвет», «Удалить», «История», «Что потренировать», «Мерки» — тело в ProfilesLibrary (T111f8pr2).</summary>
-        public static bool IsProfileScreen(PreGameScreen screen) => ProfilesLibrary.IsProfileScreen(screen);
         /// <summary>Число страниц «Кто играет» (S147, T110y2): карточки игроков и «Новый
         /// профиль» последняя — страницами по пять — тело в ProfilesLibrary (T111f8pr2).</summary>
         private int CountProfilesPages() => profilesLibrary.CountProfilesPages();

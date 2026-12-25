@@ -63,7 +63,7 @@ namespace DanceLab.View.Tests
         {
             DemoProfilesInto(preGame);
             preGame.Show(PreGameScreen.SceneSetup);
-            preGame.SetSceneSetupStep((PreGameChrome.SceneSetupStep)Enum.Parse(typeof(PreGameChrome.SceneSetupStep), step));
+            preGame.SetSceneSetupStep((SceneSetupStep)Enum.Parse(typeof(SceneSetupStep), step));
             window.sceneSetupState.Stage = (SceneSetupStage)Enum.Parse(typeof(SceneSetupStage), step);
             window.sceneSetupState.SceneSetupActive = true;
         }

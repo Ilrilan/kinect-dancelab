@@ -28,7 +28,7 @@ namespace DanceLab.View.Tests
             public readonly TextBlock PlaceRemaining = new TextBlock();
             public readonly List<string> StatusLines = new List<string>();
             public PreGameScreen Screen = PreGameScreen.SceneSetup;
-            public PreGameChrome.SceneSetupStep Step = PreGameChrome.SceneSetupStep.Points;
+            public SceneSetupStep Step = SceneSetupStep.Points;
 
             public SceneSetupStepTexts Build() => new SceneSetupStepTexts(
                 Hint, Counter, PassLine, PointLine, Result, PlaceTitle, PlaceRemaining,
@@ -135,7 +135,7 @@ namespace DanceLab.View.Tests
                 Assert.Equal("Точка 1 из 5", texts.SceneSetupPointLineText);
                 Assert.Empty(host.StatusLines);
 
-                host.Step = PreGameChrome.SceneSetupStep.Diagonal;
+                host.Step = SceneSetupStep.Diagonal;
                 texts.SetSceneSetupStatus("Кивните или нажмите «Дальше»");
                 Assert.Equal("Точка 1 из 5", host.PointLine.Text); // подпись шага показов не тронута
                 Assert.Equal(new[] { "Кивните или нажмите «Дальше»" }, host.StatusLines.ToArray());

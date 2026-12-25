@@ -90,7 +90,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ApplyMethodToggle_Nod_UpdatesTuningAppliesAndSaves()
         {
-            feature.ApplyMethodToggle(PreGameChrome.SettingsMethod.Nod, value: false);
+            feature.ApplyMethodToggle(SettingsMethod.Nod, value: false);
 
             Assert.False(host.TuningValue.Nod);
             Assert.Equal(TuningSettings.Default.HoldSec, host.TuningValue.HoldSec);
@@ -118,7 +118,7 @@ namespace DanceLab.View.Tests
         {
             host.TuningValue = new TuningSettings(2.5, nod: true, shake: false, sideArm: false, foot: false, cursorHold: false, voice: false);
 
-            feature.ApplyMethodToggle(PreGameChrome.SettingsMethod.Nod, value: false);
+            feature.ApplyMethodToggle(SettingsMethod.Nod, value: false);
 
             Assert.Equal(new[] { PreGameChrome.SettingsConfirmMethodsError }, view.ShowSettingsErrorCalls);
             Assert.True(host.TuningValue.Nod); // настройки не менялись
@@ -132,7 +132,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ApplyMethodToggle_Voice_TogglesVoiceOnly()
         {
-            feature.ApplyMethodToggle(PreGameChrome.SettingsMethod.Voice, value: false);
+            feature.ApplyMethodToggle(SettingsMethod.Voice, value: false);
 
             Assert.False(host.TuningValue.Voice);
             Assert.False(voice.VoiceAllowed);

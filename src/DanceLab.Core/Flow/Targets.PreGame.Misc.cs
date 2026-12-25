@@ -54,7 +54,7 @@ namespace DanceLab.Core.Flow
 
         /// <summary>Полная цель включателя способа: Settings.MethodToggle:&lt;метод&gt;On|Off,
         /// например Settings.MethodToggle:NodOn; аргумент — метод и новое значение
-        /// (PreGameChrome.SettingsMethod) одним куском без двоеточий.</summary>
+        /// (SettingsMethod) одним куском без двоеточий.</summary>
         public static string SettingsMethodToggle(string methodState)
         {
             return Prefixed(SettingsMethodTogglePrefix, methodState);

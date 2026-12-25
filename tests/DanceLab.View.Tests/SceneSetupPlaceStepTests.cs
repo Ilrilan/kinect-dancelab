@@ -44,7 +44,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(0, host.SceneSetupPoint);
             Assert.Null(roundState.SceneSetupZoneSince);
             Assert.False(host.SceneSetupZoneAsked);
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Place }, view.Steps);
+            Assert.Equal(new[] { SceneSetupStep.Place }, view.Steps);
             Assert.Equal(new[] { SceneSetupTexts.PassLine(1, 2, SceneSetupPlace.Left) }, view.PassLines);
             Assert.Equal(new[] { 0.0 }, view.Holds);
             Assert.Equal(new[] { string.Empty }, view.Results);
@@ -142,7 +142,7 @@ namespace DanceLab.View.Tests
     /// <summary>Подставной вид для шага места: собирает вызовы показа полной настройки.</summary>
     internal sealed class PlaceStepView : ISceneSetupView
     {
-        public readonly List<PreGameChrome.SceneSetupStep> Steps = new();
+        public readonly List<SceneSetupStep> Steps = new();
         public readonly List<string> Hints = new();
         public readonly List<(int Shown, int Total)> Counters = new();
         public readonly List<string> PassLines = new();
@@ -157,7 +157,7 @@ namespace DanceLab.View.Tests
         public PreGameScreen CurrentScreen { get; set; } = PreGameScreen.SceneSetup;
         public SceneCanvas Scene3dCanvas => null!;
         public void ResetSetupDiagonal() => ResetSetupDiagonalCalls++;
-        public void SetSceneSetupStep(PreGameChrome.SceneSetupStep step) => Steps.Add(step);
+        public void SetSceneSetupStep(SceneSetupStep step) => Steps.Add(step);
         public void SetSceneSetupHint(string text) => Hints.Add(text);
         public void SetSceneSetupCounter(int shown, int total) => Counters.Add((shown, total));
         public void SetSceneSetupPassLine(string text) => PassLines.Add(text);

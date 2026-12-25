@@ -62,7 +62,7 @@ namespace DanceLab.Player
             // (Still) приняла бы первый показ, пока луч ещё едет к новой позе
             sceneSetupTracker.Reset();
             host.SceneSetupClock = 0.0;
-            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Diagonal);
+            preGame.SetSceneSetupStep(SceneSetupStep.Diagonal);
             preGame.SetSceneSetupHint(host.SceneSetupHintDiagonal);
             preGame.SetSceneSetupCounter(0, host.SceneSetupTargets.Length);
             preGame.SetSceneSetupPassLine(string.Empty);
@@ -91,7 +91,7 @@ namespace DanceLab.Player
             host.SceneSetupDiagonal = preGame.SelectedSetupDiagonalStep
                 ?? SceneSetupDiagonal.StepOf(host.Scene.DiagonalIn);
             host.SceneSetupStage = SceneSetupStage.Ready;
-            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
+            preGame.SetSceneSetupStep(SceneSetupStep.Ready);
             preGame.SetSceneSetupHint(host.SceneSetupHintReady);
             preGame.SetSceneSetupCounter(0, host.SceneSetupTargets.Length);
             preGame.SetSceneSetupPassLine(string.Empty);
@@ -122,7 +122,7 @@ namespace DanceLab.Player
             host.SceneSetupZoneAsked = false;
             sceneSetupAccept.Reset();
             host.SceneSetupPauseUntil = -1.0;
-            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points);
+            preGame.SetSceneSetupStep(SceneSetupStep.Points);
             preGame.SetSceneSetupHint(SceneSetupTexts.SceneSetupHintPoints);
             preGame.SetSceneSetupResult(string.Empty);
             preGame.SetSceneSetupHold(0.0);
@@ -163,7 +163,7 @@ namespace DanceLab.Player
             host.SceneSetupPauseUntil = -1.0;
             sceneSetupAccept.Reset();
             host.SceneSetupStage = SceneSetupStage.Ready;
-            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
+            preGame.SetSceneSetupStep(SceneSetupStep.Ready);
             preGame.SetSceneSetupHint(host.SceneSetupHintReady);
             preGame.SetSceneSetupCounter(0, host.SceneSetupTargets.Length);
             preGame.SetSceneSetupPassLine(string.Empty);

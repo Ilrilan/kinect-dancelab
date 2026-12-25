@@ -37,8 +37,8 @@ namespace DanceLab.Player
         private string duoRightLineText = string.Empty;
         private double duoLeftProgress01;
         private double duoRightProgress01;
-        private PreGameChrome.DuoSlotButtons duoLeftButtons = PreGameChrome.DuoSlotButtons.None;
-        private PreGameChrome.DuoSlotButtons duoRightButtons = PreGameChrome.DuoSlotButtons.None;
+        private DuoSlotButtons duoLeftButtons = DuoSlotButtons.None;
+        private DuoSlotButtons duoRightButtons = DuoSlotButtons.None;
         /// <summary>«Играть вдвоём» показана: за обоими местами закреплены профили (T107c2).</summary>
         private bool duoPlayVisible;
         /// <summary>«Войти вдвоём» на одиночном входе: счёт окончен, в кадре два человека и больше (T107c2).</summary>
@@ -75,8 +75,8 @@ namespace DanceLab.Player
             chrome.duoLeftLine.Text = string.Empty;
             chrome.duoRightLine.Text = string.Empty;
             duoPlayVisible = false;
-            duoLeftButtons = PreGameChrome.DuoSlotButtons.None;
-            duoRightButtons = PreGameChrome.DuoSlotButtons.None;
+            duoLeftButtons = DuoSlotButtons.None;
+            duoRightButtons = DuoSlotButtons.None;
             duoHeading = string.Empty;
             duoNote = string.Empty;
             if (chrome.CurrentScreen == PreGameScreen.Login)
@@ -102,8 +102,8 @@ namespace DanceLab.Player
         /// строки мест, прогресс мест; кнопки каждого места по результату счёта и «Играть
         /// вдвоём» — только когда за обоими местами закреплены профили (T107c2).</summary>
         public void SetRitualDuo(string heading, string note, string leftLine, double leftProgress01,
-            PreGameChrome.DuoSlotButtons leftButtons, string rightLine, double rightProgress01,
-            PreGameChrome.DuoSlotButtons rightButtons, bool playVisible)
+            DuoSlotButtons leftButtons, string rightLine, double rightProgress01,
+            DuoSlotButtons rightButtons, bool playVisible)
         {
             duoHeading = heading;
             duoNote = note;
@@ -178,10 +178,10 @@ namespace DanceLab.Player
                 rightFill.Width = Math.Max(0.0, Math.Min(1.0, duoRightProgress01)) * 320;
             }
 
-            chrome.loginDuoPanelView.DuoLeftSoloButton.Visibility = duoLeftButtons == PreGameChrome.DuoSlotButtons.Solo
+            chrome.loginDuoPanelView.DuoLeftSoloButton.Visibility = duoLeftButtons == DuoSlotButtons.Solo
                 ? Visibility.Visible
                 : Visibility.Collapsed;
-            chrome.loginDuoPanelView.DuoRightSoloButton.Visibility = duoRightButtons == PreGameChrome.DuoSlotButtons.Solo
+            chrome.loginDuoPanelView.DuoRightSoloButton.Visibility = duoRightButtons == DuoSlotButtons.Solo
                 ? Visibility.Visible
                 : Visibility.Collapsed;
             RebuildDuoExtraRow(chrome.loginDuoPanelView.DuoLeftExtra, duoLeftButtons, PlayerSide.Left);
@@ -209,18 +209,18 @@ namespace DanceLab.Player
         /// и «Выбрать профиль» при предложении, «Выбрать профиль» и «Новый профиль» без узнавания;
         /// до конца счёта и с закреплённым профилем ряд пуст. Кнопки объявляют команды таблицы
         /// (T111f5d2e): Duo.SlotAccept:, Duo.SlotProfile:, Duo.SlotNewProfile: со стороной места.</summary>
-        private void RebuildDuoExtraRow(StackPanel row, PreGameChrome.DuoSlotButtons buttons, PlayerSide side)
+        private void RebuildDuoExtraRow(StackPanel row, DuoSlotButtons buttons, PlayerSide side)
         {
             row.Children.Clear();
-            row.Margin = buttons == PreGameChrome.DuoSlotButtons.None || buttons == PreGameChrome.DuoSlotButtons.Solo
+            row.Margin = buttons == DuoSlotButtons.None || buttons == DuoSlotButtons.Solo
                 ? new Thickness(0)
                 : new Thickness(0, 8, 0, 0);
-            if (buttons == PreGameChrome.DuoSlotButtons.Confirm)
+            if (buttons == DuoSlotButtons.Confirm)
             {
                 row.Children.Add(chrome.loginBlockUpdater.MakeCommandButton("Это я", 180, true, Targets.DuoSlotAccept(side.ToString())));
                 row.Children.Add(chrome.loginBlockUpdater.MakeCommandButton("Выбрать профиль", 200, false, Targets.DuoSlotProfile(side.ToString())));
             }
-            else if (buttons == PreGameChrome.DuoSlotButtons.Choose)
+            else if (buttons == DuoSlotButtons.Choose)
             {
                 row.Children.Add(chrome.loginBlockUpdater.MakeCommandButton("Выбрать профиль", 200, false, Targets.DuoSlotProfile(side.ToString())));
                 row.Children.Add(chrome.loginBlockUpdater.MakeCommandButton("Новый профиль", 200, false, Targets.DuoSlotNewProfile(side.ToString())));

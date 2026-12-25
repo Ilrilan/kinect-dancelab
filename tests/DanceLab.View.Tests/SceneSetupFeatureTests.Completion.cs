@@ -55,7 +55,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(1, host.SceneSetupRound);
             Assert.Equal(SceneSetupStage.Ready, host.SceneSetupStage);
             Assert.True(host.SceneSetupActive);
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Ready }, view.SceneSetupStepCalls);
+            Assert.Equal(new[] { SceneSetupStep.Ready }, view.SceneSetupStepCalls);
             Assert.Equal(new[] { host.SceneSetupHintReady }, view.SceneSetupHintCalls);
         }
 
@@ -90,7 +90,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(SceneSettings.DefaultDiagonalIn, host.Scene.DiagonalIn, 9); // диагональ не выбрана — 65
             Assert.Equal(0.03, host.Scene.CheckErrorM, 9);
             Assert.Equal(1, sceneCheck.SaveSceneCalls); // запись сцены — владелец SceneCheckFeature (S110, T109s)
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Done }, view.SceneSetupStepCalls);
+            Assert.Equal(new[] { SceneSetupStep.Done }, view.SceneSetupStepCalls);
             Assert.Equal(new[] { "Среднее смещение 3.0 см" }, view.SceneSetupResultCalls);
             Assert.Equal(new[] { "Сцена сохранена как есть" }, view.SceneSetupHintCalls);
         }
@@ -104,7 +104,7 @@ namespace DanceLab.View.Tests
             feature.ShowSceneSetupDone("итог настройки", "результат");
 
             Assert.Equal(SceneSetupStage.Done, host.SceneSetupStage);
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Done }, view.SceneSetupStepCalls);
+            Assert.Equal(new[] { SceneSetupStep.Done }, view.SceneSetupStepCalls);
             Assert.Equal(new[] { "итог настройки" }, view.SceneSetupHintCalls);
             Assert.Equal(new[] { "результат" }, view.SceneSetupResultCalls);
             Assert.Equal(new[] { (0, SetupTargets.Length) }, view.SceneSetupCounterCalls);

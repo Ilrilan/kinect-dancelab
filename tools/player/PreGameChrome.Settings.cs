@@ -32,19 +32,6 @@ namespace DanceLab.Player
     /// </summary>
     internal sealed partial class PreGameChrome : ISettingsView
     {
-        /// <summary>Метод подтверждения включателя экрана настроек (S156, T156): событие окна
-        /// SettingsMethodToggled несёт метод и новое значение; границы («нельзя выключить всё»)
-        /// решает окно.</summary>
-        public enum SettingsMethod
-        {
-            Nod,
-            Shake,
-            SideArm,
-            Foot,
-            CursorHold,
-            Voice,
-        }
-
         /// <summary>Строки блока «Способы подтверждения» в порядке контракта (S156): метод,
         /// подпись. Один источник — его строят экран и проверки.</summary>
         internal static readonly (SettingsMethod Method, string Label)[] MethodRows =

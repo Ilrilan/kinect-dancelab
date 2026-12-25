@@ -30,18 +30,6 @@ namespace DanceLab.Player
     /// </summary>
     internal sealed partial class PreGameChrome : ILoginView
     {
-        /// <summary>Кнопки места (duel, раздел 4, T107c2): None — счёт идёт, Solo — «Войти одному»,
-        /// Confirm — «Это я» и «Выбрать профиль», Choose — «Выбрать профиль» и «Новый профиль».</summary>
-        public enum DuoSlotButtons
-        {
-            None,
-
-            Solo,
-
-            Confirm,
-
-            Choose,
-        }
         /// <summary>Текст пояснения блока состояния входа — для проверок регрессии (T89b).</summary>
         public string LoginNoteText => loginNote.Text;
         /// <summary>Строка «Слева: …» входа вдвоём — для проверок регрессии (T107c); входа вдвоём нет — пусто.</summary>

@@ -48,9 +48,9 @@ namespace DanceLab.View.Tests
                     }
 
                     // пересадка текстов шага показов между полосой и колонкой: дважды
-                    chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points);
-                    chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
-                    chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points);
+                    chrome.SetSceneSetupStep(SceneSetupStep.Points);
+                    chrome.SetSceneSetupStep(SceneSetupStep.Ready);
+                    chrome.SetSceneSetupStep(SceneSetupStep.Points);
                 }
                 catch (Exception ex)
                 {

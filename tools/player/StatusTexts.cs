@@ -19,11 +19,11 @@ namespace DanceLab.Player
         /// на экранах рамки пустое значение показывает подсказку жестов; особое сообщение
         /// экрана возвращается как есть. Вне рамки пусто значит пусто.</summary>
         internal static string Resolve(string text, PreGameScreen currentScreen,
-            PreGameChrome.SceneSetupStep sceneSetupStep, bool bandFrame, ConfirmMethods confirmMethods)
+            SceneSetupStep sceneSetupStep, bool bandFrame, ConfirmMethods confirmMethods)
         {
             // шаг показов полной настройки: целей жеста нет, курсор спрятан — пустая строка
             // не заменяется подсказкой жестов (правка первого контура T110y3f)
-            if (currentScreen == PreGameScreen.SceneSetup && sceneSetupStep == PreGameChrome.SceneSetupStep.Points)
+            if (currentScreen == PreGameScreen.SceneSetup && sceneSetupStep == SceneSetupStep.Points)
             {
                 return text;
             }
@@ -31,7 +31,7 @@ namespace DanceLab.Player
             // шаг места полной настройки (S128, T110af3c, пункт 15 брифа): кивок и покачивание
             // ничего не делают, кнопок-целей для головы нет — вместо общей подсказки жестов
             // только слова про руку; непустое сообщение шага возвращается как есть
-            if (currentScreen == PreGameScreen.SceneSetup && sceneSetupStep == PreGameChrome.SceneSetupStep.Place
+            if (currentScreen == PreGameScreen.SceneSetup && sceneSetupStep == SceneSetupStep.Place
                 && string.IsNullOrEmpty(text))
             {
                 return GestureHints.GestureHintArmOnly;

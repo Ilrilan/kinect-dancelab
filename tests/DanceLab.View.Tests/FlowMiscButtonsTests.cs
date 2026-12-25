@@ -150,13 +150,13 @@ namespace DanceLab.View.Tests
                 chrome.ShowMethodsPage();
                 Assert.Equal(
                     Targets.SettingsMethodToggle("NodOn"),
-                    FlowDecl.GetTarget(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Nod)!));
+                    FlowDecl.GetTarget(chrome.SettingsMethodButton(SettingsMethod.Nod)!));
                 Assert.Equal(
                     Targets.SettingsMethodToggle("ShakeOff"),
-                    FlowDecl.GetTarget(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Shake)!));
+                    FlowDecl.GetTarget(chrome.SettingsMethodButton(SettingsMethod.Shake)!));
                 Assert.Equal(
                     Targets.SettingsMethodToggle("VoiceOn"),
-                    FlowDecl.GetTarget(chrome.SettingsMethodButton(PreGameChrome.SettingsMethod.Voice)!));
+                    FlowDecl.GetTarget(chrome.SettingsMethodButton(SettingsMethod.Voice)!));
             });
         }
     }

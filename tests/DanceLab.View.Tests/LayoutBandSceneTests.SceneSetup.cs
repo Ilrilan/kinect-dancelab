@@ -68,8 +68,8 @@ namespace DanceLab.View.Tests
         {
             foreach (var step in new[]
             {
-                (PreGameChrome.SceneSetupStep.Ready, "Готов"),
-                (PreGameChrome.SceneSetupStep.Retry, "Повторить показ"),
+                (SceneSetupStep.Ready, "Готов"),
+                (SceneSetupStep.Retry, "Повторить показ"),
             })
             {
                 var layout = BuildScreen(RootWidth, chrome =>
@@ -77,7 +77,7 @@ namespace DanceLab.View.Tests
                     DemoProfilesInto(chrome);
                     chrome.Show(PreGameScreen.SceneSetup);
                     chrome.SetSceneSetupStep(step.Item1);
-                    chrome.SetSceneSetupHint(step.Item1 == PreGameChrome.SceneSetupStep.Ready
+                    chrome.SetSceneSetupHint(step.Item1 == SceneSetupStep.Ready
                         ? "Встаньте на своё место, лицом к телевизору"
                         : "Не получилось, покажите на точки ещё раз");
                 });
@@ -108,7 +108,7 @@ namespace DanceLab.View.Tests
             {
                 DemoProfilesInto(chrome);
                 chrome.Show(PreGameScreen.SceneSetup);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Place);
+                chrome.SetSceneSetupStep(SceneSetupStep.Place);
                 chrome.SetSceneSetupPlaceHint("Сместитесь на шаг влево", "Осталось 40 см");
             });
 
@@ -146,7 +146,7 @@ namespace DanceLab.View.Tests
             {
                 DemoProfilesInto(chrome);
                 chrome.Show(PreGameScreen.SceneSetup);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Place);
+                chrome.SetSceneSetupStep(SceneSetupStep.Place);
                 chrome.SetSceneSetupPlaceHint("Сместитесь на шаг влево", "Осталось 40 см");
                 chrome.SetSceneSetupStatus(string.Empty); // строку состояния ставит BeginSceneSetupPlace
                 placeStatus = chrome.StatusLineText; // WPF-свойство читается внутри STA-потока
@@ -158,7 +158,7 @@ namespace DanceLab.View.Tests
             {
                 DemoProfilesInto(chrome);
                 chrome.Show(PreGameScreen.SceneSetup);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points);
+                chrome.SetSceneSetupStep(SceneSetupStep.Points);
                 chrome.SetSceneSetupStatus("Точка 1 из 5"); // на показах идёт в подпись полосы, не в строку подсказки
                 pointsStatus = chrome.StatusLineText;
             });

@@ -42,7 +42,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(SceneSetupStage.Points, host.SceneSetupStage);
             Assert.Equal(0, host.SceneSetupPoint);
             Assert.False(host.SceneSetupZoneAsked);
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Points }, view.SceneSetupStepCalls);
+            Assert.Equal(new[] { SceneSetupStep.Points }, view.SceneSetupStepCalls);
             Assert.Equal(new[] { "Круг 1 из 2 · центр" }, view.SceneSetupPassLineCalls);
             Assert.Equal(new[] { (1, SetupTargets.Length) }, view.SceneSetupCounterCalls);
             Assert.Equal(new[] { "Точка 1 из 5" }, view.SceneSetupStatusCalls);

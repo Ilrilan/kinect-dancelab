@@ -173,7 +173,7 @@ namespace DanceLab.View.Tests
             public void SetLoginDuo(bool on) { }
             public void SetDuoJoinOffer(bool on) { }
             public void SetRitualSceneDuo(DanceLab.Core.Canonical.CanonicalFrame leader, DanceLab.Core.Canonical.CanonicalFrame? left, DanceLab.Core.Canonical.CanonicalFrame? right, int count, string caption) { }
-            public void SetRitualDuo(string heading, string note, string leftLine, double leftProgress01, PreGameChrome.DuoSlotButtons leftButtons, string rightLine, double rightProgress01, PreGameChrome.DuoSlotButtons rightButtons, bool playVisible) { }
+            public void SetRitualDuo(string heading, string note, string leftLine, double leftProgress01, DuoSlotButtons leftButtons, string rightLine, double rightProgress01, DuoSlotButtons rightButtons, bool playVisible) { }
             public void SetDuoHeader(bool on, string text) { }
             public void SetPlayersSwitch(bool duo, int playersCount) { }
             public void OpenNewProfileScreen() { }

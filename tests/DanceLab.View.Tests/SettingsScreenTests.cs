@@ -87,7 +87,7 @@ namespace DanceLab.View.Tests
 
                 // уход с настройки сцены: «Готов» сброшен (T110ac, пункт 6)
                 chrome.Show(PreGameScreen.SceneSetup);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Done);
+                chrome.SetSceneSetupStep(SceneSetupStep.Done);
                 Assert.NotNull(chrome.SceneSetupDoneButton);
                 chrome.Show(PreGameScreen.Menu);
                 Assert.Null(chrome.SceneSetupDoneButton);

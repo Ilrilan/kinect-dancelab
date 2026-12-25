@@ -67,8 +67,8 @@ namespace DanceLab.View.Tests
             {
                 chrome.SetLoginDuo(true);
                 chrome.SetRitualDuo("Эталон ведёт", "Повторяйте за призраком", "Слева: Аня", 0.5,
-                    PreGameChrome.DuoSlotButtons.Confirm, "Справа: Боря", 0.25,
-                    PreGameChrome.DuoSlotButtons.Solo, false);
+                    DuoSlotButtons.Confirm, "Справа: Боря", 0.25,
+                    DuoSlotButtons.Solo, false);
             }, chrome =>
             {
                 Assert.Equal("Слева: Аня", chrome.LoginDuoLeftLine); // строка «Слева»
@@ -86,8 +86,8 @@ namespace DanceLab.View.Tests
             {
                 chrome.SetLoginDuo(true);
                 chrome.SetRitualDuo("Эталон ведёт", "Повторяйте за призраком", "Слева: Аня", 0.5,
-                    PreGameChrome.DuoSlotButtons.Confirm, "Справа: Боря", 0.25,
-                    PreGameChrome.DuoSlotButtons.Solo, false);
+                    DuoSlotButtons.Confirm, "Справа: Боря", 0.25,
+                    DuoSlotButtons.Solo, false);
                 chrome.SetLoginDuo(false);
             }, chrome =>
             {

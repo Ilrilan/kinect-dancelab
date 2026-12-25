@@ -106,7 +106,7 @@ namespace DanceLab.Player
             // вход в поддерево профилей с чужого экрана запоминает, куда ведёт «‹ Назад» (S67, S142);
             // возврат с входа в режиме перезаписи экран возврата не меняет: «Назад» ведёт туда,
             // откуда профили были открыты до перезаписи (S67)
-            if (IsProfileScreen(screen) && !IsProfileScreen(CurrentScreen) && !remeasureMode)
+            if (ProfilesLibrary.IsProfileScreen(screen) && !ProfilesLibrary.IsProfileScreen(CurrentScreen) && !remeasureMode)
             {
                 ProfileReturnScreen = CurrentScreen;
             }
@@ -145,7 +145,7 @@ namespace DanceLab.Player
             {
                 UpdateRecordStatusLine(); // сведения записи и «Ракурса» (S145, S146)
             }
-            else if (!IsProfileScreen(screen))
+            else if (!ProfilesLibrary.IsProfileScreen(screen))
             {
                 // профильные экраны ведут строку состояния сами (S147), прочим она пуста;
                 // «Параметры сцены» без сцены зовут ответить кивком (S121, T110b)
@@ -234,7 +234,7 @@ namespace DanceLab.Player
             // профилей и обучения
             var voiceScreen = CurrentScreen == PreGameScreen.Styles || CurrentScreen == PreGameScreen.Records
                 || CurrentScreen == PreGameScreen.Record || CurrentScreen == PreGameScreen.Tutorial
-                || IsProfileScreen(CurrentScreen);
+                || ProfilesLibrary.IsProfileScreen(CurrentScreen);
             headerView.VoiceButton.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
             headerView.VoiceBox.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
             // «‹ Назад» (S142): на входе и в главном меню кнопки нет, на остальных текст по

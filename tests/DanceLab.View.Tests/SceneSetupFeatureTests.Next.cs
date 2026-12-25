@@ -50,7 +50,7 @@ namespace DanceLab.View.Tests
 
             Assert.Equal(50.0, host.SceneSetupDiagonal);
             Assert.Equal(SceneSetupStage.Ready, host.SceneSetupStage);
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Ready }, view.SceneSetupStepCalls);
+            Assert.Equal(new[] { SceneSetupStep.Ready }, view.SceneSetupStepCalls);
             Assert.Equal(new[] { host.SceneSetupHintReady }, view.SceneSetupHintCalls);
             Assert.Equal(new[] { (0, SetupTargets.Length) }, view.SceneSetupCounterCalls);
             Assert.Equal(new[] { "Кивните или нажмите «Готов», когда встанете" }, view.SceneSetupStatusCalls);

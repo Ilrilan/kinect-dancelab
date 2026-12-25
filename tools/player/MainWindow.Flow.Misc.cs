@@ -82,9 +82,9 @@ namespace DanceLab.Player
         /// <summary>Аргумент цели Settings.MethodToggle:&lt;метод&gt;On|Off (например NodOn) —
         /// способ и новое значение одним куском (T111f5d2a2): разбор в пару для
         /// ApplyMethodToggle.</summary>
-        private static void ParseMethodState(string methodState, out PreGameChrome.SettingsMethod method, out bool value)
+        private static void ParseMethodState(string methodState, out SettingsMethod method, out bool value)
         {
-            foreach (PreGameChrome.SettingsMethod candidate in Enum.GetValues(typeof(PreGameChrome.SettingsMethod)))
+            foreach (SettingsMethod candidate in Enum.GetValues(typeof(SettingsMethod)))
             {
                 if (methodState == candidate + "On")
                 {

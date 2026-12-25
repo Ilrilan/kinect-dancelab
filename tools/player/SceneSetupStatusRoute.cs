@@ -15,9 +15,9 @@ namespace DanceLab.Player
     {
         /// <summary>Текст состояния идёт в подпись шага показов: только на экране полной
         /// настройки и на её шаге показов; прочие шаги и экраны — строка подсказки.</summary>
-        public static bool ToPointLine(bool onSceneSetupScreen, PreGameChrome.SceneSetupStep step)
+        public static bool ToPointLine(bool onSceneSetupScreen, SceneSetupStep step)
         {
-            return onSceneSetupScreen && step == PreGameChrome.SceneSetupStep.Points;
+            return onSceneSetupScreen && step == SceneSetupStep.Points;
         }
     }
 }

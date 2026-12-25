@@ -69,7 +69,7 @@ namespace DanceLab.Player
             window.DriveGestures(GestureDemo.Shake(0.10), 9);
             window.DriveGestures(GestureDemo.Shake(-0.10), 9);
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.SceneSetup
-                    && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Diagonal
+                    && window.preGame.SetupStep == SceneSetupStep.Diagonal
                     && window.sceneSetupState.SceneSetupActive,
                 "покачивание на шаге диагонали не выходит из настройки",
                 "screen=" + window.preGame.CurrentScreen + ", step=" + window.preGame.SetupStep
@@ -85,7 +85,7 @@ namespace DanceLab.Player
             var setupNext = MainWindow.FindButtonByText(window.preGame.Root, "Дальше ›");
             checks.Assert(setupNext != null, "кнопка «Дальше ›» шага диагонали найдена", "screen=" + window.preGame.CurrentScreen);
             setupNext!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            checks.Assert(window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready
+            checks.Assert(window.preGame.SetupStep == SceneSetupStep.Ready
                     && window.preGame.SceneSetupHintText == SceneSetupTexts.SceneSetupHintReady,
                 "«Дальше ›» открывает шаг готовности",
                 "hint=" + window.preGame.SceneSetupHintText);
@@ -100,7 +100,7 @@ namespace DanceLab.Player
             // только что подошёл и поворачивает голову; экран и шаг не меняются
             window.DriveGestures(GestureDemo.Shake(0.10), 9);
             window.DriveGestures(GestureDemo.Shake(-0.10), 9);
-            checks.Assert(window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready
+            checks.Assert(window.preGame.SetupStep == SceneSetupStep.Ready
                     && window.preGame.CurrentScreen == PreGameScreen.SceneSetup,
                 "покачивание на шаге готовности ничего не делает",
                 "step=" + window.preGame.SetupStep + ", screen=" + window.preGame.CurrentScreen);
@@ -116,7 +116,7 @@ namespace DanceLab.Player
             var readySteps = window.gestures.StepCount;
             window.DriveGestures(GestureDemo.Stance(), 26);
             window.DriveGestures(GestureDemo.Nod(-0.10), 15);
-            checks.Assert(window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Points
+            checks.Assert(window.preGame.SetupStep == SceneSetupStep.Points
                     && window.preGame.SceneSetupCounterText == "1 из 5"
                     && window.preGame.SceneSetupPassLineText == "Круг 1 из 2 · центр"
                     && window.gestures.StepCount > readySteps,
@@ -137,7 +137,7 @@ namespace DanceLab.Player
             window.DriveGestures(GestureDemo.Shake(0.10), 9);
             window.DriveGestures(GestureDemo.Shake(-0.10), 9);
             checks.Assert(window.preGame.CurrentScreen == PreGameScreen.SceneSetup
-                    && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Points
+                    && window.preGame.SetupStep == SceneSetupStep.Points
                     && window.sceneSetupState.SceneSetupActive,
                 "покачивание на шаге показов не выходит из настройки",
                 "screen=" + window.preGame.CurrentScreen + ", step=" + window.preGame.SetupStep

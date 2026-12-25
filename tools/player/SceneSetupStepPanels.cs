@@ -22,20 +22,20 @@ namespace DanceLab.Player
         /// и итоге — колонка текста без макета, пустого серого прямоугольника слева нет;
         /// инструкция «Точность низка» видна только на этом шаге.</summary>
         public static void Apply(UIElement pair, UIElement placePanel, UIElement lowInstructions,
-            UIElement frame, PreGameChrome.SceneSetupStep step)
+            UIElement frame, SceneSetupStep step)
         {
-            var pairHidden = step == PreGameChrome.SceneSetupStep.Points
-                || step == PreGameChrome.SceneSetupStep.Place;
+            var pairHidden = step == SceneSetupStep.Points
+                || step == SceneSetupStep.Place;
             pair.Visibility = pairHidden
                 ? Visibility.Collapsed
                 : Visibility.Visible;
-            placePanel.Visibility = step == PreGameChrome.SceneSetupStep.Place
+            placePanel.Visibility = step == SceneSetupStep.Place
                 ? Visibility.Visible
                 : Visibility.Collapsed;
-            lowInstructions.Visibility = step == PreGameChrome.SceneSetupStep.AccuracyLow
+            lowInstructions.Visibility = step == SceneSetupStep.AccuracyLow
                 ? Visibility.Visible
                 : Visibility.Collapsed;
-            frame.Visibility = step == PreGameChrome.SceneSetupStep.Diagonal
+            frame.Visibility = step == SceneSetupStep.Diagonal
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         }

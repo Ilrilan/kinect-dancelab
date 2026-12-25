@@ -16,7 +16,7 @@ namespace DanceLab.Player
         void ResetSetupDiagonal();
 
         /// <summary>Шаг полной настройки (S112, S113, T110s2): тексты, полоса кнопок, макет.</summary>
-        void SetSceneSetupStep(PreGameChrome.SceneSetupStep step);
+        void SetSceneSetupStep(SceneSetupStep step);
 
         /// <summary>Подсказка шага полной настройки (S112, T109t2).</summary>
         void SetSceneSetupHint(string text);

@@ -26,19 +26,19 @@ namespace DanceLab.View.Tests
             yield return new State("Параметры: полоса высоты (Height)", PreGameScreen.SceneParams,
                 c => SceneParamsInto(c), (c, r) => c.OpenHeightBand());
             yield return new State("Настройка: диагональ", PreGameScreen.SceneSetup,
-                c => SetupInto(c, PreGameChrome.SceneSetupStep.Diagonal), null);
+                c => SetupInto(c, SceneSetupStep.Diagonal), null);
             yield return new State("Настройка: готовность", PreGameScreen.SceneSetup,
-                c => SetupInto(c, PreGameChrome.SceneSetupStep.Ready), null);
+                c => SetupInto(c, SceneSetupStep.Ready), null);
             yield return new State("Настройка: место", PreGameScreen.SceneSetup,
-                c => SetupInto(c, PreGameChrome.SceneSetupStep.Place), null);
+                c => SetupInto(c, SceneSetupStep.Place), null);
             yield return new State("Настройка: показы точек", PreGameScreen.SceneSetup,
-                c => SetupInto(c, PreGameChrome.SceneSetupStep.Points), null);
+                c => SetupInto(c, SceneSetupStep.Points), null);
             yield return new State("Настройка: повтор показа", PreGameScreen.SceneSetup,
-                c => SetupInto(c, PreGameChrome.SceneSetupStep.Retry), null);
+                c => SetupInto(c, SceneSetupStep.Retry), null);
             yield return new State("Настройка: точность низка", PreGameScreen.SceneSetup,
-                c => SetupInto(c, PreGameChrome.SceneSetupStep.AccuracyLow), null);
+                c => SetupInto(c, SceneSetupStep.AccuracyLow), null);
             yield return new State("Настройка: итог", PreGameScreen.SceneSetup,
-                c => SetupInto(c, PreGameChrome.SceneSetupStep.Done), null);
+                c => SetupInto(c, SceneSetupStep.Done), null);
         }
 
         /// <summary>Подача «Параметров сцены» со сценой: профили для шапки, сцена, показ.</summary>
@@ -50,7 +50,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Подача шага настройки: профили для шапки, экран SceneSetup и стадия.</summary>
-        private static void SetupInto(PreGameChrome chrome, PreGameChrome.SceneSetupStep step)
+        private static void SetupInto(PreGameChrome chrome, SceneSetupStep step)
         {
             DemoProfilesInto(chrome);
             chrome.Show(PreGameScreen.SceneSetup);

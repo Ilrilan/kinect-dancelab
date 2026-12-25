@@ -30,7 +30,7 @@ namespace DanceLab.Player
         /// <summary>Текущий экран окна — PreGameChrome.CurrentScreen, читается при вызове.</summary>
         private readonly Func<PreGameScreen> currentScreen;
         /// <summary>Шаг полной настройки — поле класса, читается при вызове.</summary>
-        private readonly Func<PreGameChrome.SceneSetupStep> step;
+        private readonly Func<SceneSetupStep> step;
         /// <summary>Строка состояния окна (PreGameChrome.SetStatusLine).</summary>
         private readonly Action<string> setStatusLine;
         /// <summary>Текст подсказки шага полной настройки (S112, T109t2).</summary>
@@ -51,7 +51,7 @@ namespace DanceLab.Player
         public SceneSetupStepTexts(TextBlock sceneSetupHint, TextBlock sceneSetupCounter,
             TextBlock sceneSetupPassLine, TextBlock sceneSetupPointLine, TextBlock sceneSetupResult,
             TextBlock sceneSetupPlaceTitle, TextBlock sceneSetupPlaceRemaining,
-            Func<PreGameScreen> currentScreen, Func<PreGameChrome.SceneSetupStep> step,
+            Func<PreGameScreen> currentScreen, Func<SceneSetupStep> step,
             Action<string> setStatusLine)
         {
             this.sceneSetupHint = sceneSetupHint;

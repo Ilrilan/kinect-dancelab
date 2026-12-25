@@ -139,11 +139,11 @@ namespace DanceLab.Player
             var next = MainWindow.FindButtonByText(window.preGame.Root, "Дальше ›");
             checks.Assert(next != null, "«Дальше ›» повторного входа найдена", "screen=" + window.preGame.CurrentScreen);
             next!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            checks.Assert(window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready,
+            checks.Assert(window.preGame.SetupStep == SceneSetupStep.Ready,
                 "повторный вход открыт с шага готовности", "step=" + window.preGame.SetupStep);
             window.DriveGestures(GestureDemo.Stance(), 26);
             window.DriveGestures(GestureDemo.Nod(-0.10), 15);
-            checks.Assert(window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Points,
+            checks.Assert(window.preGame.SetupStep == SceneSetupStep.Points,
                 "кивок открыл шаг показов повторного входа", "step=" + window.preGame.SetupStep);
         }
 

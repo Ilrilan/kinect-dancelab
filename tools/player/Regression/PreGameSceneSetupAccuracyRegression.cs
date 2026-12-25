@@ -71,7 +71,7 @@ namespace DanceLab.Player
                     // внесена…» и активной паузой (S113, как в шаге 7)
                     checks.Assert(window.sceneSetupState.SceneSetupActive && window.sceneSetupState.Stage == SceneSetupStage.Points
                             && window.sceneSetupState.SceneSetupPauseUntil > 0.0
-                            && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Points
+                            && window.preGame.SetupStep == SceneSetupStep.Points
                             && window.preGame.SceneSetupResultText.StartsWith("Поправка внесена", StringComparison.Ordinal),
                         "неточный первый круг: после права строка «Поправка внесена…» на шаге показов, пауза",
                         "active=" + window.sceneSetupState.SceneSetupActive + ", stage=" + window.sceneSetupState.Stage
@@ -100,7 +100,7 @@ namespace DanceLab.Player
             }
 
             checks.Assert(window.sceneSetupState.Stage == SceneSetupStage.Done
-                    && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Done
+                    && window.preGame.SetupStep == SceneSetupStep.Done
                     && window.preGame.SceneSetupHintText == "Сцена настроена",
                 "первый круг неточный, второй точный: «Сцена настроена» со второго круга (S113)",
                 "stage=" + window.sceneSetupState.Stage + ", hint=«" + window.preGame.SceneSetupHintText + "»"
@@ -140,7 +140,7 @@ namespace DanceLab.Player
                 {
                     checks.Assert(window.sceneSetupState.SceneSetupActive && window.sceneSetupState.Stage == SceneSetupStage.Points
                             && window.sceneSetupState.SceneSetupPauseUntil > 0.0
-                            && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Points
+                            && window.preGame.SetupStep == SceneSetupStep.Points
                             && window.preGame.SceneSetupResultText.StartsWith("Поправка внесена", StringComparison.Ordinal)
                             && window.preGame.SceneSetupResultText.Contains("Пройдите круг ещё раз: центр, влево, вправо"),
                         "после права первого круга строка «Поправка внесена…» на шаге показов, пауза",
@@ -172,7 +172,7 @@ namespace DanceLab.Player
             var confirmRows = window.machine.Rows(new FlowCommand(CommandKind.Confirm, null, default)).Count;
             var cancelRows = window.machine.Rows(new FlowCommand(CommandKind.Cancel, null, default)).Count;
             checks.Assert(window.sceneSetupState.Stage == SceneSetupStage.AccuracyLow
-                    && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.AccuracyLow
+                    && window.preGame.SetupStep == SceneSetupStep.AccuracyLow
                     && window.preGame.SceneSetupResultText.StartsWith("Точность низка", StringComparison.Ordinal)
                     && confirmRows > 0 && cancelRows > 0
                     && MainWindow.FindTextBlockByText(window.preGame.Root, "Кивок — повторить настройку") != null
@@ -197,7 +197,7 @@ namespace DanceLab.Player
             window.DriveGestures(GestureDemo.Stance(), 26);
             window.DriveGestures(GestureDemo.Nod(-0.10), 15);
             checks.Assert(window.sceneSetupState.Stage == SceneSetupStage.AccuracyLow
-                    && window.preGame.SetupStep == PreGameChrome.SceneSetupStep.AccuracyLow,
+                    && window.preGame.SetupStep == SceneSetupStep.AccuracyLow,
                 "кивок без кнопки в первые 1,5 с «Точность низка» ничего не делает",
                 "stage=" + window.sceneSetupState.Stage + ", step=" + window.preGame.SetupStep);
             for (var ticks = 0; ticks < 36; ticks++)
@@ -207,7 +207,7 @@ namespace DanceLab.Player
 
             window.DriveGestures(GestureDemo.Stance(), 26);
             window.DriveGestures(GestureDemo.Nod(-0.10), 15);
-            checks.Assert(window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Ready
+            checks.Assert(window.preGame.SetupStep == SceneSetupStep.Ready
                     && window.preGame.SceneSetupHintText == SceneSetupTexts.SceneSetupHintReady,
                 "кивок после задержки выполняет «Повторить настройку»: шаг готовности",
                 "step=" + window.preGame.SetupStep + ", hint=«" + window.preGame.SceneSetupHintText + "»");
@@ -222,7 +222,7 @@ namespace DanceLab.Player
                 "step=" + window.preGame.SetupStep);
             var readySideAim = ui.ZoneAim(window.CollectGestureTargets(window.preGame.GestureRoot!), readySideArmButton!, "жесты-настройка");
             window.DriveGestures(GestureDemo.WithSideArm(window.GesturePointAt(readySideAim.X, readySideAim.Y), 90.0), 30);
-            checks.Assert(window.preGame.SetupStep == PreGameChrome.SceneSetupStep.Points
+            checks.Assert(window.preGame.SetupStep == SceneSetupStep.Points
                     && window.preGame.SceneSetupCounterText == "1 из 5",
                 "вторая рука на наведённом «Готов» открывает шаг показов (S152, T110ah2b)",
                 "step=" + window.preGame.SetupStep + ", счётчик=" + window.preGame.SceneSetupCounterText);

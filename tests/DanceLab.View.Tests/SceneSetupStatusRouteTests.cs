@@ -15,21 +15,21 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ToPointLine_OnPointsStep_True()
         {
-            Assert.True(SceneSetupStatusRoute.ToPointLine(true, PreGameChrome.SceneSetupStep.Points));
+            Assert.True(SceneSetupStatusRoute.ToPointLine(true, SceneSetupStep.Points));
         }
 
         /// <summary>Другой шаг настройки: текст идёт в строку подсказки.</summary>
         [Fact]
         public void ToPointLine_OnOtherStep_False()
         {
-            Assert.False(SceneSetupStatusRoute.ToPointLine(true, PreGameChrome.SceneSetupStep.Diagonal));
+            Assert.False(SceneSetupStatusRoute.ToPointLine(true, SceneSetupStep.Diagonal));
         }
 
         /// <summary>Шаг показов вне экрана настройки: текст идёт в строку подсказки.</summary>
         [Fact]
         public void ToPointLine_OffScreen_False()
         {
-            Assert.False(SceneSetupStatusRoute.ToPointLine(false, PreGameChrome.SceneSetupStep.Points));
+            Assert.False(SceneSetupStatusRoute.ToPointLine(false, SceneSetupStep.Points));
         }
     }
 }

@@ -44,7 +44,7 @@ namespace DanceLab.Player
             roundState.SceneSetupZoneSince = null;
             host.SceneSetupZoneAsked = false;
             sceneSetupAccept.Reset();
-            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Place);
+            preGame.SetSceneSetupStep(SceneSetupStep.Place);
             preGame.SetSceneSetupPassLine(SceneSetupPassLine());
             preGame.SetSceneSetupHold(0.0);
             preGame.SetSceneSetupResult(string.Empty);

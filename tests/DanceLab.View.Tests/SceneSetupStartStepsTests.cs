@@ -58,7 +58,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(-1.0, roundState.SceneSetupAcceptedUntil);
             Assert.Equal(double.NaN, host.SceneSetupAccuracyLowOpenedAt);
             Assert.Equal(0.0, host.SceneSetupClock);
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Diagonal }, view.Steps);
+            Assert.Equal(new[] { SceneSetupStep.Diagonal }, view.Steps);
             Assert.Equal(new[] { host.SceneSetupHintDiagonal }, view.Hints);
             Assert.Equal(new[] { (0, 5) }, view.Counters);
             Assert.Equal(new[] { PreGameScreen.SceneSetup }, view.Shows);
@@ -107,7 +107,7 @@ namespace DanceLab.View.Tests
 
             Assert.Equal((double?)SceneSetupDiagonal.StepOf(host.Scene.DiagonalIn), host.SceneSetupDiagonal);
             Assert.Equal(SceneSetupStage.Ready, host.SceneSetupStage);
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Ready }, view.Steps);
+            Assert.Equal(new[] { SceneSetupStep.Ready }, view.Steps);
             Assert.Equal(new[] { host.SceneSetupHintReady }, view.Hints);
             Assert.Equal(new[] { (0, 5) }, view.Counters);
         }
@@ -127,7 +127,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(SceneSetupStage.Points, host.SceneSetupStage);
             Assert.Equal(0, host.SceneSetupPoint);
             Assert.Equal(-1.0, host.SceneSetupPauseUntil);
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Points }, view.Steps);
+            Assert.Equal(new[] { SceneSetupStep.Points }, view.Steps);
         }
 
         /// <summary>«Повторить показ» вне шага Retry ничего не делает (S113, T110s2).</summary>
@@ -158,7 +158,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(SceneSetupStage.Points, host.SceneSetupStage);
             Assert.Equal(0, host.SceneSetupPoint);
             Assert.Equal(-1.0, host.SceneSetupPauseUntil);
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Points }, view.Steps);
+            Assert.Equal(new[] { SceneSetupStep.Points }, view.Steps);
         }
 
         /// <summary>«Повторить настройку» при низкой точности: ход сброшен, шаг готовности, диагональ сохранена (S113, T110s2).</summary>
@@ -181,7 +181,7 @@ namespace DanceLab.View.Tests
             Assert.Null(host.SceneSetupSolved);
             Assert.Equal(SceneSetupStage.Ready, host.SceneSetupStage);
             Assert.Equal(65.0, host.SceneSetupDiagonal); // диагональ остаётся выбранной
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Ready }, view.Steps);
+            Assert.Equal(new[] { SceneSetupStep.Ready }, view.Steps);
             Assert.Equal(new[] { "Кивните или нажмите «Готов», когда встанете" }, view.Statuses);
         }
     }
@@ -189,7 +189,7 @@ namespace DanceLab.View.Tests
     /// <summary>Подставной вид запуска и перезапуска: записывает показы экрана и вызовы настройки.</summary>
     internal sealed class StartStepsView : ISceneSetupView
     {
-        public readonly List<PreGameChrome.SceneSetupStep> Steps = new();
+        public readonly List<SceneSetupStep> Steps = new();
         public readonly List<string> Hints = new();
         public readonly List<(int Shown, int Total)> Counters = new();
         public readonly List<string> Statuses = new();
@@ -201,7 +201,7 @@ namespace DanceLab.View.Tests
         public PreGameScreen CurrentScreen { get; set; } = PreGameScreen.SceneSetup;
         public SceneCanvas Scene3dCanvas => null!;
         public void ResetSetupDiagonal() => ResetSetupDiagonalCalls++;
-        public void SetSceneSetupStep(PreGameChrome.SceneSetupStep step) => Steps.Add(step);
+        public void SetSceneSetupStep(SceneSetupStep step) => Steps.Add(step);
         public void SetSceneSetupHint(string text) => Hints.Add(text);
         public void SetSceneSetupCounter(int shown, int total) => Counters.Add((shown, total));
         public void SetSceneSetupPassLine(string text) { }

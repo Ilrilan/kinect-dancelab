@@ -103,8 +103,8 @@ namespace DanceLab.View.Tests
             {
                 chrome.SetLoginDuo(true);
                 chrome.SetRitualDuo("Заголовок", "Пояснение", "Слева", 0.5,
-                    PreGameChrome.DuoSlotButtons.Solo, "Справа", 0.5,
-                    PreGameChrome.DuoSlotButtons.Solo, playVisible: true);
+                    DuoSlotButtons.Solo, "Справа", 0.5,
+                    DuoSlotButtons.Solo, playVisible: true);
             }, chrome => rightSolo = LoginScreenProbe.DuoSideButton(chrome, 1, "Войти одному"));
             Assert.NotNull(rightSolo);
         }

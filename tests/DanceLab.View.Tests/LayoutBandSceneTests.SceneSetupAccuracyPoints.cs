@@ -30,7 +30,7 @@ namespace DanceLab.View.Tests
             {
                 DemoProfilesInto(chrome);
                 chrome.Show(PreGameScreen.SceneSetup);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
+                chrome.SetSceneSetupStep(SceneSetupStep.AccuracyLow);
                 chrome.SetSceneSetupResult("Точность низка (12 см)");
             });
 
@@ -61,10 +61,10 @@ namespace DanceLab.View.Tests
             {
                 DemoProfilesInto(chrome);
                 chrome.Show(PreGameScreen.SceneSetup);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points);
+                chrome.SetSceneSetupStep(SceneSetupStep.Points);
                 chrome.SetSceneSetupCounter(5, 5); // «5 из 5» — как после пяти показов места
                 chrome.SetSceneSetupHint("Покажите рукой на точку и держите, пока не заполнится кольцо");
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
+                chrome.SetSceneSetupStep(SceneSetupStep.AccuracyLow);
                 chrome.SetSceneSetupHint(string.Empty); // как на переходе в окне (SolveSceneSetup)
                 chrome.SetSceneSetupResult("Точность низка (10.7 см)");
             });
@@ -99,10 +99,10 @@ namespace DanceLab.View.Tests
                 // сообщение прежнего шага и вход на шаг показов (T110y3f): шаг готовности
                 // ставит сообщение в строку подсказки, вход на шаг показов строку сбрасывает —
                 // ни сообщения прежнего шага, ни подсказки жестов не остаётся
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Ready);
+                chrome.SetSceneSetupStep(SceneSetupStep.Ready);
                 chrome.SetSceneSetupStatus("Кивните или нажмите «Готов», когда встанете");
                 Assert.Equal("Кивните или нажмите «Готов», когда встанете", chrome.StatusLineText);
-                chrome.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Points);
+                chrome.SetSceneSetupStep(SceneSetupStep.Points);
                 Assert.Equal(string.Empty, chrome.StatusLineText);
                 chrome.SetSceneSetupHint("Покажите рукой на точку и держите, пока не заполнится кольцо");
                 chrome.SetSceneSetupCounter(2, 5);

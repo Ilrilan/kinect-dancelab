@@ -93,7 +93,7 @@ namespace DanceLab.View.Tests
 
             Assert.Equal(SceneSetupPlace.Left, host.SceneSetupPlace);
             Assert.Equal(SceneSetupStage.Place, host.SceneSetupStage);
-            Assert.Equal(new[] { PreGameChrome.SceneSetupStep.Place }, view.SceneSetupStepCalls);
+            Assert.Equal(new[] { SceneSetupStep.Place }, view.SceneSetupStepCalls);
             Assert.Equal(new[] { "Круг 1 из 2 · лево" }, view.SceneSetupPassLineCalls);
             Assert.Equal(new[] { (host.SceneSetupPlaceTitleLeft, "Осталось 40 см") }, view.SceneSetupPlaceHintCalls);
             Assert.Equal(new[] { string.Empty }, view.SceneSetupStatusCalls);

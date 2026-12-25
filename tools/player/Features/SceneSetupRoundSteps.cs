@@ -57,7 +57,7 @@ namespace DanceLab.Player
         internal void ShowSceneSetupDone(string hint, string result)
         {
             host.SceneSetupStage = SceneSetupStage.Done;
-            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Done);
+            preGame.SetSceneSetupStep(SceneSetupStep.Done);
             preGame.SetSceneSetupHint(hint);
             preGame.SetSceneSetupCounter(0, host.SceneSetupTargets.Length);
             preGame.SetSceneSetupPassLine(string.Empty);
@@ -92,7 +92,7 @@ namespace DanceLab.Player
         internal void BeginSceneSetupRetry()
         {
             host.SceneSetupStage = SceneSetupStage.Retry;
-            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.Retry);
+            preGame.SetSceneSetupStep(SceneSetupStep.Retry);
             preGame.SetSceneSetupHint(host.SceneSetupHintRetry);
             preGame.SetSceneSetupCounter(0, host.SceneSetupTargets.Length);
             preGame.SetSceneSetupPassLine(string.Empty);
@@ -137,7 +137,7 @@ namespace DanceLab.Player
         {
             host.SceneSetupAccuracyLowOpenedAt = host.SceneSetupClock; // задержка кива без цели ведётся от открытия шага (S130, T110af3b)
             host.SceneSetupStage = SceneSetupStage.AccuracyLow;
-            preGame.SetSceneSetupStep(PreGameChrome.SceneSetupStep.AccuracyLow);
+            preGame.SetSceneSetupStep(SceneSetupStep.AccuracyLow);
             preGame.SetSceneSetupHint(string.Empty); // поле содержания — только «Точность низка» и инструкция (S130, снимок T110af3c)
             preGame.SetSceneSetupPassLine(string.Empty);
             preGame.SetSceneSetupHold(0.0);

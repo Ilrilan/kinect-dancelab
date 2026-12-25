@@ -69,7 +69,7 @@ namespace DanceLab.Player
                 && (host.Stage == Stage.PreGame
                     ? host.CurrentScreen == PreGameScreen.Records || host.CurrentScreen == PreGameScreen.Styles
                         || host.CurrentScreen == PreGameScreen.Record
-                        || PreGameChrome.IsProfileScreen(host.CurrentScreen)
+                        || ProfilesLibrary.IsProfileScreen(host.CurrentScreen)
                         || host.VoiceQuestionStep(PreGameScreen.Login) // экран входа: шаги-вопросы голоса (T111f4, поправка 25.12.2026 11:20)
                         || host.VoiceQuestionStep(host.CurrentScreen) // шаги-вопросы сцены и настроек: перечень VoiceQuestionStep (T111f4b3)
                     : host.IsPaused && host.CountdownRemaining <= 0); // пауза и итоговая карточка (S151, T110y4)
