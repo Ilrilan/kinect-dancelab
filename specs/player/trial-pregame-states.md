@@ -226,6 +226,7 @@
 | PreviewOffer, PreviewDone | Cancel | | Record | CardBack |
 | PreviewOffer, PreviewDone | Back | | Record | HeaderBack |
 | Record | Press Players.Count:<n> | | Record | Players.SetCount |
+| Menu | Press Record.Dance (кнопка «Танцевать» главного меню) | | Styles | Record.OpenStyles |
 
 Условие `GateWanted` то же, что на ступени Play (сенсорная сессия или её суррогат). Программная запись шага внутри старта попытки (`NoteProgram`) остаётся: она пишет тот же шаг, что и строка, и меняет только лишнюю строку `flow`.
 
