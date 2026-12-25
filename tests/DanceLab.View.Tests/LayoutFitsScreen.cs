@@ -267,24 +267,5 @@ namespace DanceLab.View.Tests
 
             return -1;
         }
-
-        /// <summary>Строка корневой сетки chrome, в поддереве прямого предка которой лежит цель:
-        /// 0 — шапка, 2 — ряд 1, 4 — ряд 2; −1 — корень не достигнут.</summary>
-        internal static int RootRowOf(FrameworkElement element, Grid chromeRoot)
-        {
-            var node = (DependencyObject)element;
-            while (node != null)
-            {
-                var parent = VisualTreeHelper.GetParent(node);
-                if (ReferenceEquals(parent, chromeRoot) && node is FrameworkElement child)
-                {
-                    return Grid.GetRow(child);
-                }
-
-                node = parent;
-            }
-
-            return -1;
-        }
     }
 }

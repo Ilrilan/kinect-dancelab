@@ -92,7 +92,7 @@ namespace DanceLab.Player
         internal readonly WindowLoginState windowLoginState = new WindowLoginState(); // internal: читатели держателя (T111f8mw8)
         internal readonly SceneSetupState sceneSetupState = new SceneSetupState(); // internal: читатели держателя (T111f8mw9)
         // обработчики событий носителей (T111f8ce1): тела уехали в Features/CarrierEvents.cs,
-        // поверхность ICarrierEventsHost окна ведёт переходник Features/CarrierWindowHost.cs (T111f8mw4)
+        // поверхность ICarrierEventsHost окна ведёт переходник CarrierWindowHost.cs (T111f8mw4)
         internal readonly CarrierEvents carrierEvents = null!; // internal: WindowChromeSetup (T111f8mw3)
         // --- Состояние рестарта (правило 10, T111f8ab): хранит RestartState, прежде это были поля окна.
         // Держатель создаётся вместе с окном: защита часов читается в начале каждого тика, в том числе

@@ -185,9 +185,6 @@ namespace DanceLab.Player
         /// Тело — в SceneSetupTexts (T111f8aj).</summary>
         internal string SceneSetupPlaceName(SceneSetupPlace place) => SceneSetupTexts.PlaceName(place);
 
-        /// <summary>Заголовок шага места (S128, T110af3b). Тело — в SceneSetupTexts (T111f8aj).</summary>
-        internal string SceneSetupPlaceTitle() => SceneSetupTexts.PlaceTitle(sceneSetupPlace);
-
         /// <summary>Строка состояния возврата в зону на шаге показов (S128, T110af3b).
         /// Тело — в SceneSetupTexts (T111f8aj).</summary>
         internal string SceneSetupZoneReturnText() => SceneSetupTexts.ZoneReturnText(sceneSetupPlace);

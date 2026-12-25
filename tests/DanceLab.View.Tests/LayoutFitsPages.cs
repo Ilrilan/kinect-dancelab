@@ -54,29 +54,5 @@ namespace DanceLab.View.Tests
             TurnRowForward(chrome, chromeRoot);
             TurnRowForward(chrome, chromeRoot);
         }
-
-        internal static void ClickRowButton(Grid chromeRoot, int row, string glyph, string what)
-        {
-            var button = FindRowButton(chromeRoot, row, glyph);
-            Assert.True(button != null, what + " не найдена на строке " + row + " корневой сетки");
-            button!.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-        }
-
-        /// <summary>Включённая кнопка ряда с текстом-глифом («‹» или «›») в поддереве строки
-        /// корневой сетки: у кнопки листания содержимое — TextBlock с глифом.</summary>
-        internal static Button? FindRowButton(Grid chromeRoot, int row, string glyph)
-        {
-            foreach (var element in Descendants(chromeRoot))
-            {
-                if (element is Button button && button.IsEnabled
-                    && button.Content is TextBlock label && label.Text == glyph
-                    && RootRowOf(button, chromeRoot) == row)
-                {
-                    return button;
-                }
-            }
-
-            return null;
-        }
     }
 }

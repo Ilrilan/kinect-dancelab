@@ -206,7 +206,7 @@ namespace DanceLab.Player
 
         // --- T111f8in1: тела ушли в Features/EdgePagerDriver.cs, Features/GestureTargetScanner.cs и
         // Features/GesturePlaneResolver.cs слово в слово; состояние окна сущности читают через узкие
-        // поверхности (явные реализации в Input/InputWindowHost.cs, T111f8in4), прежние имена — переходники к ним ---
+        // поверхности (явные реализации в InputWindowHost.cs, T111f8in4), прежние имена — переходники к ним ---
         private EdgePagerDriver? _edgePagerDriverField;
         private EdgePagerDriver edgePagerDriver => _edgePagerDriverField ??= new EdgePagerDriver(inputHost, edgePager);
         private GestureTargetScanner? _gestureTargetScannerField;
@@ -219,7 +219,7 @@ namespace DanceLab.Player
 
         // --- T111f8in2: тела ушли в Features/GesturePosePicker.cs, Features/VoiceGate.cs и
         // Features/UiModeSwitcher.cs слово в слово; состояние окна сущности читают через узкие
-        // поверхности (явные реализации в Input/InputWindowHost.cs, T111f8in4), прежние имена — переходники к ним ---
+        // поверхности (явные реализации в InputWindowHost.cs, T111f8in4), прежние имена — переходники к ним ---
         private GesturePosePicker? _gesturePosePickerField;
         private GesturePosePicker gesturePosePicker => _gesturePosePickerField ??= new GesturePosePicker(inputHost);
         private VoiceGate? _voiceGateField;
