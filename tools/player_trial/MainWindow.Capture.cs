@@ -53,25 +53,7 @@ namespace PlayerTrial
         }
 
 
-        private static int NearestUserId(SkeletonFrame frame, string trackerId)
-        {
-            var root = Topology.Root(trackerId);
-            var best = -1;
-            var bestZ = double.MaxValue;
-            foreach (var u in frame.Users)
-            {
-                foreach (var j in u.Joints)
-                {
-                    if (j.Name == root && Math.Abs(j.Z) < bestZ)
-                    {
-                        bestZ = Math.Abs(j.Z);
-                        best = u.Id;
-                    }
-                }
-            }
-
-            return best;
-        }
+        private static int NearestUserId(SkeletonFrame frame, string trackerId) => CapturePeople.NearestUserId(frame, trackerId); // логика вынесена в CapturePeople (T111f8sl5)
 
 
         /// <summary>Выбор игрока — единственный владелец решения «кто игрок» (принцип 2, S131, T131b1):
@@ -150,34 +132,7 @@ namespace PlayerTrial
         /// (то же имя и та же глубина, что в NearestUserId: модуль Z) и мерки по позе этого человека
         /// (BodyMeasures.FromPose с полом сцены — та же функция, что ритуал и узнавание). Позы нет —
         /// мерки null; корневого сустава нет — человек в кадр пикера не идёт (как в CollectBodySpots).</summary>
-        internal static List<PersonAt> CollectPeople(SkeletonFrame frame, string trackerId, Func<int, ReconstructedPose?> poseOf, double floorYm)
-        {
-            var rootJoint = Topology.Root(trackerId);
-            var people = new List<PersonAt>(frame.Users.Count);
-            foreach (var u in frame.Users)
-            {
-                RawJoint? root = null;
-                foreach (var j in u.Joints)
-                {
-                    if (j.Name == rootJoint)
-                    {
-                        root = j;
-                        break;
-                    }
-                }
-
-                if (root == null)
-                {
-                    continue;
-                }
-
-                var pose = poseOf(u.Id);
-                var measures = pose != null ? BodyMeasures.FromPose(pose, floorYm) : (BodyMeasures?)null;
-                people.Add(new PersonAt(u.Id, Math.Abs(root.Z), root.X, root.Y, measures));
-            }
-
-            return people;
-        }
+        internal static List<PersonAt> CollectPeople(SkeletonFrame frame, string trackerId, Func<int, ReconstructedPose?> poseOf, double floorYm) => CapturePeople.CollectPeople(frame, trackerId, poseOf, floorYm); // логика вынесена в CapturePeople (T111f8sl5)
 
 
         /// <summary>Известные сложения пикеру (редакция 3, «Окно и захват»): мерки выбранных профилей —
@@ -192,31 +147,11 @@ namespace PlayerTrial
         /// <summary>Чистая сборка списка сложений (без окна): играют вдвоём (оба места закрепили
         /// профили) — мерки каждого профиля с валидным Reference; иначе соло — мерки текущего
         /// профиля, если валидны; действительных нет — пустой список (правило входа).</summary>
-        internal static List<BodyMeasures> KnownBuilds(UserProfile?[] duoSlotProfiles, UserProfile? current)
-        {
-            var builds = new List<BodyMeasures>(2);
-            if (duoSlotProfiles != null && duoSlotProfiles.Length >= 2
-                    && duoSlotProfiles[0] != null && duoSlotProfiles[1] != null)
-            {
-                for (var i = 0; i < 2; i++)
-                {
-                    if (duoSlotProfiles[i]!.Reference.IsValid)
-                    {
-                        builds.Add(duoSlotProfiles[i]!.Reference);
-                    }
-                }
-            }
-            else if (current != null && current.Reference.IsValid)
-            {
-                builds.Add(current.Reference);
-            }
-
-            return builds;
-        }
+        internal static List<BodyMeasures> KnownBuilds(UserProfile?[] duoSlotProfiles, UserProfile? current) => PlayerKnownBuilds.Collect(duoSlotProfiles, current); // логика вынесена в PlayerKnownBuilds (T111f8sl5)
 
 
         /// <summary>Значения параметра --tracker: kinect, nuitrack-native, nuitrack-ai (nuitrack то же, что nuitrack-ai).</summary>
-        private static int IndexOfTracker(string name) => name == "nuitrack-native" ? 1 : name == "nuitrack" || name == "nuitrack-ai" ? 2 : 0;
+        private static int IndexOfTracker(string name) => TrackerKeys.IndexOf(name); // логика вынесена в TrackerKeys (T111f8sl5)
 
 
         private async Task OnTrackerChanged()
@@ -432,10 +367,7 @@ namespace PlayerTrial
 
             var duration = s.Source is ReplayPoseSource replay ? replay.DurationSec : 0;
             var people = s.Latest?.Users.Count ?? 0;
-            var inv = CultureInfo.InvariantCulture;
-            SetStatus("запись: " + Path.GetFileName(opts.Replay)
-                + " · " + sec.ToString("0.0", inv) + " с из " + duration.ToString("0.0", inv)
-                + " · людей в кадре: " + people.ToString(inv));
+            SetStatus(ReplayDebugText.Format(Path.GetFileName(opts.Replay), sec, duration, people)); // формат строки вынесен в ReplayDebugText (T111f8sl5)
             lastReplayDebugTicks = nowTicks;
         }
 
