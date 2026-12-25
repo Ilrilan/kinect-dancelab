@@ -98,7 +98,7 @@ namespace PlayerTrial
 
     internal sealed partial class MainWindow : ISceneFlowNode
     {
-        private void SubscribeSceneCheckFlow()
+        internal void SubscribeSceneCheckFlow() // internal: WindowCommandInput (T111f8mw2)
         {
             preGame.SceneCheckSkipped += SkipSceneCheck; // «Позже» на быстрой проверке сцены (S114, T109s)
             // Читатель шага быстрой проверки (T111f4, часть e, «Механизм» п.1): линза читает
@@ -109,7 +109,7 @@ namespace PlayerTrial
             guards.Register(PreGameGuards.SceneCheckPassed, step => sceneCheckFeature.SceneCheckPassed());
         }
 
-        private void SubscribeSceneParamsFlow()
+        internal void SubscribeSceneParamsFlow() // internal: WindowCommandInput (T111f8mw2)
         {
             // подписки SceneParamsRequested и Scene3dRequested сняты (T111f5d2m): единственные
             // подъёмы были на кнопках главного меню, те подают команды таблицы; подписка
@@ -128,7 +128,7 @@ namespace PlayerTrial
             guards.Register(PreGameGuards.SceneParamsNoScene, step => !preGame.HasScene);
         }
 
-        private void SubscribeSceneSetupFlow()
+        internal void SubscribeSceneSetupFlow() // internal: WindowCommandInput (T111f8mw2)
         {
             // подписки на шесть событий шагов настройки сняты (T111f4d, часть a): кивок и
             // покачивание идут командами Confirm и Cancel, кнопки полосы — Press, их ведут

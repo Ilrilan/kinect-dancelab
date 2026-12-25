@@ -62,8 +62,8 @@ namespace PlayerTrial
         // (T111f2b2); заморозка кисти не меняет показ.
 
         private static readonly Brush Panel = Frozen(new SolidColorBrush(Color.FromRgb(0x1b, 0x1c, 0x22)));
-        private static readonly Brush Text = Frozen(new SolidColorBrush(Color.FromRgb(0xe6, 0xe6, 0xea)));
-        private static readonly Brush RingIdle = Frozen(new SolidColorBrush(Color.FromRgb(0x2a, 0x2c, 0x34)));
+        internal static readonly Brush Text = Frozen(new SolidColorBrush(Color.FromRgb(0xe6, 0xe6, 0xea))); // internal: WindowViewParts (T111f8mw2)
+        internal static readonly Brush RingIdle = Frozen(new SolidColorBrush(Color.FromRgb(0x2a, 0x2c, 0x34))); // internal: WindowViewParts (T111f8mw2)
 
         /// <summary>Заливка активной кнопки камеры (primary, как LeftColor в SkeletonCanvas).</summary>
         private static readonly Brush RingActive = Frozen(new SolidColorBrush(Color.FromRgb(0x42, 0xa5, 0xf5)));
@@ -80,20 +80,20 @@ namespace PlayerTrial
         private Button recordButton => debugPanel.RecordButton;
 
         // переключатель режимов одного окна (S16): «Проба» / «Сцена сенсора»
-        private ComboBox modeBox => debugPanel.ModeBox;
+        internal ComboBox modeBox => debugPanel.ModeBox; // internal: WindowViewParts (T111f8mw2)
 
         // панель «Сцена сенсора» (S16) — подвид SensorPanelView (T111f8vw1)
         private readonly SensorPanelView sensorPanel = null!;
-        private Grid sceneView => sensorPanel.SceneView;
+        internal Grid sceneView => sensorPanel.SceneView; // internal: WindowViewParts (T111f8mw2)
         private SceneCanvas sceneFront => sensorPanel.SceneFront;
         private SceneCanvas sceneTop => sensorPanel.SceneTop;
         private TextBlock sceneStats => sensorPanel.SceneStats;
         private TextBlock sceneNoSensor => sensorPanel.SceneNoSensor;
 
         // вторая строка тулбара: управление воспроизведением (S12), отсчёт попытки (S14), ракурс (S13), скорость (S17)
-        private Button playButton => debugPanel.PlayButton;
-        private Button restartButton => debugPanel.RestartButton;
-        private Button attemptButton => debugPanel.AttemptButton;
+        internal Button playButton => debugPanel.PlayButton; // internal: WindowViewParts (T111f8mw2)
+        internal Button restartButton => debugPanel.RestartButton; // internal: WindowViewParts (T111f8mw2)
+        internal Button attemptButton => debugPanel.AttemptButton; // internal: WindowViewParts (T111f8mw2)
         // S24: поле отсчёта — высота обычного поля, а не ряда тулбара
         internal ComboBox countdownBox => debugPanel.CountdownBox; // internal: Regression/UiCountdownRestartRegression.cs (T111f8sr)
 
@@ -142,8 +142,8 @@ namespace PlayerTrial
         private TextBlock finalTitle => final.FinalTitle;
         private TextBlock finalTotal => final.FinalTotal;
         private TextBlock finalStats => final.FinalStats;
-        private Button finalRetryButton => final.FinalRetryButton;
-        private Button finalCloseButton => final.FinalCloseButton;
+        internal Button finalRetryButton => final.FinalRetryButton; // internal: WindowViewParts (T111f8mw2)
+        internal Button finalCloseButton => final.FinalCloseButton; // internal: WindowViewParts (T111f8mw2)
 
         // дуальная карточка итога игры вдвоём (trial-duel, раздел 4 «Итог», T107d) — подвид FinalScreenView
         private StackPanel finalSoloStack => final.FinalSoloStack;
@@ -160,8 +160,8 @@ namespace PlayerTrial
         internal double coverageSum { get => soloBody.CoverageSum; set => soloBody.CoverageSum = value; } // internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression (T111f8sr)
         internal int coverageCount { get => soloBody.CoverageCount; set => soloBody.CoverageCount = value; } // internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression (T111f8sr)
 
-        private readonly ScaleTransform videoZoom = new ScaleTransform(1.0, 1.0); // зум кадра видео (S21), ведёт авто-кадр × слайдер на тике
-        private readonly TranslateTransform videoPan = new TranslateTransform(); // авто-панорама видео (S21, T12), ведёт следящий кадр
+        internal readonly ScaleTransform videoZoom = new ScaleTransform(1.0, 1.0); // internal: WindowViewParts (T111f8mw2); зум кадра видео (S21), ведёт авто-кадр × слайдер на тике
+        internal readonly TranslateTransform videoPan = new TranslateTransform(); // internal: WindowViewParts (T111f8mw2); авто-панорама видео (S21, T12), ведёт следящий кадр
         internal readonly MediaElement media = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true }; // internal: Regression/CatalogBrowseRegression (К16-cat1)
 
         // Подготовленный звук игровых ступеней скорости (specs/player/trial-sound.md, раздел 4, T106b):
@@ -250,7 +250,7 @@ namespace PlayerTrial
         internal readonly GhostCanvas secondGhost = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false }; // internal: Regression/UiStartGateRegression.cs, Regression/DuoNoVideoRegression (T111f8sr)
 
         /// <summary>Рамка окна второго вида: 2 пикселя PanelBorder, фон как у панели видео.</summary>
-        private readonly Border secondViewBorder = new Border
+        internal readonly Border secondViewBorder = new Border // internal: WindowViewParts (T111f8mw2)
         {
             BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
             BorderThickness = new Thickness(2),
@@ -259,7 +259,7 @@ namespace PlayerTrial
 
         /// <summary>Подпись окна второго вида («Ракурс N», словарь trial-labels.md): в игре число,
         /// в отладке код камеры плюс расхождение видов в секундах.</summary>
-        private readonly TextBlock secondViewLabel = new TextBlock
+        internal readonly TextBlock secondViewLabel = new TextBlock // internal: WindowViewParts (T111f8mw2)
         {
             Foreground = Text,
             FontSize = 12,
@@ -345,7 +345,7 @@ namespace PlayerTrial
 
         /// <summary>Центральная область игрового экрана (была локальная переменная конструктора):
         /// сетка views, сетка трёх колонок duoViews, сцена сенсора и оверлей игры.</summary>
-        private readonly Grid mainArea = new Grid();
+        internal readonly Grid mainArea = new Grid(); // internal: WindowViewParts (T111f8mw2)
 
         /// <summary>Игровой экран вдвоём (trial-duel, S4, T107e) — подвид (T111f8vw2): сетка
         /// duoViews, зоны игроков, призраки зон и разделители; построение у подвида.</summary>
@@ -581,7 +581,7 @@ namespace PlayerTrial
 
         /// <summary>Игровое оформление (S52) — подвид (T111f8vw2): корень игрового экрана,
         /// обёртка игровой площади и сборка ступеней окна; построение у подвида.</summary>
-        private readonly HudShellView hudShell = null!;
+        internal readonly HudShellView hudShell = null!; // internal: WindowViewParts (T111f8mw2)
         private Grid playArea => hudShell.PlayArea;
 
         internal Grid playAreaHost => hudShell.PlayAreaHost; // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
@@ -608,7 +608,7 @@ namespace PlayerTrial
 
         /// <summary>Обе панели отладки (строка режима и управление).</summary>
         internal StackPanel bars => debugPanel.Bars; // internal: Regression/UiGameScreensRegression (T111f8sr)
-        private TextBlock hud => debugPanel.Hud;
+        internal TextBlock hud => debugPanel.Hud; // internal: WindowViewParts (T111f8mw2)
 
         // подложка HUD сцены (S41): плотная плашка цвета фона — подписи «без сенсора»/«время»
         // читаются при любом зуме, призрак проходит под ней; в ghostPanel добавляется подложка,
@@ -858,157 +858,45 @@ namespace PlayerTrial
             speedMedia.MediaOpened += (s, e) => carrierEvents.SpeedMediaOpened();
             speedMedia.MediaFailed += (s, e) => carrierEvents.SpeedMediaFailed(e.ErrorException.Message);
 
-            // зум кадра видео (S21, T12) + следящая панорама videoPan (горизонталь и вертикаль,
-            // ведётся на тике по root2d из cams.json): центр трансформа (0.5, 0.5), панорама
-            // доминирует над якорем. Вылезшие края срезает панель — у Grid ClipToBounds по
-            // умолчанию false, включаем явно
-            media.RenderTransformOrigin = new Point(0.5, 0.5);
-            var videoTransform = new TransformGroup();
-            videoTransform.Children.Add(videoZoom);
-            videoTransform.Children.Add(videoPan);
-            media.RenderTransform = videoTransform;
-            videoPanel.Children.Add(media);
+            // сборка вида (T111f8mw2): трансформы видео, speedMedia, призрак, второй вид,
+            // подложка HUD и табло отсчёта — WindowViewParts.BuildVideo; readonly-поля
+            // итогового экрана, панели сенсора, экрана вдвоём и игрового оформления
+            // присваивает конструктор, значения строит Make*
+            WindowViewParts.BuildVideo(this);
+            final = WindowViewParts.MakeFinal(this); // финальный экран (T20): карточка итогов в центре сцены призраков и сборка views — подвид FinalScreenView (T111f8vw1)
+            sensorPanel = WindowViewParts.MakeSensorPanel(this); // панель сцены сенсора (S16) и подложка mainArea — подвид SensorPanelView (T111f8vw1)
+            duoScreen = WindowViewParts.MakeDuoScreen(this); // игровой экран вдвоём (trial-duel, S4, T107e) — подвид DuoScreenView (T111f8vw2)
+            WindowViewParts.BuildMainArea(this);
+            hudShell = WindowViewParts.MakeHudShell(this); // игровое оформление (S52) и ступени окна — подвид HudShellView (T111f8vw2)
+            WindowViewParts.FinishBuild(this);
 
-            // второй элемент воспроизведения (T106b): свёрнутый сосед носителя в той же панели —
-            // вне визуального дерева MediaElement файл не открывает (проверено прогоном 18.12.2026)
-            videoPanel.Children.Add(speedMedia);
-
-            ghostPanel.Children.Add(ghost);
-
-            // второй вид эталона (S131-S133, T109zb): окно в правом нижнем углу панели сцены —
-            // рамка с media2 и secondGhost друг на друге плюс подпись «Ракурс N»; до countdownText
-            // и finalCard, чтобы оверлеи отсчёта и итога остались поверх
-            var secondViewHost = new Grid { ClipToBounds = true };
-            secondViewHost.Children.Add(secondGhost);
-            secondViewHost.Children.Add(media2);
-            secondViewBorder.Child = secondViewHost;
-            secondViewPanel.Children.Add(secondViewBorder);
-            secondViewPanel.Children.Add(secondViewLabel);
-            ghostPanel.Children.Add(secondViewPanel);
-
-            // подложка получает текст HUD здесь: инициализатор поля не может ссылаться
-            // на поле экземпляра hud
-            hudPlate.Child = hud;
-            ghostPanel.Children.Add(hudPlate);
-            ghostPanel.Children.Add(countdownText);
-
-            // финальный экран (T20): карточка итогов в центре сцены призраков и сборка views —
-            // подвид FinalScreenView (T111f8vw1)
-            final = new FinalScreenView(Text, RingIdle, views, videoPanel, ghostPanel);
-
-            // панель сцены сенсора (S16) и подложка mainArea — подвид SensorPanelView (T111f8vw1)
-            sensorPanel = new SensorPanelView(Text, views, mainArea);
-
-            // игровой экран вдвоём (trial-duel, S4, T107e) — подвид DuoScreenView (T111f8vw2)
-            duoScreen = new DuoScreenView(views, mainArea, duoCenter, game);
-
-            mainArea.Children.Add(sceneView);
-            game.Overlay.Visibility = Visibility.Collapsed;
-            mainArea.Children.Add(game.Overlay); // слой паузы, отсчёта и результатов над сценой (S54)
-
-            // игровое оформление (S52) и ступени окна — подвид HudShellView (T111f8vw2)
-            hudShell = new HudShellView(game, mainArea, shell, preGame.Root, gestureOverlay.Root, bars, () => ApplyPlayArea());
-            Content = hudShell.PlayAreaHost;
-            preGame.DebugRequested += () => SetUiMode(UiMode.Debug);
-
-            // Общий вход команд (T111f2b2, «Переходники: один вход команд»): окно только
-            // собирает части — включатели, вход, автомат, реестр действий, координатор —
-            // и источник жестов; куда ведут «да» и «нет», решает таблица переходов.
-            inputOptions = new InputOptions { Mode = uiMode, Gestures = gestures.Enabled, Microphone = tuning.Voice }; // голос включён по умолчанию, но выключен в настройках — источник молчит (S156, T156): сам голос создаётся ниже, включение переносит ToggleVoice
-            machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Login));
-            actions = new FlowActions();
-            guards = new FlowGuards(); // условия строк регистрирует RegisterFlowGuards (этап B: по семействам действий)
-            stepReaders = new PreGameStepReaders(); // до координатора: линза ReadFlowState читает шаг у реестра (T111f4b)
-            coordinator = new FlowCoordinator(machine, actions, guards, journal, ReadFlowState);
-            userInput = new UserInput(
-                coordinator.Handle,
-                toRun =>
-                {
-                    if (Dispatcher.CheckAccess())
-                    {
-                        toRun(); // уже в потоке интерфейса: исполняется сразу
-                    }
-                    else
-                    {
-                        Dispatcher.BeginInvoke(toRun); // событие сенсора — в поток интерфейса (К9)
-                    }
-                },
-                inputOptions);
-            attemptFlow = new AttemptFlow(userInput, machine, coordinator); // события попытки (T111f3b4+T111f3c1a): автомат и координатор созданы выше; до RegisterFlowActions и до первого обращения фичи
-            preGameFlow = new PreGameFlow(userInput); // события до игры (T111f4): вход команд создан выше; фичам поверхность передадут задачи семейств (T111f4c-j)
-            RegisterFlowActions();
-            RegisterFlowGuards();
-            RegisterMiscFlowGuards(guards, this); // условия строк семейств до игры (T111f4c-j) регистрируются здесь; пока реестры пусты — поведение игры не меняется
-            RegisterSceneFlowGuards(guards, this);
-            RegisterRecordFlowGuards(guards, this);
-            RegisterProfilesFlowGuards(guards, this);
-            RegisterLoginFlowGuards(guards, this);
-            gestureInput = new GestureInput(gestures, userInput, journal); // кивок и покачивание идут через общий вход: подписки окна на Shake и FreeNod сняты (T111f2b2)
-            pointerInput = new PointerInput(this, userInput); // мышь по кнопкам с объявленной командой: «назад» шапки — через таблицу (T111f2c2); освобождается вместе с окном — как gestureInput, у окна нет Dispose-сайта
-            keyboardInput = new KeyboardInput(userInput, journal); // Space и R через общий вход на ступени Play (T111f3b1); освобождения подписок нет — подписок на события у переходника нет
-
-            RegisterMiscFlowActions(actions, this); // действия строк Press целей до игры семейства Misc (T111f5d2a3)
-            RegisterSceneFlowActions(actions, this); // действия строк Press целей до игры семейства Scene (T111f5d2a3)
-            SubscribeMiscTutorialFlow();
-            SubscribeSceneCheckFlow();
-            gestures.Activated += OnGestureActivated; // нажатия жестом: зачёт шагов обучения (S82, T78)
-            voice = new VoiceController(RepoRoot()); // голосовые команды: модель, устройство, состояние (S86, T82)
+            // Общий вход команд (T111f2b2, «Переходники: один вход команд»): части собирает
+            // WindowCommandInput (T111f8mw2) — включатели, вход, автомат, реестры действий
+            // и условий, координатор; куда ведут «да» и «нет», решает таблица переходов.
+            // Readonly-поля присваивает конструктор, значения строит Make*
+            inputOptions = WindowCommandInput.MakeInputOptions(this);
+            machine = WindowCommandInput.MakeMachine(this);
+            actions = WindowCommandInput.MakeActions(this);
+            guards = WindowCommandInput.MakeGuards(this);
+            stepReaders = WindowCommandInput.MakeStepReaders(this);
+            coordinator = WindowCommandInput.MakeCoordinator(this);
+            userInput = WindowCommandInput.MakeUserInput(this);
+            attemptFlow = WindowCommandInput.MakeAttemptFlow(this); // события попытки (T111f3b4+T111f3c1a): автомат и координатор созданы выше; до RegisterFlowActions и до первого обращения фичи
+            preGameFlow = WindowCommandInput.MakePreGameFlow(this); // события до игры (T111f4): вход команд создан выше; фичам поверхность передадут задачи семейств (T111f4c-j)
+            WindowCommandInput.WireFlows(this);
+            gestureInput = WindowCommandInput.MakeGestureInput(this);
+            pointerInput = WindowCommandInput.MakePointerInput(this);
+            keyboardInput = WindowCommandInput.MakeKeyboardInput(this);
+            WindowCommandInput.WireActions(this);
+            voice = WindowCommandInput.MakeVoice(this);
             preGame.VoiceToggled += ToggleVoice; // кнопка микрофона в шапке (S90)
-            voiceInput = new VoiceInput(voice, userInput, journal, LegacyVoiceCommand, () => stage == Stage.Play); // голос через общий вход: «да» — Confirm(Voice), команды ступени Play — по таблице PlayCommandOf (T111f3b2), «назад» и экраны до игры — прежний маршрут окна (T111f2b3)
-            voice.StatusChanged += OnVoiceStatusChanged; // индикатор шапки (S86)
-            voice.VoiceAllowed = tuning.Voice; // выключатель голоса из настройки при старте (S156, T156); подписка выше — статус дойдёт до шапки
-            RegisterRecordFlowActions(actions, this); // действия строк Press целей до игры семейства Record (T111f5d2a3)
-            SubscribeRecordFlow();
+            voiceInput = WindowCommandInput.MakeVoiceInput(this);
+            WindowCommandInput.WireVoiceHandlers(this);
+            WindowCommandInput.WireProfiles(this);
 
-            SubscribeRecordPreviewFlow();
-
-            // экран профиля и вход (S67, T71, T72); хранилище --profiles (S68)
-            profilesPath = opts.Profiles == null
-                ? ProfileStore.DefaultPath
-                : Path.IsPathRooted(opts.Profiles) ? opts.Profiles : Path.Combine(RepoRoot(), opts.Profiles);
-            RegisterProfilesFlowActions(actions, this); // действия строк Press целей до игры семейства Profiles (T111f5d2a3)
-            RegisterLoginFlowActions(actions, this); // действия строк Press целей до игры семейства Login (T111f5d2a3)
-            SubscribeProfilesFlow();
-            SubscribeLoginFlow();
-            SubscribeLoginDuoFlow();
-            SubscribeSceneParamsFlow();
-            SubscribeMiscSettingsFlow();
-            SubscribeSceneSetupFlow();
-            SubscribeProfilesEditFlow();
-
-            // локальная модель советов и раздел «Что потренировать дальше» (trial-history,
-            // разделы 5-6, T103d2b); отладка клиента идёт и из фоновых потоков — в поток интерфейса
-            advisor = new AdvisorClient(RepoRoot(), AdvisorDebug);
-            SubscribeProfilesHistoryFlow();
-
-            // Кнопки игрового экрана объявляют команды сами (T111f5d2p): мышь и жест ведёт
-            // таблица переходов (PointerInput, GestureInput). Событиями остаются отладка
-            // (DebugClick, не команда таблицы), скорость и кадр (ползунки) и затемнения
-            // экранов ракурсов (не кнопки, PointerInput их не видит); жест по кнопке-цели
-            // зовёт тот же обработчик; кнопки отладочной панели на ступени Play подают те
-            // же команды (B7b, specs/player/trial-architecture-change.md)
-            game.DebugClick += (s, e) => SetUiMode(UiMode.Debug);
-            // Отладочная панель (B7b): на ступени Play её кнопки подают те же команды с источником
-            // Pointer; на экранах до игры зовут прежние методы окна до T111f4 (строки экранов до
-            // игры в изменении автомата вне объёма)
-            playButton.Click += (s, e) => { if (stage == Stage.Play) { userInput.Press(Targets.PlayPause, FlowSource.Pointer); } else { PlayOrResume(); } }; // пауза позой откатывает и тут (S102)
-            restartButton.Click += (s, e) => { if (stage == Stage.Play) { userInput.Submit(new FlowCommand(CommandKind.Restart, null, FlowSource.Pointer)); } else { RestartFromZero(viaStartGate: true); } }; // «Сначала» через ожидание позы (S104)
-            attemptButton.Click += (s, e) => { if (stage == Stage.Play) { userInput.Submit(new FlowCommand(CommandKind.Start, null, FlowSource.Pointer)); } else { StartAttempt(); } };
-            finalRetryButton.Click += (s, e) => { if (stage == Stage.Play) { userInput.Submit(new FlowCommand(CommandKind.Retry, null, FlowSource.Pointer)); } else { StartAttempt(); } }; // «Старт» с финала (T20) = попытка
-            finalCloseButton.Click += (s, e) => { if (stage == Stage.Play) { userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); } else { HideFinalOverlay(); BackToLibrary(); } }; // тот же путь, что у игрового оформления
-            game.SpeedSelected += (s, v) => speedSlider.Value = v;
-            game.ZoomSelected += (s, v) => zoomSlider.Value = v;
-            // Затемнения экранов ракурсов на паузе (S146, S148): клик по подложке — не кнопка,
-            // PointerInput её не видит; окно подаёт команду через общий вход (T111f3b3)
-            game.PauseScreensCloseClick += (s, e) => userInput.Press(Targets.PauseScreensClose, FlowSource.Pointer); // затемнение экрана положений (S148)
-            game.PauseViewsCloseClick += (s, e) => userInput.Press(Targets.PauseViewsClose, FlowSource.Pointer); // затемнение «Ракурсов эталона» (S146)
-
-            if (opts.Mode == "scene")
-            {
-                modeBox.SelectedIndex = 1; // стартовый режим --mode scene (S16), сразу включает панель сцены
-            }
-
-            SetStatus("Загрузка...");
+            // подписки игрового экрана и финала, стартовый режим --mode scene и строка
+            // состояния — WindowViewParts.SubscribeScreens (T111f8mw2)
+            WindowViewParts.SubscribeScreens(this);
             PreviewKeyDown += (s, e) => WindowKeys.OnPreviewKeyDown(this, e);
             timer.Tick += (s, e) => OnTick();
             timer.Start();

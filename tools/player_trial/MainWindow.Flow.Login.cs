@@ -81,7 +81,7 @@ namespace PlayerTrial
 
     internal sealed partial class MainWindow : ILoginFlowNode
     {
-        private void SubscribeLoginFlow()
+        internal void SubscribeLoginFlow() // internal: WindowCommandInput (T111f8mw2)
         {
             // подписка LoginAccepted снята (T111f4k2): подъёмов у события нет, «Это я» ведёт
             // действие строки таблицы (Targets.LoginThisIsMe, реестр ниже)
@@ -119,7 +119,7 @@ namespace PlayerTrial
             guards.Register(PreGameGuards.RitualBodiesLost, step => step.Command.TargetId == RitualOutcomes.BodiesLost);
         }
 
-        private void SubscribeLoginDuoFlow()
+        internal void SubscribeLoginDuoFlow() // internal: WindowCommandInput (T111f8mw2)
         {
             // подписки DuoPlayRequested, DuoSoloRequested, DuoSlotAccepted, DuoSlotProfile,
             // DuoSlotNewProfile и DuoJoinRequested сняты (T111f5d2e): единственные подъёмы были

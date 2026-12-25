@@ -66,7 +66,7 @@ namespace PlayerTrial
 
     internal sealed partial class MainWindow : IRecordFlowNode
     {
-        private void SubscribeRecordFlow()
+        internal void SubscribeRecordFlow() // internal: WindowCommandInput (T111f8mw2)
         {
             // подписка RecordOpened снята (T111f5d2i): карточка записи — команда Record.Open,
             // тело зовёт регистрация RecordOpenPrefix; из библиотеки берётся запомненное
@@ -77,7 +77,7 @@ namespace PlayerTrial
             // node.StartRecord, T111f4h); объявление события снято
         }
 
-        private void SubscribeRecordPreviewFlow()
+        internal void SubscribeRecordPreviewFlow() // internal: WindowCommandInput (T111f8mw2)
         {
             // Экраны показа (S106, trial-dance-flow.md, T109o2): «Посмотреть» — режим показа,
             // «Сразу танцевать» и «Танцевать» — попытка (через ожидание начальной позы при

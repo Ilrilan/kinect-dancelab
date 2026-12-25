@@ -229,7 +229,7 @@ namespace PlayerTrial
         /// файлах MainWindow.Flow.<семейство>.cs; чтение экрана и шага остаётся временной линзой
         /// (снимается в T111f5d). На границе ступени и
         /// вне её координатор по ней ведёт автомат за окном (правило границы в Handle).</summary>
-        private FlowState ReadFlowState()
+        internal FlowState ReadFlowState() // internal: WindowCommandInput (T111f8mw2)
         {
             if (stage != Stage.Play)
             {
@@ -248,7 +248,7 @@ namespace PlayerTrial
         /// Play зовут код веток снятого моста LegacyShake (T111f3b0), остальные действия
         /// ступени Play — существующие методы окна. Строки Back и прочие источники приходят
         /// в T111f2c — здесь не регистрируются.</summary>
-        private void RegisterFlowActions()
+        internal void RegisterFlowActions() // internal: WindowCommandInput (T111f8mw2)
         {
             // мосты (принцип 11, К2): путь решает прежний код окна; мосты LegacyHeadYes и
             // LegacyHeadNo сняты (T111f4k2): кивок и покачивание на входе ведут строки шагов
@@ -351,7 +351,7 @@ namespace PlayerTrial
         /// <summary>Регистрация условий строк по именам из таблицы (specs/player/trial-architecture-change.md,
         /// этап B: рестарт и старт — B2, плей/пауза и поза остановки — B1 и B3): условие только
         /// читает данные и прежний шаг.</summary>
-        private void RegisterFlowGuards()
+        internal void RegisterFlowGuards() // internal: WindowCommandInput (T111f8mw2)
         {
             guards.Register(PlayGuards.GateWanted, step => attemptFeature.StartGateWanted());
             guards.Register(PlayGuards.CountdownRunning, step => attemptFeature.CountdownRunning());
@@ -401,7 +401,7 @@ namespace PlayerTrial
         /// Строка activate того же текста, в конце — суффикс источника нажатия по
         /// LastConfirmSource (S154, T110ah2b): «side-arm» — вторая рука, «foot» — нога,
         /// «hold» — удержание; «nod» и пусто — без суффикса.</summary>
-        private void OnGestureActivated(FrameworkElement element)
+        internal void OnGestureActivated(FrameworkElement element) // internal: WindowCommandInput (T111f8mw2)
         {
             journal?.Input("activate", "нажатие цели жестом: " + ElementLabels.Label(element)
                 + "; " + gestures.JournalCursor() + "; " + gestures.JournalHead()
@@ -424,7 +424,7 @@ namespace PlayerTrial
 
 
         /// <summary>Индикатор голоса в шапке (S86): переходник к VoiceGate (T111f8in2).</summary>
-        private void OnVoiceStatusChanged(VoiceStatus status)
+        internal void OnVoiceStatusChanged(VoiceStatus status) // internal: WindowCommandInput (T111f8mw2); VoiceGate (T111f8in2)
             => voiceGate.OnVoiceStatusChanged(status);
 
 
@@ -447,7 +447,7 @@ namespace PlayerTrial
         /// Строку ввода «voice» и проверку режима оформления делает источник (VoiceInput).
         /// Дальше — прежний OnVoiceCommand без первой строки, без проверки оформления и без
         /// случаев Yes, No и команд ступени Play: всё в том же порядке.</summary>
-        private void LegacyVoiceCommand(VoiceCommand command)
+        internal void LegacyVoiceCommand(VoiceCommand command) // internal: WindowCommandInput (T111f8mw2)
         {
             var records = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.Records;
             var record = stage == Stage.PreGame && preGame.CurrentScreen == PreGameScreen.Record;

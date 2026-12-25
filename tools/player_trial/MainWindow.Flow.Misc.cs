@@ -36,7 +36,7 @@ namespace PlayerTrial
 
     internal sealed partial class MainWindow : IMiscFlowNode
     {
-        private void SubscribeMiscTutorialFlow()
+        internal void SubscribeMiscTutorialFlow() // internal: WindowCommandInput (T111f8mw2)
         {
             // подписка TutorialRequested снята (T111f5d2m): единственный подъём был на кнопке
             // «Обучение» главного меню, та подаёт команду таблицы
@@ -55,7 +55,7 @@ namespace PlayerTrial
             stepReaders.Register(PreGameScreen.Tutorial, () => tutorialStep.ToString());
         }
 
-        private void SubscribeMiscSettingsFlow()
+        internal void SubscribeMiscSettingsFlow() // internal: WindowCommandInput (T111f8mw2)
         {
             // подписка SettingsRequested снята (T111f5d2m): единственный подъём был на кнопке
             // «Настройки» главного меню, та подаёт команду таблицы; вызовы регистраций

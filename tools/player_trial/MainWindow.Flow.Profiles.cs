@@ -43,7 +43,7 @@ namespace PlayerTrial
 
     internal sealed partial class MainWindow : IProfilesFlowNode
     {
-        private void SubscribeProfilesFlow()
+        internal void SubscribeProfilesFlow() // internal: WindowCommandInput (T111f8mw2)
         {
             // подписка ProfileOpened снята (T111f4k2): подъёмов нет, плашку профиля ведёт
             // таблица переходов (цель Profile.Open, действие OpenProfiles)
@@ -58,7 +58,7 @@ namespace PlayerTrial
             guards.Register(PreGameGuards.TutorialDue, step => Profiles.TutorialDue());
         }
 
-        private void SubscribeProfilesEditFlow()
+        internal void SubscribeProfilesEditFlow() // internal: WindowCommandInput (T111f8mw2)
         {
             // читатель шага редактора (T111f4): режим из флагов вида (PreGameChrome.EditorStep)
             stepReaders.Register(PreGameScreen.ProfileEdit, () => preGame.EditorStep());
@@ -67,7 +67,7 @@ namespace PlayerTrial
             preGame.ProfileDeleted += id => DeleteProfile(id); // подъём остался в ConfirmProfileDelete (T111f5d2f)
         }
 
-        private void SubscribeProfilesHistoryFlow()
+        internal void SubscribeProfilesHistoryFlow() // internal: WindowCommandInput (T111f8mw2)
         {
             preGame.RecommendSectionShown += AdvisorOnSectionShown;
             preGame.ScreenShown += OnPreGameScreenShown;

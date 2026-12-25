@@ -24,7 +24,7 @@ namespace PlayerTrial
         // Пересылки области (T111f5c): тела — в HistoryFeature; пересылки остаются, пока
         // методы зовут другие области окна (конструктор: подписки и создание клиента
         // модели) и проверки (шаблон выноса фичи, п. 5).
-        private void AdvisorDebug(string line) => historyFeature.AdvisorDebug(line);
+        internal void AdvisorDebug(string line) => historyFeature.AdvisorDebug(line); // internal: WindowCommandInput (T111f8mw2)
 
         private void OnPreGameScreenShown(PreGameScreen screen) => historyFeature.OnPreGameScreenShown(screen);
 

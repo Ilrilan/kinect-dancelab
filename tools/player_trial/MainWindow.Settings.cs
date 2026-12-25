@@ -28,7 +28,7 @@ namespace PlayerTrial
         // пока методы зовут другие области окна и проверки (шаблон выноса фичи, п. 5).
         private static Brush Frozen(Brush brush) => SettingsFeature.Frozen(brush);
 
-        private void ApplyPlayArea() => settingsFeature.ApplyPlayArea();
+        internal void ApplyPlayArea() => settingsFeature.ApplyPlayArea(); // internal: WindowViewParts (T111f8mw2)
 
         internal void ApplyFullScreen(bool on) => settingsFeature.ApplyFullScreen(on); // internal: WindowKeys (T111f8mw1)
 
