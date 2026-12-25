@@ -8,8 +8,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
-using System.Windows.Controls;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Play;
 using DanceLab.Core.Reconstruction;
@@ -21,91 +19,32 @@ namespace DanceLab.Player
     /// <summary>Чтение записи (вынесено из RecordCardFeature, T111f8sl3): загрузка эталона,
     /// камер и видео после сброса состояния прежней записи (specs/player/pre-game.md,
     /// S66, T70).</summary>
-    internal sealed class RecordCardLoader
+    internal sealed class RecordCardLoader : RecordCardHostBridge
     {
-        private readonly IRecordCardHost host;
         private readonly IRecordCardGameView game;
-        private readonly Func<IAttemptActions> attemptFactory;
-        private readonly Func<IMediaActions> mediaFactory;
-        private readonly Func<IViewsActions> viewsFactory;
         private readonly Func<string, RecordEntry?> titleEntry; // запись для заголовка трека — RecordCardFeature
-
-        private IAttemptActions Attempt => attemptFactory();
-        private IMediaActions Media => mediaFactory();
-        private IViewsActions Views => viewsFactory();
 
         public RecordCardLoader(IRecordCardHost host, IRecordCardGameView game,
             Func<IAttemptActions> attempt, Func<IMediaActions> media, Func<IViewsActions> views,
             Func<string, RecordEntry?> titleEntry)
+            : base(host, attempt, media, views)
         {
-            this.host = host;
             this.game = game;
-            this.attemptFactory = attempt;
-            this.mediaFactory = media;
-            this.viewsFactory = views;
             this.titleEntry = titleEntry;
-        }
-
-        // --- члены окна вне области, чьи имена зовёт перенесённый код (через host) ---
-        private TextBlock status => host.Status;
-        private Options opts { get => host.Opts; set => host.Opts = value; }
-        private AttemptScorer? scorer { get => host.Scorer; set => host.Scorer = value; }
-        private AttemptScore? lastScore { get => host.LastScore; set => host.LastScore = value; }
-        private bool attemptOpen { get => host.AttemptOpen; set => host.AttemptOpen = value; }
-        private double coverageSum { get => host.CoverageSum; set => host.CoverageSum = value; }
-        private int coverageCount { get => host.CoverageCount; set => host.CoverageCount = value; }
-        private double lastScoredT { get => host.LastScoredT; set => host.LastScoredT = value; }
-        private GhostLengths ghostLen { get => host.GhostLen; set => host.GhostLen = value; }
-        private IRecordCardClock fallbackClock => host.FallbackClock;
-        private int secondViewCorrections { get => host.SecondViewCorrections; set => host.SecondViewCorrections = value; }
-        private string? currentVideoFile2 { get => host.CurrentVideoFile2; set => host.CurrentVideoFile2 = value; }
-        private string? currentVideoFile { get => host.CurrentVideoFile; set => host.CurrentVideoFile = value; }
-        private double referenceGroundShift { get => host.ReferenceGroundShift; set => host.ReferenceGroundShift = value; }
-        private CanonicalTrack? track { get => host.Track; set => host.Track = value; }
-        private Dictionary<string, CamTrack> camTracks { get => host.CamTracks; set => host.CamTracks = value; }
-        private FrameFollower follower { get => host.Follower; set => host.Follower = value; }
-        private ScoringParams attemptParams => host.AttemptParams;
-        private string? currentMusicFile { get => host.CurrentMusicFile; set => host.CurrentMusicFile = value; }
-        private bool musicEnded { get => host.MusicEnded; set => host.MusicEnded = value; }
-        private int mediaGeneration { get => host.MediaGeneration; set => host.MediaGeneration = value; }
-        private double lastVideoSeconds { get => host.LastVideoSeconds; set => host.LastVideoSeconds = value; }
-        private MediaElement media => host.Media;
-        private MediaElement media2 => host.Media2;
-        private GhostCanvas ghost => host.Ghost;
-        private GhostCanvas secondGhost => host.SecondGhost;
-        private GhostCanvas zoneGhostLeft => host.ZoneGhostLeft;
-        private GhostCanvas zoneGhostRight => host.ZoneGhostRight;
-        private bool mediaOk { get => host.MediaOk; set => host.MediaOk = value; }
-        private bool videoOk { get => host.VideoOk; set => host.VideoOk = value; }
-        private bool media2Ok { get => host.Media2Ok; set => host.Media2Ok = value; }
-        private string? currentCamera { get => host.CurrentCamera; set => host.CurrentCamera = value; }
-        private string? viewCamera => host.ViewCamera;
-        private UiMode uiMode => host.UiMode;
-
-        // --- методы окна и чужих фич, чьи имена зовёт перенесённый код ---
-        private void HideFinalOverlay() => Attempt.HideFinalOverlay();
-        private void RecomputeStopPoseIntervals() => Attempt.RecomputeStopPoseIntervals();
-        private void ApplySecondViewSource() => Views.ApplySecondViewSource();
-        private void PopulateAngles(string? videoPath) => Views.PopulateAngles(videoPath);
-        private void RestartFromZero() => Attempt.RestartFromZero();
-        private Task EnsureMusicOpenedAsync(int generation, string musicPath) => Media.EnsureMusicOpenedAsync(generation, musicPath);
-        private void ApplySpeedSound() => Media.ApplySpeedSound();
-        private void RemoveSpeedSound() => Media.RemoveSpeedSound();
-        private string? FindVideo(string? fileName) => Media.FindVideo(fileName);
-        private string? FindMusic(string seq) => Media.FindMusic(seq);
-        private string? MusicFromCatalog(string seq) => Media.MusicFromCatalog(seq);
-        /// <summary>Строка состояния (S25): как в RecordCardFeature.SetStatus, своей копией —
-        /// свойство status здесь своё.</summary>
-        private void SetStatus(string text)
-        {
-            status.Text = text;
-            status.ToolTip = text;
         }
 
         /// <summary>Загрузка записи: эталон, камеры, видео (specs/player/pre-game.md, S66, T70).
         /// Общий путь старта отладки и «Старта» из карточки; смена записи перезагружает эталон, видео,
         /// камеры и оценку, сенсор не трогается (S66).</summary>
         internal void LoadRecord(string seq)
+        {
+            ResetPreviousRecord();
+            LoadReference(seq);
+            var musicPath = ChooseMedia(seq);
+            StartMedia(musicPath);
+        }
+
+        private void ResetPreviousRecord()
         {
             // сброс состояния прежней записи (S66): часы, оценка, следящий кадр и оверлеи — с чистого листа
             media.Close();
@@ -137,7 +76,10 @@ namespace DanceLab.Player
             ghost.ResetFrame();
             HideFinalOverlay();
             game.HideAllOverlays(); // меню паузы и экраны ракурсов закрыты (S103, S148, T109le)
+        }
 
+        private void LoadReference(string seq)
+        {
             game.SetTrack(RecordCardTitles.GameTrackTitle(seq, uiMode == UiMode.Game, titleEntry(seq))); // форма текущего оформления (specs/player/labels.md, раздел 3)
             var canonicalPath = Path.Combine(host.RepoRoot(), "data", "derived", "trial", seq + ".canonical.json");
             try
@@ -169,7 +111,10 @@ namespace DanceLab.Player
             // Интервалы эталона, где позу остановки держит сам танцор записи (контракт «Замер
             // по каталогу», dance-flow.md): на них распознавание у игрока не работает
             RecomputeStopPoseIntervals();
+        }
 
+        private string? ChooseMedia(string seq)
+        {
             var videoPath = FindVideo(track?.Video);
             var wanted = viewCamera ?? opts.Camera; // выбор игрока сильнее --camera (раздел 13, T108b)
             if (videoPath != null && wanted != null)
@@ -225,7 +170,11 @@ namespace DanceLab.Player
                         : "Видео " + (track?.Video ?? "?") + " не найдено в data/aist/video: призраки идут по реальным часам, без звука.");
                 }
             }
+            return musicPath;
+        }
 
+        private void StartMedia(string? musicPath)
+        {
             // RestartFromZero подходит для свежей записи: носитель не ставит на паузу (mediaOk ещё false,
             // ветка fallback-часов), сенсор не трогает, скорер пересоздаёт заново
             ApplySecondViewSource(); // источник второго вида новой записи: файл камеры или призрак (S132, S133)
