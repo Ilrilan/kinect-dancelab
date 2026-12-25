@@ -13,34 +13,38 @@ namespace DanceLab.Core.Tests
     /// <summary>Ядро, Flow (T111f5d2a2): строки Press семейства Login и его строители целей.</summary>
     public class PlayerFlowPreGameLoginRowsTests
     {
-        /// <summary>Ожидаемые клетки семейства: экран, ключ цели, имя действия, экран после действия.</summary>
-        private static readonly (PreGameScreen Screen, string Key, string Action, PreGameScreen To)[] ExpectedCells =
+        /// <summary>Ожидаемые клетки семейства: экран, шаг (null для строки экрана), ключ цели,
+        /// имя действия, состояние после действия.</summary>
+        private static readonly (PreGameScreen Screen, string? Step, string Key, string Action, FlowState To)[] ExpectedCells =
         {
-            (PreGameScreen.Login, "Login.ThisIsMe", "Login.ThisIsMe", PreGameScreen.Login),
-            (PreGameScreen.Login, "Duo.Play", "Duo.Play", PreGameScreen.Login),
-            (PreGameScreen.Login, "Duo.Solo:", "Duo.Solo:", PreGameScreen.Login),
-            (PreGameScreen.Login, "Duo.SlotAccept:", "Duo.SlotAccept:", PreGameScreen.Login),
-            (PreGameScreen.Login, "Duo.SlotProfile:", "Duo.SlotProfile:", PreGameScreen.Profiles),
-            (PreGameScreen.Login, "Duo.SlotNewProfile:", "Duo.SlotNewProfile:", PreGameScreen.ProfileEdit),
-            (PreGameScreen.Login, "Duo.Join", "Duo.Join", PreGameScreen.Login),
-            (PreGameScreen.Login, "Duo.Confirm", "Duo.Confirm", PreGameScreen.Login),
-            (PreGameScreen.Login, "Duo.Decline", "Duo.Decline", PreGameScreen.Login),
-            (PreGameScreen.Login, "Players.Count:", "Players.Count:", PreGameScreen.Login),
-            (PreGameScreen.Login, "Login.NewProfile", "Login.NewProfile", PreGameScreen.ProfileEdit),
-            (PreGameScreen.Login, "Login.PickProfile", "Login.PickProfile", PreGameScreen.Profiles),
+            // T111f4 (шаг второй): Press-клетки входа без вдвоём стоят на строках шагов.
+            (PreGameScreen.Login, "Done.Known", "Login.ThisIsMe", "Login.ThisIsMe", FlowState.PreGame(PreGameScreen.Login)),
+            (PreGameScreen.Login, null, "Duo.Play", "Duo.Play", FlowState.PreGame(PreGameScreen.Login)),
+            (PreGameScreen.Login, null, "Duo.Solo:", "Duo.Solo:", FlowState.PreGame(PreGameScreen.Login)),
+            (PreGameScreen.Login, null, "Duo.SlotAccept:", "Duo.SlotAccept:", FlowState.PreGame(PreGameScreen.Login)),
+            (PreGameScreen.Login, null, "Duo.SlotProfile:", "Duo.SlotProfile:", FlowState.PreGame(PreGameScreen.Profiles)),
+            (PreGameScreen.Login, null, "Duo.SlotNewProfile:", "Duo.SlotNewProfile:", FlowState.PreGame(PreGameScreen.ProfileEdit)),
+            (PreGameScreen.Login, null, "Duo.Join", "Duo.Join", FlowState.PreGame(PreGameScreen.Login)),
+            (PreGameScreen.Login, null, "Duo.Confirm", "Duo.Confirm", FlowState.PreGame(PreGameScreen.Login)),
+            (PreGameScreen.Login, null, "Duo.Decline", "Duo.Decline", FlowState.PreGame(PreGameScreen.Login)),
+            (PreGameScreen.Login, null, "Players.Count:", "Players.Count:", FlowState.PreGame(PreGameScreen.Login)),
+            (PreGameScreen.Login, "Done.Suggest", "Login.NewProfile", "Login.NewProfile", PreGameSteps.State(PreGameScreen.ProfileEdit, "New")),
+            (PreGameScreen.Login, "NoSensor", "Login.PickProfile", "Login.PickProfile", FlowState.PreGame(PreGameScreen.Profiles)),
             // T111f4: клетка Ritual.RemeasureMeasures переехала в строки профилей (на строку
             // экрана ProfileEdit, цель Login.Remeasure), её проверяет
             // PlayerFlowPreGameProfileEditorStepRowsTests.cs
-            (PreGameScreen.Record, "Players.Count:", "Players.Count:", PreGameScreen.Record),
+            (PreGameScreen.Record, null, "Players.Count:", "Players.Count:", FlowState.PreGame(PreGameScreen.Record)),
         };
 
         /// <summary>Ожидаемые имена целей семейства: 12 целей, Players.Count один на двух
-        /// экранах; Ritual.RemeasureMeasures уехал в семейство профилей (T111f4).</summary>
+        /// экранах; Ritual.RemeasureMeasures уехал в семейство профилей; Profile.Close стоит
+        /// на шаге Remeasure входа (T111f4, шаг второй).</summary>
         private static readonly string[] ExpectedTargetNames =
         {
             "Login.ThisIsMe",
             "Login.NewProfile",
             "Login.PickProfile",
+            "Profile.Close",
             "Duo.Play",
             "Duo.Join",
             "Duo.Confirm",
@@ -61,15 +65,29 @@ namespace DanceLab.Core.Tests
             Assert.NotEmpty(PlayerFlow.Table); // сборка таблицы со всеми семействами не падает
 
             var rows = PlayerFlow.PreGameLoginRows();
-            foreach (var (screen, key, action, to) in ExpectedCells)
+            foreach (var (screen, step, key, action, to) in ExpectedCells)
             {
-                var row = rows[FlowState.PreGame(screen)];
+                var row = step == null ? rows[FlowState.PreGame(screen)] : rows[PreGameSteps.State(screen, step)];
                 var pressKey = new FlowKey(CommandKind.Press, key);
                 Assert.True(row.ContainsKey(pressKey));
-                var edge = Assert.Single(row[pressKey]);
-                Assert.Null(edge.Guard);
-                Assert.Equal(action, edge.Action);
-                Assert.Equal(FlowState.PreGame(to), edge.To);
+                var edges = row[pressKey];
+                foreach (var edge in edges)
+                {
+                    Assert.Equal(action, edge.Action);
+                }
+
+                if (edges.Count > 1)
+                {
+                    // «Это я» на шаге узнанного профиля ведёт псевдоцелью «Вход» (четыре
+                    // условных варианта), порядок вариантов проверяет
+                    // PlayerFlowPreGameLoginStepRowsTests.cs.
+                    Assert.Equal(4, edges.Count);
+                    continue;
+                }
+
+                var single = edges[0];
+                Assert.Null(single.Guard);
+                Assert.Equal(to, single.To);
             }
         }
 

@@ -29,7 +29,7 @@ namespace DanceLab.Core.Tests
 
         internal static readonly GroupVariants[] Variants =
         {
-            new("Login", 192, 0),
+            new("Login", 219, 13),
             new("Menu", 8, 1),
             new("Styles", 4, 0),
             new("Records", 7, 0),
@@ -71,10 +71,11 @@ namespace DanceLab.Core.Tests
 
         internal static readonly PathBridge[] PathBridges =
         {
-            new(PreGameScreen.Login, Targets.LoginThisIsMe),
+            // T111f4: мосты Login.ThisIsMe и Profile.Close на экране Login сняты (клетки
+            // переехали на строки шагов входа, действие Login.ThisIsMe теперь зовёт
+            // псевдоцель «Вход»); остаются мосты вдвоём.
             new(PreGameScreen.Login, Targets.DuoPlay),
             new(PreGameScreen.Login, Targets.DuoSoloPrefix),
-            new(PreGameScreen.Login, Targets.ProfileClose),
         };
 
         internal static readonly LegacyBridgesRow[] LegacyBridges =

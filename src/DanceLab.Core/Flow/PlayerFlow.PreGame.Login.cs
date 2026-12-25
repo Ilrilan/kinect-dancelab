@@ -1,11 +1,13 @@
 // T111f5d2a2, семейство Login: строки Press до игры, вход и вдвоём (specs/player/trial-architecture.md,
 // пункт T111f5d2a2). T111f4 (вход без вдвоём, specs/player/trial-pregame-states.md, таблица
-// «Вход (экран Login)», поправка 25.12.2026 08:45): клетки входа без вдвоём переехали со строки
-// экрана на строки шагов; исход счёта фича входа кладёт в TargetId события LoginOutcome
-// (RitualOutcomes), строки шагов Counting и Question читают его условиями RitualRestart,
-// RitualDone*, RitualTimedOut* и RitualGreet. Мосты Confirm и Cancel (LegacyHeadYes и
-// LegacyHeadNo, PlayerFlow.Screens.cs) держатся до задачи входа вдвоём: они ведут вопрос
-// и шаги без клеток Confirm/Cancel. Факты: knowledge/status/reports/facts-t111f4-login-solo.md
+// «Вход (экран Login)», поправки 25.12.2026 08:45 и 10:10): клетки входа без вдвоём стоят на
+// строках шагов, у каждого шага своя клетка события LoginOutcome (RitualOutcomes). Фича подаёт
+// событие до того, как вид узнал о финальной фазе счёта, поэтому на окончании счёта читатель
+// шага даёт Counting или NoSensor; перезапуск счёта встаёт через 1,5 секунды и приходит с шага
+// «время вышло», с вопроса или с перезаписи мерок; приветствие готово у узнанного профиля и
+// приходит с шага Done.Known (или с вопроса, если в кадре стало двое). Мосты Confirm и Cancel
+// (LegacyHeadYes и LegacyHeadNo, PlayerFlow.Screens.cs) держатся до задачи входа вдвоём: они
+// ведут вопрос и шаги без клеток Confirm/Cancel. Факты: knowledge/status/reports/facts-t111f4-login-solo.md
 // (разделы 1-4).
 
 namespace DanceLab.Core.Flow
@@ -18,30 +20,34 @@ namespace DanceLab.Core.Flow
     {
         internal static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> PreGameLoginRows()
         {
-            // Исход счёта в TargetId события LoginOutcome (поправка 08:45): варианты в порядке
-            // таблицы — перезапуск счёта, окончен (три варианта совпадения: данные фича пишет
-            // до события — ritualFinished, ritualMeasures, ritualMatch, StepRitual
-            // LoginFeature.cs:371-391), не окончен по времени (те же три), приветствие
-            // (псевдоцель «Вход»). Клетка одна и та же на шагах Counting и Question.
-            var afterLoginEnter = AfterLogin(Targets.LoginEnter);
-            var loginOutcome = StepCell(CommandKind.LoginOutcome, null,
-                (PreGameGuards.RitualRestart, PreGameSteps.State(PreGameScreen.Login, "Counting"), Targets.LoginRitualRestart),
+            // Вход «Это я» (Done.Known, Done.Suggest, TimedOut.Known, TimedOut.Suggest):
+            // кивок и кнопка ведут псевдоцелью «Вход», действие зовёт вход узнанного профиля
+            // (EnterAsCurrentProfile, MainWindow.Flow.Login.cs:68-79); путь после входа решают
+            // прежние методы ApplyProfiles и OpenSceneCheckAfterLogin (LoginFeature.EnterAs:734-747).
+            var thisIsMe = AfterLogin(Targets.LoginThisIsMe);
+
+            // Событие LoginOutcome: клетка своя у каждого шага (поправка 10:10), варианты
+            // собраны один раз: шесть результатов счёта (данные фича пишет до события —
+            // ritualFinished, ritualMeasures, ritualMatch, StepRitual LoginFeature.cs:371-391)
+            // и четыре варианта псевдоцели «Вход» в порядке таблицы.
+            var ritualResults = new (string? Guard, FlowState To, string Action)[]
+            {
                 (PreGameGuards.RitualDoneKnown, PreGameSteps.State(PreGameScreen.Login, "Done.Known"), Targets.LoginRitualResult),
                 (PreGameGuards.RitualDoneSuggest, PreGameSteps.State(PreGameScreen.Login, "Done.Suggest"), Targets.LoginRitualResult),
                 (PreGameGuards.RitualDoneNone, PreGameSteps.State(PreGameScreen.Login, "Done.None"), Targets.LoginRitualResult),
                 (PreGameGuards.RitualTimedOutKnown, PreGameSteps.State(PreGameScreen.Login, "TimedOut.Known"), Targets.LoginRitualResult),
                 (PreGameGuards.RitualTimedOutSuggest, PreGameSteps.State(PreGameScreen.Login, "TimedOut.Suggest"), Targets.LoginRitualResult),
                 (PreGameGuards.RitualTimedOutNone, PreGameSteps.State(PreGameScreen.Login, "TimedOut.None"), Targets.LoginRitualResult),
-                afterLoginEnter[0],
-                afterLoginEnter[1],
-                afterLoginEnter[2],
-                afterLoginEnter[3]);
-
-            // Вход «Это я» (Done.Known, Done.Suggest, TimedOut.Known, TimedOut.Suggest):
-            // кивок и кнопка ведут псевдоцелью «Вход», действие зовёт вход узнанного профиля
-            // (EnterAsCurrentProfile, MainWindow.Flow.Login.cs:68-79); путь после входа решают
-            // прежние методы ApplyProfiles и OpenSceneCheckAfterLogin (LoginFeature.EnterAs:734-747).
-            var thisIsMe = AfterLogin(Targets.LoginThisIsMe);
+            };
+            var loginEnter = AfterLogin(Targets.LoginEnter);
+            var restartCounting = new (string? Guard, FlowState To, string Action)[]
+            {
+                (PreGameGuards.RitualRestart, PreGameSteps.State(PreGameScreen.Login, "Counting"), Targets.LoginRitualRestart),
+            };
+            var restartQuestion = new (string? Guard, FlowState To, string Action)[]
+            {
+                (PreGameGuards.RitualRestart, PreGameSteps.State(PreGameScreen.Login, "Question"), Targets.LoginRitualRestart),
+            };
 
             var rows = new Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>>
             {
@@ -64,18 +70,25 @@ namespace DanceLab.Core.Flow
 
             // Строки шагов входа без вдвоём (T111f4, таблица «Вход (экран Login)»; шаг Duo
             // переводит задача входа вдвоём). Список и редактор ведут целью без шага: шаг
-            // определяет окно по данным читателя (поправка 08:20, FromLogin).
-            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "Counting"), loginOutcome);
-            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "Question"), loginOutcome);
+            // определяет окно по данным читателя (поправка 08:20, FromLogin). Счёт идёт:
+            // перезапуск ведёт на шаг, где счёт снова идёт (на вопросе — вопрос остаётся).
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "Counting"),
+                StepCell(CommandKind.LoginOutcome, null, Joined(restartCounting, ritualResults, loginEnter)));
+            AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "Question"),
+                StepCell(CommandKind.LoginOutcome, null, Joined(restartQuestion, ritualResults, loginEnter)));
 
-            // Без сенсора: «Выбрать профиль» — единственная кнопка ряда (PreGameChrome.Login.cs:834-837).
+            // Без сенсора: «Выбрать профиль» — единственная кнопка ряда (PreGameChrome.Login.cs:834-837);
+            // окончание счёта, которого вид не заметил, приходит событием с этого шага.
             AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "NoSensor"),
+                StepCell(CommandKind.LoginOutcome, null, ritualResults),
                 PressCell(Targets.LoginPickProfile, S(PreGameScreen.Profiles), Targets.LoginPickProfile));
 
-            // Счёт окончен, профиль узнан: кивок и «Это я».
+            // Счёт окончен, профиль узнан: кивок и «Это я»; приветствие готово и приходит
+            // событием RitualGreet с этого шага.
             AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "Done.Known"),
                 StepCell(CommandKind.Confirm, null, thisIsMe),
-                StepCell(CommandKind.Press, Targets.LoginThisIsMe, thisIsMe));
+                StepCell(CommandKind.Press, Targets.LoginThisIsMe, thisIsMe),
+                StepCell(CommandKind.LoginOutcome, null, loginEnter));
 
             // Счёт окончен, профиль предложен: «Это я» входит, «Выбрать профиль» ведёт в
             // список, «Новый профиль» — в редактор создания со входа (шаг New).
@@ -95,30 +108,37 @@ namespace DanceLab.Core.Flow
                 PressCell(Targets.LoginPickProfile, S(PreGameScreen.Profiles), Targets.LoginPickProfile));
 
             // Счёт не окончен по времени: как после оконченного счёта (PreGameChrome.Login.cs:816-833);
-            // у шага без совпадения «Выбрать профиль» ведут и кивок, и покачивание.
+            // у шага без совпадения «Выбрать профиль» ведут и кивок, и покачивание; перезапуск
+            // счёта встаёт через 1,5 секунды и приходит событием с этих шагов.
             AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "TimedOut.Known"),
                 StepCell(CommandKind.Confirm, null, thisIsMe),
-                StepCell(CommandKind.Press, Targets.LoginThisIsMe, thisIsMe));
+                StepCell(CommandKind.Press, Targets.LoginThisIsMe, thisIsMe),
+                StepCell(CommandKind.LoginOutcome, null, restartCounting));
             AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "TimedOut.Suggest"),
                 StepCell(CommandKind.Confirm, null, thisIsMe),
                 StepCell(CommandKind.Cancel, null, (null, S(PreGameScreen.Profiles), Targets.LoginPickProfile)),
                 StepCell(CommandKind.Press, Targets.LoginThisIsMe, thisIsMe),
-                PressCell(Targets.LoginPickProfile, S(PreGameScreen.Profiles), Targets.LoginPickProfile));
+                PressCell(Targets.LoginPickProfile, S(PreGameScreen.Profiles), Targets.LoginPickProfile),
+                StepCell(CommandKind.LoginOutcome, null, restartCounting));
             AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "TimedOut.None"),
                 StepCell(CommandKind.Confirm, null, (null, S(PreGameScreen.Profiles), Targets.LoginPickProfile)),
                 StepCell(CommandKind.Cancel, null, (null, S(PreGameScreen.Profiles), Targets.LoginPickProfile)),
-                PressCell(Targets.LoginPickProfile, S(PreGameScreen.Profiles), Targets.LoginPickProfile));
+                PressCell(Targets.LoginPickProfile, S(PreGameScreen.Profiles), Targets.LoginPickProfile),
+                StepCell(CommandKind.LoginOutcome, null, restartCounting));
 
-            // Перезапись мерок: «Выбрать профиль» ведёт в список шага Remeasure; отмена
-            // (покачивание, клетка Cancel и «Отмена») и событие конца перезаписи ведут на
+            // Перезапись мерок: «Выбрать профиль» ведёт в список шага Remeasure; кивок и
+            // покачивание в перезаписи сегодня ничего не делают (клеток Confirm и Cancel
+            // нет); кнопка «Отмена» ряда не объявлена клеткой — источник команды Press
+            // Profile.Close появится в следующей задаче. Событие конца перезаписи ведёт на
             // карточку профиля — путь решает FinishRemeasure (LoginFeature.cs:750-763), шаг
-            // карточки определяет читатель.
+            // карточки определяет читатель; перезапуск счёта и его таймаут возвращают на
+            // этот же шаг.
             AddStepRow(rows, PreGameSteps.State(PreGameScreen.Login, "Remeasure"),
                 StepCell(CommandKind.LoginOutcome, null,
-                    (PreGameGuards.RitualRemeasured, PreGameSteps.State(PreGameScreen.Profile, "Plain"), Targets.LoginRemeasureDone)),
+                    (PreGameGuards.RitualRemeasured, PreGameSteps.State(PreGameScreen.Profile, "Plain"), Targets.LoginRemeasureDone),
+                    (PreGameGuards.RitualRestart, PreGameSteps.State(PreGameScreen.Login, "Remeasure"), Targets.LoginRitualRestart),
+                    (PreGameGuards.RitualTimedOutNone, PreGameSteps.State(PreGameScreen.Login, "Remeasure"), Targets.LoginRitualResult)),
                 PressCell(Targets.LoginPickProfile, PreGameSteps.State(PreGameScreen.Profiles, "Remeasure"), Targets.LoginPickProfile),
-                StepCell(CommandKind.Confirm, null, (null, PreGameSteps.State(PreGameScreen.Profile, "Plain"), Targets.ProfileClose)),
-                StepCell(CommandKind.Cancel, null, (null, PreGameSteps.State(PreGameScreen.Profile, "Plain"), Targets.ProfileClose)),
                 PressCell(Targets.ProfileClose, PreGameSteps.State(PreGameScreen.Profile, "Plain"), Targets.ProfileClose));
 
             return rows;
@@ -138,6 +158,28 @@ namespace DanceLab.Core.Flow
                 (PreGameGuards.SceneCheckWanted, PreGameSteps.State(PreGameScreen.SceneCheck, "Point1"), action),
                 (null, S(PreGameScreen.Menu), action),
             };
+        }
+
+        /// <summary>Варианты клетки из собранных частей: части идут в порядке перечисления,
+        /// собранные списки переиспользуются клетками нескольких шагов.</summary>
+        private static (string? Guard, FlowState To, string Action)[] Joined(
+            params (string? Guard, FlowState To, string Action)[][] parts)
+        {
+            var length = 0;
+            foreach (var part in parts)
+            {
+                length += part.Length;
+            }
+
+            var all = new (string? Guard, FlowState To, string Action)[length];
+            var at = 0;
+            foreach (var part in parts)
+            {
+                part.CopyTo(all, at);
+                at += part.Length;
+            }
+
+            return all;
         }
 
         /// <summary>Строка экрана из клеток Press: разворот пар в словарь (инициализатор

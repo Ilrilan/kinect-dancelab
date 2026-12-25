@@ -15,7 +15,21 @@ namespace DanceLab.View.Tests
             AssertRegistered(actions, Targets.LoginThisIsMe, Targets.LoginNewProfile, Targets.RemeasureMeasures,
                 Targets.DuoPlay, Targets.DuoJoin, Targets.DuoConfirm, Targets.DuoDecline, Targets.DuoSoloPrefix,
                 Targets.DuoSlotAcceptPrefix, Targets.DuoSlotProfilePrefix, Targets.DuoSlotNewProfilePrefix,
-                Targets.PlayersCountPrefix);
+                Targets.PlayersCountPrefix,
+                Targets.LoginRitualRestart, Targets.LoginRitualResult, Targets.LoginEnter, // T111f4: строки события LoginOutcome
+                Targets.LoginRemeasureDone); // T111f4: событие шага Remeasure
+        }
+
+        /// <summary>T111f4 (шаг второй): действия строк события LoginOutcome зовут узла.</summary>
+        [Fact]
+        public void LoginStepRowActions_CallNode()
+        {
+            var (node, actions) = RegisterAll();
+            Execute(actions, Targets.LoginRitualRestart);
+            Execute(actions, Targets.LoginRitualResult);
+            Execute(actions, Targets.LoginEnter);
+            Execute(actions, Targets.LoginRemeasureDone);
+            AssertCalls(node, "RitualRestart", "RitualResult", "RitualEnter", "RitualRemeasured");
         }
 
         [Fact]

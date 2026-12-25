@@ -61,12 +61,12 @@ namespace DanceLab.View.Tests
                     .SetValue(window, new ProfileMatch(profile, 0.99));
                 Assert.True(preGame.HasHeadAnswer, "вопрос входа поставил ответ головой");
 
-                var accepted = false;
-                preGame.LoginAccepted += () => accepted = true;
                 coordinator.Handle(new FlowCommand(CommandKind.Confirm, null, FlowSource.Voice));
 
-                Assert.True(accepted, "голосовое «да» через строку (Login, Confirm, LegacyHeadYes) зовёт «Это я»");
-                Assert.Equal(PreGameScreen.Menu, preGame.CurrentScreen); // вход как текущий профиль (S140)
+                // T111f4 (шаг второй): вопрос «Это я» ведёт строкой шага узнанного профиля
+                // (действие Login.ThisIsMe, вход как текущий профиль), событие LoginAccepted
+                // поднимает кнопка «Это я» вида; исход голосового «да» — главное меню (S140).
+                Assert.Equal(PreGameScreen.Menu, preGame.CurrentScreen);
             });
         }
     }

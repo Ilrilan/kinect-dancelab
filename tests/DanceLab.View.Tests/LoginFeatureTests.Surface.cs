@@ -46,7 +46,7 @@ namespace DanceLab.View.Tests
             {
                 var view = new StubView { LoginDuoMode = false };
                 var host = new StubHost();
-                var feature = new LoginFeature(host, view, null, () => host.ProfilesActions, host.SceneCheckActions);
+                var feature = new LoginFeature(host, view, null, () => host.ProfilesActions, host.SceneCheckActions, new FlowRecorder());
                 Assert.False(feature.DuoLoginEngaged());
                 view.LoginDuoMode = true;
                 Assert.True(feature.DuoLoginEngaged());
@@ -60,7 +60,7 @@ namespace DanceLab.View.Tests
             {
                 var view = new StubView();
                 var host = new StubHost { RitualDemo = true };
-                var feature = new LoginFeature(host, view, null, () => host.ProfilesActions, host.SceneCheckActions);
+                var feature = new LoginFeature(host, view, null, () => host.ProfilesActions, host.SceneCheckActions, new FlowRecorder());
                 host.DuoLoginDemo = true;
                 Assert.True(feature.DuoLoginEngaged());
                 host.DuoLoginDemo = false;

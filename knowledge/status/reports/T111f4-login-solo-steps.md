@@ -45,3 +45,55 @@
 - старые упавшие тесты не исправлялись (перечислены выше), новые тесты по брифу не пишутся;
 - кнопка «Отмена» перезаписи сегодня поднимает событие вида ProfileClosed, а не команду Press Profile.Close (PreGameChrome.Login.cs, ветка remeasureMode): клетка объявлена по брифу, источник команды появится в следующей задаче; вид сверх LoginStep не менялся;
 - показ ряда после исхода счёта отложен на один тик: после подачи события StepRitual выходит без SetRitual, вид обновляется следующим тиком фичи.
+
+## Поправка строк и тесты
+
+(исполнитель T111f4, шаг второй. Хронология прогонов сохранена ниже, итог в конце раздела.)
+
+Итог.
+
+Строки (src/DanceLab.Core/Flow/PlayerFlow.PreGame.Login.cs):
+- клетка события LoginOutcome стала своя у каждого шага, варианты собраны один раз (ritualResults, loginEnter, restartCounting, restartQuestion, помощник Joined): Counting 11 вариантов (RitualRestart на Counting, шесть результатов, четыре «Вход»), Question 11 (RitualRestart на Question, шесть результатов, четыре «Вход»), NoSensor 6 результатов, Done.Known 4 «Вход», три TimedOut по одному RitualRestart на Counting, Remeasure 3 (RitualRemeasured на Profile.Plain, RitualRestart и RitualTimedOutNone на Remeasure);
+- из строки Remeasure убраны клетки Confirm и Cancel (их место заняли мосты экрана LegacyHeadYes и LegacyHeadNo, которые шаг наследует без своей клетки), остались Press Login.PickProfile, Press Profile.Close и событие;
+- варианты «Вход» в клетке Question переставлены за шесть результатов: правило «безусловный вариант не последний» (PlayTableTests.EveryCell_UnguardedVariantIsLast) требовало безусловный исход последним;
+- верхний комментарий и комментарий над клетками переписаны по факту поправки 10:10.
+
+Переведённые тесты:
+- tests/DanceLab.Core.Tests/PlayerFlowPreGameLoginRowsTests.cs: перечень ExpectedCells получил шаг клетки (ThisIsMe на Done.Known, NewProfile на Done.Suggest, PickProfile на NoSensor), у «Это я» клетка с четырьмя условными вариантами псевдоцели, NewProfile ведёт на шаг ProfileEdit.New; в перечень имён добавлен Profile.Close (13 имён);
+- tests/DanceLab.Core.Tests/PlayerFlowPreGameProfilesRowsTests.cs: клетка Profile.Close со строки экрана Login снята из перечня (её проверяет новый тест строк шагов);
+- tests/DanceLab.Core.Tests/PlayerFlowTableSnapshot.cs: группа Login 192/0 стала 219/13 (числа из сообщения теста снимка), из мостов пути сняты Login.ThisIsMe и Profile.Close;
+- tests/DanceLab.View.Tests/LoginFeatureTests.Helpers.cs и LoginFeatureTests.Surface.cs: три места сборки фичи получили шестой аргумент конструктора (flow, записывающая заглушка FlowRecorder);
+- tests/DanceLab.View.Tests/MainWindowFlowWiringTests.VoiceYes.cs: голосовое «да» на входе проверяется исходом (главное меню после входа): вопрос «Это я» теперь ведёт строкой шага действием Login.ThisIsMe, событие LoginAccepted поднимает кнопка вида, а не мост пути;
+- tests/DanceLab.View.Tests/FlowPreGameActionsTests.Login.cs: в регистрации семейства добавлены четыре цели строк события и факт LoginStepRowActions_CallNode (зовут узла RitualRestart, RitualResult, RitualEnter, RitualRemeasured).
+
+Новые файлы:
+- tests/DanceLab.Core.Tests/PlayerFlowPreGameLoginStepRowsTests.cs, 10 фактов: клетка события на каждом из восьми шагов отдельным фактом (Counting, NoSensor, Question, Done.Known, три TimedOut, Remeasure) с составом исходов, порядком четырёх «Вход» и целями; отсутствие клетки на Done.Suggest и Done.None; клетки Confirm, Cancel, Press остальных шагов; строка экрана без Press-клеток входа без вдвоём; строка Remeasure без своих Confirm и Cancel;
+- tests/DanceLab.View.Tests/FlowLoginSoloStepsTests.cs, 5 фактов: читатель шага (NoSensor и Counting по сенсору, Done.Known, Done.Suggest, Done.None по совпадению, Remeasure в режиме перезаписи), девять условий исхода в реестре окна, общая проверка шага на Counting (событие и Cancel) и NoSensor;
+- tests/DanceLab.View.Tests/LoginFeatureTests.Match.cs, 2 факта: MatchKind Known, Suggest, None по данным совпадения; пороги LoginMatch равны порогам ProfileMatcher (KnownAt, SuggestAt), в перезаписи финальной фазы нет.
+
+Проверка (строки Passed! и Failed! полной проверки, C:/work/dancelab/.pm/out/T111f4loginsolo_test.out):
+- Core: Failed 1, Passed 1074, Skipped 2, Total 1077 (база 1067, плюс 10 фактов);
+- Capture: Passed 93, Total 93;
+- Voice: Passed 22, Skipped 1, Total 23;
+- View: Passed 1708, Total 1708 (база 1700, плюс 8 фактов);
+- быстрые: Snapshot 2/2 (tt1), Login ядра 59/59 (tt2), Login вида 90/90 (tt3).
+
+Подтверждено:
+- пункты 1-4 брифа: строки поправлены по таблице, тесты ядра и окна переведены и зелёные, полная проверка собрана без ошибок и предупреждений, один отказ ядра описан ниже;
+- правило «названный шаг цели объявлен» проходит, правило «безусловный вариант не последний» после перестановки в Question проходит;
+- приветствие приходит с шага Done.Known и с вопроса, перезапуск счёта с трёх источников (время вышло, вопрос, перезапись мерок), как записано в комментариях файла.
+
+Неверно или неточно:
+- правило «каждая константа условий названа таблицей» (PlayTableTests.Guards_NamedByStageB) падает: константа PreGameGuards.RitualGreet объявлена, но ни один вариант таблицы её не носит (четыре варианта «Вход» стоят на условиях TutorialDue, SceneCheckNoScreen, SceneCheckWanted и безусловном, как и велит таблица контракта: «Вход» это развёртка greet-варианта, а не отдельная клетка). Отказ остался с шага первого (видовые условия там же), в ядро шага второго не добавлялся;
+- бриф ожидал «на строке Remeasure нет клеток Confirm и Cancel»: своих клеток нет, но мосты экрана шаг наследует, и полная строка шага их содержит; факт в тесте проверяет именно действие моста (LegacyHeadYes и LegacyHeadNo);
+- правило «отказов 0» полной проверки не достигнуто из-за того же единственного отказа.
+
+Пропущено:
+- факты фичи о подаче события в конце счёта (LoginOutcome с исходом RitualDone и записью данных до события) и при перезапуске (RitualRestart) не подтверждены: ветки StepRitual в заглушке хоста не доводятся (нужен кадр сенсора или демо-трек руководителя, у StubHost его нет); состав подаваемых исходов проверен строками таблицы (тест ядра) и условиями окна (факт реестра);
+- шаг Question в общей проверке окна не открывался (вторым шагом взят NoSensor, который достижим без сенсора);
+- состояния шагов входа в GestureTargetsTree.Login.cs не добавлялись: каталог заполняется по образцу соседних задач при кормлении каталога, не потребовалось фактами;
+- свойство RemeasureProfileIdForChecks окна в тесте читателя шага не использовалось: шаг Remeasure даёт поле remeasureMode вида PreGameChrome, свойство окна осталось нетронутым.
+
+Прогресс: строки PlayerFlow.PreGame.Login.cs переписаны по таблице поправки 10:10 (клетка события своя у каждого шага, Remeasure без Confirm/Cancel, комментарии по факту); снимок поправлен по сообщению теста (Login 192/0 стало 219/13, мосты Login.ThisIsMe и Profile.Close сняты); новый тест PlayerFlowPreGameLoginStepRowsTests.cs (10 фактов); переведены PlayerFlowPreGameLoginRowsTests (клетки на шагах) и PlayerFlowPreGameProfilesRowsTests (Profile.Close со строки экрана снят). Первый прогон после правок упал на сборке тестов (неполные кортежи ExpectedCells, xUnit2013) — поправлено, перегон идёт.
+
+Прогресс 2: ядро зелёное целиком на фильтрах — Snapshot 2/2, Login 59/59. Окно: новый FlowLoginSoloStepsTests.cs (5 фактов: читатель Counting/NoSensor/Done.*/Remeasure, 9 условий, Coverage на Counting и NoSensor); FlowPreGameActionsTests.Login.cs дополнен (4 цели в регистрациях + вызовы узла); тесты фичи чинились на сборке (конструктор LoginFeature получил обязательный flow, три места) + новый LoginFeatureTests.Match.cs (MatchKind и пороги LoginMatch); переведён голосовой тест VoiceYes_OnLoginProfileMatch (исход — меню после входа, событие LoginAccepted поднимает кнопка вида). Фильтр Login вида: 90/90. Идёт полная проверка copy_check.

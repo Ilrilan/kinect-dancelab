@@ -34,7 +34,7 @@ namespace DanceLab.View.Tests
         {
             var view = new StubView { LoginDuoMode = loginDuoMode };
             var host = new StubHost { RitualDemo = ritualDemo, LastRitualState = last ?? Waiting() };
-            var feature = new LoginFeature(host, view, null, () => host.ProfilesActions, host.SceneCheckActions);
+            var feature = new LoginFeature(host, view, null, () => host.ProfilesActions, host.SceneCheckActions, new FlowRecorder());
             return (feature, view, host);
         }
 
@@ -192,6 +192,18 @@ namespace DanceLab.View.Tests
             // Чужие фичи — заглушки узких поверхностей (правило 9, T111f5b3).
             internal readonly LoginProfilesStub ProfilesActions = new LoginProfilesStub();
             internal readonly LoginSceneCheckStub SceneCheckActions = new LoginSceneCheckStub();
+        }
+
+        /// <summary>Записывающая раковина событий до игры (T111f4, шаг второй): собирает
+        /// Emit фичи входа; состав подаваемых исходов проверяет машина окна.</summary>
+        private sealed class FlowRecorder : IPreGameFlow
+        {
+            public List<string> Events { get; } = new List<string>();
+
+            public void Emit(CommandKind kind, string? targetId)
+            {
+                Events.Add(kind + ":" + targetId);
+            }
         }
 
         /// <summary>Заглушка фичи профилей: зовётся фичей входа (правило 9, T111f5b3).</summary>

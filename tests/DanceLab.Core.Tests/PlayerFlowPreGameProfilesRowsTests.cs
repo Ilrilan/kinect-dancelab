@@ -27,7 +27,8 @@ namespace DanceLab.Core.Tests
             (Targets.ProfileOpen, PreGameScreen.Menu, PreGameScreen.Profiles),
             (Targets.ProfileOpen, PreGameScreen.Login, PreGameScreen.Profiles),
             (Targets.ProfileOpen, PreGameScreen.Profile, PreGameScreen.Profiles),
-            (Targets.ProfileClose, PreGameScreen.Login, PreGameScreen.Login),
+            // T111f4 (шаг второй): клетка Profile.Close со строки экрана Login переехала на
+            // шаг Remeasure входа, её проверяет PlayerFlowPreGameLoginStepRowsTests.cs
             // T111f4: клетки Profile.Close, Profile.New и Profile.Card: списка переехали
             // на шаги Profiles, их проверяет PlayerFlowPreGameProfilesStepRowsTests.cs
             // T111f4: клетки мостов редактора Profile.Save и Profile.EditCancel переехали
