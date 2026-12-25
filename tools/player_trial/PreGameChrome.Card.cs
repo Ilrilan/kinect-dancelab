@@ -3,6 +3,8 @@
 // методов, свойств с телами и вложенных типов группы «Card» в partial-класс, без изменения кода.
 // T111f8sl6: помощники вынесены в типы ViewCameraLabels, TakesOrder, RecordCardTexts и
 // RecordCardStars; сигнатуры членов класса прежние (снаружи класса — обёртки).
+// T111f8sl26: полоса скорости, ряд исполнений, экраны показа и карточка сведений вынесены
+// в типы RecordSpeedBand, RecordCardRow, PreviewScreens и RecordInfoCard; сигнатуры прежние.
 
 using System;
 using System.Collections.Generic;
@@ -84,18 +86,7 @@ namespace PlayerTrial
             shownSpeed = speed;
             if (CurrentScreen == PreGameScreen.Record)
             {
-                ApplySpeedHighlight();
-            }
-        }
-        /// <summary>Подсветка ступеней скорости из запомненного: выбранная на акценте, остальные
-        /// второстепенные; скорость вне ступеней — не подсвечена ни одна. Ступень берётся из
-        /// пары «кнопка — ступень», запомненной при создании (T111f2c3): подпись кнопки
-        /// значением не служит.</summary>
-        private void ApplySpeedHighlight()
-        {
-            foreach (var (button, step) in recordSpeedButtons)
-            {
-                TargetButtons.MarkTargetSelected(button, shownSpeed != null && Math.Abs(step - shownSpeed.Value) <= 0.01);
+                RecordSpeedBand.Highlight(recordSpeedButtons, shownSpeed);
             }
         }
         /// <summary>Доступные положения ракурса карточки (S146, T109lc): окно зовёт при открытии
@@ -204,26 +195,8 @@ namespace PlayerTrial
             }
 
             // полоса (S145): «0,5×», «1×», «1,5×», «2×», «Ракурс ›» и «Старт»; текущая ступень
-            // подсвечена, «Старт» — главная кнопка: акцент всегда
-            var items = new List<BandItem>();
-            foreach (var (stepText, stepSpeed) in RecordSpeedSteps)
-            {
-                double speed = stepSpeed;
-                void Pick()
-                {
-                    SpeedSelected?.Invoke(speed);
-                }
-
-                items.Add(new BandItem(stepText, (Action)Pick,
-                    shownSpeed != null && Math.Abs(stepSpeed - shownSpeed.Value) <= 0.01));
-            }
-
-            // «Ракурс ›» и «Старт» — команды таблицы (T111f5d2d): мышь и жест ведёт таблица
-            // переходов; Show(Camera) и старт исполняют зарегистрированные действия окна
-            // (MainWindow.Flow.Record.cs, Record.Camera и Record.Start)
-            items.Add(new BandItem("Ракурс ›", CommandKind.Press, Targets.RecordCamera));
-            items.Add(new BandItem("Старт", CommandKind.Press, Targets.RecordStart, selected: true));
-            SetBand(false, items.ToArray());
+            // подсвечена, «Старт» — главная кнопка: акцент всегда (элементы строит RecordSpeedBand)
+            SetBand(false, RecordSpeedBand.Items(RecordSpeedSteps, shownSpeed, SpeedSelected));
             cameraCardButton = bandButtons.Count > RecordSpeedSteps.Length ? bandButtons[RecordSpeedSteps.Length] : null;
             for (var i = 0; i < bandButtons.Count && i < RecordSpeedSteps.Length; i++)
             {
@@ -233,37 +206,9 @@ namespace PlayerTrial
 
             // ряд целей над карточкой (S145, T110y2): «Один»/«Вдвоём» — только парный запуск,
             // слоты 1-2; «‹»/«›» исполнений вокруг подписи — слоты 3-5 (duo) или 2-4 (одиночный)
-            var rowItems = new List<BandItem>();
-            var prevItemIndex = -1; // слоты «‹»/«›» в ряду: ссылки берутся у созданных кнопок (T111f2c3)
-            var nextItemIndex = -1;
-            if (duoCardOn)
-            {
-                // число игроков — команды таблицы (T111f5d2z1): выбор исполняет зарегистрированное
-                // действие окна (Players.Count, MainWindow.Flow.Login.cs)
-                rowItems.Add(new BandItem("Один", CommandKind.Press, Targets.PlayersCount(1), playersCountShown == 1));
-                rowItems.Add(new BandItem("Вдвоём", CommandKind.Press, Targets.PlayersCount(2), playersCountShown == 2));
-            }
-            else if (takes.Count > 1)
-            {
-                rowItems.Add(new BandItem(string.Empty, null)); // слот 1 пуст: «‹» стоит в слоте 2
-            }
-
-            if (takes.Count > 1)
-            {
-                // «‹»/«›» — команды таблицы (T111f5d2d): цель — соседнее исполнение на момент
-                // сборки ряда (ряд перестраивается при каждой смене исполнения, SetTakes и
-                // SetRecord); соседа нет — кнопка выключается (ApplyTakeSteps) без команды
-                // и без действия (T111f5d2z1)
-                var index = TakesOrder.IndexOf(takes, takeCurrent);
-                var prevSeq = index > 0 ? takes[index - 1].Seq : null;
-                var nextSeq = index >= 0 && index < takes.Count - 1 ? takes[index + 1].Seq : null;
-                prevItemIndex = rowItems.Count;
-                rowItems.Add(prevSeq != null ? new BandItem("‹", CommandKind.Press, Targets.RecordTake(prevSeq)) : new BandItem("‹", null));
-                rowItems.Add(new BandItem(string.Empty, null, TakeLabel())); // подпись «Исполнение N из M» — не цель
-                nextItemIndex = rowItems.Count;
-                rowItems.Add(nextSeq != null ? new BandItem("›", CommandKind.Press, Targets.RecordTake(nextSeq)) : new BandItem("›", null));
-            }
-
+            // (элементы ряда и подсветку строит RecordCardRow)
+            var (rowItems, prevItemIndex, nextItemIndex) = RecordCardRow.Build(
+                duoCardOn, playersCountShown, takes, takeCurrent, LayoutHeight);
             SetContentRow(rowItems.ToArray());
             playersOneButton = duoCardOn && contentRowButtons.Count > 0 ? contentRowButtons[0] : null;
             playersTwoButton = duoCardOn && contentRowButtons.Count > 1 ? contentRowButtons[1] : null;
@@ -272,99 +217,28 @@ namespace PlayerTrial
             // указывают на созданные кнопки; поиск кнопки по подписи удалён
             takePrevButton = prevItemIndex >= 0 ? contentRowElements[prevItemIndex] as Button : null;
             takeNextButton = nextItemIndex >= 0 ? contentRowElements[nextItemIndex] as Button : null;
-            ApplyTakeSteps();
+            RecordCardRow.ApplySteps(takes, takeCurrent, takePrevButton, takeNextButton);
 
             UpdateRecordStatusLine();
-        }
-        /// <summary>Подпись «Исполнение N из M» ряда карточки записи (S145, T110y2): не цель
-        /// жеста; одно исполнение — подпись без счёта («Танцор 2»).</summary>
-        private TextBlock TakeLabel()
-        {
-            var index = TakesOrder.IndexOf(takes, takeCurrent);
-            var text = takes.Count > 1
-                ? "Исполнение " + Math.Max(0, index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + " из " + takes.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                : RecordCardTexts.TakeTitle(takeCurrent!, Math.Max(0, index));
-            return GameStyle.MakeText(text, 0.028 * LayoutHeight, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-        }
-        /// <summary>Кнопки исполнений «‹»/«›» (S145, T109lc): на первом исполнении «‹» выключена,
-        /// на последнем «›»; выбор соседнего исполнения подаёт команда таблицы (T111f5d2d),
-        /// как у прежних кнопок ряда исполнений (T95, раздел 7).</summary>
-        private void ApplyTakeSteps()
-        {
-            var index = TakesOrder.IndexOf(takes, takeCurrent);
-            if (takePrevButton != null)
-            {
-                takePrevButton.IsEnabled = index > 0;
-                takePrevButton.Opacity = index > 0 ? 1.0 : 0.4;
-            }
-
-            if (takeNextButton != null)
-            {
-                takeNextButton.IsEnabled = index >= 0 && index < takes.Count - 1;
-                takeNextButton.Opacity = takeNextButton.IsEnabled ? 1.0 : 0.4;
-            }
         }
         /// <summary>Экран предложения показа (S106, trial-dance-flow.md, T109o2; рамка редакции 3,
         /// T110y3a): шапка экранов показа («‹ Назад» ведёт на карточку, T109lm), вопрос «Этот
         /// танец вы танцуете впервые. Посмотреть показ?» по центру поля содержания, полоса из
-        /// двух кнопок — «Посмотреть» (подсвечена) и «Сразу танцевать», обе — цели жеста.</summary>
+        /// двух кнопок — «Посмотреть» (подсвечена) и «Сразу танцевать», обе — цели жеста.
+        /// Сборку ведёт PreviewScreens (T111f8sl26).</summary>
         private void RebuildPreviewOffer()
         {
-            contentPanel.Children.Clear();
-            contentRowElements.Clear();
-            contentRowButtons.Clear();
-            contentRowLabel = null;
-            cardsRowElements.Clear();
-            // Кнопки показа — команды таблицы (T111f5d2d): показ и попытку исполняют
-            // зарегистрированные действия окна (MainWindow.Flow.Record.cs)
-            SetBand(false,
-                new BandItem("Посмотреть", CommandKind.Press, Targets.PreviewWatch, selected: true),
-                new BandItem("Сразу танцевать", CommandKind.Press, Targets.PreviewDance));
-            var question = GameStyle.MakeText(
-                "Этот танец вы танцуете впервые. Посмотреть показ?",
-                0.026 * LayoutHeight,
-                GameStyle.Solid(GameStyle.TextColor),
-                semiBold: true);
-            question.TextAlignment = TextAlignment.Center;
-            question.TextWrapping = TextWrapping.Wrap;
-            question.Margin = new Thickness(0.05 * LayoutHeight, 0, 0.05 * LayoutHeight, 0);
-            question.VerticalAlignment = VerticalAlignment.Center;
-            question.HorizontalAlignment = HorizontalAlignment.Center;
-            contentPanel.Children.Add(question);
+            PreviewScreens.BuildOffer(contentPanel, contentRowElements, contentRowButtons, cardsRowElements,
+                label => contentRowLabel = label, SetBand, LayoutHeight);
         }
         /// <summary>Экран «Показ закончен» (S106, trial-dance-flow.md, T109o2; рамка редакции 3,
         /// T110y3a): карточка «Показ закончен» в поле содержания, полоса из двух кнопок —
         /// «Танцевать» (подсвечена; попытка через ожидание начальной позы) и «К трекам»
-        /// (в главное меню).</summary>
+        /// (в главное меню). Сборку ведёт PreviewScreens (T111f8sl26).</summary>
         private void RebuildPreviewDone()
         {
-            contentPanel.Children.Clear();
-            contentRowElements.Clear();
-            contentRowButtons.Clear();
-            contentRowLabel = null;
-            cardsRowElements.Clear();
-            SetBand(false,
-                new BandItem("Танцевать", CommandKind.Press, Targets.PreviewDoneDance, selected: true),
-                new BandItem("К трекам", CommandKind.Press, Targets.PreviewDoneLibrary));
-            var title = GameStyle.MakeText(
-                "Показ закончен",
-                0.03 * LayoutHeight,
-                GameStyle.Solid(GameStyle.TextColor),
-                semiBold: true);
-            title.TextAlignment = TextAlignment.Center;
-            var card = new Border
-            {
-                Background = GameStyle.Solid(GameStyle.PanelColor),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(GameStyle.Radius),
-                Padding = new Thickness(0.05 * LayoutHeight, 0.05 * LayoutHeight, 0.05 * LayoutHeight, 0.05 * LayoutHeight),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = title,
-                IsHitTestVisible = false, // карточка текстовая: цели жеста не даёт (S106)
-            };
-            contentPanel.Children.Add(card);
+            PreviewScreens.BuildDone(contentPanel, contentRowElements, contentRowButtons, cardsRowElements,
+                label => contentRowLabel = label, SetBand, LayoutHeight);
         }
         /// <summary>Строка состояния (S145, S146, T109lc): на карточке — название, сложность по
         /// показателям, выбранное исполнение (акцентом) и ракурс; на «Ракурсе» — число положений
@@ -415,7 +289,8 @@ namespace PlayerTrial
         }
         /// <summary>Карточка записи в поле содержания (S145, T110y2): название, сложность по
         /// показателям, число камер, выбранное исполнение (акцентом) и ракурс — те же сведения,
-        /// что прежде читала строка состояния. Не цель жеста; стоит под рядом целей.</summary>
+        /// что прежде читала строка состояния. Не цель жеста; стоит под рядом целей.
+        /// Сборку ведёт RecordInfoCard (T111f8sl26).</summary>
         private void BuildRecordCard(RecordEntry entry, string title, string difficulty, string cameraText, string takeText)
         {
             if (recordCard != null)
@@ -425,35 +300,7 @@ namespace PlayerTrial
             }
 
             var height = LayoutHeight;
-            var cameras = entry.VideoCameras().Count;
-            var column = new StackPanel { Orientation = Orientation.Vertical };
-            var heading = GameStyle.MakeText(title, 0.032 * height, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            heading.TextAlignment = TextAlignment.Center;
-            heading.TextWrapping = TextWrapping.Wrap;
-            column.Children.Add(heading);
-            var line = GameStyle.MakeText(
-                entry.GenreName + " · " + difficulty + " · Камер: "
-                + cameras.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + " · " + cameraText,
-                0.023 * height, GameStyle.Solid(GameStyle.DimColor));
-            line.Margin = new Thickness(0, 0.012 * height, 0, 0);
-            line.TextAlignment = TextAlignment.Center;
-            line.TextWrapping = TextWrapping.Wrap;
-            column.Children.Add(line);
-            if (takeText.Length > 0)
-            {
-                var take = GameStyle.MakeText("Исполнение: " + takeText, 0.023 * height, GameStyle.Solid(GameStyle.AccentColor));
-                take.Margin = new Thickness(0, 0.008 * height, 0, 0);
-                take.TextAlignment = TextAlignment.Center;
-                take.TextWrapping = TextWrapping.Wrap;
-                column.Children.Add(take);
-            }
-
-            recordCard = GameStyle.MakePlate();
-            recordCard.Padding = new Thickness(24);
-            recordCard.HorizontalAlignment = HorizontalAlignment.Center;
-            recordCard.MaxWidth = 1.02 * height; // не шире 0,62 отношения площади к высоте
-            recordCard.Child = column;
+            recordCard = RecordInfoCard.Card(entry, title, difficulty, cameraText, takeText, height);
             contentPanel.Children.Add(recordCard);
             UpdateRecordCardGeometry();
         }
@@ -466,23 +313,7 @@ namespace PlayerTrial
         /// Зовут BuildRecordCard и ApplyBandFrameMetrics.</summary>
         private void UpdateRecordCardGeometry()
         {
-            if (recordCard == null)
-            {
-                return;
-            }
-
-            var height = LayoutHeight;
-            if (contentRowElements.Count > 0)
-            {
-                recordCard.VerticalAlignment = VerticalAlignment.Top;
-                recordCard.Margin = new Thickness(0, Math.Max(0.0, 0.518 * height - ContentFieldTop()), 0, 0);
-            }
-            else
-            {
-                // ряда нет (одно исполнение, не duo): карточка внизу поля содержания, как раньше
-                recordCard.VerticalAlignment = VerticalAlignment.Bottom;
-                recordCard.Margin = new Thickness(0, 0, 0, 0.03 * height);
-            }
+            RecordInfoCard.UpdateGeometry(recordCard, LayoutHeight, contentRowElements.Count, ContentFieldTop());
         }
         /// <summary>Название записи (S145): у связки «Связка N» по номеру типа, у полного танца
         /// песня или «Танец N» (DanceTitle).</summary>
