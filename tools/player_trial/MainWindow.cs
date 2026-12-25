@@ -79,30 +79,13 @@ namespace PlayerTrial
         private readonly TextBlock modeLabel = new TextBlock { Foreground = Text, Text = "Режим:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 8, 4, 8) };
         private readonly ComboBox modeBox = new ComboBox { Width = 140, Margin = new Thickness(0, 8, 8, 8) };
 
-        // панель «Сцена сенсора» (S16): Front слева, Top справа, статистика снизу, текст без сессии
-        private readonly SceneCanvas sceneFront = new SceneCanvas(false, "вид спереди (x, y)");
-        private readonly SceneCanvas sceneTop = new SceneCanvas(true, "вид сверху (x, z)");
-        private readonly TextBlock sceneStats = new TextBlock
-        {
-            Foreground = Text,
-            Background = new SolidColorBrush(Color.FromRgb(0x1b, 0x1c, 0x22)),
-            FontFamily = new FontFamily("Consolas"),
-            FontSize = 15,
-            FontWeight = FontWeights.Normal,
-            LineHeight = 24,
-            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
-            Padding = new Thickness(14, 10, 14, 12),
-            Margin = new Thickness(10, 0, 10, 10),
-        };
-        private readonly TextBlock sceneNoSensor = new TextBlock
-        {
-            Foreground = Text,
-            FontSize = 22,
-            Text = "сенсор не запущен",
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            IsHitTestVisible = false,
-        };
+        // панель «Сцена сенсора» (S16) — подвид SensorPanelView (T111f8vw1)
+        private readonly SensorPanelView sensorPanel = null!;
+        private Grid sceneView => sensorPanel.SceneView;
+        private SceneCanvas sceneFront => sensorPanel.SceneFront;
+        private SceneCanvas sceneTop => sensorPanel.SceneTop;
+        private TextBlock sceneStats => sensorPanel.SceneStats;
+        private TextBlock sceneNoSensor => sensorPanel.SceneNoSensor;
 
         // вторая строка тулбара: управление воспроизведением (S12), отсчёт попытки (S14), ракурс (S13), скорость (S17)
         private readonly Button playButton = new Button { Content = "⏸ Пауза", Width = 100, FontSize = 20, Margin = new Thickness(10, 8, 8, 8) };
@@ -162,70 +145,24 @@ namespace PlayerTrial
         };
         private readonly DispatcherTimer countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
 
-        // финальный экран итогов трека (T20, аудит P1.9): карточка по центру сцены призраков
-        // (расположение как countdownText, панель шире), появляется при MediaEnded: с оценкой —
-        // «Трек пройден» и итог; без оценки (lastScore null: --no-sensor, сенсор не видел танцора)
-        // — карточка «Трек закончен» с подсказкой, что делать дальше (S28; specs/player/trial-labels.md,
-        // раздел 5), конец трека не должен выглядеть как пауза. «Старт» = попытка (отсчёт, рестарт с нуля),
-        // «К трекам» уводит в библиотеку; любой StartAttempt/RestartFromZero прячет, смена ракурса оверлей
-        // сохраняет — финал можно рассматривать в другом ракурсе видео. Запись и сенсор оверлей не трогает.
-        private static readonly Brush FinalCardBrush = new SolidColorBrush(Color.FromArgb(0xF0, 0x1b, 0x1c, 0x22));
-        private readonly Border finalCard = new Border
-        {
-            Background = FinalCardBrush,
-            BorderBrush = RingIdle,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(36, 26, 36, 26),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Visibility = Visibility.Collapsed,
-        };
-        private readonly TextBlock finalTitle = new TextBlock { Foreground = Text, Text = "Трек пройден", FontSize = 26, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) };
-        private readonly TextBlock finalTotal = new TextBlock
-        {
-            Foreground = Text,
-            FontSize = 72,
-            FontWeight = FontWeights.Bold,
-            TextAlignment = TextAlignment.Center,
-            Margin = new Thickness(0, 0, 0, 12),
-        };
-        private readonly TextBlock finalStats = new TextBlock
-        {
-            Foreground = Text,
-            FontSize = 18,
-            TextAlignment = TextAlignment.Center,
-            Margin = new Thickness(0, 0, 0, 18),
-        };
-        private readonly Button finalRetryButton = new Button { Content = "Старт", Width = 130, Height = 32, Margin = new Thickness(0, 0, 12, 0), Background = RingIdle, Foreground = Text };
-        private readonly Button finalCloseButton = new Button { Content = "К трекам", Width = 130, Height = 32, Background = RingIdle, Foreground = Text };
+        // финальный экран итогов трека (T20, аудит P1.9) — подвид FinalScreenView (T111f8vw1):
+        // карточка по центру сцены призраков; «Старт» = попытка, «К трекам» уводит в библиотеку
+        private readonly FinalScreenView final = null!;
+        private Border finalCard => final.FinalCard;
+        private TextBlock finalTitle => final.FinalTitle;
+        private TextBlock finalTotal => final.FinalTotal;
+        private TextBlock finalStats => final.FinalStats;
+        private Button finalRetryButton => final.FinalRetryButton;
+        private Button finalCloseButton => final.FinalCloseButton;
 
-        // Отладочная карточка итога игры вдвоём (trial-duel, раздел 4 «Итог», T107d): две колонки —
-        // имя, титул, процент и статистика каждого игрока, длительность общая; соло показывает
-        // прежний стек (finalSoloStack), шрифты и отступы те же
-        private readonly StackPanel finalSoloStack = new StackPanel();
-        private readonly Grid finalDuoGrid = new Grid { Visibility = Visibility.Collapsed };
-        private readonly TextBlock[] finalDuoNames =
-        {
-            new TextBlock { Foreground = Text, FontSize = 20, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) },
-            new TextBlock { Foreground = Text, FontSize = 20, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) },
-        };
-        private readonly TextBlock[] finalDuoTitles =
-        {
-            new TextBlock { Foreground = Text, FontSize = 26, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) },
-            new TextBlock { Foreground = Text, FontSize = 26, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) },
-        };
-        private readonly TextBlock[] finalDuoBigs =
-        {
-            new TextBlock { Foreground = Text, FontSize = 72, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 12) },
-            new TextBlock { Foreground = Text, FontSize = 72, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 12) },
-        };
-        private readonly TextBlock[] finalDuoStats =
-        {
-            new TextBlock { Foreground = Text, FontSize = 18, TextAlignment = TextAlignment.Center },
-            new TextBlock { Foreground = Text, FontSize = 18, TextAlignment = TextAlignment.Center },
-        };
-        private readonly TextBlock finalDuoDuration = new TextBlock { Foreground = Text, FontSize = 18, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 18, 0, 0) };
+        // дуальная карточка итога игры вдвоём (trial-duel, раздел 4 «Итог», T107d) — подвид FinalScreenView
+        private StackPanel finalSoloStack => final.FinalSoloStack;
+        private Grid finalDuoGrid => final.FinalDuoGrid;
+        private TextBlock[] finalDuoNames => final.FinalDuoNames;
+        private TextBlock[] finalDuoTitles => final.FinalDuoTitles;
+        private TextBlock[] finalDuoBigs => final.FinalDuoBigs;
+        private TextBlock[] finalDuoStats => final.FinalDuoStats;
+        private TextBlock finalDuoDuration => final.FinalDuoDuration;
 
         // Сумма и счётчик покрытий оценённых кадров одного игрока (T20): TrialScore.Coverage —
         // покрытие последнего сравнения, не среднее, поэтому копятся по кадрам. Одиночная игра
@@ -687,8 +624,6 @@ namespace PlayerTrial
 
         /// <summary>Обе панели отладки (строка режима и управление).</summary>
         internal readonly StackPanel bars = new StackPanel { Background = Panel }; // internal: Regression/UiGameScreensRegression (T111f8sr)
-        private readonly Grid sceneView = new Grid { Visibility = Visibility.Collapsed };
-
         private readonly TextBlock hud = new TextBlock
         {
             Foreground = Text,
@@ -1266,84 +1201,17 @@ namespace PlayerTrial
             ghostPanel.Children.Add(hudPlate);
             ghostPanel.Children.Add(countdownText);
 
-            // финальный экран (T20): карточка итогов в центре сцены призраков, поверх остального;
-            // соло — прежний стек (finalSoloStack), вдвоём — две колонки finalDuoGrid (T107d)
-            var finalButtons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-            finalButtons.Children.Add(finalRetryButton);
-            finalButtons.Children.Add(finalCloseButton);
-            finalSoloStack.Children.Add(finalTitle);
-            finalSoloStack.Children.Add(finalTotal);
-            finalSoloStack.Children.Add(finalStats);
-            for (var i = 0; i < 2; i++)
-            {
-                finalDuoNames[i].Text = string.Empty;
-                finalDuoTitles[i].Text = string.Empty;
-                finalDuoBigs[i].Text = string.Empty;
-                finalDuoStats[i].Text = string.Empty;
-            }
+            // финальный экран (T20): карточка итогов в центре сцены призраков и сборка views —
+            // подвид FinalScreenView (T111f8vw1)
+            final = new FinalScreenView(Text, RingIdle, views, videoPanel, ghostPanel);
 
-            finalDuoGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            finalDuoGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            for (var i = 0; i < 2; i++)
-            {
-                var column = new StackPanel { Margin = new Thickness(28, 0, 28, 0) };
-                column.Children.Add(finalDuoNames[i]);
-                column.Children.Add(finalDuoTitles[i]);
-                column.Children.Add(finalDuoBigs[i]);
-                column.Children.Add(finalDuoStats[i]);
-                Grid.SetColumn(column, i);
-                finalDuoGrid.Children.Add(column);
-            }
-
-            Grid.SetRow(finalDuoGrid, 0);
-            Grid.SetRow(finalDuoDuration, 1);
-            Grid.SetColumnSpan(finalDuoDuration, 2);
-            var finalDuoRoot = new Grid();
-            finalDuoRoot.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            finalDuoRoot.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            finalDuoRoot.Children.Add(finalDuoGrid);
-            finalDuoRoot.Children.Add(finalDuoDuration);
-            var finalContent = new Grid();
-            finalContent.Children.Add(finalSoloStack);
-            finalContent.Children.Add(finalDuoRoot);
-            var finalStack = new StackPanel();
-            finalStack.Children.Add(finalContent);
-            finalStack.Children.Add(finalButtons);
-            finalCard.Child = finalStack;
-            ghostPanel.Children.Add(finalCard);
-
-            views.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            views.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            Grid.SetColumn(videoPanel, 0);
-            Grid.SetColumn(ghostPanel, 1);
-            views.Children.Add(videoPanel);
-            views.Children.Add(ghostPanel);
-
-            // панель сцены сенсора (S16): два SceneCanvas и строка статистики снизу
-            sceneView.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            sceneView.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            sceneView.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            sceneView.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetColumn(sceneFront, 0);
-            Grid.SetRow(sceneFront, 0);
-            Grid.SetColumn(sceneTop, 1);
-            Grid.SetRow(sceneTop, 0);
-            Grid.SetColumnSpan(sceneStats, 2);
-            Grid.SetRow(sceneStats, 1);
-            Grid.SetColumnSpan(sceneNoSensor, 2);
-            Grid.SetRow(sceneNoSensor, 0);
-            sceneView.Children.Add(sceneFront);
-            sceneView.Children.Add(sceneTop);
-            sceneView.Children.Add(sceneStats);
-            sceneView.Children.Add(sceneNoSensor);
-
-            var main = mainArea;
-            main.Children.Add(views);
+            // панель сцены сенсора (S16) и подложка mainArea — подвид SensorPanelView (T111f8vw1)
+            sensorPanel = new SensorPanelView(Text, views, mainArea);
 
             // игровой экран вдвоём (trial-duel, S4, T107e): три колонки DuoLayout вместо views,
             // зоны игроков слева и справа, в центре панели видео/сцены, поверх — разделители
             duoViews.Margin = views.Margin;
-            main.Children.Add(duoViews);
+            mainArea.Children.Add(duoViews);
             duoViews.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             duoViews.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             duoViews.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -1386,9 +1254,9 @@ namespace PlayerTrial
             duoDividerLayer.Children.Add(duoRightDivider);
             duoViews.Children.Add(duoDividerLayer);
 
-            main.Children.Add(sceneView);
+            mainArea.Children.Add(sceneView);
             game.Overlay.Visibility = Visibility.Collapsed;
-            main.Children.Add(game.Overlay); // слой паузы, отсчёта и результатов над сценой (S54)
+            mainArea.Children.Add(game.Overlay); // слой паузы, отсчёта и результатов над сценой (S54)
 
             DockPanel.SetDock(bars, Dock.Top);
             playRoot.Children.Add(bars);
@@ -1400,7 +1268,7 @@ namespace PlayerTrial
             DockPanel.SetDock(game.Bottom, Dock.Bottom);
             game.Bottom.Visibility = Visibility.Collapsed;
             playRoot.Children.Add(game.Bottom);
-            playRoot.Children.Add(main);
+            playRoot.Children.Add(mainArea);
 
             // ступени окна (specs/player/trial-pre-game.md, S69, T68): игровой экран или экраны до трека
             shell.Children.Add(playRoot);
