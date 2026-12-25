@@ -1,7 +1,8 @@
 // PreGameChrome.Profiles.cs — профили: список, карточки, редактор, цвета, удаление, история, следующие, замеры.
 // Редактор («Изменить», «Цвета») и экран «Удалить» вынесены в ProfileEditorView и ProfileDeleteView
-// (T111f8pr1, правило размеров файлов): здесь переходники, BuildEditorContent и ленивые
-// свойства profileEditor/profileDelete.
+// (T111f8pr1, правило размеров файлов): здесь переходники и ленивые свойства
+// profileEditor/profileDelete. Построение содержания экранов профилей вынесено в
+// ProfileContentBuilder (T111f8pr3): здесь переходники и явная реализация IProfileContentHost.
 // Вынесено из PreGameChrome.cs (T111f5d1, specs/player/trial-architecture.md): чистый перенос
 // методов, свойств с телами и вложенных типов группы «Profiles» в partial-класс, без изменения кода.
 // Экраны «Кто играет», «История», «Что потренировать» и «Мерки» вынесены в типы ProfilesListScreen,
@@ -37,7 +38,7 @@ namespace PlayerTrial
     /// specs/player/trial-layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
     /// Вид реализует поверхность показа фичи профилей (T111f5b, Features/ProfilesFeature.cs).
     /// </summary>
-    internal sealed partial class PreGameChrome : IProfilesView, IHistoryView
+    internal sealed partial class PreGameChrome : IProfilesView, IHistoryView, IProfileContentHost
     {
         /// <summary>Обновляет плашку профиля и видимый экран профилей (S67, T68, T71; S147, T109ld) —
         /// тело в ProfilesLibrary (T111f8pr2).</summary>
@@ -168,78 +169,11 @@ namespace PlayerTrial
         /// <summary>Экран «Профиль» (S147, T109ld; рамка редакции 3, T110y2): полоса из шести
         /// «Танцевать», «Изменить», «Удалить», «История», «Что потренировать», «Мерки»; сводка
         /// игрока — карточкой в поле содержания. Игрок не выбран — целей нет, строка подсказки
-        /// зовёт выбрать.</summary>
-        private void RebuildProfile()
-        {
-            contentPanel.Children.Clear();
-            contentRowElements.Clear();
-            contentRowButtons.Clear();
-            contentRowLabel = null;
-            var selected = selectedProfileId == null ? null : ProfileById(selectedProfileId);
-            if (selected == null)
-            {
-                profileStatusText = "Выберите профиль или создайте новый";
-                SetStatusLine(profileStatusText);
-                SetBand(false);
-                return;
-            }
-
-            var profile = selected;
-            // Полоса «Профиля» с командами (T111f5d2f): мышь и жест ведёт таблица переходов
-            // по объявленным целям, своих обработчиков нет — иначе действие выполнилось бы
-            // дважды; ввидовые переходы показывает зарегистрированное действие окна
-            // («Изменить» и «Удалить» ставят состояние редактора и подтверждения).
-            SetBand(false,
-                new BandItem("Танцевать", CommandKind.Press, Targets.ProfileSelect(profile.Id), selected: true),
-                new BandItem("Изменить", CommandKind.Press, Targets.ProfileEdit),
-                new BandItem("Удалить", CommandKind.Press, Targets.ProfileDeleteScreen),
-                new BandItem("История", CommandKind.Press, Targets.ProfileHistory),
-                new BandItem("Что потренировать", CommandKind.Press, Targets.ProfileNextUp),
-                new BandItem("Мерки", CommandKind.Press, Targets.ProfileMeasures));
-            profileStatusText = profile.Name + " · " + ProfileTexts.MeasuresText(profile); // сводка игрока (S147)
-            SetStatusLine(string.Empty); // строка подсказки остаётся для подсказки жестов
-            BuildProfileCard(profile); // сводка — карточкой в поле содержания (S147, T110y2)
-        }
-        /// <summary>Карточка игрока «Профиля» в поле содержания (S147, T110y2): имя с цветом
-        /// и сводка мерок; не цель жеста.</summary>
-        private void BuildProfileCard(UserProfile profile)
-        {
-            if (profileCard != null)
-            {
-                contentPanel.Children.Remove(profileCard);
-                profileCard = null;
-            }
-
-            var height = LayoutHeight;
-            var column = new StackPanel { Orientation = Orientation.Vertical };
-            var name = GameStyle.MakeText(profile.Name, 0.032 * height, ColorBrush(profile.ColorHex), semiBold: true);
-            name.TextAlignment = TextAlignment.Center;
-            column.Children.Add(name);
-            var summary = GameStyle.MakeText(ProfileTexts.MeasuresText(profile), 0.023 * height, GameStyle.Solid(GameStyle.DimColor));
-            summary.Margin = new Thickness(0, 0.012 * height, 0, 0);
-            summary.TextAlignment = TextAlignment.Center;
-            summary.TextWrapping = TextWrapping.Wrap;
-            column.Children.Add(summary);
-            profileCard = GameStyle.MakePlate();
-            profileCard.Padding = new Thickness(24);
-            profileCard.HorizontalAlignment = HorizontalAlignment.Center;
-            profileCard.VerticalAlignment = VerticalAlignment.Center;
-            profileCard.Child = column;
-            contentPanel.Children.Add(profileCard);
-        }
-        /// <summary>Профиль по идентификатору из текущего состояния или null (S67, T71).</summary>
-        private UserProfile? ProfileById(string id)
-        {
-            foreach (var profile in profileState.Profiles)
-            {
-                if (profile.Id == id)
-                {
-                    return profile;
-                }
-            }
-
-            return null;
-        }
+        /// зовёт выбрать. T111f8pr3: тело в ProfileContentBuilder.</summary>
+        private void RebuildProfile() => profileContent.RebuildProfile();
+        /// <summary>Профиль по идентификатору из текущего состояния или null (S67, T71).
+        /// T111f8pr3: тело в ProfileContentBuilder.</summary>
+        private UserProfile? ProfileById(string id) => profileContent.ProfileById(id);
         /// <summary>Экран «История» (S147, T109ld; рамка редакции 3, T110y3a): полосы нет,
         /// в поле содержания ряд карточек попыток страницами по пять по StripMath.Row(5, W, H,
         /// paged), листание у края (S149) с индикатором на высоте ряда; новые попытки сверху;
@@ -266,30 +200,14 @@ namespace PlayerTrial
         /// тело в ProfilesLibrary (T111f8pr2).</summary>
         private void TurnNextUpPage(int step) => profilesLibrary.TurnNextUpPage(step);
         /// <summary>Строка-карточка списка (S147, T109ld; T110y3a): текст меньшим шрифтом
-        /// с переносом. Геометрию слота ряда ставит PlaceCardsRow.</summary>
-        private Button MakeRowCard(string text, string tooltip)
-        {
-            var button = TargetButtons.MakeTemplatedButton(10.0, new Thickness(10), true);
-            button.HorizontalAlignment = HorizontalAlignment.Stretch;
-            button.VerticalAlignment = VerticalAlignment.Stretch;
-            button.ToolTip = tooltip + ": " + text;
-            var label = GameStyle.MakeText(text, 15, GameStyle.Solid(GameStyle.TextColor));
-            label.TextWrapping = TextWrapping.Wrap;
-            label.TextAlignment = TextAlignment.Left;
-            label.VerticalAlignment = VerticalAlignment.Center;
-            button.Content = label;
-            return button;
-        }
+        /// с переносом. Геометрию слота ряда ставит PlaceCardsRow. T111f8pr3: тело в
+        /// ProfileContentBuilder.</summary>
+        private Button MakeRowCard(string text, string tooltip) => profileContent.MakeRowCard(text, tooltip);
         /// <summary>Строка-карточка с командой (T111f5d2f, T111f5d2z1): мышь и жест ведёт
         /// таблица переходов по объявленной цели, своего обработчика нет — иначе действие
-        /// выполнилось бы дважды. История и строки рекомендаций.</summary>
-        private Button MakeRowCard(string text, string tooltip, string target)
-        {
-            var button = MakeRowCard(text, tooltip);
-            FlowDecl.SetKind(button, CommandKind.Press);
-            FlowDecl.SetTarget(button, target);
-            return button;
-        }
+        /// выполнилось бы дважды. История и строки рекомендаций. T111f8pr3: тело в
+        /// ProfileContentBuilder.</summary>
+        private Button MakeRowCard(string text, string tooltip, string target) => profileContent.MakeRowCard(text, tooltip, target);
         /// <summary>Экран «Мерки» (S147, T109ld; рамка редакции 3, T110y3a): полосы нет,
         /// таблица мерок выбранного игрока в поле содержания, целей нет, кроме шапки;
         /// мерок нет — как они измеряются. Тело в MeasuresScreen (T111f8sl25).</summary>
@@ -301,61 +219,9 @@ namespace PlayerTrial
         /// ProfileEditorView (T111f8pr1).</summary>
         private void RebuildProfileEdit() => profileEditor.RebuildProfileEdit();
         /// <summary>Содержание «Изменить» (S147, T110y2): поле имени (мышь и клавиатура) и
-        /// строка мерок профиля — в поле содержания, вне целей жеста.</summary>
-        private void BuildEditorContent(UserProfile? profile)
-        {
-            if (editorNameField == null)
-            {
-                return;
-            }
-
-            var height = LayoutHeight;
-            var column = new StackPanel
-            {
-                Orientation = Orientation.Vertical,
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                MaxWidth = 1.1 * height,
-            };
-            // поле имени переезжает из строки состояния прежней рамки в поле содержания: старый
-            // логический хозяин отпускает его первым действием — хозяином бывает панель, Border
-            // (поле содержания «Изменить») или ContentControl; после первого построения хозяином
-            // остаётся Border прошлой колонки, иначе второй вход бросает «уже является логическим
-            // дочерним» (S147, T110y2, правка T110y2f)
-            if (VisualTreeHelper.GetParent(editorNameField) is Panel oldPanel)
-            {
-                oldPanel.Children.Remove(editorNameField);
-            }
-            else if (VisualTreeHelper.GetParent(editorNameField) is Border oldBorder)
-            {
-                oldBorder.Child = null;
-            }
-            else if (VisualTreeHelper.GetParent(editorNameField) is ContentControl oldContent)
-            {
-                oldContent.Content = null;
-            }
-            editorNameField.MinWidth = 0.6 * height;
-            editorNameField.HorizontalAlignment = HorizontalAlignment.Stretch;
-            var nameLabel = GameStyle.MakeText("Имя профиля", 0.028 * height, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
-            column.Children.Add(nameLabel);
-            var field = new Border
-            {
-                Background = GameStyle.Solid(GameStyle.ButtonColor),
-                BorderBrush = GameStyle.Solid(GameStyle.PanelBorder),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(12, 8, 12, 8),
-                Margin = new Thickness(0, 0.012 * height, 0, 0),
-                Child = editorNameField, // переезжает из строки состояния в поле содержания (T110y2)
-            };
-            column.Children.Add(field);
-            var measuresText = profile == null ? "Мерок появятся после входа" : ProfileTexts.MeasuresText(profile);
-            var measures = GameStyle.MakeText(measuresText, 0.023 * height, GameStyle.Solid(GameStyle.DimColor));
-            measures.Margin = new Thickness(0, 0.012 * height, 0, 0);
-            measures.TextWrapping = TextWrapping.Wrap;
-            column.Children.Add(measures);
-            contentPanel.Children.Add(column);
-        }
+        /// строка мерок профиля — в поле содержания, вне целей жеста. T111f8pr3: тело в
+        /// ProfileContentBuilder.</summary>
+        private void BuildEditorContent(UserProfile? profile) => profileContent.BuildEditorContent(profile);
         /// <summary>Экран «Цвет» (S147, T109ld; рамка редакции 3, T110y2): тело в
         /// ProfileEditorView (T111f8pr1).</summary>
         private void RebuildProfileColours() => profileEditor.RebuildProfileColours();
@@ -534,9 +400,30 @@ namespace PlayerTrial
         private Button? profileCancelButton;
         /// <summary>Поле имени в панели правки; доступность «Сохранить» ведётся по его тексту (S67, T71).</summary>
         private TextBox? editorNameField;
-        /// <summary>Карточка игрока «Профиля» в поле содержания (S147, T110y2): строит
-        /// BuildProfileCard.</summary>
-        private Border? profileCard;
+        // --- T111f8pr3: построение содержания экранов профилей («Профиль», карточка игрока,
+        // содержание «Изменить», строки-карточки списков) вынесено в ProfileContentBuilder
+        // (правило размеров файлов); состояние группы (карточка игрока) живёт в типе, чужие
+        // поля и операции окна приходят поверхностью IProfileContentHost, которую класс
+        // реализует явно ниже; тип строится лениво, потому что члены класса доступны только
+        // после конструктора ---
+        private ProfileContentBuilder? profileContentField;
+
+        /// <summary>Построение содержания экранов профилей (T111f8pr3): строится лениво.</summary>
+        private ProfileContentBuilder profileContent => profileContentField ??= new ProfileContentBuilder(this);
+
+        // --- IProfileContentHost: чужие члены окна, которые зовёт ProfileContentBuilder (T111f8pr3) ---
+        Panel IProfileContentHost.ContentPanel => contentPanel;
+        List<FrameworkElement?> IProfileContentHost.ContentRowElements => contentRowElements;
+        List<Button> IProfileContentHost.ContentRowButtons => contentRowButtons;
+        TextBlock? IProfileContentHost.ContentRowLabel { set => contentRowLabel = value; }
+        string? IProfileContentHost.SelectedProfileId => selectedProfileId;
+        ProfileStoreState IProfileContentHost.ProfileState => profileState;
+        string IProfileContentHost.ProfileStatusText { get => profileStatusText; set => profileStatusText = value; }
+        void IProfileContentHost.SetStatusLine(string text) => SetStatusLine(text);
+        void IProfileContentHost.SetBand(bool paged, params BandItem[] items) => SetBand(paged, items);
+        double IProfileContentHost.LayoutHeight => LayoutHeight;
+        TextBox? IProfileContentHost.EditorNameField => editorNameField;
+        Brush IProfileContentHost.ColorBrush(string colorHex) => ColorBrush(colorHex);
 
         // --- T111f8pr2: состояние и входы библиотеки профилей вынесены в ProfilesLibrary
         // (правило размеров файлов); состояние группы живёт в типе, операции класса
