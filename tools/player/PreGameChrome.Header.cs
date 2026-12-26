@@ -83,8 +83,8 @@ namespace DanceLab.Player
         /// <summary>Видимость кнопки микрофона в шапке — для безоконных проверок S156 (T156):
         /// голос, выключенный в настройках, кнопку прячет.</summary>
         internal Visibility VoiceButtonVisibility => headerView.VoiceButton.Visibility;
-        /// <summary>Видимость блока индикатора микрофона в шапке — для безоконных проверок S156
-        /// (T156): голос, выключенный в настройках, блок прячет.</summary>
+        /// <summary>Видимость блока индикатора микрофона в шапке
+        /// для безоконных проверок (T111f11c2): блок виден на тех же экранах до игры, что и кнопка, кроме входа и главного меню.</summary>
         internal Visibility VoiceBoxVisibility => headerView.VoiceBox.Visibility;
         /// <summary>Плашка профиля в шапке (S67, T68; T107c): содержимое и подпись строит
         /// ProfilePlateContent (T111f8sl12); при duo — имена обоих игроков («Аня и Михаил»),

@@ -2,6 +2,7 @@
 // перенесены из FlowPreGameActionsTests.cs без изменения тел.
 
 using DanceLab.Core.Flow;
+using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -46,6 +47,38 @@ namespace DanceLab.View.Tests
             AssertCalls(node, "OpenRecordFromLibrary:s1", "OpenRecordFromCard:s2", "PickCardViewAndClose:3",
                 "PickSecondView:1", "SetViewsCount:2", "OpenRecordFromLibrary:s3", "OfferPreview",
                 "StartRecord", "StartPreview", "DancePreview", "ShowScreen:Styles");
+        }
+
+        /// <summary>T111f11e: шаг Press полной цели с явным именем действия: у голосовых
+        /// строк карточки (T111f11b) имя действия не выводится из приставки цели.</summary>
+        private static void Execute(FlowActions actions, string target, string action)
+        {
+            actions.Execute(new FlowStep(
+                FlowState.PreGame(PreGameScreen.Menu),
+                new FlowCommand(CommandKind.Press, target, FlowSource.Pointer),
+                FlowState.PreGame(PreGameScreen.Record),
+                action,
+                null));
+        }
+
+        /// <summary>T111f11e: голосовые команды карточки записи (T111f11b) исполняются
+        /// через реестр с аргументом полной цели; «ракурс N» берёт номер из кода камеры
+        /// (CameraCodes.CameraNumber, авария FormatException на «Camera:c05»), «связка N»,
+        /// ступень скорости и число ракурсов — из самой цели.</summary>
+        [Fact]
+        public void RecordViewAngle_AndOtherVoiceActions_ExecuteWithTargetArgument()
+        {
+            var (node, actions) = RegisterAll();
+            Execute(actions, Targets.Camera("c05"), Targets.RecordViewAngle);
+            Execute(actions, Targets.Camera("c01"), Targets.RecordViewAngle);
+            Execute(actions, Targets.RecordOpenType(5), Targets.RecordOpenTypePrefix);
+            Execute(actions, Targets.Speed(1.5), Targets.SpeedPrefix);
+            Execute(actions, Targets.PauseViewsCount(2), Targets.RecordViewsCount);
+            Execute(actions, Targets.SpeedDown, Targets.SpeedDown); // имя действия равно имени цели
+            Execute(actions, Targets.SpeedUp, Targets.SpeedUp);
+            Execute(actions, Targets.SpeedNormal, Targets.SpeedNormal);
+            AssertCalls(node, "CardViewAngle:5", "CardViewAngle:1", "OpenRecordOfType:5",
+                "SetSpeed:1.5", "SetViewsCount:2", "StepSpeed:-1", "StepSpeed:1", "SetSpeed:1");
         }
     }
 }

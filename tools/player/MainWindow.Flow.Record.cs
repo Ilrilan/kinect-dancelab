@@ -180,7 +180,7 @@ namespace DanceLab.Player
             actions.Register(Targets.SpeedUp, step => node.StepSpeed(1)); // голос «быстрее» (T111f11b, S5)
             actions.Register(Targets.SpeedNormal, step => node.SetSpeed(1.0)); // голос «обычная скорость» (T111f11b, S5)
             actions.Register(Targets.SpeedPrefix, step => node.SetSpeed(Targets.SpeedValue(step))); // ступень скорости строкой таблицы (T111f11b)
-            actions.Register(Targets.RecordViewAngle, step => node.CardViewAngle(Targets.Number(step))); // голосовой «ракурс N» карточки (T111f11b)
+            actions.Register(Targets.RecordViewAngle, step => node.CardViewAngle(CameraCodes.CameraNumber(Targets.AfterColon(step)))); // голосовой «ракурс N» карточки (T111f11b): цель Camera:<cNN>, номер из кода камеры
             actions.Register(Targets.RecordViewsCount, step => node.SetViewsCount(Targets.Number(step))); // «два/один ракурс» карточки (T111f11b)
         }
 
