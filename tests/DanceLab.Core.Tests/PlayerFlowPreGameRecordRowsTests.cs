@@ -146,18 +146,17 @@ namespace DanceLab.Core.Tests
                         continue; // строки шагов семейства (T111f4c): Back и Cancel без цели
                     }
 
-                var target = key.TargetId!;
-                var dot = target.IndexOf('.'); // T111f11a: у Speed: и PauseViewsCount: точки нет, первый сегмент до двоеточия
-                var first = dot < 0 ? target : target.Substring(0, dot);
-                var inFamily = false;
-                foreach (var prefix in prefixes)
-                {
-                    if (first.StartsWith(prefix, StringComparison.Ordinal))
+                    var target = key.TargetId!;
+                    var dot = target.IndexOf('.'); // T111f11a: у Speed: и PauseViewsCount: точки нет, первый сегмент до двоеточия
+                    var first = dot < 0 ? target : target.Substring(0, dot);
+                    var inFamily = false;
+                    foreach (var prefix in prefixes)
                     {
-                        inFamily = true;
+                        if (first.StartsWith(prefix, StringComparison.Ordinal))
+                        {
+                            inFamily = true;
+                        }
                     }
-                }
-
 
                     Assert.True(inFamily, target + ": первый сегмент без приставки семейства");
                     var colons = target.Split(':').Length - 1;

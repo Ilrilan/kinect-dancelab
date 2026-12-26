@@ -21,8 +21,8 @@ namespace DanceLab.Core.Flow
     /// ступень скорости с T111f11a.</summary>
     public static partial class PlayerFlow
     {
-            /// <summary>Строки шагов начала и конца попытки — по списку контракта;
-            /// ступень скорости голосом и полосой — строкой таблицы с T111f11a.</summary>
+        /// <summary>Строки шагов начала и конца попытки — по списку контракта;
+        /// ступень скорости голосом и полосой — строкой таблицы с T111f11a.</summary>
         private static void PlayStartRows(Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> table)
         {
             AddRow(table, PlaySteps.WaitStartPose,

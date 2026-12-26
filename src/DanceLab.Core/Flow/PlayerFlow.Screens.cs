@@ -16,9 +16,9 @@ namespace DanceLab.Core.Flow
 {
     using System.Collections.Generic;
 
-    /// <summary>Часть таблицы: строки экранов до игры (22 экрана; Menu строки не имеет;
-    /// Camera и Profiles имеют строку экрана из клеток листания, T111f11a, их строки Back
-    /// и Cancel объявлены на шагах, T111f4c).</summary>
+    /// <summary>Часть таблицы: строки экранов до игры (Login, Menu и ProfileEdit строк экрана
+    /// не имеют; Camera и Profiles имеют строку экрана из клеток листания, T111f11a, их строки
+    /// Back и Cancel объявлены на шагах, T111f4c).</summary>
     public static partial class PlayerFlow
     {
         private static readonly IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> ScreensRows =

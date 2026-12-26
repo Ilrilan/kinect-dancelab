@@ -25,9 +25,8 @@ namespace DanceLab.Core.Flow
 {
     using System.Collections.Generic;
 
-    /// <summary>Часть таблицы: строки Press семейства Record (запись, ракурсы, показ записи):
-    /// 27 целей, 29 клеток на 10 экранах и строки шагов «Ракурса» (T111f5d2a2, T111f5d2z1,
-    /// T111f4c, T111f11a).</summary>
+    /// <summary>Часть таблицы: строки Press семейства Record (запись, ракурсы, показ записи)
+    /// и строки шагов «Ракурса» (T111f5d2a2, T111f5d2z1, T111f4c, T111f11a).</summary>
     public static partial class PlayerFlow
     {
         internal static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> PreGameRecordRows()

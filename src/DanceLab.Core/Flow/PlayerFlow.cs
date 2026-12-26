@@ -14,7 +14,7 @@
 // открыт, ProfileReturnScreen), ProfileEdit (путь решают editBack и editBackCloses)
 // (T111f4k3a: регистрации мостов Legacy… сняты). Цель, равная самому состоянию (мосты
 // Legacy…), состояние не меняет — исполняется только действие: у моста путь решает
-// прежний код окна (принцип 11, К2). Menu строк не имеет: ключом таблицы не является;
+// прежний код окна (принцип 11, К2). Menu в этом файле строк не имеет: строки меню приносят семейства Record и Profiles (T111f5d2a2);
 // строка экрана Login с мостами LegacyHeadYes и LegacyHeadNo снята (T111f4k2): кивок и
 // покачивание на входе ведут строки шагов Counting и Question. Tutorial и SceneSetup
 // до T111f4 держали «да» и «нет» экрана-вопроса мостами (LegacyHeadYes, LegacyHeadNo),
@@ -130,7 +130,7 @@ namespace DanceLab.Core.Flow
         /// без строк тоже (Menu).</summary>
         public static IReadOnlyList<FlowState> States { get; }
 
-        // Состояния без строк: Menu — ключом таблицы не является (шапка файла).
+        // Состояния без строк в этом файле: Menu (его строки приносят семейства Record и Profiles, T111f5d2a2).
         private static readonly FlowState[] RowlessStates = { S(PreGameScreen.Menu) };
 
         private static IReadOnlyList<FlowState> CollectStates()
