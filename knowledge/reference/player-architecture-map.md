@@ -938,7 +938,7 @@ flowchart TB
 
 | Тип | Строк кода | Файл | Отвечивает за | Реализует | Кто использует |
 | --- | --- | --- | --- | --- | --- |
-| `GestureController` | 174 | `GestureController.cs` | владелец жестового курсора: курсор, цели, ореолы, кивок и покачивание, удержание, строки журнала о курсоре | `ITutorialGestures`, `ISettingsGestures` | `Input/GestureInput`, `MainWindow.Input` |
+| `GestureController` | 166 | `GestureController.cs` | владелец жестового курсора: курсор, цели, ореолы, кивок и покачивание, удержание, строки журнала о курсоре | `ITutorialGestures`, `ISettingsGestures` | `Input/GestureInput`, `MainWindow.Input` |
 | `FlowCoordinator` | 151 | `Flow/FlowCoordinator.cs` | проведение команды: условие строки, автомат, действие, строка журнала перехода | нет | `LoginReturn`, `Flow/AttemptFlow`, `MainWindow`, `Startup/WindowCommandInput` |
 | `GestureJournalState` | 121 | `GestureJournalState.cs` | Строки журнала о курсоре и голове. (из комментария класса) | нет | `GestureController` |
 | `GestureInput` | 104 | `Input/GestureInput.cs` | перевод сигналов жестового курсора в команды | нет | `MainWindow.Input`, `Startup/WindowCommandInput` |
@@ -953,7 +953,7 @@ flowchart TB
 | `FlowGuards` | 33 | `Flow/FlowGuards.cs` | реестр условий, которые называет таблица переходов | нет | `Flow/FlowCoordinator`, `MainWindow`, `MainWindow.Flow.Login`, `MainWindow.Flow.Misc`, `MainWindow.Flow.Profiles`, `MainWindow.Flow.Record` и ещё 2 |
 | `PreGameStepReaders` | 31 | `Flow/PreGameStepReaders.cs` | Реестр "экран → читатель шага". (из комментария класса) | нет | `MainWindow`, `Startup/WindowCommandInput` |
 | `KeyboardInput` | 26 | `Input/KeyboardInput.cs` | перевод нажатий клавиш в команды | нет | `MainWindow`, `Startup/WindowCommandInput` |
-| `FlowDecl` | 23 | `Input/FlowDecl.cs` | Присоединённые свойства "какая команда объявлена на элементе". (из комментария класса) | нет | `Band`, `BottomBand`, `ContentRows`, `GestureTargetScanner`, `FinalBand`, `GameChrome.NoButton` и ещё 16 |
+| `FlowDecl` | 23 | `Input/FlowDecl.cs` | Присоединённые свойства "какая команда объявлена на элементе". (из комментария класса) | нет | `Band`, `BottomBand`, `ContentRows`, `GestureTargetScanner`, `FinalBand`, `GameChrome.NoButton` и ещё 15 |
 | `ElementLabels` | 22 | `ElementLabels.cs` | Подпись элемента для строк журнала. (из комментария класса) | нет | `GestureController`, `GestureJournalState`, `MainWindow.Input`, `Regression/PreGameRecordCardGesturesRegression`, `Startup/WindowJournal` |
 | `AttemptFlow` | 21 | `Flow/AttemptFlow.cs` | Раковина событий попытки. (из комментария класса) | `IAttemptFlow` | `MainWindow.Play`, `Startup/WindowCommandInput` |
 | `CursorJournalSnapshot` (struct) | 18 | `GestureJournalState.cs` | Снимок курсора окна для строк журнала. (из комментария класса) | нет | `GestureController` |
@@ -1033,7 +1033,7 @@ flowchart TB
 | `AttemptHudOps` | 61 | `Features/AttemptHudOps.cs` | Надписи экрана фичи попытки. (из комментария класса) | нет | `AttemptParts` |
 | `CarrierOps` | 61 | `Attempt/CarrierOps.cs` | Операции носителя "стоит или идёт". (из комментария класса) | нет | `Attempt/AttemptPlayback`, `Attempt/PlayEntries` |
 | `SceneSetupTickRouter` | 61 | `Features/SceneSetupTickRouter.cs` | Тик полной настройки: по стадии ведёт шаг места, шаг показов, паузу круга и автоуход итога; на шагах диагонали и готовности делать нечего. (из комментария класса) | нет | `SceneSetupFeature` |
-| `CameraCodes` | 57 | `Features/CameraCodes.cs` | Чистые помощники ракурсов. (из комментария класса) | нет | `AngleRing`, `CardViewController`, `SecondViewController`, `ViewsFeature` |
+| `CameraCodes` | 57 | `Features/CameraCodes.cs` | Чистые помощники ракурсов. (из комментария класса) | нет | `AngleRing`, `CardViewController`, `SecondViewController`, `ViewsFeature`, `MainWindow.Flow.Record` |
 | `AttemptStartGateOps` | 55 | `Features/AttemptStartGateOps.cs` | Логика ожидания начальной позы фичи попытки. (из комментария класса) | нет | `AttemptParts` |
 | `PrepareCountdown` | 54 | `Attempt/PrepareCountdown.cs` | Отсчёт "Приготовиться". (из комментария класса) | нет | `Attempt/AttemptPlayback`, `Attempt/PlayEntries` |
 | `GesturePosePicker` | 53 | `Features/GesturePosePicker.cs` | Выбор позы человека для жестов. (из комментария класса) | нет | `MainWindow.Input` |
@@ -1283,7 +1283,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | `DanceLab.Core.Tests` | `tests/DanceLab.Core.Tests` | 256 | 21250 |
 | `DanceLab.Capture.Tests` | `tests/DanceLab.Capture.Tests` | 21 | 1704 |
-| `DanceLab.View.Tests` | `tests/DanceLab.View.Tests` | 643 | 54977 |
+| `DanceLab.View.Tests` | `tests/DanceLab.View.Tests` | 643 | 55034 |
 | `DanceLab.Voice.Tests` | `tests/DanceLab.Voice.Tests` | 6 | 557 |
 
 ## 9. Константы, перечисления и словари: что где лежит
@@ -1348,7 +1348,7 @@ flowchart TB
 | `CaptureExitCode` | `DanceLab.Capture/CaptureSession.cs`:8 | 4 | нет |
 | `FloorSource` | `DanceLab.Capture/Frames.cs`:120 | 3 | Источник оценки пола живой сцены. |
 | `MetricLevel` | `Core/Canonical/MetricLevel.cs`:8 | 3 | Уровень показателя по отношению к опорному числу шкалы. |
-| `StopPoseState` | `Core/Canonical/StopPoseTracker.cs`:24 | 19 | нет |
+| `StopPoseState` | `Core/Canonical/StopPoseTracker.cs`:25 | 19 | Состояние позы остановки. |
 | `StopPoseState` | `Core/Canonical/StopPoseTracker.cs`:25 | 19 | Состояние позы остановки. |
 | `CommandKind` | `Core/Flow/FlowModel.cs`:56 | 21 | Вид команды игрока: "да", "нет", "назад", нажатие цели, старт, продолжить, сначала, к трекам, повтор, листание; события попытки, источник только P… |
 | `CommandKind` | `Core/Flow/FlowModel.cs`:56 | 21 | Вид команды игрока: "да", "нет", "назад", нажатие цели, старт, продолжить, сначала, к трекам, повтор, листание; события попытки, источник только P… |
@@ -1514,7 +1514,7 @@ flowchart TB
 ## 12. Что осталось открытым
 
 - T111f7i. Проверки читают виды напрямую (около 1400 обращений в 49 файлах), а по правилу спеки должны через `IGameChecks`. Перевод стоит, по оценке ведущего, больше 10 миллионов токенов. Ждёт решения владельца.
-- Мост вне таблицы переходов. Признак ступени пишет код входа напрямую (снимается вместе с последним писателем экранов до танца, T111f5d). Голосовые команды идут через таблицу с 26.12.2026 (T111f11, решение владельца); прямыми остались служебные входы из списка спеки (отладочная панель, клавиши оформления, ползок кадра, события окна и носителей): значение скорости и кадра у фичи (T111f12), проверка целей жеста и снятие моста `Click` (T111f12a).
+- Мост вне таблицы переходов. Признак ступени пишет код входа напрямую (снимается вместе с последним писателем экранов до танца, T111f5d). Голосовые команды идут через таблицу с 26.12.2026 (T111f11, решение владельца); прямыми остались служебные входы из списка спеки (отладочная панель, клавиши оформления, ползок кадра, события окна и носителей): значение скорости и кадра у фичи (T111f12, в работе); мост `Click` в `GestureController.Activate` снят 26.12.2026, нажатие цели поднимает только событие `Activated` (T111f12a).
 - Широкие держатели попытки: `AttemptOwnerHost` (20 аргументов), `AttemptParts` (23), повтор членов у `IPlaybackOwner` и `IRestartOwner`.
 - `ProfilesLibrary` получает окно шестнадцатью отдельными вызовами.
 - Ссылки «наружу» по автоматическому подсчёту (раздел 2): фичи называют несколько типов видов (`GhostCanvas`, `SceneCanvas`, `GameChrome`, `HistoryScreen`, `AngleRing`, `SettingsStyles`); проверки знают окно и виды (T111f7i). Аудит 26.12.2026 принял состояние с замечаниями (`knowledge/status/reports/arch-critic-final.md`).
