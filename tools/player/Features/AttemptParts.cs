@@ -130,7 +130,7 @@ namespace DanceLab.Player
             startGateOps = new AttemptStartGateOps(comparison => host.CoverageOk(comparison), opsHost, game); // логика ожидания начальной позы (T111f8af2): CoverageOk фичи — тот же host.CoverageOk — сущность
             playback = new AttemptPlayback(game, state, flags, carrierState, media, media2, speedMedia, countdownTimer, journal, ownerHost); // управление воспроизведением (T111f8w)
             restart = new AttemptRestart(game, state, flags, carrierState, media, media2, speedMedia, countdownTimer, journal, ownerHost); // отсчёт и рестарт (T111f8x2)
-            videoFrame = new VideoFrameStep(game, media, follower, carrierState, () => views().CurrentCamera); // шаг кадра видео (T111f8sl15): Views фичи — resolving в момент вызова
+            videoFrame = new VideoFrameStep(game, media, follower, carrierState, () => views().CurrentCamera, () => views().ZoomValue); // шаг кадра видео (T111f8sl15): Views фичи — resolving в момент вызова
             userDisplay = new UserBodyDisplay(game, soloBody, state, () => host.Track, () => scene()); // сброс и показ тела человека (T111f8sl15)
             pauseScreens = new PauseScreensOps(game, views, () => host.UiMode, () => host.Stage, carrierState, () => playback.Pause()); // экраны паузы и ракурсов (T111f8sl15); лямбда читает поле playback в момент вызова
             finalOverlay = new FinalOverlay(game, soloBody, duoPlayers, state, () => host.UiMode, () => host.DuoAttemptOn(), () => card().BackToLibrary()); // итоговая вуаль (T111f8sl15): Card фичи — resolving в момент вызова

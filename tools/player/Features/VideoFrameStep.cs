@@ -2,8 +2,8 @@
 // specs/player/architecture.md, правило о размерах файлов): тело StepVideoFrame вынесено
 // из Features/AttemptFeature.cs слово в слово; фича — владелец связей и зовёт шаг через
 // пересылки StepVideoFrame/UpdateVideoFrame с прежними именами. Показ — через IAttemptView,
-// состояние носителей — держатель CarrierState, текущая камера — делегат (resolving в момент
-// вызова, правило 9).
+// состояние носителей — держатель CarrierState, текущая камера и значение кадра — делегаты
+// (resolving в момент вызова, правило 9; значение кадра — у фичи ракурсов, T111f12c).
 using System;
 using System.Windows.Controls;
 using DanceLab.View;
@@ -12,7 +12,8 @@ namespace DanceLab.Player
 {
     /// <summary>Шаг кадра видео (T111f8sl15): авто-зум и панорама видео по bbox танцора и
     /// пересчёт рамки сцены — тело прежнего StepVideoFrame фичи попытки слово в слово.
-    /// Входы: вид, носитель, следящий кадр, состояние носителей, текущая камера.</summary>
+    /// Входы: вид, носитель, следящий кадр, состояние носителей, текущая камера,
+    /// поставщик значения кадра (T111f12c: значение — у фичи ракурсов).</summary>
     internal sealed class VideoFrameStep
     {
         private readonly IAttemptView game;
@@ -20,16 +21,18 @@ namespace DanceLab.Player
         private readonly FrameFollower follower;
         private readonly CarrierState carrierState;
         private readonly Func<string?> currentCameraProvider;
+        private readonly Func<double> sliderZoomProvider;
 
         /// <summary>Конструктор запоминает переданное (шаблон выноса, п. 2).</summary>
         internal VideoFrameStep(IAttemptView game, MediaElement media, FrameFollower follower,
-            CarrierState carrierState, Func<string?> currentCameraProvider)
+            CarrierState carrierState, Func<string?> currentCameraProvider, Func<double> sliderZoomProvider)
         {
             this.game = game;
             this.media = media;
             this.follower = follower;
             this.carrierState = carrierState;
             this.currentCameraProvider = currentCameraProvider;
+            this.sliderZoomProvider = sliderZoomProvider;
         }
 
         // --- члены прежнего окружения фичи, чтение через переданные поверхности ---
@@ -47,7 +50,7 @@ namespace DanceLab.Player
         /// </summary>
         internal (double Zoom, double PanX, double PanY, ScreenBox Box) Step(double t)
         {
-            var sliderZoom = Math.Max(1.0, Math.Min(3.0, Math.Round(game.ZoomValue, 1)));
+            var sliderZoom = Math.Max(1.0, Math.Min(3.0, Math.Round(sliderZoomProvider(), 1)));
             var winH = game.VideoPanelHeight;
             if (!videoOk || !mediaOk || media.NaturalVideoWidth <= 0 ||
                     media.ActualWidth < 10 || media.ActualHeight < 10 || winH < 10)

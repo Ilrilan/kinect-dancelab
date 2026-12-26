@@ -40,6 +40,7 @@ namespace DanceLab.View.Tests
         public string? CurrentCamera => "c01";
         public int ViewCount => 1;
         public string SecondViewCamera => "c03";
+        public double ZoomValue => 1.0;
     }
 
     /// <summary>Записывающая заглушка игрового вида (GameChrome), T111f8sl3.</summary>

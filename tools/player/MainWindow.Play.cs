@@ -74,7 +74,7 @@ namespace DanceLab.Player
         {
             game.UseAttemptElements(debugPanel.Hud, debugPanel.CountdownText, debugPanel.PlayButton, final.FinalCard, final.FinalTitle, final.FinalTotal,
                 final.FinalStats, final.FinalSoloStack, final.FinalDuoGrid, final.FinalDuoNames, final.FinalDuoTitles, final.FinalDuoBigs,
-                final.FinalDuoStats, final.FinalDuoDuration, ghost, debugPanel.ZoomSlider, videoPanel, videoZoom, videoPan);
+                final.FinalDuoStats, final.FinalDuoDuration, ghost, videoPanel, videoZoom, videoPan);
             return new AttemptFeature(this, game, journal, restartState, carrierState, media, media2, speedMedia, follower,
                 playerPicker, attemptSoloBody, attemptDuoPlayers, stopPoseTrackers, settingsState.StopPoseParams,
                 countdownTimer, () => recordCard, () => mediaFeature, () => historyFeature,

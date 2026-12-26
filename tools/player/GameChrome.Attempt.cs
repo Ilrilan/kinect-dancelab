@@ -40,7 +40,6 @@ namespace DanceLab.Player
         private TextBlock[] attemptFinalDuoStats = null!;
         private TextBlock attemptFinalDuoDuration = null!;
         private GhostCanvas attemptGhost = null!;
-        private Slider attemptZoomSlider = null!;
         private Grid attemptVideoPanel = null!;
         private ScaleTransform attemptVideoZoom = null!;
         private TranslateTransform attemptVideoPan = null!;
@@ -51,7 +50,7 @@ namespace DanceLab.Player
             Border finalCard, TextBlock finalTitle, TextBlock finalTotal, TextBlock finalStats,
             StackPanel finalSoloStack, Grid finalDuoGrid, TextBlock[] finalDuoNames,
             TextBlock[] finalDuoTitles, TextBlock[] finalDuoBigs, TextBlock[] finalDuoStats,
-            TextBlock finalDuoDuration, GhostCanvas ghost, Slider zoomSlider, Grid videoPanel,
+            TextBlock finalDuoDuration, GhostCanvas ghost, Grid videoPanel,
             ScaleTransform videoZoom, TranslateTransform videoPan)
         {
             attemptHud = hud;
@@ -69,7 +68,6 @@ namespace DanceLab.Player
             attemptFinalDuoStats = finalDuoStats;
             attemptFinalDuoDuration = finalDuoDuration;
             attemptGhost = ghost;
-            attemptZoomSlider = zoomSlider;
             attemptVideoPanel = videoPanel;
             attemptVideoZoom = videoZoom;
             attemptVideoPan = videoPan;
@@ -190,9 +188,6 @@ namespace DanceLab.Player
         {
             attemptGhost.SetLengths(lengths);
         }
-
-        /// <summary>Значение слайдера зума (S21): вход следящего кадра и игрового зума.</summary>
-        public double ZoomValue => attemptZoomSlider.Value;
 
         /// <summary>Высота панели видео (S21): вход следящего кадра.</summary>
         public double VideoPanelHeight => attemptVideoPanel.ActualHeight;

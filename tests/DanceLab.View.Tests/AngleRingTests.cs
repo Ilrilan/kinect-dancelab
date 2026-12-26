@@ -119,14 +119,14 @@ namespace DanceLab.View.Tests
 
         public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
 
+        public void ShowZoom(double value, string text) { }
+
         public Grid Views { get; } = new Grid();
         public Grid DuoViews { get; } = new Grid();
         public Grid GhostPanel { get; } = new Grid();
         public Grid DuoCenter { get; } = new Grid();
         public Grid SecondViewPanel { get; } = new Grid();
         public TextBlock SecondViewLabel { get; } = new TextBlock();
-        public TextBlock ZoomValue { get; } = new TextBlock();
-        public Slider ZoomSlider { get; } = new Slider();
         public Canvas AngleRing { get; } = new Canvas();
         public List<Button> RingButtons { get; } = new List<Button>();
         public MediaElement Media => null!;

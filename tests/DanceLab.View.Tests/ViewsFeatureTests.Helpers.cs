@@ -86,6 +86,18 @@ namespace DanceLab.View.Tests
         public List<string> Calls { get; } = new List<string>();
 
         public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
+
+        // факты показа кадра (T111f12c)
+        public double ShownZoomValue { get; private set; }
+        public string ShownZoomText { get; private set; } = string.Empty;
+        public int ShowZoomCalls { get; private set; }
+
+        public void ShowZoom(double value, string text)
+        {
+            ShownZoomValue = value;
+            ShownZoomText = text;
+            ShowZoomCalls++;
+        }
         // Поверхности чужих фич — заглушки FakeCard, FakeAttempt, FakeMedia ниже.
 
         public Grid Views { get; } = null!;
@@ -94,8 +106,6 @@ namespace DanceLab.View.Tests
         public Grid DuoCenter { get; } = null!;
         public Grid SecondViewPanel { get; } = null!;
         public TextBlock SecondViewLabel { get; } = null!;
-        public TextBlock ZoomValue { get; } = null!;
-        public Slider ZoomSlider { get; } = null!;
         public Canvas AngleRing { get; } = null!;
         public List<Button> RingButtons { get; } = new List<Button>();
         public MediaElement Media { get; } = null!;

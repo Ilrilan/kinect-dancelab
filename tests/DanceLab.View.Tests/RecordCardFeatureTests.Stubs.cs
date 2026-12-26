@@ -140,6 +140,7 @@ namespace DanceLab.View.Tests
             public string? CurrentCamera => "c01";
             public int ViewCount => 1;
             public string SecondViewCamera => "c03";
+            public double ZoomValue => 1.0;
         }
 
         /// <summary>Записывающая заглушка фичи входа (правило 9, T111f5b3-2): карточка зовёт

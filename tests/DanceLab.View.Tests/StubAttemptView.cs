@@ -87,7 +87,6 @@ namespace DanceLab.View.Tests
             => Calls.Add("SetGhostFrame " + hasBox);
         public void SetGhostUser(CanonicalFrame? frame, double[]? deviationRad) => Calls.Add("SetGhostUser " + (frame != null));
         public void SetGhostLengths(GhostLengths lengths) => Calls.Add("SetGhostLengths");
-        public double ZoomValue => ZoomValueValue;
         public double VideoPanelHeight => 500.0;
         public double GhostWidth => 300.0;
         public double GhostHeight => 400.0;

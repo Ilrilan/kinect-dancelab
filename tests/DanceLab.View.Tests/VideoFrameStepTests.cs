@@ -22,7 +22,7 @@ namespace DanceLab.View.Tests
         {
             media = new MediaElement();
             follower = new FrameFollower(new Dictionary<string, CamTrack>());
-            return new VideoFrameStep(view, media, follower, carrier, () => "c01");
+            return new VideoFrameStep(view, media, follower, carrier, () => "c01", () => view.ZoomValueValue); // значение кадра — поставщик из заглушки (T111f12c)
         }
 
         [Fact]

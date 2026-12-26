@@ -126,23 +126,6 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void ShowChrome_Zoom_RoundsToTenths()
-        {
-            // Math.Round до одной десятой: середина 1,25 — к чётной (1,2), выше середины 1,26 — 1,3
-            var half = new StubAttemptView { ZoomValueValue = 1.25 };
-            HudTexts.ShowChrome(half, 0, 0, null, false, false, 1.0);
-            Assert.Equal(1.2, half.LastZoom!.Value, 10);
-
-            var up = new StubAttemptView { ZoomValueValue = 1.26 };
-            HudTexts.ShowChrome(up, 0, 0, null, false, false, 1.0);
-            Assert.Equal(1.3, up.LastZoom!.Value, 10);
-
-            var exact = new StubAttemptView { ZoomValueValue = 1.8 };
-            HudTexts.ShowChrome(exact, 0, 0, null, false, false, 1.0);
-            Assert.Equal(1.8, exact.LastZoom!.Value, 10);
-        }
-
-        [Fact]
         public void LegLine_NoSensorOrNotSeen_Null()
         {
             var cal = new BodyCalibration();

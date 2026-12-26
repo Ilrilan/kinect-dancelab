@@ -17,6 +17,10 @@ namespace DanceLab.Player
         // члены окна вне области
         void RestartDiag(string who, string extra);
 
+        /// <summary>Показ кадра (T111f12c): фича записывает значение в ползок «Кадр»
+        /// и подпись отладочной панели.</summary>
+        void ShowZoom(double value, string text);
+
         // общее состояние приложения (читают и пишут разные области)
         Grid Views { get; }
         Grid DuoViews { get; }
@@ -24,8 +28,6 @@ namespace DanceLab.Player
         Grid DuoCenter { get; }
         Grid SecondViewPanel { get; }
         TextBlock SecondViewLabel { get; }
-        TextBlock ZoomValue { get; }
-        Slider ZoomSlider { get; }
         Canvas AngleRing { get; }
         List<Button> RingButtons { get; }
         MediaElement Media { get; }

@@ -1,6 +1,7 @@
 // Features/ViewsFeature.cs — фича «Ракурсы и второй ракурс» (T111f5b, specs/player/architecture.md,
 // раздел «Фичи» и «Шаблон выноса фичи»): узкая поверхность для чужих фич (IViewsActions,
-// IViewsState), переключение ракурса (SwitchAngle) и зум кадра (OnZoomChanged). Дробление по
+// IViewsState), переключение ракурса (SwitchAngle) и значение кадра (OnZoomChanged, T111f12c:
+// значение хранит фича — zoomFactor, вход ползка и показ идут через значение и хост). Дробление по
 // правилу размеров (T111f8sl1): кольцо кнопок — AngleRing, второй вид и число ракурсов —
 // SecondViewController, карточка и хранилище — CardViewController, чистые помощники кодов
 // камер — CameraCodes. Имена и сигнатуры членов фичи и конструктора прежние: их зовут окно,
@@ -25,6 +26,9 @@ namespace DanceLab.Player
         string? CurrentCamera { get; }
         int ViewCount { get; }
         string SecondViewCamera { get; }
+
+        /// <summary>Значение кадра (множитель 1,0 … 3,0, T111f12c).</summary>
+        double ZoomValue { get; }
     }
 
     /// <summary>Узкая поверхность фичи ракурсов для чужих фич (правило 9 шаблона выноса,
@@ -62,6 +66,7 @@ namespace DanceLab.Player
         private readonly AngleRing ring;                         // кольцо кнопок ракурсов (T111f8sl1)
         private readonly SecondViewController secondView;        // второй вид и число ракурсов (T111f8sl1)
         private readonly CardViewController cardView;            // карточка и хранилище выбора (T111f8sl1)
+        private double zoomFactor = 1.0;                         // значение кадра — владелец фича (T111f12c)
 
         /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
         /// чтобы ленивые свойства окна не зацикливались (правило 9, T111f5b3-2).</summary>
@@ -113,6 +118,7 @@ namespace DanceLab.Player
         string? IViewsState.CurrentCamera => ring.CurrentCamera;
         int IViewsState.ViewCount => secondView.ViewCount;
         string IViewsState.SecondViewCamera => secondView.SecondViewCamera;
+        double IViewsState.ZoomValue => zoomFactor;
 
         // --- Пересыльщики к вынесенным частям: имена и сигнатуры членов фичи прежние
         // (T111f8sl1), их зовут окно, чужие фичи, Regression и тесты. ---
@@ -145,8 +151,6 @@ namespace DanceLab.Player
         private bool pendingResume { get => host.PendingResume; set => host.PendingResume = value; }
         private TimeSpan? pendingRestore { get => host.PendingRestore; set => host.PendingRestore = value; }
         private DateTime restartClockGuardUtc { get => host.RestartClockGuardUtc; set => host.RestartClockGuardUtc = value; }
-        private Slider zoomSlider => host.ZoomSlider;
-        private TextBlock zoomValue => host.ZoomValue;
         private UiMode uiMode => host.UiMode;
 
         /// <summary>
@@ -243,12 +247,16 @@ namespace DanceLab.Player
 
 
         /// <summary>
-        /// Кадр (S21, S19, T12): слайдер — множитель поверх авто-зума; до обеих половин он доходит
-        /// через тик — UpdateVideoFrame применяет его к видео и с тем же значением кормит сцену (S26).
+        /// Кадр (S21, S19, T12; T111f12c): значение кадра — множитель поверх авто-зума — хранит
+        /// фича (поле zoomFactor); вход — ползок «Кадр» отладочной панели, окно передаёт значение.
+        /// Значение округляется до 0,1 и зажимается в 1..3, затем показывается через хост (ползок
+        /// и подпись) и игровой ползок; повторный вызов с тем же значением ничего не делает —
+        /// так гасится эхо события ползка после показа. До обеих половин значение доходит через
+        /// тик — UpdateVideoFrame применяет его к видео и с тем же значением кормит сцену (S26).
         /// </summary>
-        internal void OnZoomChanged()
+        internal void OnZoomChanged(double value)
         {
-            var v = Math.Round(zoomSlider.Value, 1);
+            var v = Math.Round(value, 1);
             if (v < 1.0)
             {
                 v = 1.0;
@@ -259,7 +267,13 @@ namespace DanceLab.Player
                 v = 3.0;
             }
 
-            zoomValue.Text = "x" + v.ToString("0.0", CultureInfo.InvariantCulture) + " × авто";
+            if (v == zoomFactor)
+            {
+                return;
+            }
+
+            zoomFactor = v;
+            host.ShowZoom(v, "x" + v.ToString("0.0", CultureInfo.InvariantCulture) + " × авто");
             game.SetZoom(v);
             // видео-зум здесь не ставится: итог z = zAuto * слайдер применяется на тике
         }

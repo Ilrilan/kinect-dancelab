@@ -143,9 +143,6 @@ namespace DanceLab.Player
         /// <summary>Пропорции призрака (S123, T110g).</summary>
         void SetGhostLengths(GhostLengths lengths);
 
-        /// <summary>Значение слайдера зума (S21): вход следящего кадра и игрового зума.</summary>
-        double ZoomValue { get; }
-
         /// <summary>Высота панели видео (S21): вход следящего кадра.</summary>
         double VideoPanelHeight { get; }
 

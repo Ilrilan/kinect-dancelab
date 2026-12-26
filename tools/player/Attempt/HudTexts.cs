@@ -56,8 +56,8 @@ namespace DanceLab.Player
                 + (legLine == null ? "" : Environment.NewLine + legLine));
         }
 
-        /// <summary>Игровой экран (S53, S54): время трека, оценка, «играет» и пауза, скорость,
-        /// зум — округлённый до одной десятой.</summary>
+        /// <summary>Игровой экран (S53, S54): время трека, оценка, «играет» и пауза, скорость.
+        /// Кадр здесь не читается и не ставится (T111f12c): показ делает фича ракурсов.</summary>
         internal static void ShowChrome(IAttemptView game, double t, double duration, AttemptScore? score,
             bool hasScore, bool paused, double speed)
         {
@@ -66,7 +66,6 @@ namespace DanceLab.Player
             game.SetPlaying(!paused);
             game.SetPaused(paused);
             game.SetSpeed(speed);
-            game.SetZoom(Math.Round(game.ZoomValue, 1));
         }
 
         /// <summary>Статус калибровки длин ног в HUD (T18, аудит P1.7): сенсор жив и пользователь виден —
