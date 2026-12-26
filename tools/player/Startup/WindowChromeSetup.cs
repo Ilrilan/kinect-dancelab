@@ -6,8 +6,8 @@ namespace DanceLab.Player
 {
     /// <summary>
     /// Оформление главного окна и подписки носителей (T111f8mw3): куски конструктора MainWindow
-    /// «размер окна, рабочая область, границы полного экрана, фон», «отладочная панель, её
-    /// подписки и стартовые вызовы изменения кадра и скорости», «кольцо камер», «события
+    /// «размер окна, рабочая область, границы полного экрана, фон», «отладочная панель,
+    /// её подписки», «кольцо камер», «события
     /// носителей и их подписки» вынесены слово в слово; обращения к членам окна идут через
     /// window. Поля окна readonly (debugPanel, cameraRing, carrierEvents) строит Make*,
     /// присваивает конструктор.
@@ -31,14 +31,14 @@ namespace DanceLab.Player
         }
 
         // отладочная панель (B7b) — подвид DebugPanelView (T111f8vw4): тёмные стили окна
-        // (S23, E32), наполнение селекторов, стартовые --zoom/--speed и сборка bar/controls/bars
-        // построены у подвида; status и sensorButton — поля окна. Поле окна readonly,
-        // присваивание в конструкторе
+        // (S23, E32), наполнение селекторов и сборка bar/controls/bars построены у подвида;
+        // status и sensorButton — поля окна. Поле окна readonly, присваивание в конструкторе.
+        // Стартовые --zoom/--speed подаёт окно после сборки — ApplyStartValues (T111f12d)
         internal static DebugPanelView MakeDebugPanel(MainWindow window)
         {
             return new DebugPanelView(WindowBrushes.Text, WindowBrushes.Panel, window.Resources,
                 window.CreateDarkButtonStyle(), SettingsFeature.CreateDarkComboBoxStyle(), SettingsFeature.CreateDarkComboBoxItemStyle(),
-                MainWindow.IndexOfTracker(window.opts.Tracker), window.opts.Zoom, window.opts.Speed, window.status, window.sensorButton, window.angleRing);
+                MainWindow.IndexOfTracker(window.opts.Tracker), window.status, window.sensorButton, window.angleRing);
         }
 
         internal static void SubscribeDebugPanel(MainWindow window)
@@ -47,21 +47,19 @@ namespace DanceLab.Player
             window.sensorButton.Click += async (s, e) => await window.OnSensorButton();
             window.debugPanel.RecordButton.Click += (s, e) => window.ToggleRecord();
             window.debugPanel.ModeBox.SelectionChanged += (s, e) => window.OnModeChanged();
-            window.debugPanel.SpeedSlider.ValueChanged += (s, e) => window.OnSpeedChanged();
-            window.debugPanel.ZoomSlider.ValueChanged += (s, e) => window.OnZoomChanged();
+            window.debugPanel.SpeedSlider.ValueChanged += (s, e) => window.OnSpeedChanged(window.debugPanel.SpeedSlider.Value);
+            window.debugPanel.ZoomSlider.ValueChanged += (s, e) => window.OnZoomChanged(window.debugPanel.ZoomSlider.Value);
             window.countdownTimer.Tick += (s, e) => window.CountdownTick();
+        }
 
-            // стартовый множитель кадра (S21): --zoom у подвида, слайдер стоит на значении
-            // аргумента до подписки окна; умолчание 1.0 и обработчик зовутся отсюда
-            window.OnZoomChanged();
-
-            // стартовая скорость (--speed, раздел 2 specs/player/sound.md, T106e): подвид
-            // ставит слайдер до подписки окна, событие ValueChanged до обработчика не доходит;
-            // условие повторяет срабатывание события (значение изменилось от 1.0) здесь
-            if (window.opts.Speed.HasValue && window.debugPanel.SpeedSlider.Value != 1.0)
-            {
-                window.OnSpeedChanged();
-            }
+        // стартовые значения скорости и кадра (T111f12d): ключи --speed и --zoom, иначе 1,0; зовёт
+        // конструктор окна после сборки частей и входа команд (сразу после SubscribeScreens): разнос
+        // скорости доходит до хода танца, поэтому раньше его подавать нельзя; повтор со значением 1,0
+        // ничего не делает (идемпотентность методов фич)
+        internal static void ApplyStartValues(MainWindow window)
+        {
+            window.OnZoomChanged(window.opts.Zoom ?? 1.0);
+            window.OnSpeedChanged(window.opts.Speed ?? 1.0);
         }
 
         // стрелка танцора в центре кольца камер (S13, S24, T108e) — подвид

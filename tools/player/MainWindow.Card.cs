@@ -36,7 +36,7 @@ namespace DanceLab.Player
         internal void BackToLibrary() => recordCard.BackToLibrary(); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
         internal void LoadRecord(string seq) => recordCard.LoadRecord(seq); // internal: Regression/UiStartGateRegression.cs, Regression/DuoPlayStartRegression, (T111f8sr)
         internal RecordEntry? TitleEntry(string seq) => recordCard.TitleEntry(seq); // internal: InputWindowHost (T111f8in4)
-        internal void OnSpeedChanged() => recordCard.SetSpeed(debugPanel.SpeedSlider.Value); // вход ползка скорости отладочной панели, WindowChromeSetup (T111f8mw3); пересылка со значением придёт задачей T111f12d
+        internal void OnSpeedChanged(double value) => recordCard.SetSpeed(value); // вход ползка скорости отладочной панели и стартовое значение, WindowChromeSetup (T111f12d)
 
         // --- IRecordCardHost: члены окна вне области, которые зовёт перенесённый код фичи ---
         TextBlock IRecordCardHost.Status => status;

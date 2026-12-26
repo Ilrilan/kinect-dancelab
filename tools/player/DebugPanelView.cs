@@ -1,8 +1,8 @@
 // T111f8vw4: отладочная панель (B7b, оформление UiMode.Debug) — подвид окна: строка режима,
 // строка управления (S12, S14, S17, S21), HUD отладки и затмение отсчёта. Построение
 // перенесено из конструктора MainWindow слово в слово; тёмные стили окна (S23, E32)
-// применяет подвид (стили и словарь приходят параметрами — методы стилей в чужих файлах);
-// стартовые --zoom/--speed применяет подвид. Обработчики событий, читающие состояние окна,
+// применяет подвид (стили и словарь приходят параметрами — методы стилей в чужих файлах).
+// Обработчики событий, читающие состояние окна,
 // остаются в окне: подвид отдаёт элементы свойствами только с get (образец: HudShellView).
 // Спека: specs/player/architecture.md (раздел «Виды»), specs/player/player.md.
 
@@ -42,12 +42,12 @@ namespace DanceLab.Player
         private readonly TextBlock _hud;
 
         /// <summary>Построение отладочной панели: кисти, словарь ресурсов окна, тёмные стили
-        /// (S23, E32), индекс трекера и стартовые --zoom/--speed приходят параметрами;
+        /// (S23, E32) и индекс трекера приходят параметрами;
         /// status и sensorButton — поля окна из чужих файлов, angleRing — элемент подвида
         /// CameraRingView (T111f8vw3), пришиваются на прежних местах сборки.</summary>
         public DebugPanelView(Brush text, Brush panel, ResourceDictionary windowResources,
             Style darkButtonStyle, Style darkComboBoxStyle, Style darkComboBoxItemStyle,
-            int trackerIndex, double? startZoom, double? startSpeed,
+            int trackerIndex,
             TextBlock status, Button sensorButton, Canvas angleRing)
         {
             // элементы: код построения перенесён из инициализаторов полей окна слово в слово
@@ -92,7 +92,6 @@ namespace DanceLab.Player
 
             ApplyWindowStyles(windowResources, darkButtonStyle, darkComboBoxStyle, darkComboBoxItemStyle);
             FillSelectors(trackerIndex);
-            ApplyStartValues(startZoom, startSpeed);
             Assemble(panel, status, sensorButton, angleRing);
         }
 
@@ -127,25 +126,6 @@ namespace DanceLab.Player
             _countdownBox.Items.Add("4");
             _countdownBox.Items.Add("5");
             _countdownBox.SelectedIndex = 2;
-        }
-
-        /// <summary>Стартовые значения --zoom и --speed из аргументов окна.</summary>
-        private void ApplyStartValues(double? startZoom, double? startSpeed)
-        {
-            // стартовый множитель кадра (S21): --zoom либо умолчание слайдера 1.0 (ValueChanged на инициализатор не срабатывает)
-            if (startZoom.HasValue)
-            {
-                _zoomSlider.Value = startZoom.Value;
-            }
-
-            // стартовая скорость (--speed, раздел 2 specs/player/sound.md, T106e):
-            // скорость задана до открытия записи (LoadRecord идёт позже, по Loaded), как выбор
-            // ступени в ряду «Скорость» карточки записи: OnSpeedChanged ведёт speedFactor и
-            // подсветку ступени на карточке и на игровом экране; запись грузится уже с ней
-            if (startSpeed.HasValue)
-            {
-                _speedSlider.Value = startSpeed.Value;
-            }
         }
 
         /// <summary>Сборка bar/controls/bars: порядок детей прежний; status и sensorButton —

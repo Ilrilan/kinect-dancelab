@@ -274,8 +274,8 @@ namespace DanceLab.Player
             WindowSettingsLoader.ApplyAppearance(this);
 
             // оформление окна (T111f8mw3): размер, рабочая область, границы полного экрана, фон,
-            // отладочная панель с подписками и стартовыми вызовами изменения кадра и скорости,
-            // кольцо камер и кнопка игрового экрана — WindowChromeSetup; readonly-поля
+            // отладочная панель с подписками, кольцо камер и кнопка игрового экрана —
+            // WindowChromeSetup; readonly-поля
             // (debugPanel, cameraRing) присваивает конструктор, значения строит Make*
             WindowChromeSetup.ApplyWindowChrome(this);
             debugPanel = WindowChromeSetup.MakeDebugPanel(this);
@@ -327,6 +327,7 @@ namespace DanceLab.Player
             // подписки игрового экрана и финала, стартовый режим --mode scene и строка
             // состояния — WindowViewParts.SubscribeScreens (T111f8mw2)
             WindowViewParts.SubscribeScreens(this);
+            WindowChromeSetup.ApplyStartValues(this); // стартовые значения скорости и кадра (T111f12d): части окна и вход команд собраны
             PreviewKeyDown += (s, e) => WindowKeys.OnPreviewKeyDown(this, e);
             timer.Tick += (s, e) => OnTick();
             timer.Start();

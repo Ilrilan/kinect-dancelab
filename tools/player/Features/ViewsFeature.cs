@@ -113,6 +113,7 @@ namespace DanceLab.Player
         internal string? CurrentCamera { get => ring.CurrentCamera; set => ring.CurrentCamera = value; }
         internal int ViewCount { get => secondView.ViewCount; set => secondView.ViewCount = value; }
         internal string SecondViewCamera { get => secondView.SecondViewCamera; set => secondView.SecondViewCamera = value; }
+        internal double ZoomValue => zoomFactor;
 
         // --- Явная реализация узкой поверхности чтения (правило 9 шаблона выноса). ---
         string? IViewsState.CurrentCamera => ring.CurrentCamera;

@@ -110,7 +110,7 @@ namespace DanceLab.Player
             window.debugPanel.AttemptButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Submit(new FlowCommand(CommandKind.Start, null, FlowSource.Pointer)); } else { window.StartAttempt(); } };
             window.final.FinalRetryButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Submit(new FlowCommand(CommandKind.Retry, null, FlowSource.Pointer)); } else { window.StartAttempt(); } }; // «Старт» с финала (T20) = попытка
             window.final.FinalCloseButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); } else { window.HideFinalOverlay(); window.BackToLibrary(); } }; // тот же путь, что у игрового оформления
-            window.game.ZoomSelected += (s, v) => window.debugPanel.ZoomSlider.Value = v;
+            window.game.ZoomSelected += (s, v) => window.OnZoomChanged(v); // игровой ползок кадра подаёт значение той же пересылкой окна, что ползок отладочной панели (T111f12d); записи в отладочный ползок из игры больше нет
             // Затемнения экранов ракурсов на паузе (S146, S148): клик по подложке — не кнопка,
             // PointerInput её не видит; окно подаёт команду через общий вход (T111f3b3)
             window.game.PauseScreensCloseClick += (s, e) => window.userInput.Press(Targets.PauseScreensClose, FlowSource.Pointer); // затемнение экрана положений (S148)

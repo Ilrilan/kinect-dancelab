@@ -1,5 +1,5 @@
 // T111f8vw4: безоконные проверки подвида отладочной панели (B7b, specs/player/player.md,
-// S12-S24, S50): построение элементов, наполнение селекторов, стартовые --zoom/--speed,
+// S12-S24, S50): построение элементов, наполнение селекторов,
 // тёмные стили окна и порядок сборки bar/controls/bars. Поток STA (StaRunner), окно
 // не создаётся — как в PausePillViewTests.
 
@@ -12,14 +12,13 @@ using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Подвид отладочной панели (T111f8vw4): построение, селекторы, стартовые
-    /// значения, стили и порядок детей панелей.</summary>
+    /// <summary>Подвид отладочной панели (T111f8vw4): построение, селекторы,
+    /// стили и порядок детей панелей. Стартовые значения подаёт окно (T111f12d).</summary>
     public class DebugPanelViewTests
     {
         /// <summary>Подвид строится в одном STA-потоке (владение WPF), окно не создаётся;
         /// status, sensorButton и angleRing — элементы-параметры, как из окна.</summary>
-        private static void Build(Action<DebugPanelView, TextBlock, Button, Canvas, ResourceDictionary> body,
-            double? startZoom = null, double? startSpeed = null)
+        private static void Build(Action<DebugPanelView, TextBlock, Button, Canvas, ResourceDictionary> body)
         {
             StaRunner.Run(() =>
             {
@@ -31,7 +30,7 @@ namespace DanceLab.View.Tests
                 var panel = new SolidColorBrush(Color.FromRgb(0x1b, 0x1c, 0x22));
                 var view = new DebugPanelView(text, panel, resources,
                     new Style(typeof(Button)), new Style(typeof(ComboBox)), new Style(typeof(ComboBoxItem)),
-                    0, startZoom, startSpeed, status, sensorButton, angleRing);
+                    0, status, sensorButton, angleRing);
                 body(view, status, sensorButton, angleRing, resources);
             });
         }
@@ -69,18 +68,7 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(в) Стартовые значения аргументов окна применены к слайдерам (--zoom, --speed).</summary>
-        [Fact]
-        public void Build_AppliesStartValuesFromOptions()
-        {
-            Build((view, _, _, _, _) =>
-            {
-                Assert.Equal(2.0, view.ZoomSlider.Value);
-                Assert.Equal(1.5, view.SpeedSlider.Value);
-            }, startZoom: 2.0, startSpeed: 1.5);
-        }
-
-        /// <summary>(г) Тёмные стили кнопки, ComboBox и ComboBoxItem добавлены в словарь
+        /// <summary>(в) Тёмные стили кнопки, ComboBox и ComboBoxItem добавлены в словарь
         /// ресурсов окна как умолчания (S23, E32).</summary>
         [Fact]
         public void Build_AppliesDarkWindowStyles()
@@ -93,7 +81,7 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(д) Сборка bars: строка режима (bar) затем панель управления (controls);
+        /// <summary>(г) Сборка bars: строка режима (bar) затем панель управления (controls);
         /// в bar status пришит первым (Dock.Right), sensorButton между трекером и записью.</summary>
         [Fact]
         public void Build_AssemblesBarsWithBarThenControls()
@@ -113,7 +101,7 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(е) Порядок детей панели управления: плеер, рестарт, попытка, отсчёт,
+        /// <summary>(д) Порядок детей панели управления: плеер, рестарт, попытка, отсчёт,
         /// кольцо ракурсов, скорость, звук, кадр (S12-S21).</summary>
         [Fact]
         public void Build_AssemblesControlsRowInOrder()

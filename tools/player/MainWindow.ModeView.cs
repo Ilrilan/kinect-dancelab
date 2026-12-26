@@ -93,9 +93,9 @@ namespace DanceLab.Player
         {
             game.SetSpeed(speedFactor);
             UpdateCardViewCamera(); // подпись ракурса карточки в двух формах (specs/player/labels.md, раздел 1, T108c)
-            game.SetZoom(Math.Round(debugPanel.ZoomSlider.Value, 1));
+            game.SetZoom(viewsFeature.ZoomValue); // значение уже округлено фичей (T111f12d)
             UpdatePlayButton();
-            follower?.Reset(Math.Round(debugPanel.ZoomSlider.Value, 1));
+            follower?.Reset(viewsFeature.ZoomValue);
             ghost.ResetFrame();
             SetStatus(isGame ? "Игровое оформление: F4 или шестерёнка возвращают отладку." : "Режим игры: " + opts.Seq + ".");
         }
