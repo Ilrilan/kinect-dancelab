@@ -3,7 +3,7 @@
 > Status: realisation
 > Revision of: [architecture.md](architecture.md), [play-states.md](play-states.md), [player.md](player.md), [voice-menu.md](voice-menu.md)
 
-Задача T111f12 спеки архитектуры ([architecture.md](architecture.md), раздел «Переходники», конец списка прямых входов). Решение ведущего по умолчанию в автономном режиме по распоряжению владельца 15.12.2026, владельцу показано в отчёте 26.12.2026, 09:09. Разведка 26.12.2026: `knowledge/status/reports/facts-t111f12-speed-value.md`, `facts-t111f12-zoom-value.md`.
+Задача T111f12 спеки архитектуры ([architecture.md](architecture.md), раздел «Переходники», конец списка прямых входов). Решение ведущего по умолчанию в автономном режиме по распоряжению владельца 15.12.2026, владельцу показано в отчёте 26.12.2026, 09:09. Разведка 26.12.2026: `knowledge/status/reports/facts-t111f12-speed-value.md`, `facts-t111f12-zoom-value.md`. Разбор архитектурного критика 26.12.2026 (`knowledge/status/reports/arch-critic-values-owner.md`): вердикт «принять с замечаниями»; три обязательные правки (округление кадра в методе фичи, точка стартового вызова после сборки частей окна, идемпотентность методов вместо флагов защиты) внесены до разбивки на задачи.
 
 Что не так сегодня. Скорость воспроизведения хранится в состоянии носителей (`CarrierState.SpeedFactor`), но единственный способ её изменить: записать число в ползок скорости отладочной панели (`debugPanel.SpeedSlider.Value`) и дождаться его события смены значения; обработчик читает ползок и разносит значение по частям. Так делают и действия строк таблицы (`MainWindow.Flow.Record.cs`: `StepSpeed`, `SetSpeed`), и ключ запуска `--speed`. Кадр («Кадр», масштаб видео) хранят два ползка сразу, отладочной панели и игрового экрана, и пишут друг в друга; читает значение код только из ползка отладочной панели (`GameChrome.Attempt.ZoomValue`). Элемент отладочной панели оказывается входом и хозяином игрового состояния, а в игровом оформлении панель скрыта.
 
@@ -13,13 +13,13 @@
 
 ## Scenarios (изменения)
 
-**S1.** Скорость воспроизведения хранится в состоянии носителей. Единственный способ её изменить: метод фичи карточки записи `SetSpeed(значение)`: округление до 0,1, зажим в пределах 0,2 … 2,0, затем весь разнос значения по частям, как сегодня (подписи и подсветка ступеней, темп носителей, резервные часы, интервалы позы остановки, звук ступени).
+**S1.** Скорость воспроизведения хранится в состоянии носителей. Единственный способ её изменить: метод фичи карточки записи `SetSpeed(значение)`: округление до 0,1, зажим в пределах 0,2 … 2,0; если получилось текущее значение, метод ничего не делает; иначе весь разнос значения по частям, как сегодня (подписи и подсветка ступеней, темп носителей, резервные часы, интервалы позы остановки, звук ступени).
 
-**S2.** Три входа скорости зовут этот метод напрямую со значением: ползок скорости отладочной панели (обработчик смены значения передаёт значение ползка), кнопки ступеней и голосовые команды (действия строк таблицы `Speed:<значение>`, `Speed.Down`, `Speed.Up`, `Speed.Normal`), ключ запуска `--speed`. Записи значения в ползок из кода игры нет.
+**S2.** Три входа скорости зовут этот метод напрямую со значением: ползок скорости отладочной панели (обработчик смены значения передаёт значение ползка), кнопки ступеней и голосовые команды (действия строк таблицы `Speed:<значение>`, `Speed.Down`, `Speed.Up`, `Speed.Normal`), ключ запуска `--speed`. Записи-ввода значения в ползок из кода игры нет; единственная запись из кода: показ значения фичей (S3).
 
-**S3.** Ползок скорости отладочной панели и подпись рядом показывают текущее значение: фича показывает его операцией поверхности окна `ShowSpeed(значение, подпись)`; повторный вызов от показа (эхо события ползка) гасится защитой в окне и значения не меняет.
+**S3.** Ползок скорости отладочной панели и подпись рядом показывают текущее значение: фича показывает его операцией поверхности окна `ShowSpeed(значение, подпись)` (ползок и подпись отладочной панели). Защита от эха: метод фичи идемпотентен (принцип 13 architecture.md): показ записал значение в ползок, событие ползка снова зовёт метод с тем же значением, и тот ничего не делает. Флагов защиты в окне нет.
 
-**S4.** Значение кадра хранит фича ракурсов (`ViewsFeature`, поле от 1,0 до 3,0, умолчание 1,0). Единственный способ его изменить: `OnZoomChanged(значение)`: зажим в пределах 1 … 3, запоминание, показ. Входы: ползок «Кадр» отладочной панели, ползок «Кадр» игрового экрана, ключ запуска `--zoom`. Читатели (шаг кадра видео на тике) получают значение у фичи через поверхность её действий `IViewsActions.ZoomValue`.
+**S4.** Значение кадра хранит фича ракурсов (`ViewsFeature`, поле от 1,0 до 3,0, умолчание 1,0). Единственный способ его изменить: `OnZoomChanged(значение)`: округление до 0,1, зажим в пределах 1 … 3; получилось текущее значение: метод ничего не делает; иначе запоминание и показ (игровой ползок операцией вида `SetZoom`, ползок и подпись отладочной панели операцией `ShowZoom`). Входы: ползок «Кадр» отладочной панели, ползок «Кадр» игрового экрана, ключ запуска `--zoom`; оба ползка передают своё значение аргументом одной пересылкой окна. Читатели (шаг кадра видео на тике) получают значение у фичи через поверхность её состояния `IViewsState.ZoomValue` (её расширяет `IViewsActions`), переданную в шаг кадра поставщиком значения, как поставщика камеры.
 
 **S5.** Оба ползка кадра и обе подписи показывают значение фичи: подпись отладочной панели «xN.N × авто», подпись игрового ползка «xN.N»; игровой ползок остаётся входом ручного ввода.
 
@@ -54,36 +54,36 @@
 
 ### Скорость
 
-- `tools/player/Features/RecordCardSpeed.cs`: `OnSpeedChanged()` заменяется на `SetSpeed(double value)`: округление до 0,1, зажим 0,2 … 2,0, затем тело прежнего метода без чтения ползка. Обёртка в `Features/RecordCardFeature.cs` и член узла `IRecordFlowNode.SetSpeed(double)` зовут его.
+- `tools/player/Features/RecordCardSpeed.cs`: `OnSpeedChanged()` заменяется на `SetSpeed(double value)`: округление до 0,1, зажим 0,2 … 2,0, при равном текущему значении выход, затем тело прежнего метода без чтения ползка; подпись пишется через `host.ShowSpeed(v, «x» + значение)`. Обёртка в `Features/RecordCardFeature.cs` и член узла `IRecordFlowNode.SetSpeed(double)` зовут его.
 - `tools/player/Features/IRecordCardHost.cs`: члены-элементы `Slider SpeedSlider` и `TextBlock SpeedValue` снимаются; добавляется операция `void ShowSpeed(double value, string text)`.
-- `tools/player/MainWindow.Card.cs`: реализация `ShowSpeed` пишет значение в ползок отладочной панели под защитой от эха и подпись; `OnSpeedChanged()` окна передаёт значение ползка в `recordCard.SetSpeed`.
+- `tools/player/MainWindow.Card.cs`: реализация `ShowSpeed` пишет значение в ползок отладочной панели и подпись, без флага защиты (эхо события ползка гасится идемпотентностью метода фичи); `OnSpeedChanged()` окна передаёт значение ползка в `recordCard.SetSpeed`.
 - `tools/player/MainWindow.Flow.Record.cs`: `StepSpeed` считает ближайшую ступень и зовёт `recordCard.SetSpeed(ступень)`; `SetSpeed(value)` узла зовёт `recordCard.SetSpeed(value)`; записи `debugPanel.SpeedSlider.Value` снимаются.
-- Стартовое значение: после сборки частей окно зовёт `recordCard.SetSpeed(значение ключа --speed или 1,0)`; `DebugPanelView.ApplyStartValues` значение скорости в ползок не пишет.
+- Стартовое значение: в конце конструктора окна, сразу после `WindowViewParts.SubscribeScreens` (`MainWindow.cs:329`, все части вида и вход команд собраны), окно зовёт `recordCard.SetSpeed(значение ключа --speed или 1,0)`. Ручной вызов в `SubscribeDebugPanel` (`MainWindow.cs:282`, стоит до сборки итоговой карточки, призрака и носителей) снимается; `DebugPanelView.ApplyStartValues` значение скорости в ползок не пишет.
 
 ### Кадр
 
-- `tools/player/Features/ViewsFeature.cs`: поле значения кадра; `OnZoomChanged()` заменяется на `OnZoomChanged(double value)`: зажим 1 … 3, запоминание, `view.SetZoom(значение)` (игровой ползок, его собственная защита гасит эхо), `host.ShowZoom(значение, подпись)`; в поверхности действий `IViewsActions` появляется `double ZoomValue { get; }`.
+- `tools/player/Features/ViewsFeature.cs`: поле значения кадра; `OnZoomChanged()` заменяется на `OnZoomChanged(double value)`: округление до 0,1, зажим 1 … 3, при равном текущему значению выход, запоминание, `view.SetZoom(значение)` (игровой ползок, его собственная защита гасит эхо), `host.ShowZoom(значение, подпись)`; в поверхности состояния `IViewsState` появляется `double ZoomValue { get; }` (`IViewsActions` её расширяет).
 - `tools/player/Features/IViewsHost.cs`: члены-элементы `TextBlock ZoomValue` и `Slider ZoomSlider` снимаются; добавляется операция `void ShowZoom(double value, string text)`.
 - `tools/player/Attempt/IAttemptView.cs`: снимается `double ZoomValue { get; }` (в `GameChrome.Attempt.cs` снимаются поле `attemptZoomSlider` и свойство); `SetZoom(double)` и `SetVideoZoom(double)` остаются.
-- `tools/player/Features/VideoFrameStep.cs`: множитель кадра читает `IViewsActions.ZoomValue`.
+- `tools/player/Features/VideoFrameStep.cs`: конструктор получает поставщика значения кадра `Func<double>` тем же способом, что поставщика камеры; чтение `game.ZoomValue` снимается. `tools/player/Features/AttemptParts.cs` (строка 133) передаёт `() => views().ZoomValue`.
 - `tools/player/Attempt/HudTexts.cs`: показ HUD не читает кадр и не зовёт `SetZoom` (показ делает фича).
-- `tools/player/MainWindow.Views.cs`: реализация `IViewsHost.ShowZoom` (защита от эха у ползка отладочной панели); `OnZoomChanged()` окна передаёт значение ползка отладочной панели.
+- `tools/player/MainWindow.Views.cs`: реализация `IViewsHost.ShowZoom` (ползок и подпись отладочной панели, без флага защиты); `OnZoomChanged()` окна передаёт значение ползка отладочной панели.
 - `tools/player/MainWindow.Play.cs`: передача `debugPanel.ZoomSlider` в игровой экран снимается.
 - `tools/player/MainWindow.ModeView.cs`: смена оформления берёт кадр у фичи, а не у ползка.
-- `tools/player/Startup/WindowChromeSetup.cs` и `Startup/WindowViewParts.cs`: подписки ползков передают значения фичам (ползок отладочной панели и ползок игрового экрана зовут `OnZoomChanged(значение)` напрямую, минуя запись в другой ползок); стартовое значение кадра (`--zoom` или 1,0) окно передаёт фиче после сборки частей; `DebugPanelView.ApplyStartValues` кадр в ползок не пишет.
+- `tools/player/Startup/WindowChromeSetup.cs` и `Startup/WindowViewParts.cs`: подписки обоих ползков кадра подают значение аргументом одной пересылкой окна `OnZoomChanged(значение)` (игровой ползок больше не пишет в отладочный); пересылки окна `OnSpeedChanged()` и `OnZoomChanged()` без аргумента заменяются пересылками со значением; стартовые значения (кадр: `--zoom` или 1,0; скорость: как сказано в разделе «Скорость») окно передаёт фичам сразу после `WindowViewParts.SubscribeScreens` (`MainWindow.cs:329`, одна строка в конструкторе и один метод в `WindowChromeSetup`); ручные вызовы в `SubscribeDebugPanel` снимаются; `DebugPanelView.ApplyStartValues` кадр в ползок не пишет.
 
 ### Проверки
 
-- Тесты без окна: `RecordCardSpeedTests` зовут `SetSpeed(значение)` и сверяют записи операции `ShowSpeed`; тесты фичи ракурсов зовут `OnZoomChanged(значение)` и сверяют `IViewsActions.ZoomValue` и операцию `ShowZoom`; заглушки поверхностей обновляются по новым составам.
-- Прогоны с окном после влива: наборы «экраны до игры» (голосовые команды скорости), «интерфейс» (ключ `--speed`, кадр x2, переключение оформления), «медиа» и «музыка» (ползок скорости в ходах носителей); в конце полный прогон по шести наборам.
+- Тесты без окна: `RecordCardSpeedTests` зовут `SetSpeed(значение)` и сверяют записи операции `ShowSpeed` (в том числе повторный вызов с тем же значением: записей нет); тесты фичи ракурсов зовут `OnZoomChanged(значение)` и сверяют `IViewsState.ZoomValue` и операцию `ShowZoom` (округление до 0,1, зажим, повторный вызов с тем же значением); тест округления `HudTextsTests` снимаемого вызова `SetZoom` заменяется тестом округления во фиче; заглушки поверхностей обновляются по новым составам.
+- Прогоны с окном после влива: наборы «экраны до игры» (голосовые команды скорости), «интерфейс» (скорость 1,5 и кадр x2 ползками отладочной панели, переключение оформления), «медиа» и «музыка» (ползок скорости в ходах носителей); в конце полный прогон по шести наборам.
 
 ---
 
 ## Tasks
 
 - [ ] T111f12b. Скорость, фича и узел: `RecordCardSpeed`, `RecordCardFeature`, `IRecordCardHost`, `MainWindow.Card.cs`, `MainWindow.Flow.Record.cs`; тесты `RecordCardSpeedTests` и заглушки `IRecordCardHost`. Идёт параллельно с T111f12c (файлы не пересекаются).
-- [ ] T111f12c. Кадр, фича и читатели: `ViewsFeature` (с `IViewsActions`), `IViewsHost`, `IViewsView`, `VideoFrameStep`, `HudTexts`, `IAttemptView`, `GameChrome.Attempt.cs`, `MainWindow.Play.cs`, `MainWindow.Views.cs`; тесты фичи ракурсов, шага кадра, HUD и заглушки `IAttemptView`, `IViewsHost`.
-- [ ] T111f12d. Проводка окна (после b и c): `Startup/WindowChromeSetup.cs`, `Startup/WindowViewParts.cs`, `MainWindow.ModeView.cs`, `DebugPanelView.cs`; тесты `MainWindowModeViewTests`, `DebugPanelViewTests`; после влива прогоны с окном `pregame`, `ui`, `media`, `music`.
+- [ ] T111f12c. Кадр, фича и читатели: `ViewsFeature` (с `IViewsState` и `IViewsActions`), `IViewsHost`, `IViewsView`, `AttemptParts`, `VideoFrameStep`, `HudTexts`, `IAttemptView`, `GameChrome.Attempt.cs`, `MainWindow.Play.cs`, `MainWindow.Views.cs`; тесты фичи ракурсов, шага кадра, HUD и заглушки `IAttemptView`, `IViewsHost`.
+- [ ] T111f12d. Проводка окна (после b и c): `Startup/WindowChromeSetup.cs`, `Startup/WindowViewParts.cs`, `MainWindow.ModeView.cs`, `MainWindow.cs` (одна строка: стартовые значения), `DebugPanelView.cs`; тесты `MainWindowModeViewTests`, `DebugPanelViewTests`; после влива прогоны с окном `pregame`, `ui`, `media`, `music`.
 - [ ] T111f12e. Приёмка: второй контур, полный прогон по шести наборам, слияние в оригинальные спеки (architecture.md: список прямых входов и задача T111f12; play-states.md: действие `Speed:`; player.md: ползки скорости и кадра; voice-menu.md: маршрутизация скорости), Revision, удаление этого файла.
 
 ---
