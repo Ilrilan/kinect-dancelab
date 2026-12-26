@@ -72,7 +72,7 @@ namespace DanceLab.Core.Profiles
 
 Правила: JSON, `formatVersion` 1, поля `viewCount` и `secondCamera`; `viewCount` вне 1..2 даёт 1; неизвестные поля игнорируются; запись во временный файл с заменой, как у `SceneStore`.
 
-### Проба: второй вид (`tools/player/MainWindow.cs`, `GameChrome.cs`)
+### Игра: второй вид (`tools/player/MainWindow.cs`, `GameChrome.cs`)
 
 - Третий `MediaElement` с именем `media2` (Manual, `Stretch` Uniform, без звука: `IsMuted` true и `Volume` 0), лежит в панели `secondViewPanel` внутри `ghostPanel`, выравнивание по правому нижнему углу, ширина 45 процентов ширины `ghostPanel` (на глаз), высота по пропорциям видео 16:9, рамка 2 пикселя `PanelBorder` и подпись «Ракурс N» в левом верхнем углу панели. У записи без видео или без файла второй камеры `media2` скрыт, вместо него `secondGhost`: второй `GhostCanvas` только с призраком эталона (`CameraYawRad` второй камеры, без пола, без подписей, без человека), в той же панели.
 - Поле окна `secondViewCamera` (код камеры), умолчание из `AppearanceSettings.SecondCamera`; при загрузке записи и при смене второго ракурса файл ищется тем же правилом, что основной (`FindVideo` с заменой камеры в имени).

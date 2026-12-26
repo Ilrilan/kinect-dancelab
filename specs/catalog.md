@@ -50,7 +50,7 @@
 | Ступень | Что подключается | Дочерняя спека | Задачи |
 | --- | --- | --- | --- |
 | 1 | Полный набор базовых и продвинутых связок AIST++: каталог для игры отдельно от набора регрессии, исполнения на карточке записи | [player/catalog.md](player/catalog.md) | T94-T96 |
-| 2 | Импортёр FineDance и каталог полных танцев в окне пробы | [studio/import-finedance.md](studio/import-finedance.md), [player/catalog.md](player/catalog.md) | T97-T99 |
+| 2 | Импортёр FineDance и каталог полных танцев в окне игры | [studio/import-finedance.md](studio/import-finedance.md), [player/catalog.md](player/catalog.md) | T97-T99 |
 | 3 | Импортёр Motorica (BVH) с музыкой | [studio/import-motorica.md](studio/import-motorica.md), [player/catalog.md](player/catalog.md) | T100-T102 |
 
 Правила, общие для ступеней:
@@ -74,7 +74,7 @@
 
 | Spec | What describes |
 | --- | --- |
-| [player/catalog.md](player/catalog.md) | Каталог в окне пробы: файл каталога для игры, вкладки класса, исполнения на карточке записи, раскладка без видео, таблица показателей (realisation) |
+| [player/catalog.md](player/catalog.md) | Каталог в окне игры: файл каталога для игры, вкладки класса, исполнения на карточке записи, раскладка без видео, таблица показателей (realisation) |
 | [studio/import-finedance.md](studio/import-finedance.md) | Импортёр FineDance в каноническую позу и общая функция построения эталона (realisation) |
 | [studio/import-motorica.md](studio/import-motorica.md) | Импортёр Motorica из BVH в каноническую позу со сцепкой с музыкой по имени (realisation) |
 | [datasets.md](datasets.md) | Источники эталонов по классам, лицензии, размещение |

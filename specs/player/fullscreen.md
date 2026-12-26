@@ -55,5 +55,5 @@
 
 | Spec | What describes |
 | --- | --- |
-| [player.md](player.md) | игровой экран пробы, клавиши окна |
+| [player.md](player.md) | игровой экран, клавиши окна |
 | [pre-game.md](pre-game.md) | экраны до начала трека в игровом оформлении |
