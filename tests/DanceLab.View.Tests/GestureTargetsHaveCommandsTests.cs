@@ -75,11 +75,10 @@ namespace DanceLab.View.Tests
                 var segments = ((StackPanel)((Border)rightStack.Children[0]).Child!).Children.OfType<Button>().ToList();
                 var frameSlider = rightStack.Children[1]; // «Кадр» (ZoomControl), ползунок
                 Assert.Null(FlowDecl.GetKind(debugButton));
-                Assert.All(segments, segment => Assert.Null(FlowDecl.GetKind(segment)));
+                Assert.All(segments, segment => Assert.Equal(CommandKind.Press, FlowDecl.GetKind(segment))); // ступени скорости несут команду (T111f11c)
                 Assert.Null(FlowDecl.GetKind(frameSlider));
                 Assert.Null(FlowDecl.GetKind(chrome.Overlay)); // клик по подложке затемнения
                 var allowed = new HashSet<DependencyObject> { debugButton, frameSlider };
-                allowed.UnionWith(segments);
 
                 WalkLayer(chrome.Top, "верхняя полоса", allowed, failures);
                 WalkLayer(chrome.Bottom, "нижняя полоса", allowed, failures);

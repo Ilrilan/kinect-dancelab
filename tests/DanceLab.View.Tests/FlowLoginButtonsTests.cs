@@ -43,7 +43,6 @@ namespace DanceLab.View.Tests
         private static void AssertCommand(Button button, string target)
         {
             Assert.Equal((CommandKind.Press, (string?)target), (FlowDecl.GetKind(button), FlowDecl.GetTarget(button)));
-            Assert.Null(Gesture.GetAction(button));
         }
 
         /// <summary>(а) Ряд входа с предложением: «Это я», «Выбрать профиль» и «Новый
@@ -143,7 +142,6 @@ namespace DanceLab.View.Tests
                 var skip = Assert.Single(DescendantButtons(chrome.Root),
                     button => FlowDecl.GetTarget(button) == Targets.TutorialSkip);
                 Assert.Equal(CommandKind.Press, FlowDecl.GetKind(skip));
-                Assert.Null(Gesture.GetAction(skip));
             });
         }
 

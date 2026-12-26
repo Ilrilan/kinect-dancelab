@@ -39,7 +39,6 @@ namespace DanceLab.View.Tests
                 Assert.True(button != null, "кнопки «" + title + "» нет в полосе высоты");
                 Assert.Equal((CommandKind.Press, (string?)target),
                     (FlowDecl.GetKind(button), FlowDecl.GetTarget(button)));
-                Assert.Null(Gesture.GetAction(button)); // действие жеста не объявлено
             });
         }
 

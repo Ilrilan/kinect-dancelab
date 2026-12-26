@@ -95,7 +95,8 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(б) Элементы, оставшиеся событиями (T111f5d2p пункт 2), команды не
-        /// объявляют: отладка «⚙», сегменты скорости, ползунок «Кадр», затемнение.</summary>
+        /// объявляют: отладка «⚙», ползунок «Кадр», затемнение. Сегменты скорости несут
+        /// команду Press с целью Speed:<ступень> (T111f11c, S5).</summary>
         [Fact]
         public void EventElements_DeclareNoCommand()
         {
@@ -105,9 +106,10 @@ namespace DanceLab.View.Tests
                 Assert.Null(FlowDecl.GetKind((Button)((StackPanel)((Grid)chrome.Top).Children[1]).Children[2])); // «⚙»
                 var rightStack = (StackPanel)((Grid)chrome.Bottom).Children[2];
                 var segmentStack = (StackPanel)((Border)rightStack.Children[0]).Child!;
-                foreach (var segment in segmentStack.Children.OfType<Button>())
+                var segments = segmentStack.Children.OfType<Button>().ToList();
+                for (var i = 0; i < GameChrome.SpeedSteps.Length; i++)
                 {
-                    Assert.Null(FlowDecl.GetKind(segment)); // сегменты скорости — ползунок
+                    Assert.Equal((CommandKind.Press, (string?)Targets.Speed(GameChrome.SpeedSteps[i].Speed)), (FlowDecl.GetKind(segments[i]), FlowDecl.GetTarget(segments[i])));
                 }
 
                 Assert.Null(FlowDecl.GetKind(rightStack.Children[1])); // «Кадр» (ZoomControl)

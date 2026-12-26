@@ -77,7 +77,6 @@ namespace DanceLab.View.Tests
         {
             Assert.Equal(CommandKind.Press, FlowDecl.GetKind(button));
             Assert.Equal(target, FlowDecl.GetTarget(button));
-            Assert.Null(Gesture.GetAction(button)); // без действия жеста: нет и обработчика Click
             Assert.Equal("band-target", button.Tag);
         }
 

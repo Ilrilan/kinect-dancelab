@@ -105,8 +105,7 @@ namespace DanceLab.Player
                 var child = VisualTreeHelper.GetChild(node, i);
                 if (child is FrameworkElement element && element.IsVisible
                     && (element.Tag as string) != "no-gesture"
-                    && ((element is Button button && button.IsEnabled) || Gesture.GetAction(element) != null
-                        || FlowDecl.GetKind(element) != null)) // некнопочный с командой — тоже цель (T111f5d2i)
+                    && ((element is Button button && button.IsEnabled) || FlowDecl.GetKind(element) != null)) // некнопочный с командой — тоже цель (T111f5d2i)
                 {
                     try
                     {

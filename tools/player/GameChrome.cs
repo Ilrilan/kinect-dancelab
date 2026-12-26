@@ -156,16 +156,17 @@ namespace DanceLab.Player
         /// (подвид `PauseCameraScreens`, T111f8j). Это не кнопки: PointerInput их не видит,
         /// команду подаёт подписка окна (T111f3b3). Прочие кнопки игрового экрана объявляют
         /// команды сами (T111f5d2p): мышь и жест ведёт таблица переходов; событиями остаются
-        /// отладка (DebugClick, не команда таблицы), скорость и кадр (ползунки).</summary>
+        /// отладка (DebugClick, не команда таблицы) и кадр (ползунок); сегменты скорости
+        /// объявляют команды сами (T111f11c).</summary>
         public event EventHandler? PauseScreensCloseClick, PauseViewsCloseClick;
 
-        public event EventHandler<double>? SpeedSelected, ZoomSelected;
+        public event EventHandler<double>? ZoomSelected;
 
         public GameChrome()
         {
             // Сборка подвидов игрового экрана и слоя наложений — ChromeWiring (T111f8sl38b):
             // построение у сборщика, состояние вида — делегатами; подписки на события
-            // подвидов, поднимающие события вида, остаются здесь (пять строк ниже).
+            // подвидов, поднимающие события вида, остаются здесь (четыре строки ниже).
             wiring = new ChromeWiring(
                 countdownFillColor: CountdownFillColor,
                 hideStopPose: () => SetStopPoseHold(false, 0),
@@ -175,7 +176,6 @@ namespace DanceLab.Player
             wiring.Screens.PauseViewsCloseClick += (sender, e) => PauseViewsCloseClick?.Invoke(this, EventArgs.Empty);
             wiring.TopBand.DebugClick += (sender, e) => DebugClick?.Invoke(this, EventArgs.Empty);
             wiring.ZoomControl.ZoomSelected += (sender, e) => ZoomSelected?.Invoke(this, e);
-            wiring.BottomBand.SpeedSelected += (sender, e) => SpeedSelected?.Invoke(this, e);
             Top = wiring.Top;
             AttachNoButton((Grid)Top); // «Нет» на паузе и итогах (S155, T155b) — кнопка и её раскладка в GameChrome.NoButton.cs
             Bottom = wiring.Bottom;

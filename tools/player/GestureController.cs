@@ -332,8 +332,7 @@ namespace DanceLab.Player
         /// в окне); дальше — правило «Нажатие цели — один путь» (specs/player/
         /// architecture.md, T111f2c2): на элементе с объявленной командой (FlowDecl.Kind)
         /// контроллер больше ничего не делает — команду контроллеру подаёт источник
-        /// GestureInput; элемент без команды — временный мост: Click кнопки или Gesture.Action,
-        /// как теперь.</summary>
+        /// GestureInput; элемент без команды поднимает Click кнопки (T111f11c).</summary>
         private void Activate(FrameworkElement element)
         {
             Activated?.Invoke(element);
@@ -345,10 +344,6 @@ namespace DanceLab.Player
             if (element is Button button)
             {
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            }
-            else
-            {
-                Gesture.GetAction(element)?.Invoke();
             }
         }
 

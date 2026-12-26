@@ -1,11 +1,12 @@
 // RecordSpeedBandTests.cs — полоса скорости карточки записи без окна (T111f8sl26, S145,
 // T110y2): элементы полосы по ступеням с командами «Ракурс ›» и «Старт», подсветка выбранной
-// ступени и скорость вне ступеней, выбор ступени подаёт скорость. WPF-кнопки требуют STA:
-// факты подсветки через StaRunner, окно не создаётся.
+// ступени и скорость вне ступеней; ступени несут команду Press с целью Speed:<значение>
+// (T111f11c, S5). WPF-кнопки требуют STA: факты подсветки через StaRunner, окно не создаётся.
 using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
 using System.Windows.Media;
+using DanceLab.Core.Flow;
 using DanceLab.Player;
 using Xunit;
 
@@ -24,7 +25,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void Items_SpeedStepsThenCameraAndStart()
         {
-            var items = RecordSpeedBand.Items(Steps, 1.0, null);
+            var items = RecordSpeedBand.Items(Steps, 1.0);
 
             Assert.Equal(6, items.Length);
             Assert.Equal("0,5×", items[0].Text);
@@ -35,9 +36,22 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
+        public void Items_SpeedStepsCarryPressCommand()
+        {
+            var items = RecordSpeedBand.Items(Steps, null);
+
+            for (var i = 0; i < 4; i++)
+            {
+                Assert.Equal(CommandKind.Press, items[i].Kind);
+                Assert.Equal(Targets.Speed(Steps[i].Speed), items[i].Target);
+                Assert.Null(items[i].Click); // ступень — команда таблицы, своего обработчика нет
+            }
+        }
+
+        [Fact]
         public void Items_MarksCurrentSpeedSelected()
         {
-            var items = RecordSpeedBand.Items(Steps, 1.5, null);
+            var items = RecordSpeedBand.Items(Steps, 1.5);
 
             Assert.True(items[2].Selected);
             Assert.False(items[0].Selected);
@@ -47,7 +61,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void Items_SpeedOffStepsSelectsNone()
         {
-            var items = RecordSpeedBand.Items(Steps, 0.7, null);
+            var items = RecordSpeedBand.Items(Steps, 0.7);
 
             for (var i = 0; i < 4; i++)
             {
@@ -55,17 +69,6 @@ namespace DanceLab.View.Tests
             }
 
             Assert.True(items[5].Selected); // «Старт» подсвечен всегда
-        }
-
-        [Fact]
-        public void Items_StepClickInvokesSpeedSelected()
-        {
-            double? picked = null;
-
-            var items = RecordSpeedBand.Items(Steps, null, speed => picked = speed);
-            items[0].Click!();
-
-            Assert.Equal(0.5, picked);
         }
 
         [Fact]

@@ -34,5 +34,25 @@ namespace DanceLab.View.Tests
                 Assert.Equal(Visibility.Collapsed, chrome.VoiceButtonVisibility); // выключен в «Настройках»: кнопки нет
             });
         }
+
+        /// <summary>Индикатор микрофона (кнопка) виден на всех экранах до игры, кроме входа
+        /// и главного меню (S3, T111f11c); перечень экранов из Enum.GetValues(PreGameScreen).</summary>
+        [Fact]
+        public void MicrophoneButton_VisibleOnAllPreGameScreensExceptLoginAndMenu()
+        {
+            StaRunner.Run(() =>
+            {
+                var chrome = BuildChrome();
+                foreach (PreGameScreen screen in Enum.GetValues(typeof(PreGameScreen)))
+                {
+                    chrome.Show(screen);
+                    var expected = screen == PreGameScreen.Login || screen == PreGameScreen.Menu
+                        ? Visibility.Collapsed
+                        : Visibility.Visible;
+                    Assert.True(chrome.VoiceButtonVisibility == expected,
+                        "экран «" + screen + "»: видимость кнопки микрофона не " + expected);
+                }
+            });
+        }
     }
 }

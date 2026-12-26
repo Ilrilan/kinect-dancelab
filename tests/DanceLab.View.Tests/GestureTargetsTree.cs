@@ -196,7 +196,7 @@ namespace DanceLab.View.Tests
                     failures.Add(state.Screen + " (" + state.Label + ", shows " + chrome.CurrentScreen + "): целей жеста не нашлось, состояние не построилось");
                 }
 
-                var allowed = RecordSpeedExceptions(chrome);
+                var allowed = new List<FrameworkElement>(); // ступени скорости карточки несут команду Press (T111f11c): исключений скорости нет
                 if (chrome.CurrentScreen == PreGameScreen.Tutorial
                     && chrome.TutorialPracticeButton.Visibility == Visibility.Visible)
                 {

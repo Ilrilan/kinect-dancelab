@@ -104,7 +104,7 @@ namespace DanceLab.Player
 
             // полоса (S145): «0,5×», «1×», «1,5×», «2×», «Ракурс ›» и «Старт»; текущая ступень
             // подсвечена, «Старт» — главная кнопка: акцент всегда (элементы строит RecordSpeedBand)
-            band.SetBand(false, RecordSpeedBand.Items(PreGameTargetTables.RecordSpeedSteps, shownSpeed, SpeedSelected));
+            band.SetBand(false, RecordSpeedBand.Items(PreGameTargetTables.RecordSpeedSteps, shownSpeed));
             cameraCardButton = bandButtons.Count > PreGameTargetTables.RecordSpeedSteps.Length ? bandButtons[PreGameTargetTables.RecordSpeedSteps.Length] : null;
             for (var i = 0; i < bandButtons.Count && i < PreGameTargetTables.RecordSpeedSteps.Length; i++)
             {
@@ -223,8 +223,6 @@ namespace DanceLab.Player
         /// <summary>Карточка записи в поле содержания (S145, T110y2): название, сложность,
         /// число камер, исполнение и ракурс; строит BuildRecordCard.</summary>
         private Border? recordCard;
-        /// <summary>Кнопка ступени ряда «Скорость» на карточке записи (S92, T93): значение ступени.</summary>
-        public event Action<double>? SpeedSelected;
         /// <summary>Высота площади для строителей содержания (T110y2): до первой разметки окна
         /// ActualHeight равен нулю — берётся высота окна по умолчанию 780 («Считалка»); шрифты
         /// карточек пересчитывает перестройка экрана.</summary>

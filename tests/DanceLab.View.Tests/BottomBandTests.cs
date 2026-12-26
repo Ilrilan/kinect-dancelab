@@ -141,10 +141,13 @@ namespace DanceLab.View.Tests
                 Click(stop);
                 Click(camera);
 
-                var speeds = new List<double>();
-                band.SpeedSelected += (sender, speed) => speeds.Add(speed);
-                Click(band.SpeedSegments[1].Button); // сегмент «1×»
-                Assert.Equal(new List<double> { 1.0 }, speeds);
+                // сегменты скорости несут команду Press с целью Speed:<ступень> (T111f11c, S5)
+                Assert.Equal(4, band.SpeedSegments.Count);
+                for (var i = 0; i < band.SpeedSegments.Count; i++)
+                {
+                    Assert.Equal((CommandKind.Press, (string?)Targets.Speed(band.SpeedSegments[i].Speed)),
+                        (FlowDecl.GetKind(band.SpeedSegments[i].Button), FlowDecl.GetTarget(band.SpeedSegments[i].Button)));
+                }
             });
         }
 

@@ -31,9 +31,7 @@ namespace DanceLab.View.Tests
             {
                 var chrome = new GameChrome();
                 var debug = 0;
-                var speeds = new List<double>();
                 chrome.DebugClick += (sender, e) => debug++;
-                chrome.SpeedSelected += (sender, speed) => speeds.Add(speed);
 
                 // нижняя полоса: слева playStack (плей, рестарт, «Старт», «Остановить показ»),
                 // справа rightStack (скорость, «Кадр», ракурс)
@@ -51,8 +49,16 @@ namespace DanceLab.View.Tests
                 Assert.Equal(CommandKind.Press, FlowDecl.GetKind((Button)rightStack.Children[2]));
                 Assert.Equal(Targets.PauseCameraScreen, FlowDecl.GetTarget((Button)rightStack.Children[2]));
                 Click((Button)playStack.Children[0]); // переведённые кнопки без своего обработчика
+
+                // сегменты скорости несут команду Press с целью Speed:<ступень> (T111f11c, S5):
+                // ступени в порядке GameChrome.SpeedSteps: 0.5, 1.0, 1.5, 2.0
                 var segmentStack = (StackPanel)((Border)rightStack.Children[0]).Child!;
-                Click((Button)segmentStack.Children[1]); // сегмент «1×»
+                for (var i = 0; i < GameChrome.SpeedSteps.Length; i++)
+                {
+                    var segment = (Button)segmentStack.Children[i];
+                    Assert.Equal((CommandKind.Press, (string?)Targets.Speed(GameChrome.SpeedSteps[i].Speed)),
+                        (FlowDecl.GetKind(segment), FlowDecl.GetTarget(segment)));
+                }
 
                 // верхняя полоса: справа rightStack (оценка, «К трекам», отладка)
                 var topRight = (StackPanel)((Grid)chrome.Top).Children[1];
@@ -63,7 +69,6 @@ namespace DanceLab.View.Tests
                 Click((Button)topRight.Children[2]); // «⚙» отладка
 
                 Assert.Equal(1, debug);
-                Assert.Equal(new List<double> { 1.0 }, speeds);
             });
         }
 

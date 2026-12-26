@@ -26,7 +26,6 @@ namespace DanceLab.View.Tests
         private sealed class Counters
         {
             public int Metrics;
-            public int Clicks;
         }
 
         /// <summary>Полоса строится и вызывается в одном STA-потоке (владение WPF): корень
@@ -53,7 +52,6 @@ namespace DanceLab.View.Tests
                 var button = Assert.Single(band.BandButtons);
                 Assert.Equal(CommandKind.ToTracks, FlowDecl.GetKind(button));
                 Assert.Equal("tracks", FlowDecl.GetTarget(button));
-                Assert.Null(Gesture.GetAction(button));
                 Assert.Equal("band-target", button.Tag);
                 Assert.Equal(1, counters.Metrics);
             });
@@ -75,8 +73,8 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(в) Клик мышью по кнопке с командой: своего обработчика нет, счётчик
-        /// не растёт — иначе действие выполнилось бы дважды (контракт T111f5d2b).</summary>
+        /// <summary>(в) Клик мышью по кнопке с командой: своего обработчика нет (T111f11c),
+        /// команда объявлена, счётчик метрик не растёт — клик не перестраивает полосу.</summary>
         [Fact]
         public void SetBand_CommandButton_Click_RaisesNoHandlers()
         {
@@ -86,39 +84,25 @@ namespace DanceLab.View.Tests
                 band.SetBand(false, new BandItem("К трекам", CommandKind.ToTracks, "tracks"));
                 var button = Assert.Single(band.BandButtons);
                 button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-                Assert.Equal(0, counters.Clicks);
+                Assert.Equal(CommandKind.ToTracks, FlowDecl.GetKind(button));
+                Assert.Equal(1, counters.Metrics);
             });
         }
 
-        /// <summary>(г) Кнопка с действием: вид команды не объявлен (GetKind null),
-        /// действие присоединено как раньше (Gesture.GetAction возвращает его).</summary>
+        /// <summary>(г) Элемент без команды: обработчика нет и действия жеста нет —
+        /// клик мышью ничего не зовёт (T111f11c, S5).</summary>
         [Fact]
-        public void SetBand_ActionButton_NoCommandKind_ActionAttached()
+        public void SetBand_ItemWithoutCommand_NoHandlerNoGestureAction()
         {
             StaRunner.Run(() =>
             {
                 var (band, root, counters) = Build(RootWidth, RootHeight);
-                Action action = () => counters.Clicks++;
-                band.SetBand(false, new BandItem("Стиль", action));
+                band.SetBand(false, new BandItem("Стиль", (Action?)null));
                 var button = Assert.Single(band.BandButtons);
                 Assert.Null(FlowDecl.GetKind(button));
                 Assert.Null(FlowDecl.GetTarget(button));
-                Assert.Same(action, Gesture.GetAction(button));
-                Assert.Equal("band-target", button.Tag);
-            });
-        }
-
-        /// <summary>(д) Клик мышью по кнопке с действием: обработчик зван, как раньше.</summary>
-        [Fact]
-        public void SetBand_ActionButton_Click_InvokesHandler()
-        {
-            StaRunner.Run(() =>
-            {
-                var (band, root, counters) = Build(RootWidth, RootHeight);
-                band.SetBand(false, new BandItem("Стиль", () => counters.Clicks++));
-                var button = Assert.Single(band.BandButtons);
                 button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-                Assert.Equal(1, counters.Clicks);
+                Assert.Equal(1, counters.Metrics); // клик ничего не зовёт: ни обработчика, ни жеста (T111f11c)
             });
         }
 

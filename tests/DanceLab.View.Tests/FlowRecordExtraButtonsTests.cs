@@ -73,7 +73,6 @@ namespace DanceLab.View.Tests
         {
             Assert.Equal(CommandKind.Press, FlowDecl.GetKind(button));
             Assert.Equal(target, FlowDecl.GetTarget(button));
-            Assert.Null(Gesture.GetAction(button));
         }
 
         /// <summary>Кнопка без команды и без жест-действия (T111f5d2z1: стрелка без соседа).</summary>
@@ -81,7 +80,6 @@ namespace DanceLab.View.Tests
         {
             Assert.Null(FlowDecl.GetKind(button));
             Assert.Null(FlowDecl.GetTarget(button));
-            Assert.Null(Gesture.GetAction(button));
         }
 
         /// <summary>1. «Стиль»: кнопка стиля объявляет Record.Genre:<код> этого стиля.</summary>

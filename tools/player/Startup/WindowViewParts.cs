@@ -95,11 +95,12 @@ namespace DanceLab.Player
         internal static void SubscribeScreens(MainWindow window)
         {
             // Кнопки игрового экрана объявляют команды сами (T111f5d2p): мышь и жест ведёт
-            // таблица переходов (PointerInput, GestureInput). Событиями остаются отладка
-            // (DebugClick, не команда таблицы), скорость и кадр (ползунки) и затемнения
-            // экранов ракурсов (не кнопки, PointerInput их не видит); жест по кнопке-цели
-            // зовёт тот же обработчик; кнопки отладочной панели на ступени Play подают те
-            // же команды (B7b, specs/player/architecture-change.md)
+            // таблица переходов (PointerInput, GestureInput); кнопки скорости объявляют
+            // команды сами тоже (T111f11c). Событиями остаются отладка (DebugClick, не
+            // команда таблицы), кадр (ползунок) и затемнения экранов ракурсов (не кнопки,
+            // PointerInput их не видит); жест по кнопке-цели зовёт тот же обработчик;
+            // кнопки отладочной панели на ступени Play подают те же команды (B7b,
+            // specs/player/architecture-change.md)
             window.game.DebugClick += (s, e) => window.SetUiMode(UiMode.Debug);
             // Отладочная панель (B7b): на ступени Play её кнопки подают те же команды с источником
             // Pointer; на экранах до игры зовут прежние методы окна до T111f4 (строки экранов до
@@ -109,7 +110,6 @@ namespace DanceLab.Player
             window.debugPanel.AttemptButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Submit(new FlowCommand(CommandKind.Start, null, FlowSource.Pointer)); } else { window.StartAttempt(); } };
             window.final.FinalRetryButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Submit(new FlowCommand(CommandKind.Retry, null, FlowSource.Pointer)); } else { window.StartAttempt(); } }; // «Старт» с финала (T20) = попытка
             window.final.FinalCloseButton.Click += (s, e) => { if (window.stage == Stage.Play) { window.userInput.Submit(new FlowCommand(CommandKind.ToTracks, null, FlowSource.Pointer)); } else { window.HideFinalOverlay(); window.BackToLibrary(); } }; // тот же путь, что у игрового оформления
-            window.game.SpeedSelected += (s, v) => window.debugPanel.SpeedSlider.Value = v;
             window.game.ZoomSelected += (s, v) => window.debugPanel.ZoomSlider.Value = v;
             // Затемнения экранов ракурсов на паузе (S146, S148): клик по подложке — не кнопка,
             // PointerInput её не видит; окно подаёт команду через общий вход (T111f3b3)

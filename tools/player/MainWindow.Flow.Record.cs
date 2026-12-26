@@ -9,9 +9,9 @@
 // подписки сняты. T111f5d2i: подписка RecordOpened снята — карточка записи объявляет команду
 // Record.Open тем же путём, что кнопки; подъёмов события нет (объявление снято).
 // Подписка TakeSelected снята (T111f5d2z): единственный подъём был в мёртвом StepTake,
-// выбор соседнего исполнения на карточке — команда таблицы (T111f5d2d). Остались
-// подписки SpeedSelected и ViewCameraSelected: подъёмы живы (ступени скорости,
-// ряд-исполнение внутри PickCardViewAndClose). Подписка RecommendationOpened снята
+// выбор соседнего исполнения на карточке — команда таблицы (T111f5d2d). Осталась
+// подписка ViewCameraSelected (ряд-исполнение внутри PickCardViewAndClose); скорость
+// идёт командой таблицы (T111f11c). Подписка RecommendationOpened снята
 // (T111f5d2zb2): строка рекомендаций — команда Recommend.Open, то же действие зовёт
 // регистрация RecommendOpenPrefix.
 // T111f4c: читатель шага «Ракурса» (Main/Second по признаку ряда второго ракурса вида,
@@ -103,7 +103,6 @@ namespace DanceLab.Player
             // PreviewDoneDanceSelected, PreviewDoneLibrarySelected, ViewsCountSelected и
             // SecondViewSelected сняты — их кнопки стали командами таблицы, те же тела
             // зовут регистрации RegisterRecordFlowActions; объявления событий сняты.
-            preGame.SpeedSelected += v => debugPanel.SpeedSlider.Value = v; // ступень скорости с карточки записи (S92, T93): тот же путь, что кнопки игрового экрана
             preGame.ViewCameraSelected += PickCardView; // выбор положения на экране «Ракурс» (S146, T109lc): продолжение PickCardViewAndClose вида — команды Camera.Pick (T111f5d2d)
             // читатель шага «Ракурса» (T111f4c): шаг из открытой поверхности вида — признака
             // ряда второго ракурса; Main в основном ряду, Second в ряду второго

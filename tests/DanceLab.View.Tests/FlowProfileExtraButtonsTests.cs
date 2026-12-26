@@ -76,8 +76,6 @@ namespace DanceLab.View.Tests
                 var card = ByTarget(buttons, Targets.ProfileCard(current));
                 Assert.Equal((CommandKind.Press, (string?)Targets.ProfileCard(current)),
                     (FlowDecl.GetKind(card), FlowDecl.GetTarget(card)));
-                Assert.Null(Gesture.GetAction(fresh));
-                Assert.Null(Gesture.GetAction(card));
             });
         }
 
@@ -97,7 +95,6 @@ namespace DanceLab.View.Tests
                 {
                     var spot = ByTarget(buttons, Targets.ProfileColour(i));
                     Assert.Equal(CommandKind.Press, FlowDecl.GetKind(spot));
-                    Assert.Null(Gesture.GetAction(spot));
                 }
 
                 // правка Ани: цвет «#FFC24A» второй в палитре, надпись «Выбран» на пятне 1

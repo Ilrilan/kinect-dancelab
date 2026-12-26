@@ -5,8 +5,8 @@
 // ZoomControl). Построение (бывший GameChrome.BuildBottom) и сеттеры SetPlaying,
 // SetSpeed — здесь; правило видимости полосы UpdateBottomVisibility читает у вида
 // состояние меню паузы и итоговой карточки функциями связи. Кнопки объявляют команды
-// сами (T111f5d2p): мышь и жест ведёт таблица переходов; событие остаётся только у
-// сегментов скорости (SpeedSelected, ползунок — не кнопка команды).
+// сами (T111f5d2p): мышь и жест ведёт таблица переходов; сегменты скорости объявляют
+// команды тоже (T111f11c); событие остаётся только у ползунка кадра (не кнопка команды).
 
 using System;
 using System.Collections.Generic;
@@ -45,9 +45,6 @@ namespace DanceLab.Player
         private Button _previewStopButton = null!;
         private readonly List<(Button Button, double Speed)> _speedSegments = new List<(Button, double)>();
         private Button _cameraButton = null!;
-
-        /// <summary>Выбор сегмента скорости: вид поднимает своё SpeedSelected.</summary>
-        public event EventHandler<double>? SpeedSelected;
 
         /// <summary>T111f8m: связь с видом — подвиды дорожки и ползунка, состояние вида
         /// (меню паузы запрошено, итоговая карточка показана) для правила видимости.</summary>
@@ -141,9 +138,9 @@ namespace DanceLab.Player
                 var segment = GameButtons.MakeSegmentButton(text);
                 segment.Margin = new Thickness(2);
                 GameButtons.SetSegmentSelected(segment, selected: false);
-                double segmentSpeed = speed;
-                segment.Click += (sender, e) => SpeedSelected?.Invoke(this, segmentSpeed);
-                _speedSegments.Add((segment, segmentSpeed));
+                FlowDecl.SetKind(segment, CommandKind.Press); // кнопка ступени скорости: команду ведёт таблица (T111f11c)
+                FlowDecl.SetTarget(segment, Targets.Speed(speed));
+                _speedSegments.Add((segment, speed));
                 segmentStack.Children.Add(segment);
             }
 

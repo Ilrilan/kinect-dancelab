@@ -78,7 +78,6 @@ namespace DanceLab.View.Tests
         {
             Assert.Equal(CommandKind.Press, FlowDecl.GetKind(button));
             Assert.Equal(target, FlowDecl.GetTarget(button));
-            Assert.Null(Gesture.GetAction(button));
         }
 
         /// <summary>1. Карточка записи: «Ракурс ›» — команда Record.Camera, «Старт» —
@@ -209,7 +208,6 @@ namespace DanceLab.View.Tests
                 var prev = ButtonByText(chrome, "‹");
                 Assert.Null(FlowDecl.GetKind(prev));
                 Assert.Null(FlowDecl.GetTarget(prev));
-                Assert.Null(Gesture.GetAction(prev));
                 Assert.False(prev.IsEnabled, "«‹» без соседа выключена");
                 AssertCommand(ButtonByText(chrome, "›"), Targets.RecordTake("gLO_sBM_cAll_d15"));
             });

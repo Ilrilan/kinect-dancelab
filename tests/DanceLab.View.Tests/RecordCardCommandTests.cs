@@ -69,9 +69,45 @@ namespace DanceLab.View.Tests
                     Assert.StartsWith(Targets.RecordOpenPrefix, target);
                     var seq = target.Substring(Targets.RecordOpenPrefix.Length);
                     Assert.Contains(catalog, e => e.Seq == seq); // первое исполнение своей связки
-                    Assert.Null(Gesture.GetAction(card));
                 }
             });
+        }
+
+        /// <summary>Кнопки ступеней скорости на построенной карточке записи несут команду
+        /// Press с целью Speed:<значение> (T111f11c, S5).</summary>
+        [Fact]
+        public void Card_SpeedSteps_DeclarePressSpeedCommands()
+        {
+            StaRunner.Run(() =>
+            {
+                var (chrome, catalog) = RecordsScreen();
+                chrome.SetRecord(catalog[0]);
+                chrome.Show(PreGameScreen.Record);
+                var speedButtons = new List<Button>();
+                CollectSpeedButtons(chrome.GestureRoot!, speedButtons);
+                Assert.Equal(4, speedButtons.Count); // ступени 0,5×, 1×, 1,5×, 2×
+                foreach (var button in speedButtons)
+                {
+                    Assert.Equal(CommandKind.Press, FlowDecl.GetKind(button));
+                    Assert.StartsWith(Targets.SpeedPrefix, FlowDecl.GetTarget(button));
+                }
+            });
+        }
+
+        private static void CollectSpeedButtons(DependencyObject node, List<Button> buttons)
+        {
+            var count = VisualTreeHelper.GetChildrenCount(node);
+            for (var i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(node, i);
+                if (child is Button button && (FlowDecl.GetTarget(button) ?? string.Empty)
+                    .StartsWith(Targets.SpeedPrefix, StringComparison.Ordinal))
+                {
+                    buttons.Add(button);
+                }
+
+                CollectSpeedButtons(child, buttons);
+            }
         }
 
         /// <summary>2. Нажатие карточки тем же событием мыши: PointerInput на корне подаёт

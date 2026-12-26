@@ -80,7 +80,6 @@ namespace DanceLab.View.Tests
                 foreach (var button in new[] { dance, edit, delete, ByText(buttons, "История"),
                     ByText(buttons, "Что потренировать"), ByText(buttons, "Мерки") })
                 {
-                    Assert.Null(Gesture.GetAction(button)); // действия жеста нет: путь один, через таблицу
                 }
             });
         }
@@ -105,10 +104,6 @@ namespace DanceLab.View.Tests
                 Assert.Equal((CommandKind.Press, (string?)Targets.ProfileSave), (FlowDecl.GetKind(save), FlowDecl.GetTarget(save)));
                 var cancel = ByText(buttons, "Отмена");
                 Assert.Equal((CommandKind.Press, (string?)Targets.ProfileEditCancel), (FlowDecl.GetKind(cancel), FlowDecl.GetTarget(cancel)));
-                Assert.Null(Gesture.GetAction(colours));
-                Assert.Null(Gesture.GetAction(remeasure));
-                Assert.Null(Gesture.GetAction(save));
-                Assert.Null(Gesture.GetAction(cancel));
             });
         }
 
@@ -127,8 +122,6 @@ namespace DanceLab.View.Tests
                 Assert.Equal((CommandKind.Press, (string?)Targets.ProfileDelete), (FlowDecl.GetKind(delete), FlowDecl.GetTarget(delete)));
                 var cancel = ByText(buttons, "Отмена");
                 Assert.Equal((CommandKind.Press, (string?)Targets.ProfileDeleteCancel), (FlowDecl.GetKind(cancel), FlowDecl.GetTarget(cancel)));
-                Assert.Null(Gesture.GetAction(delete));
-                Assert.Null(Gesture.GetAction(cancel));
             });
         }
 
@@ -144,7 +137,6 @@ namespace DanceLab.View.Tests
                 var plate = Assert.Single(DescendantButtons(chrome.Root),
                     button => FlowDecl.GetTarget(button) == Targets.ProfileOpen);
                 Assert.Equal(CommandKind.Press, FlowDecl.GetKind(plate));
-                Assert.Null(Gesture.GetAction(plate));
             });
         }
 
@@ -167,7 +159,6 @@ namespace DanceLab.View.Tests
                     button => (FlowDecl.GetTarget(button) ?? string.Empty).StartsWith(Targets.RecordOpenPrefix, StringComparison.Ordinal));
                 Assert.Equal(CommandKind.Press, FlowDecl.GetKind(card));
                 Assert.Equal(Targets.RecordOpen(seq), FlowDecl.GetTarget(card));
-                Assert.Null(Gesture.GetAction(card));
             });
         }
 
@@ -190,7 +181,6 @@ namespace DanceLab.View.Tests
                     button => (TextOf(button) ?? string.Empty).IndexOf(seq, StringComparison.Ordinal) >= 0);
                 Assert.Equal(CommandKind.Press, FlowDecl.GetKind(card));
                 Assert.Equal(Targets.RecommendOpen(seq), FlowDecl.GetTarget(card));
-                Assert.Null(Gesture.GetAction(card));
             });
         }
 

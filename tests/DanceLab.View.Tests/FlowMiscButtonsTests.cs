@@ -54,13 +54,11 @@ namespace DanceLab.View.Tests
                 var minus = chrome.SettingsMinusButton!;
                 Assert.Equal(CommandKind.Press, FlowDecl.GetKind(minus));
                 Assert.Equal(Targets.SettingsHoldStep(-1), FlowDecl.GetTarget(minus));
-                Assert.Null(Gesture.GetAction(minus));
                 Click(minus);
 
                 var plus = chrome.SettingsPlusButton!;
                 Assert.Equal(CommandKind.Press, FlowDecl.GetKind(plus));
                 Assert.Equal(Targets.SettingsHoldStep(1), FlowDecl.GetTarget(plus));
-                Assert.Null(Gesture.GetAction(plus));
                 Click(plus);
             });
         }
@@ -77,13 +75,11 @@ namespace DanceLab.View.Tests
                 var forward = chrome.SettingsMethodsForwardButton!;
                 Assert.Equal(CommandKind.Press, FlowDecl.GetKind(forward));
                 Assert.Equal(Targets.SettingsMethodsPage, FlowDecl.GetTarget(forward));
-                Assert.Null(Gesture.GetAction(forward));
 
                 chrome.ShowMethodsPage(); // страница способов, как ведёт действие окна
                 var back = chrome.SettingsHoldBackButton!;
                 Assert.Equal(CommandKind.Press, FlowDecl.GetKind(back));
                 Assert.Equal(Targets.SettingsHoldPage, FlowDecl.GetTarget(back));
-                Assert.Null(Gesture.GetAction(back));
             });
         }
 
@@ -131,7 +127,6 @@ namespace DanceLab.View.Tests
                     var button = chrome.SettingsMethodButton(method)!;
                     Assert.Equal(CommandKind.Press, FlowDecl.GetKind(button));
                     Assert.Equal(Targets.SettingsMethodToggle(method + "Off"), FlowDecl.GetTarget(button));
-                    Assert.Null(Gesture.GetAction(button));
                     Click(button);
                 }
             });

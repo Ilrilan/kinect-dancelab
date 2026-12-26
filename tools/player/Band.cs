@@ -135,18 +135,9 @@ namespace DanceLab.Player
                 {
                     // кнопка с командой (T111f5d2b): мышь и жест ведёт таблица переходов по
                     // объявленным FlowDecl виду и цели; своего обработчика нет — иначе действие
-                    // выполнилось бы дважды
+                    // выполнилось бы дважды; элементов без команды полоса не получает (T111f11c)
                     FlowDecl.SetKind(button, kind);
                     FlowDecl.SetTarget(button, item.Target!); // конструктор команды несёт цель
-                }
-                else
-                {
-                    var click = item.Click;
-                    if (click != null)
-                    {
-                        button.Click += (s, e) => click();
-                        Gesture.SetAction(button, click); // клик мышью и жест зовут одно действие (S74)
-                    }
                 }
 
                 TargetButtons.MarkTargetSelected(button, item.Selected);

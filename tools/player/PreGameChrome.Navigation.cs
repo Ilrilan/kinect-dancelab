@@ -230,11 +230,8 @@ namespace DanceLab.Player
             UpdatePlateOffsets(); // отступы плашек слева по видимой «Нет» (S155, T155)
             // кнопка звука обучения (S81): только на обучении
             headerView.TutorialSoundButton.Visibility = CurrentScreen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
-            // индикатор голоса (S86): виден на экранах стиля, записей, карточки записи, экранах
-            // профилей и обучения
-            var voiceScreen = CurrentScreen == PreGameScreen.Styles || CurrentScreen == PreGameScreen.Records
-                || CurrentScreen == PreGameScreen.Record || CurrentScreen == PreGameScreen.Tutorial
-                || ProfilesLibrary.IsProfileScreen(CurrentScreen);
+            // индикатор голоса (S86, S88; T111f11c): виден там, где микрофон слушает, все экраны до игры, кроме входа и главного меню
+            var voiceScreen = CurrentScreen != PreGameScreen.Login && CurrentScreen != PreGameScreen.Menu;
             headerView.VoiceButton.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
             headerView.VoiceBox.Visibility = voiceScreen ? Visibility.Visible : Visibility.Collapsed;
             // «‹ Назад» (S142): на входе и в главном меню кнопки нет, на остальных текст по
