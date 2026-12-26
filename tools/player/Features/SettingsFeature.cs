@@ -81,7 +81,7 @@ namespace DanceLab.Player
         // в момент вызова (правка после влива 03c8cd4: конструктор фичи не запоминает
         // члены окна, создаваемые позже первого обращения к свойству фичи) ---
         SessionJournal? Journal { get; }                // журнал занятия: назначается окном, может остаться null
-        GestureController Gestures { get; }             // владелец курсора жестов
+        ISettingsGestures Gestures { get; }             // владелец курсора жестов
         VoiceController Voice { get; }                  // владелец голосового управления
         InputOptions InputOptions { get; }              // включатели источников команд на сеанс
         SceneSetupShowAccept SceneSetupAccept { get; }  // приёмник удержания проверки сцены (T110ae2)
@@ -125,7 +125,7 @@ namespace DanceLab.Player
         private Brush RingIdle => host.RingIdle;   // кисти тёмного стиля кнопки (SettingsStyles)
         private Brush Text => host.Text;
         private SessionJournal? journal => host.Journal;                // устройство: назначается окном, может остаться null
-        private GestureController gestures => host.Gestures;            // устройство: владелец курсора, ссылка постоянная
+        private ISettingsGestures gestures => host.Gestures;            // устройство: владелец курсора, ссылка постоянная
         private VoiceController voice => host.Voice;                    // устройство: владелец голосового управления
         private InputOptions inputOptions => host.InputOptions;         // устройство: включатели источников команд на сеанс
         private SceneSetupShowAccept sceneSetupAccept => host.SceneSetupAccept; // приёмник удержания проверки сцены (T110ae2)

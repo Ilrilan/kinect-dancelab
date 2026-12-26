@@ -52,7 +52,7 @@ namespace DanceLab.View.Tests
         public System.Windows.WindowState WindowStateValue = System.Windows.WindowState.Normal;
         public Brush RingIdleValue = null!;
         public Brush TextValue = null!;
-        public GestureController GesturesValue = null!;
+        public ISettingsGestures GesturesValue = null!;
         public VoiceController VoiceValue = null!;
         public InputOptions InputOptionsValue = null!;
         public SceneSetupShowAccept SceneSetupAcceptValue = null!;
@@ -95,7 +95,7 @@ namespace DanceLab.View.Tests
 
         public SessionJournal? Journal => null; // журнал не проверяется без окна: строка журнала не пишется
 
-        public GestureController Gestures => GesturesValue;
+        public ISettingsGestures Gestures => GesturesValue;
 
         public VoiceController Voice => VoiceValue;
 

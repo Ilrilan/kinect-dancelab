@@ -37,7 +37,7 @@ namespace DanceLab.Player
 /// GestureHoldState, строки журнала — GestureJournalState, выбор и ореолы — GestureSelection
 /// и HaloLayout, нажатия — GesturePresses.
     /// </summary>
-    internal sealed class GestureController : GesturePressSink, ITutorialGestures
+    internal sealed class GestureController : GesturePressSink, ITutorialGestures, ISettingsGestures
     {
         public const double CursorSmooth = 0.3;
 

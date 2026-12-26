@@ -81,7 +81,7 @@ namespace DanceLab.Player
         // в момент вызова (правка после влива 03c8cd4) ---
         SessionJournal? ISettingsHost.Journal => journal;
 
-        GestureController ISettingsHost.Gestures => gestures;
+        ISettingsGestures ISettingsHost.Gestures => gestures;
 
         VoiceController ISettingsHost.Voice => voice;
 
