@@ -1,7 +1,7 @@
 // T111f5d2b: безоконные проверки кнопки полосы с командой вместо действия
 // (specs/player/architecture.md, T111f5d2b): Band.SetBand объявляет на такой кнопке
-// FlowDecl вид и цель и не присоединяет ни обработчика Click, ни Gesture.SetAction — мышь
-// и жест ведёт таблица переходов; кнопка с действием работает как раньше. Поток STA
+// FlowDecl вид и цель и не присоединяет обработчика Click — мышь и жест ведёт таблица
+// переходов; кнопка без команды не получает ни команды, ни обработчика (T111f11c). Поток STA
 // (StaRunner), окно не создаётся — как в BandTests.
 
 using System;
@@ -97,7 +97,7 @@ namespace DanceLab.View.Tests
             StaRunner.Run(() =>
             {
                 var (band, root, counters) = Build(RootWidth, RootHeight);
-                band.SetBand(false, new BandItem("Стиль", (Action?)null));
+                band.SetBand(false, new BandItem("Стиль"));
                 var button = Assert.Single(band.BandButtons);
                 Assert.Null(FlowDecl.GetKind(button));
                 Assert.Null(FlowDecl.GetTarget(button));
@@ -113,14 +113,14 @@ namespace DanceLab.View.Tests
         {
             StaRunner.Run(() =>
             {
-                var actionItem = new BandItem("Стиль", null, selected: true, isTarget: false);
+                var actionItem = new BandItem("Стиль", selected: true, isTarget: false);
             Assert.Null(actionItem.Kind);
             Assert.Null(actionItem.Target);
             Assert.Null(actionItem.View);
             Assert.True(actionItem.Selected);
             Assert.False(actionItem.IsTarget);
 
-            var viewItem = new BandItem("Стиль", (Action?)null, new TextBlock());
+            var viewItem = new BandItem("Стиль", new TextBlock());
             Assert.Null(viewItem.Kind);
             Assert.Null(viewItem.Target);
             Assert.NotNull(viewItem.View);
@@ -129,7 +129,6 @@ namespace DanceLab.View.Tests
             var commandItem = new BandItem("К трекам", CommandKind.ToTracks, "tracks", selected: true, isTarget: false);
             Assert.Equal(CommandKind.ToTracks, commandItem.Kind);
             Assert.Equal("tracks", commandItem.Target);
-            Assert.Null(commandItem.Click);
             Assert.Null(commandItem.View);
             Assert.True(commandItem.Selected);
             Assert.False(commandItem.IsTarget);
@@ -137,7 +136,6 @@ namespace DanceLab.View.Tests
             var commandWithView = new BandItem("Ракурс", CommandKind.Press, "pose-top", new TextBlock(), selected: true);
             Assert.Equal(CommandKind.Press, commandWithView.Kind);
             Assert.Equal("pose-top", commandWithView.Target);
-            Assert.Null(commandWithView.Click);
             Assert.NotNull(commandWithView.View);
             Assert.True(commandWithView.IsTarget);
             });

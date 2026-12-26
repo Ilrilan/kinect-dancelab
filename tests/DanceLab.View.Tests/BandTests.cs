@@ -53,9 +53,9 @@ namespace DanceLab.View.Tests
             {
                 var (band, root, counters) = Build(RootWidth, RootHeight);
                 band.SetBand(false,
-                    new BandItem("Стиль", null),
-                    new BandItem("Записи", null),
-                    new BandItem("Настройки", null));
+                    new BandItem("Стиль"),
+                    new BandItem("Записи"),
+                    new BandItem("Настройки"));
                 Assert.Equal(3, band.BandCount);
                 Assert.Equal(3, band.BandButtons.Count);
                 Assert.Equal(3, band.BandPanel.Children.Count);
@@ -82,16 +82,16 @@ namespace DanceLab.View.Tests
             {
                 var (band, root, counters) = Build(RootWidth, RootHeight);
                 band.SetBand(false,
-                    new BandItem("Стиль", null),
-                    new BandItem("Записи", null));
+                    new BandItem("Стиль"),
+                    new BandItem("Записи"));
                 var widthBefore = band.BandButtons[0].Width;
                 Assert.Equal(0.5 * RootHeight, widthBefore); // слот шире 0,5 H — приравнен к 0,5 H (SlotCapFrac)
 
                 root.Measure(new Size(800, RootHeight));
                 root.Arrange(new Rect(0, 0, 800, RootHeight));
                 band.SetBand(false,
-                    new BandItem("Стиль", null),
-                    new BandItem("Записи", null));
+                    new BandItem("Стиль"),
+                    new BandItem("Записи"));
 
                 Assert.NotEqual(widthBefore, band.BandButtons[0].Width);
             });

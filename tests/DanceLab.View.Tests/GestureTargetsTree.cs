@@ -118,43 +118,6 @@ namespace DanceLab.View.Tests
         /// <summary>Вариантам каталога экран не приписан: они проверяются только на команды.</summary>
         internal const PreGameScreen ScreenUnknown = (PreGameScreen)(-1);
 
-        /// <summary>Число ступеней скорости карточки записи: RecordSpeedSteps.Length
-        /// (PreGameChrome.cs, массив приватный, тестам не виден); при изменении ряда в
-        /// production тест упадёт на новой ступени и перечень поправят вместе с ним.</summary>
-        internal const int RecordSpeedStepCount = 4;
-
-        /// <summary>Элементы исключений на экранах до игры (дополнение по решению ведущего
-        /// 25.12.2026): ступени скорости карточки записи, пункт d «сегменты скорости» — тот же
-        /// переключатель скорости, что на игровом экране, командой таблицы не становится.
-        /// Находятся структурно, без подписей: панель полосы — прямой потомок корневой сетки
-        /// chrome в строке 3 (ряд полосы, T110y2), берутся первые RecordSpeedStepCount кнопки
-        /// полосы; полоса карточки всегда несёт ступени, «Ракурс ›» и «Старт».</summary>
-        internal static List<FrameworkElement> RecordSpeedExceptions(PreGameChrome chrome)
-        {
-            var exceptions = new List<FrameworkElement>();
-            if (chrome.GestureRoot == null || chrome.CurrentScreen != PreGameScreen.Record)
-            {
-                return exceptions;
-            }
-
-            var chromeRoot = (Grid)chrome.Root;
-            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(chromeRoot); i++)
-            {
-                if (VisualTreeHelper.GetChild(chromeRoot, i) is Panel panel && Grid.GetRow(panel) == 3)
-                {
-                    var bandButtons = panel.Children.OfType<Button>().ToList();
-                    for (var button = 0; button < bandButtons.Count && button < RecordSpeedStepCount; button++)
-                    {
-                        exceptions.Add(bandButtons[button]);
-                    }
-
-                    break;
-                }
-            }
-
-            return exceptions;
-        }
-
         /// <summary>Строит состояние в потоке STA и там же проверяет команды целей: чтение
         /// FlowDecl.GetKind (DependencyObject.GetValue) требует поток элемента. Обход цели
         /// ведётся дублем правила окна (LayoutFitsTargets.CollectTargets) по chrome.GestureRoot

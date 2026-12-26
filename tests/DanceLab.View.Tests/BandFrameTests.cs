@@ -91,7 +91,7 @@ namespace DanceLab.View.Tests
             {
                 var (frame, root, content, counters) = Build(RootWidth, RootHeight);
                 frame.UseBandFrame(true);
-                frame.SetBand(false, new BandItem("Стиль", null), new BandItem("Записи", null));
+                frame.SetBand(false, new BandItem("Стиль"), new BandItem("Записи"));
                 frame.PlaceCardsRow(new List<FrameworkElement> { new Border() }, paged: false);
                 Assert.True(frame.IsBandFrame);
                 Assert.NotEmpty(frame.BandPanel.Children);
@@ -146,7 +146,7 @@ namespace DanceLab.View.Tests
 
                 var (frame, root, content, _) = Build(RootWidth, RootHeight);
                 frame.UseBandFrame(true);
-                frame.SetBand(false, new BandItem("Стиль", null), new BandItem("Записи", null));
+                frame.SetBand(false, new BandItem("Стиль"), new BandItem("Записи"));
                 var card = new Border();
                 frame.PlaceCardsRow(new List<FrameworkElement> { card }, paged: false);
                 var buttonWidth = frame.BandButtons[0].Width;

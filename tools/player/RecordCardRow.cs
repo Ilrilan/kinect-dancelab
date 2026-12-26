@@ -35,7 +35,7 @@ namespace DanceLab.Player
             }
             else if (takes.Count > 1)
             {
-                rowItems.Add(new BandItem(string.Empty, null)); // слот 1 пуст: «‹» стоит в слоте 2
+                rowItems.Add(new BandItem(string.Empty)); // слот 1 пуст: «‹» стоит в слоте 2
             }
 
             if (takes.Count > 1)
@@ -48,10 +48,10 @@ namespace DanceLab.Player
                 var prevSeq = index > 0 ? takes[index - 1].Seq : null;
                 var nextSeq = index >= 0 && index < takes.Count - 1 ? takes[index + 1].Seq : null;
                 prevItemIndex = rowItems.Count;
-                rowItems.Add(prevSeq != null ? new BandItem("‹", CommandKind.Press, Targets.RecordTake(prevSeq)) : new BandItem("‹", null));
-                rowItems.Add(new BandItem(string.Empty, null, TakeLabel(takes, current, layoutHeight))); // подпись «Исполнение N из M» — не цель
+                rowItems.Add(prevSeq != null ? new BandItem("‹", CommandKind.Press, Targets.RecordTake(prevSeq)) : new BandItem("‹"));
+                rowItems.Add(new BandItem(string.Empty, TakeLabel(takes, current, layoutHeight))); // подпись «Исполнение N из M» — не цель
                 nextItemIndex = rowItems.Count;
-                rowItems.Add(nextSeq != null ? new BandItem("›", CommandKind.Press, Targets.RecordTake(nextSeq)) : new BandItem("›", null));
+                rowItems.Add(nextSeq != null ? new BandItem("›", CommandKind.Press, Targets.RecordTake(nextSeq)) : new BandItem("›"));
             }
 
             return (rowItems, prevItemIndex, nextItemIndex);

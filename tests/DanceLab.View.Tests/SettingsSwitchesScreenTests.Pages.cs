@@ -32,7 +32,7 @@ namespace DanceLab.View.Tests
             return button.Content is TextBlock label ? label.Text : string.Empty;
         }
 
-        /// <summary>Нажатие кнопки мышью (тот же путь, что жест: Gesture.SetAction зовёт одно).</summary>
+        /// <summary>Нажатие кнопки мышью (тот же путь, что жест: нажатие подаёт команду таблицы переходов).</summary>
         private static void Click(FrameworkElement button)
         {
             button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));

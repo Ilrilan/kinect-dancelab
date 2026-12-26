@@ -43,8 +43,7 @@ namespace DanceLab.View.Tests
             for (var i = 0; i < 4; i++)
             {
                 Assert.Equal(CommandKind.Press, items[i].Kind);
-                Assert.Equal(Targets.Speed(Steps[i].Speed), items[i].Target);
-                Assert.Null(items[i].Click); // ступень — команда таблицы, своего обработчика нет
+                Assert.Equal(Targets.Speed(Steps[i].Speed), items[i].Target); // ступень — команда таблицы, своего обработчика нет
             }
         }
 

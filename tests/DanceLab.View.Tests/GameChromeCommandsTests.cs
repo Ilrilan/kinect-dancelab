@@ -135,14 +135,11 @@ namespace DanceLab.View.Tests
                 Assert.Null(FlowDecl.GetTarget(finalClose));
 
                 Assert.Equal(4, pauseMenu.Count);
-                Assert.Equal(CommandKind.Resume, FlowDecl.GetKind(pauseMenu[0]));
-                Assert.Null(FlowDecl.GetTarget(pauseMenu[0]));
-                Assert.Equal(CommandKind.Restart, FlowDecl.GetKind(pauseMenu[1]));
-                Assert.Null(FlowDecl.GetTarget(pauseMenu[1]));
+                Assert.Equal((CommandKind.Resume, (string?)null), (FlowDecl.GetKind(pauseMenu[0]), FlowDecl.GetTarget(pauseMenu[0])));
+                Assert.Equal((CommandKind.Restart, (string?)null), (FlowDecl.GetKind(pauseMenu[1]), FlowDecl.GetTarget(pauseMenu[1])));
                 Assert.Equal(CommandKind.Press, FlowDecl.GetKind(pauseMenu[2]));
                 Assert.Equal(Targets.PauseCameraScreen, FlowDecl.GetTarget(pauseMenu[2]));
-                Assert.Equal(CommandKind.ToTracks, FlowDecl.GetKind(pauseMenu[3]));
-                Assert.Null(FlowDecl.GetTarget(pauseMenu[3]));
+                Assert.Equal((CommandKind.ToTracks, (string?)null), (FlowDecl.GetKind(pauseMenu[3]), FlowDecl.GetTarget(pauseMenu[3])));
             });
         }
 

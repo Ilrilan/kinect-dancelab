@@ -92,8 +92,9 @@ namespace DanceLab.Player
         /// Полоса кнопок (T110y1, контракт «Окно»): слоты по StripMath.Slots(count, W, H, paged),
         /// кнопки вид вида MakeTargetButton; пустая надпись кнопку не создаёт, целей-кнопок полоса
         /// помечает Tag «band-target», прочие — «no-gesture». Кнопка с командой (T111f5d2b) получает
-        /// FlowDecl.SetKind и FlowDecl.SetTarget без обработчика Click и Gesture.SetAction — мышь и
-        /// жест ведёт таблица переходов; кнопка с действием — как раньше. Полоса без кнопок не рисуется.
+        /// FlowDecl.SetKind и FlowDecl.SetTarget без обработчика Click — мышь и жест ведёт таблица
+        /// переходов; кнопка без команды не получает ни команды, ни обработчика (T111f11c).
+        /// Полоса без кнопок не рисуется.
         /// </summary>
         internal void SetBand(bool paged, params BandItem[] items)
         {

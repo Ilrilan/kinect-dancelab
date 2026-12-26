@@ -358,7 +358,7 @@ namespace DanceLab.Player
         /// <summary>Разряд удержания (S154, T154a): нажатие другим способом сбрасывает накопление.</summary>
         void GesturePressSink.DisarmHold() => hold.Disarm();
 
-        /// <summary>Нажатие цели (S76): событие Activated и мост Click/Action.</summary>
+        /// <summary>Нажатие цели (S76): событие Activated; кнопка без команды поднимает Click.</summary>
         void GesturePressSink.ActivateTarget(FrameworkElement element) => Activate(element);
 
         string GesturePressSink.JournalCursor() => JournalCursor();

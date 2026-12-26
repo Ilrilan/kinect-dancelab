@@ -82,16 +82,16 @@ namespace DanceLab.View.Tests
             {
                 var (rows, content) = Build(RootWidth, RootHeight);
                 rows.SetContentRow(
-                    new BandItem("Один", null),
-                    new BandItem("Исполнение 1 из 2", null, new TextBlock()),
-                    new BandItem("Вдвоём", null));
+                    new BandItem("Один"),
+                    new BandItem("Исполнение 1 из 2", new TextBlock()),
+                    new BandItem("Вдвоём"));
                 Assert.Equal(2, rows.ContentRowButtons.Count);
                 Assert.Equal(3, rows.ContentRowElements.Count);
                 Assert.NotNull(rows.ContentRowLabel);
                 Assert.Same(rows.ContentRowLabel, content.Children[1]);
                 Assert.Equal(3, content.Children.Count);
 
-                rows.SetContentRow(new BandItem("Один", null)); // повторный вызов: старые элементы убраны
+                rows.SetContentRow(new BandItem("Один")); // повторный вызов: старые элементы убраны
                 Assert.Single(rows.ContentRowButtons);
                 Assert.Single(content.Children);
                 Assert.Null(rows.ContentRowLabel);

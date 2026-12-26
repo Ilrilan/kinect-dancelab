@@ -69,7 +69,7 @@ namespace DanceLab.Player
         /// на элементе с объявленной командой — команда в единый вход (вид Press → Press с
         /// целью, другой вид — команда вида) с источником Gesture; строки ввода «activate»
         /// здесь нет: её пишет окно (OnGestureActivated, T110ad2). Без объявленной команды —
-        /// ничего: контроллер поднимает Click или зовёт Gesture.Action, как теперь (мост).</summary>
+        /// ничего: контроллер поднимает Click кнопки без команды (T111f11c).</summary>
         public void Activated(FrameworkElement element)
         {
             if (input.Options.Mode != UiMode.Game)
