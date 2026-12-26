@@ -20,7 +20,7 @@ namespace DanceLab.Player
         /// <summary>Разряд удержания (S154, T154a): нажатие другим способом сбрасывает накопление и разряжает.</summary>
         void DisarmHold();
 
-        /// <summary>Нажатие цели (S76): событие Activated и мост Click/Action.</summary>
+        /// <summary>Нажатие цели (S76): событие Activated.</summary>
         void ActivateTarget(FrameworkElement element);
 
         /// <summary>Строка курсора журнала (T110ai1).</summary>
