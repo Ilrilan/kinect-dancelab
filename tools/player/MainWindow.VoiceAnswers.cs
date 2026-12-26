@@ -18,8 +18,8 @@ namespace DanceLab.Player
         internal static bool VoiceQuestionStep(PreGameScreen screen, string step)
         {
             return screen == PreGameScreen.Login
-                && step is "Question" or "Duo" or "Done.Known" or "Done.Suggest" or "Done.None"
-                    or "TimedOut.Known" or "TimedOut.Suggest" or "TimedOut.None";
+                && step is ("Question" or "Duo" or "Done.Known" or "Done.Suggest" or "Done.None"
+                    or "TimedOut.Known" or "TimedOut.Suggest" or "TimedOut.None");
         }
     }
 }

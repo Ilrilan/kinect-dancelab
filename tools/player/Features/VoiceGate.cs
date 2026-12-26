@@ -1,5 +1,6 @@
 // Features/VoiceGate.cs — голосовой канал: разрешение слушания по экранам до игры и паузе (S84,
-// T111f11b, S3), индикатор голоса в шапке (S86), последняя фраза на паузе (S88), переключение
+// T111f11b, S3: все экраны до игры, кроме входа (там только шаги-вопросы), главного меню
+// и обучения жестам), индикатор голоса в шапке (S86), последняя фраза на паузе (S88), переключение
 // клавишей V и кнопкой микрофона (S90), голосовая команда в единый вход (S87, T111f2b3).
 // Сущность вынесена из MainWindow.Input.cs слово в слово (T111f8in2,
 // specs/player/architecture.md, принцип 11); состояние окна сущность читает через узкую
@@ -55,9 +56,9 @@ namespace DanceLab.Player
         }
 
         /// <summary>Голос слушает в меню до игры и на паузе (S84, S3, T111f11b): на ступени
-        /// PreGame — все экраны, кроме входа (там только шаги-вопросы, VoiceQuestionStep) и
-        /// главного меню; на ступени Play — пауза без отсчёта и без итоговой карточки;
-        /// индикатор показывает уровень и последнюю фразу.</summary>
+        /// PreGame — все экраны, кроме входа (там только шаги-вопросы, VoiceQuestionStep),
+        /// главного меню и обучения жестам; на ступени Play — пауза без отсчёта и без
+        /// итоговой карточки; индикатор показывает уровень и последнюю фразу.</summary>
         internal void UpdateVoice()
         {
             if (host.VoiceFrozen)
@@ -68,6 +69,7 @@ namespace DanceLab.Player
             var allowed = host.UiMode == UiMode.Game
                 && (host.Stage == Stage.PreGame
                     ? host.CurrentScreen != PreGameScreen.Menu
+                        && host.CurrentScreen != PreGameScreen.Tutorial // обучение жестам: наставник говорит голосом, микрофон не слушает (S84)
                         && (host.CurrentScreen != PreGameScreen.Login
                             || host.VoiceQuestionStep(PreGameScreen.Login)) // вход: только шаги-вопросы (S3, T111f11b)
                     : host.IsPaused && host.CountdownRemaining <= 0); // пауза и итоговая карточка (S151, T110y4)

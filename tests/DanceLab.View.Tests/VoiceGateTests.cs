@@ -89,10 +89,10 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Слушание на ступени PreGame (S3, T111f11b): все экраны перечня
-        /// PreGameScreen разрешают, кроме входа (там только шаги-вопросы) и главного меню;
-        /// у входа прочий шаг — запрет, шаг-вопрос — разрешение.</summary>
+        /// PreGameScreen разрешают, кроме входа (там только шаги-вопросы), главного меню
+        /// и обучения жестам; у входа прочий шаг — запрет, шаг-вопрос — разрешение.</summary>
         [Fact]
-        public void PreGame_ListensOnAllScreensExceptLoginAndMenu()
+        public void PreGame_ListensOnAllScreensExceptLoginAndMenuAndTutorial()
         {
             foreach (PreGameScreen screen in Enum.GetValues(typeof(PreGameScreen)))
             {
@@ -100,7 +100,7 @@ namespace DanceLab.View.Tests
                 var host = MakeHost(voice, input);
                 host.Screen = screen;
                 new VoiceGate(host).UpdateVoice();
-                Assert.Equal(screen == PreGameScreen.Login || screen == PreGameScreen.Menu, voice.Status == VoiceStatus.Disabled); // вход вне вопросов и меню не слушают (S3)
+                Assert.Equal(screen is PreGameScreen.Login or PreGameScreen.Menu or PreGameScreen.Tutorial, voice.Status == VoiceStatus.Disabled); // вход вне вопросов, меню и обучение жестам не слушают (S3)
             }
 
             var (loginVoice, loginInput) = MakeVoiceInput(UiMode.Game, null);
