@@ -33,7 +33,7 @@ namespace DanceLab.Player
         double IEdgePagerHost.ShellWidth => window.shell.ActualWidth;
         bool IEdgePagerHost.CanTurnForward => window.preGame.CanTurnForward;
         bool IEdgePagerHost.CanTurnBackward => window.preGame.CanTurnBackward;
-        void IEdgePagerHost.TurnPage(int delta) => window.preGame.TurnPage(delta);
+        void IEdgePagerHost.TurnPage(int delta) => window.gestureInput.TurnPage(delta); // листание командой через общий вход: PageNext/PagePrev (T111f11b, S4)
         void IEdgePagerHost.SetPageIndicator(bool showForward, bool showBackward, double forwardProgress, double backwardProgress)
             => window.preGame.SetPageIndicator(showForward, showBackward, forwardProgress, backwardProgress);
         bool IEdgePagerHost.PauseCameraOpen => window.game.PauseCameraOpen;
@@ -42,7 +42,6 @@ namespace DanceLab.Player
         int IEdgePagerHost.PauseCameraPagesCount() => window.game.PauseCameraPagesCount();
         void IEdgePagerHost.SetPausePageIndicator(bool showForward, bool showBackward, double forwardProgress, double backwardProgress)
             => window.game.SetPausePageIndicator(showForward, showBackward, forwardProgress, backwardProgress);
-        void IEdgePagerHost.TurnPausePage(int delta) => window.gestureInput.TurnPage(delta);
 
         // --- Явная реализация IGestureScanHost (T111f8in1): поверхность GestureTargetScanner ---
         bool IGestureScanHost.FinalShown => window.game.FinalShown;

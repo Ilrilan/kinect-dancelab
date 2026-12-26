@@ -50,26 +50,11 @@ namespace DanceLab.View.Tests
             var (feature, host, game, preGame, _, _, _) = Make();
             host.UiMode = UiMode.Debug;
 
-            feature.VoiceViewAngle(7, onPause: false);
+            feature.VoiceViewAngle(7);
 
             Assert.Equal("c07", host.ViewCamera);
             Assert.Contains("SetViewCamera c07 9 False", preGame.Calls);
             Assert.Empty(game.Calls); // игровое оформление не трогается
-        }
-
-        [Fact]
-        public void VoiceViewAngle_OnPause_SameCamera_ClosesCameraScreensOnly()
-        {
-            var (feature, host, game, _, _, attempt, _) = Make();
-            host.UiMode = UiMode.Game;
-            host.VideoOk = false;      // запись без видео: меняются только ракурс и экраны
-            feature.CurrentCamera = "c05";
-
-            feature.VoiceViewAngle(5, onPause: true); // выбор текущего положения
-
-            Assert.Contains("ClosePauseCameraScreens", attempt.Calls); // экраны ракурсов закрыты (S55, поверхность хода танца T111f5b3-2)
-            Assert.Equal("c05", feature.CurrentCamera); // ракурс не менялся
-            Assert.Empty(game.Calls); // SetCamera не зовётся
         }
     }
 }

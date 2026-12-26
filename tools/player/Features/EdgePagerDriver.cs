@@ -1,7 +1,8 @@
 // Features/EdgePagerDriver.cs — листание у края листаемых экранов до игры и экрана положений
 // на паузе: каждый тик жестов подаёт EdgePager курсор в долях ширины игровой площади, покой
-// руки и доступность страниц; событие переворота зовёт TurnPage (preGame на экранах до игры,
-// gestureInput на паузе). Сущность вынесена из MainWindow.Input.cs слово в слово (T111f8in1,
+// руки и доступность страниц; событие переворота зовёт TurnPage в обеих ветвях — до игры
+// и на паузе листание идёт командой PageNext/PagePrev через общий вход (T111f11b, S4).
+// Сущность вынесена из MainWindow.Input.cs слово в слово (T111f8in1,
 // specs/player/architecture.md, принцип 11); состояние окна сущность читает через узкую
 // поверхность IEdgePagerHost, экземпляр EdgePager передаётся конструктором (его владелец —
 // окно: поле читают Settings и регрессии), гистерезис экрана положений _pauseCameraList живёт
@@ -32,7 +33,8 @@ namespace DanceLab.Player
         bool CanTurnForward { get; }
         /// <summary>Экраны до игры: можно перевернуть назад.</summary>
         bool CanTurnBackward { get; }
-        /// <summary>Переворот страницы экранов до игры (preGame.TurnPage).</summary>
+        /// <summary>Листание командой через общий вход (T111f11b, S4): gestureInput.TurnPage —
+        /// команды PageNext/PagePrev с источником Gesture в обеих ветвях листания.</summary>
         void TurnPage(int delta);
         /// <summary>Индикатор листания экранов до игры (PreGameChrome).</summary>
         void SetPageIndicator(bool showForward, bool showBackward, double forwardProgress, double backwardProgress);
@@ -46,8 +48,6 @@ namespace DanceLab.Player
         int PauseCameraPagesCount();
         /// <summary>Индикатор страницы экрана положений (GameChrome).</summary>
         void SetPausePageIndicator(bool showForward, bool showBackward, double forwardProgress, double backwardProgress);
-        /// <summary>Переворот жестом на паузе (gestureInput.TurnPage: команда через общий вход, T111f3b3).</summary>
-        void TurnPausePage(int delta);
     }
 
     /// <summary>Листание у края (specs/player/layout-gesture.md, S148, S149, T110y2;
@@ -75,12 +75,12 @@ namespace DanceLab.Player
         /// T110y3a): каждый тик обновления жестов подаёт EdgePager курсор в долях ширины игровой
         /// площади (курсор ограничен пределами −0,1..1,1 ширины — для зоны от 1,03 этого хватает),
         /// покой руки (Pointing.Still последнего кадра основного контроллера жестов) и
-        /// доступность страниц; событие переворота зовёт preGame.TurnPage. На «Стиле», «Ракурсе»,
+        /// доступность страниц; событие переворота зовёт TurnPage — команда PageNext/PagePrev
+        /// через общий вход, как на паузе (T111f11b, S4). На «Стиле», «Ракурсе»,
         /// «Кто играет» индикатор — в PreGameChrome на высоте полосы; на «Записях», «Истории» и
         /// «Что потренировать» — на высоте ряда карточек (T110y3a); на паузе, когда открыт экран
-        /// положений (не «Ракурсы эталона»), — GameChrome.SetPausePageIndicator, событие зовёт
-        /// gestureInput.TurnPage (команда через общий вход, T111f3b3). На прочих экранах
-        /// индикатор скрыт.
+        /// положений (не «Ракурсы эталона»), — GameChrome.SetPausePageIndicator. На прочих
+        /// экранах индикатор скрыт.
         /// </summary>
         internal void UpdateEdgePager(PreGameScreen? screen)
         {
@@ -128,8 +128,8 @@ namespace DanceLab.Player
 
 
         /// <summary>Листание у края на паузе (S148, S149, T110y2): экран положений открыт —
-        /// EdgePager кормит gestureInput.TurnPage (команды PageNext/PagePrev через общий
-        /// вход, T111f3b3) и индикатор GameChrome; «Ракурсы эталона» и прочие экраны паузы
+        /// EdgePager кормит TurnPage (команды PageNext/PagePrev через общий вход, T111f11b)
+        /// и индикатор GameChrome; «Ракурсы эталона» и прочие экраны паузы
         /// не листаются. Чтение страницы и индикатора после листания — сразу в потоке
         /// интерфейса: команда исполняется синхронно.</summary>
         internal void UpdatePauseEdgePager()
@@ -164,11 +164,11 @@ namespace DanceLab.Player
                 canBackward);
             if (pageEvent == EdgePageEvent.Forward)
             {
-                host.TurnPausePage(1); // команда PageNext через общий вход (T111f3b3)
+                host.TurnPage(1); // команда PageNext через общий вход (T111f11b)
             }
             else if (pageEvent == EdgePageEvent.Backward)
             {
-                host.TurnPausePage(-1); // команда PagePrev через общий вход (T111f3b3)
+                host.TurnPage(-1); // команда PagePrev через общий вход (T111f11b)
             }
 
             host.SetPausePageIndicator(

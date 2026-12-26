@@ -1,14 +1,9 @@
-// T111f2b3 + T111f3b2: источник голоса (specs/player/architecture.md, Contract «Переходники:
-// один вход команд», правило про VoiceInput; specs/player/play-states.md, «Контракт» →
-// «Изменения существующего API», пункт VoiceInput): голосовые «да» (Yes → Confirm) и «нет»
-// (No → Cancel, S155) идут через единый вход и таблицу переходов — тот же путь, что кивок,
-// покачивание и кнопка «Нет» шапки. На ступени Play команды паузы и итогов («продолжить»,
-// «сначала», «старт», «к трекам», «ракурс N», «два/один ракурс», «дальше» и «назад» на экране
-// положений) решает таблица PlayCommandOf: переходник подаёт команду в общий вход с источником
-// Voice, куда идти — таблица. Голосовой «старт» на карточке записи тоже идёт таблицей:
-// команда Press цели Record:Start с источником Voice в единый вход (T111f4k3b). Голосовое
-// «назад» и остальные команды экранов до игры остаются прежним маршрутом окна (legacyRouter)
-// — до решения владельца (заметка под T111f2b2) и до T111f4.
+// T111f11b (specs/player/commands-change.md, S1 и S2): источник голоса не читает экран
+// и ступень окна: каждая фраза переводится одной таблицей соответствия Translate в одну
+// команду с источником Voice — путь решает таблица переходов. Команда, не подходящая
+// к экрану, ничего не делает (подходящей строки нет). Старый маршрут окна снят:
+// «назад», «стиль», фильтры, «тип N», «профиль», скорость, ракурс и листание до игры
+// идут тем же единым входом, что «да», «нет» и команды паузы.
 // Строку ввода «voice» с текстом фразы и действием пишет источник (принцип 3) — тот же текст,
 // что писало окно. В отладочном оформлении команд нет (К3), строка ввода есть. Проверки зовут
 // тот же путь, что событие голоса, открытым методом Command.
@@ -20,35 +15,23 @@ namespace DanceLab.Player
     using DanceLab.Core.Flow;
     using DanceLab.Voice;
 
-    /// <summary>Перевод голосовых фраз в команды: Yes → Confirm(Voice), No → Cancel(Voice)
-    /// (S155, T155); на ступени Play — команды паузы и итогов по таблице PlayCommandOf
-    /// (T111f3b2); на карточке записи «старт» — командой Press цели Record:Start
-    /// (T111f4k3b); для неперенесённых команд («назад», остальные экраны до игры) —
-    /// прежнему маршрутизатору окна.</summary>
+    /// <summary>Перевод голосовых фраз в команды одной таблицей соответствия (T111f11b,
+    /// specs/player/commands-change.md, S1 и S2): источник не читает экран и ступень окна,
+    /// каждая фраза переводится в одну команду независимо от экрана; источник всех команд —
+    /// Voice, куда идти — решает таблица переходов.</summary>
     internal sealed class VoiceInput : IDisposable
     {
         private readonly VoiceController? voice;
         private readonly UserInput input;
         private readonly SessionJournal? journal;
-        private readonly Action<VoiceCommand> legacyRouter;
-        private readonly Func<bool> onPlayStage;
-        private readonly Func<bool> onRecordCard;
         private bool disposed;
 
         /// <summary>Контроллер голоса допускает null: безоконные проверки подают команды
-        /// прямым вызовом Command; подписка ставится только на реальный контроллер.
-        /// onPlayStage — проверка окна «автомат на ступени Play» (T111f3b2): окно передаёт
-        /// () =&gt; stage == Stage.Play. onRecordCard — проверка окна «карточка записи»
-        /// (T111f4k3b): окно передаёт () =&gt; stage == Stage.PreGame &amp;&amp;
-        /// preGame.CurrentScreen == PreGameScreen.Record; null — карточки нет (проверки
-        /// источника без окна).</summary>
-        public VoiceInput(VoiceController? voice, UserInput input, SessionJournal? journal, Action<VoiceCommand> legacyRouter, Func<bool> onPlayStage, Func<bool>? onRecordCard = null)
+        /// прямым вызовом Command; подписка ставится только на реальный контроллер.</summary>
+        public VoiceInput(VoiceController? voice, UserInput input, SessionJournal? journal)
         {
             this.input = input ?? throw new ArgumentNullException(nameof(input));
             this.journal = journal;
-            this.legacyRouter = legacyRouter ?? throw new ArgumentNullException(nameof(legacyRouter));
-            this.onPlayStage = onPlayStage ?? throw new ArgumentNullException(nameof(onPlayStage));
-            this.onRecordCard = onRecordCard ?? (() => false);
             if (voice != null)
             {
                 this.voice = voice;
@@ -57,10 +40,8 @@ namespace DanceLab.Player
         }
 
         /// <summary>Голосовая команда (событие контроллера и путь проверок): строка ввода,
-        /// проверка режима оформления, «да» — Confirm(Voice) и «нет» — Cancel(Voice) в
-        /// единый вход (S155), на ступени Play — команда паузы и итогов по таблице
-        /// PlayCommandOf (T111f3b2), на карточке записи «старт» — Press цели Record:Start
-        /// (T111f4k3b), остальное — прежний маршрут окна.</summary>
+        /// проверка режима оформления, перевод фразы таблицей соответствия (T111f11b) и
+        /// подача команды в единый вход; перевода нет — команда ничего не делает.</summary>
         public void Command(VoiceCommand command)
         {
             journal?.Input("voice", "«" + command.Text + "»: " + command.Action); // фраза и действие команды (T110ad2, контракт «Ввод»)
@@ -69,77 +50,75 @@ namespace DanceLab.Player
                 return;
             }
 
-            if (command.Action == VoiceAction.Yes)
+            var flowCommand = Translate(command);
+            if (flowCommand.HasValue)
             {
-                input.Confirm(FlowSource.Voice); // «да» голосом — тот же Confirm, что кивок (S87, T111f2b3)
-                return;
+                input.Submit(flowCommand.Value); // куда идти — решает таблица переходов (T111f11b)
             }
-
-            if (command.Action == VoiceAction.No)
-            {
-                input.Cancel(FlowSource.Voice); // «нет» голосом — тот же Cancel, что покачивание и кнопка «Нет» (S155, T155)
-                return;
-            }
-
-            if (onPlayStage() && PlayCommandOf(command, out var flowCommand))
-            {
-                input.Submit(flowCommand); // команду ступени Play решает таблица: переходник только переводит фразу (T111f3b2)
-                return;
-            }
-
-            if (onRecordCard() && command.Action == VoiceAction.Start)
-            {
-                input.Submit(new FlowCommand(CommandKind.Press, Targets.RecordStart, FlowSource.Voice)); // «старт» на карточке — строка Press цели Record:Start, решает таблица (T111f4k3b)
-                return;
-            }
-
-            legacyRouter(command); // «назад» и остальные команды экранов до игры — прежний маршрут окна до T111f4
         }
 
-        /// <summary>Таблица голосовых команд ступени Play (T111f3b2, specs/player/play-states.md,
-        /// «Команды и события ступени Play» и «Таблица переходов ступени Play»): «продолжить» →
-        /// Resume, «сначала» → Restart, «старт» → Start, «к трекам» → ToTracks, «дальше» и «назад»
-        /// на экране положений → PageNext/PagePrev, «ракурс N» → Press: Camera:cNN, «два ракурса» →
-        /// Press: PauseViewsCount:2, «один ракурс» → Press: PauseViewsCount:1; источник каждой
-        /// команды — Voice. Команды без строк на ступени Play («назад», «стиль», фильтры,
-        /// «тип N», «профиль», «скорость») возвращают false — прежний маршрут окна.</summary>
-        internal static bool PlayCommandOf(VoiceCommand command, out FlowCommand flowCommand)
+        /// <summary>Таблица соответствия голосовых фраз и команд (T111f11b,
+        /// specs/player/commands-change.md, «Переходники»): «да» → Confirm, «нет» → Cancel,
+        /// «назад» → Back, «старт», «продолжить», «сначала», «к трекам», «дальше» и «назад»
+        /// экрана положений → одноимённый вид команды с пустой целью, «стиль N» →
+        /// Press: Record.Genre:&lt;код&gt; (код пуст — перевода нет), «все», «базовые»,
+        /// «продвинутые» → Press целей вкладок класса, «связка N» → Press:
+        /// Record.OpenType:&lt;номер&gt; (номера нет — перевода нет), «выбрать профиль» →
+        /// Press: Profile.Open, «медленнее», «быстрее», «обычная скорость» → Press целей
+        /// скорости, «ракурс N» → Press: Camera:cNN (номера нет — перевода нет),
+        /// «два/один ракурс» → Press: PauseViewsCount:2/1; остальные фразы (None и прочее)
+        /// перевода не имеют. Состояние окна таблица не читает.</summary>
+        internal static FlowCommand? Translate(VoiceCommand command)
         {
             switch (command.Action)
             {
+                case VoiceAction.Yes:
+                    return new FlowCommand(CommandKind.Confirm, null, FlowSource.Voice); // «да» голосом — тот же Confirm, что кивок (S87, T111f2b3)
+                case VoiceAction.No:
+                    return new FlowCommand(CommandKind.Cancel, null, FlowSource.Voice); // «нет» голосом — тот же Cancel, что покачивание (S155, T155)
+                case VoiceAction.Back:
+                    return new FlowCommand(CommandKind.Back, null, FlowSource.Voice); // «назад» — строка Back ведёт, куда ведёт кнопка (S1)
                 case VoiceAction.Resume:
-                    flowCommand = new FlowCommand(CommandKind.Resume, null, FlowSource.Voice);
-                    return true;
+                    return new FlowCommand(CommandKind.Resume, null, FlowSource.Voice);
                 case VoiceAction.Restart:
-                    flowCommand = new FlowCommand(CommandKind.Restart, null, FlowSource.Voice);
-                    return true;
+                    return new FlowCommand(CommandKind.Restart, null, FlowSource.Voice);
                 case VoiceAction.Start:
-                    flowCommand = new FlowCommand(CommandKind.Start, null, FlowSource.Voice);
-                    return true;
+                    return new FlowCommand(CommandKind.Start, null, FlowSource.Voice);
                 case VoiceAction.ToTracks:
-                    flowCommand = new FlowCommand(CommandKind.ToTracks, null, FlowSource.Voice);
-                    return true;
+                    return new FlowCommand(CommandKind.ToTracks, null, FlowSource.Voice);
                 case VoiceAction.PageNext:
-                    flowCommand = new FlowCommand(CommandKind.PageNext, null, FlowSource.Voice);
-                    return true;
+                    return new FlowCommand(CommandKind.PageNext, null, FlowSource.Voice); // «дальше» — листание командой (S2, S4)
                 case VoiceAction.PagePrev:
-                    flowCommand = new FlowCommand(CommandKind.PagePrev, null, FlowSource.Voice);
-                    return true;
+                    return new FlowCommand(CommandKind.PagePrev, null, FlowSource.Voice);
+                case VoiceAction.Style when !string.IsNullOrEmpty(command.GenreCode):
+                    return new FlowCommand(CommandKind.Press, Targets.RecordGenre(command.GenreCode!), FlowSource.Voice); // стиль голосом открывает его записи (S143)
+                case VoiceAction.FilterBasic:
+                    return new FlowCommand(CommandKind.Press, Targets.RecordClassBasic, FlowSource.Voice);
+                case VoiceAction.FilterAdvanced:
+                    return new FlowCommand(CommandKind.Press, Targets.RecordClassAdvanced, FlowSource.Voice);
+                case VoiceAction.FilterFull:
+                    return new FlowCommand(CommandKind.Press, Targets.RecordClassFull, FlowSource.Voice);
+                case VoiceAction.OpenType when command.TypeNumber != null:
+                    return new FlowCommand(CommandKind.Press, Targets.RecordOpenType(command.TypeNumber.Value), FlowSource.Voice); // «связка N» (S2)
+                case VoiceAction.Profile:
+                    return new FlowCommand(CommandKind.Press, Targets.ProfileOpen, FlowSource.Voice);
+                case VoiceAction.SpeedDown:
+                    return new FlowCommand(CommandKind.Press, Targets.SpeedDown, FlowSource.Voice);
+                case VoiceAction.SpeedUp:
+                    return new FlowCommand(CommandKind.Press, Targets.SpeedUp, FlowSource.Voice);
+                case VoiceAction.SpeedNormal:
+                    return new FlowCommand(CommandKind.Press, Targets.SpeedNormal, FlowSource.Voice);
                 case VoiceAction.ViewAngle when command.TypeNumber != null:
-                    flowCommand = new FlowCommand(
+                    return new FlowCommand(
                         CommandKind.Press,
                         Targets.Camera("c" + command.TypeNumber.Value.ToString("00", CultureInfo.InvariantCulture)),
                         FlowSource.Voice);
-                    return true;
                 case VoiceAction.ViewsTwo:
-                    flowCommand = new FlowCommand(CommandKind.Press, Targets.PauseViewsCount(2), FlowSource.Voice);
-                    return true;
+                    return new FlowCommand(CommandKind.Press, Targets.PauseViewsCount(2), FlowSource.Voice);
                 case VoiceAction.ViewsOne:
-                    flowCommand = new FlowCommand(CommandKind.Press, Targets.PauseViewsCount(1), FlowSource.Voice);
-                    return true;
+                    return new FlowCommand(CommandKind.Press, Targets.PauseViewsCount(1), FlowSource.Voice);
                 default:
-                    flowCommand = default;
-                    return false;
+                    return null; // None и прочее: перевода нет (T111f11b)
             }
         }
 

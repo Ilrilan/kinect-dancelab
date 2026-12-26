@@ -129,7 +129,7 @@ namespace DanceLab.Player
         internal void PickCardView(int number) => cardView.PickCardView(number);
         internal void SetViewsCount(int count) => cardView.SetViewsCount(count);
         internal void PickSecondView(int number) => cardView.PickSecondView(number);
-        internal void VoiceViewAngle(int number, bool onPause) => cardView.VoiceViewAngle(number, onPause);
+        internal void VoiceViewAngle(int number) => cardView.VoiceViewAngle(number);
 
         // --- Хост-шимы перенесённых тел (SwitchAngle, AngleAvailable, OnZoomChanged) ---
         private string? currentCamera { get => ring.CurrentCamera; set => ring.CurrentCamera = value; }

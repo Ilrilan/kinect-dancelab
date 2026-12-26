@@ -115,7 +115,7 @@ namespace DanceLab.Player
 
         internal static VoiceInput MakeVoiceInput(MainWindow window)
         {
-            return new VoiceInput(window.voice, window.userInput, window.journal, window.LegacyVoiceCommand, () => window.stage == Stage.Play, () => window.stage == Stage.PreGame && window.preGame.CurrentScreen == PreGameScreen.Record); // голос через общий вход: «да» — Confirm(Voice), команды ступени Play — по таблице PlayCommandOf (T111f3b2), «старт» на карточке записи — строкой Press цели Record:Start (T111f4k3b), «назад» и остальные экраны до игры — прежний маршрут окна (T111f2b3)
+            return new VoiceInput(window.voice, window.userInput, window.journal); // голос переводится одной таблицей соответствия, состояние окна источник не читает (T111f11b)
         }
 
         internal static void WireVoiceHandlers(MainWindow window)

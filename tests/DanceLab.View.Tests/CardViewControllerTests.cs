@@ -82,7 +82,7 @@ namespace DanceLab.View.Tests
         {
             var (host, _, preGame, controller, _) = Make();
 
-            controller.VoiceViewAngle(7, onPause: false);
+            controller.VoiceViewAngle(7);
 
             Assert.Equal("c07", host.ViewCamera); // выбор голосом запомнен
             Assert.Contains("SetViewCamera c07 9 False", preGame.Calls);

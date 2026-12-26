@@ -21,6 +21,10 @@
 // LegacyCameraRowBack снята).
 // T111f4: условие клетки «Ракурс ›» CameraSecondRowOpen — та же поверхность вида,
 // регистрация лямбдой рядом с читателем шага экрана (SubscribeRecordPreviewFlow).
+// T111f11b: голосовые команды «Записей» и карточки записи («связка N», скорость, ракурс,
+// число ракурсов) идут строками таблицы — регистрации действий здесь; условие
+// «связки N» RecordTypeAvailable читает вид и регистрируется в SubscribeRecordPreviewFlow.
+using System;
 using DanceLab.Core.Flow;
 
 namespace DanceLab.Player
@@ -58,6 +62,18 @@ namespace DanceLab.Player
         void SetGenre(string genreCode);
         void SetClass(bool advanced, bool full);
         void OpenSecondRow();
+        /// <summary>Голосовое «связка N» на «Записях» (T111f11b, S2): запись с номером
+        /// на открытой вкладке класса есть — открытие её карточки, записи нет — без действия.</summary>
+        void OpenRecordOfType(int number);
+        /// <summary>Голосовые «медленнее» и «быстрее» на карточке записи (T111f11b, S5):
+        /// одна ступень среди ступеней скорости, на краю — на месте.</summary>
+        void StepSpeed(int direction);
+        /// <summary>Голосовая «обычная скорость» и ступень строки Speed (T111f11b, S5):
+        /// значение скорости идёт в ползок отладочной панели.</summary>
+        void SetSpeed(double value);
+        /// <summary>Голосовой «ракурс N» на карточке записи (T111f11b, S2): выбор положения
+        /// на карточке (положение недоступно — без действия).</summary>
+        void CardViewAngle(int number);
         /// <summary>Back и Cancel на шагах «Ракурса» (T111f4c): путь берёт из step.To —
         /// Camera.Main закрывает ряд второго ракурса, экран тот же; Record — выход на
         /// карточку записи, тот же, что у вида; прежний шаг при необходимости в step.From,
@@ -95,6 +111,9 @@ namespace DanceLab.Player
             // условие клетки «Ракурс ›» (T111f4, правило связки): тот же признак вида, что
             // читает читатель шага экрана Camera, без нового члена IRecordFlowNode
             guards.Register(PreGameGuards.CameraSecondRowOpen, step => preGame.SecondRowOpen);
+            // условие «связки N» на «Записях» (T111f11a, T111f11b): условие читает вид,
+            // окно реализует явно рядом с CameraSecondRowOpen, без члена IRecordFlowNode
+            guards.Register(PreGameGuards.RecordTypeAvailable, step => preGame.RecordOfType(Targets.Number(step)) != null);
         }
 
         /// <summary>Тело команд Record.Open и Recommend.Open (регистрации RecordOpenPrefix
@@ -157,6 +176,13 @@ namespace DanceLab.Player
             actions.Register(Targets.ViewsCountPrefix, step => node.SetViewsCount(Targets.Number(step)));
             actions.Register(Targets.RecommendOpenPrefix, step => node.OpenRecordFromLibrary(Targets.AfterColon(step)));
             actions.Register(Targets.CameraRowBack, step => node.CameraRowBack(step)); // Back и Cancel шагов «Ракурса» (T111f4c)
+            actions.Register(Targets.RecordOpenTypePrefix, step => node.OpenRecordOfType(Targets.Number(step))); // голосовое «связка N» (T111f11b, S2)
+            actions.Register(Targets.SpeedDown, step => node.StepSpeed(-1)); // голос «медленнее» карточки записи (T111f11b, S5)
+            actions.Register(Targets.SpeedUp, step => node.StepSpeed(1)); // голос «быстрее» (T111f11b, S5)
+            actions.Register(Targets.SpeedNormal, step => node.SetSpeed(1.0)); // голос «обычная скорость» (T111f11b, S5)
+            actions.Register(Targets.SpeedPrefix, step => node.SetSpeed(Targets.SpeedValue(step))); // ступень скорости строкой таблицы (T111f11b)
+            actions.Register(Targets.RecordViewAngle, step => node.CardViewAngle(Targets.Number(step))); // голосовой «ракурс N» карточки (T111f11b)
+            actions.Register(Targets.RecordViewsCount, step => node.SetViewsCount(Targets.Number(step))); // «два/один ракурс» карточки (T111f11b)
         }
 
         // Явные реализации узла семейства Record (T111f5d2a3): переход к методам окна.
@@ -177,6 +203,56 @@ namespace DanceLab.Player
         void IRecordFlowNode.SetGenre(string genreCode) => preGame.SetGenre(genreCode); // полоса стилей: метод вида (PreGameChrome.Styles.cs)
         void IRecordFlowNode.SetClass(bool advanced, bool full) => preGame.SetClass(advanced, full); // вкладка класса: метод вида (PreGameChrome.Styles.cs)
         void IRecordFlowNode.OpenSecondRow() => preGame.OpenSecondRow(); // ряд второго ракурса: метод вида (PreGameChrome.Camera.cs)
+
+        /// <summary>Голосовое «связка N» (T111f11b, S2; тело прежнего LegacyVoiceCommand,
+        /// случай OpenType): запись с номером на вкладке есть — открытие её карточки.</summary>
+        void IRecordFlowNode.OpenRecordOfType(int number)
+        {
+            var entry = preGame.RecordOfType(number);
+            if (entry != null)
+            {
+                OpenRecord(entry.Seq);
+            }
+        }
+
+        /// <summary>Голосовые «медленнее» и «быстрее» (T111f11b, S5): тело прежнего
+        /// StepSpeedVoice — одна ступень среди ступеней GameChrome.SpeedSteps, direction −1
+        /// «медленнее» (ближайшая меньшая, не выше 0.5 — на месте), +1 «быстрее» (ближайшая
+        /// большая, не меньше 2 — на месте). Значение идёт в ползок скорости отладочной панели.</summary>
+        void IRecordFlowNode.StepSpeed(int direction)
+        {
+            const double tolerance = 0.01;
+            var target = speedFactor;
+            foreach (var (_, step) in GameChrome.SpeedSteps)
+            {
+                if (direction < 0
+                    && step < speedFactor - tolerance
+                    && (target == speedFactor || step > target))
+                {
+                    target = step; // ближайшая меньшая ступень
+                }
+
+                if (direction > 0
+                    && step > speedFactor + tolerance
+                    && (target == speedFactor || step < target))
+                {
+                    target = step; // ближайшая большая ступень
+                }
+            }
+
+            if (Math.Abs(target - speedFactor) > tolerance)
+            {
+                debugPanel.SpeedSlider.Value = target;
+            }
+        }
+
+        /// <summary>Голосовая «обычная скорость» и ступень строки Speed (T111f11b, S5):
+        /// значение скорости идёт в ползок отладочной панели.</summary>
+        void IRecordFlowNode.SetSpeed(double value) => debugPanel.SpeedSlider.Value = value;
+
+        /// <summary>Голосовой «ракурс N» карточки записи (T111f11b): выбор положения на
+        /// карточке; на паузе голосовой ракурс ведёт строка SwitchAngle таблицы.</summary>
+        void IRecordFlowNode.CardViewAngle(int number) => VoiceViewAngle(number);
 
         /// <summary>Back и Cancel на шагах «Ракурса» (T111f4c): путь по step.To, состояние
         /// автомата тело не читает. Camera.Main — закрыть ряд второго ракурса тем же методом

@@ -1,9 +1,9 @@
-// Features/VoiceGate.cs — голосовой канал: разрешение слушания по экранам до игры и паузе (S84),
-// индикатор голоса в шапке (S86), последняя фраза на паузе (S88), переключение клавишей V и
-// кнопкой микрофона (S90), голосовая команда в единый вход (S87, T111f2b3). Сущность вынесена
-// из MainWindow.Input.cs слово в слово (T111f8in2, specs/player/architecture.md,
-// принцип 11); состояние окна сущность читает через узкую поверхность IVoiceGateHost; старый
-// маршрут голосовых команд (LegacyVoiceCommand, StepSpeedVoice) остаётся в окне до T111f4k.
+// Features/VoiceGate.cs — голосовой канал: разрешение слушания по экранам до игры и паузе (S84,
+// T111f11b, S3), индикатор голоса в шапке (S86), последняя фраза на паузе (S88), переключение
+// клавишей V и кнопкой микрофона (S90), голосовая команда в единый вход (S87, T111f2b3).
+// Сущность вынесена из MainWindow.Input.cs слово в слово (T111f8in2,
+// specs/player/architecture.md, принцип 11); состояние окна сущность читает через узкую
+// поверхность IVoiceGateHost.
 using DanceLab.Core.Flow;
 using DanceLab.Voice;
 
@@ -19,9 +19,9 @@ namespace DanceLab.Player
         UiMode UiMode { get; }
         /// <summary>Ступень окна: меню до игры или пауза попытки.</summary>
         Stage Stage { get; }
-        /// <summary>Экран до игры: перечень экранов слушания.</summary>
+        /// <summary>Экран до игры: вход и главное меню исключены из слушания (S3, T111f11b).</summary>
         PreGameScreen CurrentScreen { get; }
-        /// <summary>Шаги-вопросы экрана: экран входа, сцены и настроек (T111f4b3); шаг читает реестр.</summary>
+        /// <summary>Шаги-вопросы экрана входа (T111f4b3, T111f11b); шаг читает реестр.</summary>
         bool VoiceQuestionStep(PreGameScreen screen);
         /// <summary>Попытка на паузе (S151).</summary>
         bool IsPaused { get; }
@@ -54,10 +54,10 @@ namespace DanceLab.Player
             this.host = host;
         }
 
-        /// <summary>Голос слушает в меню и на паузе (S84): экраны стиля, записей, карточки записи
-        /// и профиля, экраны-вопросы входа и сцены («да» и «нет», S87) либо пауза без отсчёта
-        /// и без итоговой карточки; шаги экранов-вопросов сцены и настроек перечисляет
-        /// VoiceQuestionStep (T111f4b3); индикатор показывает уровень и последнюю фразу.</summary>
+        /// <summary>Голос слушает в меню до игры и на паузе (S84, S3, T111f11b): на ступени
+        /// PreGame — все экраны, кроме входа (там только шаги-вопросы, VoiceQuestionStep) и
+        /// главного меню; на ступени Play — пауза без отсчёта и без итоговой карточки;
+        /// индикатор показывает уровень и последнюю фразу.</summary>
         internal void UpdateVoice()
         {
             if (host.VoiceFrozen)
@@ -67,11 +67,9 @@ namespace DanceLab.Player
 
             var allowed = host.UiMode == UiMode.Game
                 && (host.Stage == Stage.PreGame
-                    ? host.CurrentScreen == PreGameScreen.Records || host.CurrentScreen == PreGameScreen.Styles
-                        || host.CurrentScreen == PreGameScreen.Record
-                        || ProfilesLibrary.IsProfileScreen(host.CurrentScreen)
-                        || host.VoiceQuestionStep(PreGameScreen.Login) // экран входа: шаги-вопросы голоса (T111f4, поправка 25.12.2026 11:20)
-                        || host.VoiceQuestionStep(host.CurrentScreen) // шаги-вопросы сцены и настроек: перечень VoiceQuestionStep (T111f4b3)
+                    ? host.CurrentScreen != PreGameScreen.Menu
+                        && (host.CurrentScreen != PreGameScreen.Login
+                            || host.VoiceQuestionStep(PreGameScreen.Login)) // вход: только шаги-вопросы (S3, T111f11b)
                     : host.IsPaused && host.CountdownRemaining <= 0); // пауза и итоговая карточка (S151, T110y4)
             host.Voice.SetAllowed(allowed);
             if (host.Voice.Status == VoiceStatus.Listening)

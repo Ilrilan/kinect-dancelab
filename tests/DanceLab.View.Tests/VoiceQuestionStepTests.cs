@@ -1,7 +1,7 @@
-// T111f4b3: перечень шагов-вопросов голоса (specs/player/pregame-states.md,
-// «Механизм», пункт 7): без окна — истина построчно по перечню VoiceQuestionStep,
-// ложь для шага вне перечня и для чужого экрана. У настроек ложного шага нет:
-// любой шаг даёт истину (T111f4b3).
+// T111f11b (specs/player/commands-change.md, S3): перечень шагов-вопросов голоса остаётся
+// только для экрана входа: истина на восьми шагах со строками Confirm или Cancel таблицы
+// (Question, Duo, шесть шагов Done и TimedOut), ложь для прочих шагов входа и для всех
+// прочих экранов. Прежние ветки экранов сцены и настроек сняты.
 
 using DanceLab.Core.Flow;
 using DanceLab.Player;
@@ -9,40 +9,38 @@ using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Голос на экранах-вопросах по шагам (T111f4b3).</summary>
+    /// <summary>Голос на шагах-вопросах экрана входа (T111f4b3, T111f11b).</summary>
     public class VoiceQuestionStepTests
     {
-        /// <summary>Перечень истины: настройки (любой шаг); настройка сцены: Diagonal, Ready,
-        /// Retry, AccuracyLow, Done; быстрая проверка: NoScreen, Failed; параметры сцены: NoScene.</summary>
+        /// <summary>Истина: вход на шагах-вопросах — Question, Duo, Done.Known, Done.Suggest,
+        /// Done.None, TimedOut.Known, TimedOut.Suggest, TimedOut.None.</summary>
         [Theory]
-        [InlineData(PreGameScreen.Settings, "")]
-        [InlineData(PreGameScreen.Settings, "Hold")]
-        [InlineData(PreGameScreen.Settings, "Methods")]
-        [InlineData(PreGameScreen.SceneSetup, "Diagonal")]
-        [InlineData(PreGameScreen.SceneSetup, "Ready")]
-        [InlineData(PreGameScreen.SceneSetup, "Retry")]
-        [InlineData(PreGameScreen.SceneSetup, "AccuracyLow")]
-        [InlineData(PreGameScreen.SceneSetup, "Done")]
-        [InlineData(PreGameScreen.SceneCheck, "NoScreen")]
-        [InlineData(PreGameScreen.SceneCheck, "Failed")]
-        [InlineData(PreGameScreen.SceneParams, "NoScene")]
-        public void VoiceQuestionStep_True_OnQuestionSteps(PreGameScreen screen, string step)
+        [InlineData("Question")]
+        [InlineData("Duo")]
+        [InlineData("Done.Known")]
+        [InlineData("Done.Suggest")]
+        [InlineData("Done.None")]
+        [InlineData("TimedOut.Known")]
+        [InlineData("TimedOut.Suggest")]
+        [InlineData("TimedOut.None")]
+        public void VoiceQuestionStep_True_OnLoginQuestionSteps(string step)
         {
-            Assert.True(MainWindow.VoiceQuestionStep(screen, step));
+            Assert.True(MainWindow.VoiceQuestionStep(PreGameScreen.Login, step));
         }
 
-        /// <summary>Ложь: шаг вне перечня (у настроек такого шага нет) и чужой экран.</summary>
+        /// <summary>Ложь: шаг входа вне перечня и все прочие экраны на любом шаге.</summary>
         [Theory]
-        [InlineData(PreGameScreen.SceneSetup, "Place")]
-        [InlineData(PreGameScreen.SceneSetup, "")]
-        [InlineData(PreGameScreen.SceneCheck, "Point1")]
-        [InlineData(PreGameScreen.SceneCheck, "")]
-        [InlineData(PreGameScreen.SceneParams, "Diagonal")]
-        [InlineData(PreGameScreen.SceneParams, "")]
+        [InlineData(PreGameScreen.Login, "")]
+        [InlineData(PreGameScreen.Login, "Counting")]
+        [InlineData(PreGameScreen.Login, "NoSensor")]
+        [InlineData(PreGameScreen.Login, "Remeasure")]
         [InlineData(PreGameScreen.Menu, "")]
         [InlineData(PreGameScreen.Records, "")]
-        [InlineData(PreGameScreen.Login, "")]
-        public void VoiceQuestionStep_False_OutsideList(PreGameScreen screen, string step)
+        [InlineData(PreGameScreen.Settings, "")]
+        [InlineData(PreGameScreen.SceneSetup, "Diagonal")]
+        [InlineData(PreGameScreen.SceneCheck, "NoScreen")]
+        [InlineData(PreGameScreen.SceneParams, "NoScene")]
+        public void VoiceQuestionStep_False_OutsideLoginList(PreGameScreen screen, string step)
         {
             Assert.False(MainWindow.VoiceQuestionStep(screen, step));
         }

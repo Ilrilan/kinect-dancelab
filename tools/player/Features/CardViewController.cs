@@ -153,10 +153,10 @@ namespace DanceLab.Player
         }
 
 
-        /// <summary>Ракурс голосом (S93, specs/player/voice-menu.md, T108c): на карточке записи
-        /// запоминает выбор и обновляет подпись (положение недоступно — без действия), на паузе
-        /// переключает сразу тем же путём, что кнопка кольца (меню при этом закрывается).</summary>
-        internal void VoiceViewAngle(int number, bool onPause)
+        /// <summary>Ракурс голосом на карточке записи (S93, T108c, T111f11b): запоминает
+        /// выбор и обновляет подпись (положение недоступно — без действия); на паузе
+        /// голосовой ракурс ведёт строка SwitchAngle таблицы.</summary>
+        internal void VoiceViewAngle(int number)
         {
             if (number < 1 || number > 9)
             {
@@ -164,12 +164,6 @@ namespace DanceLab.Player
             }
 
             var cam = "c" + number.ToString("00", CultureInfo.InvariantCulture);
-            if (onPause)
-            {
-                switchAngle(cam); // недоступное положение SwitchAngle молча пропускает
-                return;
-            }
-
             var available = CardViewCameras();
             if (!available.Contains(number))
             {

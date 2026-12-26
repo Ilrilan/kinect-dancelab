@@ -28,6 +28,10 @@ namespace DanceLab.Player
             // экрану.
             window.actions.Register("HeaderBack", step => window.preGame.GoBack());
 
+            // листание экранов до игры (T111f11b, S4): строка PageNext/PagePrev ведёт
+            // командой, как листание у края на паузе; знак даёт вид команды
+            window.actions.Register(Targets.PreGamePage, step => window.preGame.TurnPage(step.Command.Kind == CommandKind.PageNext ? 1 : -1));
+
             // строки «нет» экранов (T111f2b2): действие строки; ответ головой, как и мышь,
             // идёт командами Confirm и Cancel по строкам шагов (T111f4k3a: перехват
             // «нет» экрана-вопроса в обёртке снят)

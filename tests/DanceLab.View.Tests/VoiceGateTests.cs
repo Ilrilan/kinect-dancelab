@@ -1,9 +1,11 @@
-// Тесты сущности VoiceGate (T111f8in2): разрешение голоса по экранам до игры видно через смену
-// статуса настоящего контроллера (Disabled становится NoModel без модели и устройства); заморозка
-// индикатора держит статус; на паузе последняя фраза идёт на пластину, до игры — нет; переключение
-// меняет включение, пишет строку ввода в настоящий журнал и ведёт микрофон общего входа; голос,
-// выключенный в настройках (S156), не переключается; команда уходит в единый вход. Контроллер и
-// журнал настоящие (без модели и устройства), окно не создаётся.
+// Тесты сущности VoiceGate (T111f8in2, T111f11b): разрешение голоса по экранам до игры видно
+// через смену статуса настоящего контроллера (Disabled становится NoModel без модели и
+// устройства): на ступени PreGame слушают все экраны, кроме входа вне шагов-вопросов и
+// главного меню (S3); заморозка индикатора держит статус; на паузе последняя фраза идёт на
+// пластину, до игры — нет; переключение меняет включение, пишет строку ввода в настоящий
+// журнал и ведёт микрофон общего входа; голос, выключенный в настройках (S156), не
+// переключается; команда уходит в единый вход. Контроллер и журнал настоящие (без модели
+// и устройства), окно не создаётся.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -50,12 +52,12 @@ namespace DanceLab.View.Tests
             public VoiceInput InputInstance = null!;
         }
 
-        private static (VoiceController Voice, VoiceInput Input) MakeVoiceInput(UiMode mode, List<VoiceCommand>? legacy)
+        private static (VoiceController Voice, VoiceInput Input) MakeVoiceInput(UiMode mode, List<FlowCommand>? sink)
         {
             var voice = new VoiceController("нет-такого-корня"); // модели и устройства нет: статус NoModel после первого разрешения
             var options = new InputOptions { Mode = mode };
-            var input = new UserInput(_ => { }, action => action(), options);
-            var voiceInput = new VoiceInput(null, input, null, command => legacy?.Add(command), () => false);
+            var input = new UserInput(command => sink?.Add(command), action => action(), options);
+            var voiceInput = new VoiceInput(null, input, null); // источник строится тремя аргументами (T111f11b)
             return (voice, voiceInput);
         }
 
@@ -84,6 +86,48 @@ namespace DanceLab.View.Tests
             var after = voice.Status;
             gate.UpdateVoice();
             Assert.Equal(after, voice.Status); // запрет не меняет состояние дальше
+        }
+
+        /// <summary>Слушание на ступени PreGame (S3, T111f11b): все экраны перечня
+        /// PreGameScreen разрешают, кроме входа (там только шаги-вопросы) и главного меню;
+        /// у входа прочий шаг — запрет, шаг-вопрос — разрешение.</summary>
+        [Fact]
+        public void PreGame_ListensOnAllScreensExceptLoginAndMenu()
+        {
+            foreach (PreGameScreen screen in Enum.GetValues(typeof(PreGameScreen)))
+            {
+                var (voice, input) = MakeVoiceInput(UiMode.Game, null);
+                var host = MakeHost(voice, input);
+                host.Screen = screen;
+                new VoiceGate(host).UpdateVoice();
+                Assert.Equal(screen == PreGameScreen.Login || screen == PreGameScreen.Menu, voice.Status == VoiceStatus.Disabled); // вход вне вопросов и меню не слушают (S3)
+            }
+
+            var (loginVoice, loginInput) = MakeVoiceInput(UiMode.Game, null);
+            var loginHost = MakeHost(loginVoice, loginInput);
+            loginHost.Screen = PreGameScreen.Login;
+            new VoiceGate(loginHost).UpdateVoice();
+            Assert.Equal(VoiceStatus.Disabled, loginVoice.Status); // прочий шаг входа: не слушают
+            loginHost.QuestionStep = true;
+            new VoiceGate(loginHost).UpdateVoice();
+            Assert.NotEqual(VoiceStatus.Disabled, loginVoice.Status); // шаг-вопрос входа: слушают
+        }
+
+        /// <summary>Слушание на ступени Play (S151, T110y4): пауза без отсчёта разрешает,
+        /// пауза с отсчётом запрещает — правило прежнее.</summary>
+        [Fact]
+        public void Play_PausesWithoutCountdown_Listen()
+        {
+            var (voice, input) = MakeVoiceInput(UiMode.Game, null);
+            var host = MakeHost(voice, input);
+            host.StageValue = Stage.Play;
+            host.Paused = true;
+            host.Countdown = 3;
+            new VoiceGate(host).UpdateVoice();
+            Assert.Equal(VoiceStatus.Disabled, voice.Status); // пауза с отсчётом: не слушают
+            host.Countdown = 0;
+            new VoiceGate(host).UpdateVoice();
+            Assert.NotEqual(VoiceStatus.Disabled, voice.Status); // пауза без отсчёта: слушают
         }
 
         /// <summary>Заморозка индикатора (S88): часы стоят, разрешение не подаётся — статус
@@ -168,21 +212,19 @@ namespace DanceLab.View.Tests
             Assert.True(host.MicrophoneValue);
         }
 
-        /// <summary>Команда уходит контроллеру единого входа (S87, T111f2b3): та же команда
-        /// доходит до прежнего маршрута окна (таблица ступени Play не на Play).</summary>
+        /// <summary>Команда уходит контроллеру единого входа (S87, T111f2b3, T111f11b):
+        /// фраза переводится таблицей соответствия и подаётся в раковину с источником Voice.</summary>
         [Fact]
         public void Command_GoesToVoiceInput()
         {
-            var legacy = new List<VoiceCommand>();
-            var (voice, input) = MakeVoiceInput(UiMode.Game, legacy);
+            var sink = new List<FlowCommand>();
+            var (voice, input) = MakeVoiceInput(UiMode.Game, sink);
             var host = MakeHost(voice, input);
-            var gate = new VoiceGate(host);
             var command = new VoiceCommand("стиль", 1.0, 0.0, VoiceAction.Style, "waltz", null);
 
-            gate.OnVoiceCommand(command);
+            new VoiceGate(host).OnVoiceCommand(command);
 
-            var routed = Assert.Single(legacy);
-            Assert.Same(command, routed);
+            Assert.Equal(VoiceInput.Translate(command)!.Value, Assert.Single(sink)); // перевод таблицей и подача (T111f11b)
         }
 
         /// <summary>Хост с настоящим журналом: журнал общий с окном, заглушка остальных членов.</summary>

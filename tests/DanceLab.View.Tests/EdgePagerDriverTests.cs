@@ -1,8 +1,10 @@
-// Тесты сущности EdgePagerDriver (T111f8in1): подача EdgePager у края листаемых экранов до
-// игры и экрана положений на паузе — курсор, удержанный у края листаемого экрана, переворачивает
-// страницу, у нелистаемого не трогает, недоступная страница не листается, гистерезис экрана
-// положений снимает недодержанный прогресс один раз при входе и выходе. Хост — записывающая
-// заглушка IEdgePagerHost, окно не создаётся.
+// Тесты сущности EdgePagerDriver (T111f8in1, T111f11b): подача EdgePager у края листаемых
+// экранов до игры и экрана положений на паузе — курсор, удержанный у края листаемого экрана,
+// переворачивает страницу, у нелистаемого не трогает, недоступная страница не листается,
+// гистерезис экрана положений снимает недодержанный прогресс один раз при входе и выходе.
+// Листание — одна операция TurnPage: до игры и на паузе переворот идёт командой через общий
+// вход и попадает в записи одного члена заглушки. Хост — записывающая заглушка
+// IEdgePagerHost, окно не создаётся.
 
 using System.Collections.Generic;
 using DanceLab.Core.Flow;
@@ -30,8 +32,7 @@ namespace DanceLab.View.Tests
             public bool ViewsOpen;
             public int CameraPage = 0;
             public int CameraPages = 3;
-            public readonly List<int> Turned = new List<int>();       // preGame.TurnPage
-            public readonly List<int> PauseTurned = new List<int>();  // gestureInput.TurnPage
+            public readonly List<int> Turned = new List<int>();       // TurnPage: до игры и на паузе листание — одна операция (T111f11b)
             public (bool Forward, bool Backward, double ForwardProgress, double BackwardProgress)? Indicator;
             public (bool Forward, bool Backward, double ForwardProgress, double BackwardProgress)? PauseIndicator;
 
@@ -52,7 +53,6 @@ namespace DanceLab.View.Tests
             int IEdgePagerHost.PauseCameraPagesCount() => CameraPages;
             void IEdgePagerHost.SetPausePageIndicator(bool forward, bool backward, double forwardProgress, double backwardProgress)
                 => PauseIndicator = (forward, backward, forwardProgress, backwardProgress);
-            void IEdgePagerHost.TurnPausePage(int delta) => PauseTurned.Add(delta);
 
             /// <summary>Указывающая рука в покое (PointingState.Still), как последний кадр контроллера.</summary>
             internal static PointingState Still(PointingHand hand) =>
@@ -133,9 +133,10 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>На экране положений паузы (S148) курсор у правого края переворачивает
-        /// страницу жестом: событие зовёт gestureInput.TurnPage (команда через общий вход).</summary>
+        /// страницу жестом: событие зовёт тот же член TurnPage, что и до игры — листание
+        /// одна операция, команда через общий вход (T111f11b).</summary>
         [Fact]
-        public void PauseCameraList_CursorAtRightEdge_TurnsPausePage()
+        public void PauseCameraList_CursorAtRightEdge_TurnsPage()
         {
             var (host, driver) = Create(holdSec: 0.5, edgeZone: 0.03);
             host.CameraOpen = true;
@@ -146,8 +147,35 @@ namespace DanceLab.View.Tests
                 TickPause(host, driver);
             }
 
-            Assert.Empty(host.Turned); // переворот экранов до игры не зовётся на паузе
-            Assert.Equal(new[] { 1 }, host.PauseTurned);
+            Assert.Equal(new[] { 1 }, host.Turned); // на паузе переворот в тех же записях члена
+        }
+
+        /// <summary>Листание назад (T111f11b): курсор у левого края на экране до игры и на
+        /// экране положений паузы даёт −1 в записях того же члена TurnPage.</summary>
+        [Fact]
+        public void CursorHeldAtLeftEdge_TurnsBackward_OnPreGameAndPause()
+        {
+            var (host, driver) = Create(holdSec: 0.4, edgeZone: 0.03);
+            host.CursorX = -50.0; // доля −0.05: в зоне за левым краем (< −0.03)
+            for (var i = 0; i < 12; i++)
+            {
+                TickPreGame(host, driver);
+            }
+
+            Assert.Empty(host.Turned); // 11/30 меньше 0.4: удержание не дошло до конца
+            TickPreGame(host, driver);
+            Assert.Equal(new[] { -1 }, host.Turned); // экран до игры: переворот назад
+
+            host.Turned.Clear();
+            host.CameraOpen = true;
+            host.ViewsOpen = false;
+            host.CameraPage = 1; // страница не первая: назад листать можно
+            for (var i = 0; i < 16; i++)
+            {
+                TickPause(host, driver);
+            }
+
+            Assert.Equal(new[] { -1 }, host.Turned); // экран положений паузы: тот же член, знак −1
         }
 
         /// <summary>Гистерезис экрана положений (T110y2f): вход и выход со экрана снимают

@@ -152,32 +152,11 @@ namespace DanceLab.Player
             => voiceGate.ToggleVoice();
 
 
-        /// <summary>Голосовая команда вызывает то же действие, что и кнопка текущего экрана (S87): переходник к VoiceGate (T111f8in2); тело в WindowVoiceRoute (T111f8in3).</summary>
-        internal void OnVoiceCommand(VoiceCommand command) // internal: Regression/PreGameSceneCheckRegression (К16-e); тело в WindowVoiceRoute (T111f8in3)
-            => WindowVoiceRoute.OnVoiceCommand(this, command);
-
-
-        /// <summary>Временный маршрут голосовых действий, ещё не перенесённых в таблицу
-        /// (T111f3, T111f5c): голосовое «назад» остаётся здесь до решения владельца (заметка
-        /// в спеке под T111f2b2), команды экранов до игры — до T111f4; команды ступени Play
-        /// («продолжить», «сначала», «старт», «к трекам», «ракурс N», «два/один ракурс»,
-        /// «дальше» и «назад» на экране положений) переводит VoiceInput по таблице
-        /// PlayCommandOf (T111f3b2). «Нет» ушёл в таблицу как Cancel(Voice) (S155, T155).
-        /// «Старт» на карточке записи ушёл в таблицу как Press цели Record:Start — решает
-        /// VoiceInput (T111f4k3b). Строку ввода «voice» и проверку режима оформления
-        /// делает источник (VoiceInput).
-        /// Дальше — прежний OnVoiceCommand без первой строки, без проверки оформления и без
-        /// случаев Yes, No и команд ступени Play: всё в том же порядке. Тело в WindowVoiceRoute (T111f8in3).</summary>
-        internal void LegacyVoiceCommand(VoiceCommand command) // internal: WindowCommandInput (T111f8mw2); тело в WindowVoiceRoute (T111f8in3)
-            => WindowVoiceRoute.LegacyVoiceCommand(this, command);
-
-
-        /// <summary>Скорость голосом на карточке записи (S92, T93): одна ступень среди ступеней
-        /// GameChrome.SpeedSteps — direction −1 «медленнее» (ближайшая меньшая, не выше 0.5 — на месте),
-        /// +1 «быстрее» (ближайшая большая, не меньше 2 — на месте). Значение идёт через speedSlider,
-        /// как от кнопок игрового экрана. Тело в WindowVoiceRoute (T111f8in3).</summary>
-        private void StepSpeedVoice(int direction)
-            => WindowVoiceRoute.StepSpeedVoice(this, direction);
+        /// <summary>Голосовая команда идёт в общий вход через источник голоса (S87,
+        /// T111f11b): переходник к VoiceGate (T111f8in2); путь решает таблица переходов —
+        /// VoiceInput переводит фразу таблицей соответствия.</summary>
+        internal void OnVoiceCommand(VoiceCommand command) // internal: Regression/PreGameSceneCheckRegression (К16-e)
+            => voiceGate.OnVoiceCommand(command);
 
 
         /// <summary>Экран сцены для курсора жеста (S115, S120): переходник к GesturePlaneResolver (T111f8in1).</summary>

@@ -54,7 +54,7 @@ namespace DanceLab.Player
         internal void OnZoomChanged() => viewsFeature.OnZoomChanged(); // internal: WindowChromeSetup (T111f8mw3)
         internal void UpdateCardViewCamera() => viewsFeature.UpdateCardViewCamera(); // internal: InputWindowHost (T111f8in4)
         internal string AngleButtonLabel(string cam) => viewsFeature.AngleButtonLabel(cam); // internal: InputWindowHost (T111f8in4)
-        internal void VoiceViewAngle(int number, bool onPause) => viewsFeature.VoiceViewAngle(number, onPause); // internal: WindowVoiceRoute (T111f8in3)
+        internal void VoiceViewAngle(int number) => viewsFeature.VoiceViewAngle(number); // internal: MainWindow.Flow.Record.cs (T111f11b)
 
         // --- IViewsHost: окно отдаёт фиче общее состояние и члены вне области; явная
         // реализация — поля окна остаются закрытыми ---

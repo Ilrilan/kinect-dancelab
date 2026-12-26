@@ -27,6 +27,10 @@ namespace DanceLab.View.Tests
         public void SetGenre(string genreCode) => Note("SetGenre:" + genreCode); // T111f5d2z1
         public void SetClass(bool advanced, bool full) => Note("SetClass:" + advanced + full);
         public void OpenSecondRow() => Note("OpenSecondRow");
+        public void OpenRecordOfType(int number) => Note("OpenRecordOfType:" + number); // T111f11b
+        public void StepSpeed(int direction) => Note("StepSpeed:" + direction); // T111f11b
+        public void SetSpeed(double value) => Note("SetSpeed:" + value.ToString(System.Globalization.CultureInfo.InvariantCulture)); // T111f11b
+        public void CardViewAngle(int number) => Note("CardViewAngle:" + number); // T111f11b
         public void CameraRowBack(FlowStep step) => Note("CameraRowBack:" + step.To.Name); // T111f4c
     }
 }

@@ -1,13 +1,12 @@
-// T111f3b2: безоконная проверка голосовых команд ступени Play (specs/player/play-states.md,
-// «Контракт» → «Изменения существующего API», пункт VoiceInput): на ступени Play «продолжить»,
-// «сначала», «старт», «к трекам» и «дальше» подают в раковину одноимённые команды с источником
-// Voice, «ракурс N» — Press с целью Camera:cNN, «два/один ракурс» — Press с целью
-// PauseViewsCount:2/1, прежний маршрут окна при них не зовётся. Вне ступени Play те же команды
-// уходят прежнему маршруту окна, в раковину ничего не идёт; «назад» и на ступени Play уходит
-// прежнему маршруту; в отладочном оформлении ни команд, ни маршрута, строка ввода есть.
-// Контроллер голоса не нужен: команды подаются прямым вызовом Command (конструктор принимает
-// VoiceController?). Журнал — SessionJournal.Start во временном каталоге. Окно не создаётся
-// (WPF-элементов нет).
+// T111f11b (specs/player/commands-change.md, «Переходники», S2): безоконная проверка
+// команд паузы и итогов источника голоса: «продолжить», «сначала», «старт», «к трекам»,
+// «дальше» и «назад» подают в раковину одноимённые команды с источником Voice, «ракурс N» —
+// Press с целью Camera:cNN, «два/один ракурс» — Press с целью PauseViewsCount:2/1. Источник
+// ступень окна не читает: «старт» и листание подаются и вне ступени Play теми же видами —
+// путь решает таблица переходов, команда, не подходящая к экрану, ничего не делает.
+// В отладочном оформлении команд нет (К3), строка ввода есть. Контроллер голоса не нужен:
+// команды подаются прямым вызовом Command (конструктор принимает VoiceController?).
+// Журнал — SessionJournal.Start во временном каталоге. Окно не создаётся (WPF-элементов нет).
 
 using System;
 using System.Collections.Generic;
@@ -21,7 +20,7 @@ using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Голосовые команды ступени Play (T111f3b2), без окна и без контроллера.</summary>
+    /// <summary>Голосовые команды паузы и итогов (T111f3b2, T111f11b), без окна и без контроллера.</summary>
     public class VoiceInputPlayTests : IDisposable
     {
         private readonly string root;
@@ -44,29 +43,28 @@ namespace DanceLab.View.Tests
             }
         }
 
-        /// <summary>Раковина-сборщик, маршрут-записыватель, проверка ступени Play — аргумент
-        /// onPlay; журнал во временном каталоге, контроллер голоса null — проверки зовут
-        /// Command напрямую.</summary>
-        private (VoiceInput Source, List<FlowCommand> Commands, List<VoiceCommand> Routed, SessionJournal Journal) Setup(
-            UiMode mode, bool onPlay)
+        /// <summary>Раковина-сборщик и журнал во временном каталоге; контроллер голоса null —
+        /// проверки зовут Command напрямую. Источник строится тремя аргументами: ступень окна
+        /// источнику больше не передаётся (T111f11b).</summary>
+        private (VoiceInput Source, List<FlowCommand> Commands, SessionJournal Journal) Setup(UiMode mode)
         {
             var commands = new List<FlowCommand>();
-            var routed = new List<VoiceCommand>();
             var journal = SessionJournal.Start(root, string.Empty)!;
             var input = new UserInput(
                 commands.Add,
                 action => action(), // маршалер «исполнить сразу»: источник и раковина в одном потоке
                 new InputOptions { Mode = mode });
-            var source = new VoiceInput(null, input, journal, routed.Add, () => onPlay);
-            return (source, commands, routed, journal);
+            var source = new VoiceInput(null, input, journal);
+            return (source, commands, journal);
         }
 
-        /// <summary>(а) На ступени Play «продолжить», «сначала», «старт», «к трекам» и
-        /// «дальше» подают одноимённые команды с источником Voice; маршрут не зван.</summary>
+        /// <summary>(а) Команды паузы и итогов идут в раковину с источником Voice теми же
+        /// видами и целями, что раньше: «продолжить», «сначала», «старт», «к трекам»,
+        /// «дальше» и «назад» экрана положений.</summary>
         [Fact]
-        public void PlayStage_PauseAndFinalCommands_GoToSinkWithVoiceSource()
+        public void PauseAndFinalCommands_GoToSinkWithVoiceSource()
         {
-            var (source, commands, routed, journal) = Setup(UiMode.Game, onPlay: true);
+            var (source, commands, journal) = Setup(UiMode.Game);
             var expected = new List<(VoiceCommand Command, CommandKind Kind, string? Target)>
             {
                 (new VoiceCommand("продолжить", 1.0, 0.0, VoiceAction.Resume, null, null), CommandKind.Resume, null),
@@ -74,6 +72,7 @@ namespace DanceLab.View.Tests
                 (new VoiceCommand("старт", 1.0, 0.0, VoiceAction.Start, null, null), CommandKind.Start, null),
                 (new VoiceCommand("к трекам", 1.0, 0.0, VoiceAction.ToTracks, null, null), CommandKind.ToTracks, null),
                 (new VoiceCommand("дальше", 1.0, 0.0, VoiceAction.PageNext, null, null), CommandKind.PageNext, null),
+                (new VoiceCommand("назад по страницам", 1.0, 0.0, VoiceAction.PagePrev, null, null), CommandKind.PagePrev, null),
             };
 
             foreach (var (command, _, _) in expected)
@@ -89,16 +88,15 @@ namespace DanceLab.View.Tests
                 Assert.Equal(FlowSource.Voice, commands[i].Source);
             }
 
-            Assert.Empty(routed); // команды ступени Play прежний маршрут не трогают
             journal.Dispose();
         }
 
         /// <summary>(б) «Ракурс 3» — Press с целью Camera:c03, «два ракурса» — Press
         /// PauseViewsCount:2, «один ракурс» — Press PauseViewsCount:1; источник Voice.</summary>
         [Fact]
-        public void PlayStage_AngleAndViewsCounts_GoToPressWithTarget()
+        public void AngleAndViewsCounts_GoToPressWithTarget()
         {
-            var (source, commands, routed, journal) = Setup(UiMode.Game, onPlay: true);
+            var (source, commands, journal) = Setup(UiMode.Game);
 
             source.Command(new VoiceCommand("ракурс 3", 1.0, 0.0, VoiceAction.ViewAngle, null, 3));
             source.Command(new VoiceCommand("два ракурса", 1.0, 0.0, VoiceAction.ViewsTwo, null, null));
@@ -109,59 +107,38 @@ namespace DanceLab.View.Tests
                 commands.Select(c => c.TargetId).ToArray());
             Assert.All(commands, c => Assert.Equal(CommandKind.Press, c.Kind));
             Assert.All(commands, c => Assert.Equal(FlowSource.Voice, c.Source));
-            Assert.Empty(routed);
             journal.Dispose();
         }
 
-        /// <summary>(в) Вне ступени Play те же команды уходят прежнему маршруту,
-        /// в раковину ничего не идёт.</summary>
+        /// <summary>(в) Ступень окна источником не читается (T111f11b): «старт» и листание
+        /// подаются и вне ступени Play видами Start и PageNext/PagePrev — путь решает
+        /// таблица переходов.</summary>
         [Fact]
-        public void OutsidePlayStage_SameCommands_Routed_SinkEmpty()
+        public void OutsidePlayStage_StartAndPaging_SubmittedWithSameKinds()
         {
-            var (source, commands, routed, journal) = Setup(UiMode.Game, onPlay: false);
+            var (source, commands, journal) = Setup(UiMode.Game);
 
-            source.Command(new VoiceCommand("продолжить", 1.0, 0.0, VoiceAction.Resume, null, null));
-            source.Command(new VoiceCommand("сначала", 1.0, 0.0, VoiceAction.Restart, null, null));
             source.Command(new VoiceCommand("старт", 1.0, 0.0, VoiceAction.Start, null, null));
-            source.Command(new VoiceCommand("к трекам", 1.0, 0.0, VoiceAction.ToTracks, null, null));
             source.Command(new VoiceCommand("дальше", 1.0, 0.0, VoiceAction.PageNext, null, null));
-            source.Command(new VoiceCommand("ракурс 3", 1.0, 0.0, VoiceAction.ViewAngle, null, 3));
-            source.Command(new VoiceCommand("два ракурса", 1.0, 0.0, VoiceAction.ViewsTwo, null, null));
-            source.Command(new VoiceCommand("один ракурс", 1.0, 0.0, VoiceAction.ViewsOne, null, null));
+            source.Command(new VoiceCommand("назад по страницам", 1.0, 0.0, VoiceAction.PagePrev, null, null));
 
-            Assert.Empty(commands); // вне ступени Play раковина пуста (T111f3b2)
             Assert.Equal(
-                new VoiceAction[] { VoiceAction.Resume, VoiceAction.Restart, VoiceAction.Start, VoiceAction.ToTracks, VoiceAction.PageNext, VoiceAction.ViewAngle, VoiceAction.ViewsTwo, VoiceAction.ViewsOne },
-                routed.Select(c => c.Action).ToArray());
+                new[] { CommandKind.Start, CommandKind.PageNext, CommandKind.PagePrev },
+                commands.Select(c => c.Kind).ToArray());
+            Assert.All(commands, c => Assert.Null(c.TargetId));
+            Assert.All(commands, c => Assert.Equal(FlowSource.Voice, c.Source));
             journal.Dispose();
         }
 
-        /// <summary>(г) «Назад» и на ступени Play уходит прежнему маршруту (до решения
-        /// владельца, заметка под T111f2b2); в раковину ничего не идёт.</summary>
+        /// <summary>(г) Отладочное оформление: команд нет (К3), строка ввода есть.</summary>
         [Fact]
-        public void PlayStage_Back_Routed()
+        public void DebugMode_NoCommands_InputLineWritten()
         {
-            var (source, commands, routed, journal) = Setup(UiMode.Game, onPlay: true);
-
-            source.Command(new VoiceCommand("назад", 1.0, 0.0, VoiceAction.Back, null, null));
-
-            Assert.Empty(commands);
-            Assert.Single(routed);
-            Assert.Equal(VoiceAction.Back, routed[0].Action);
-            journal.Dispose();
-        }
-
-        /// <summary>(д) В отладочном оформлении команд нет (К3): ни раковины, ни маршрута,
-        /// строка ввода есть.</summary>
-        [Fact]
-        public void DebugMode_NoCommands_NoRouter_InputLineWritten()
-        {
-            var (source, commands, routed, journal) = Setup(UiMode.Debug, onPlay: true);
+            var (source, commands, journal) = Setup(UiMode.Debug);
 
             source.Command(new VoiceCommand("продолжить", 1.0, 0.0, VoiceAction.Resume, null, null));
 
             Assert.Empty(commands);
-            Assert.Empty(routed);
             var lines = ReadAll(journal.Path).Select(JournalLine.Parse).ToArray();
             Assert.Single(lines.Where(l => l.Kind == "input" && l.What == "voice"));
             journal.Dispose();
