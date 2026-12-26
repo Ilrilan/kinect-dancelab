@@ -44,17 +44,17 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void OnSpeedChanged_DefaultSliderValue_AppliesSpeedEverywhere()
+        public void SetSpeed_Value_AppliesSpeedEverywhere()
         {
             var (viewLog, gameLog, fallbackLog, speedText, attemptLog, mediaLog) = InSta((feature, view, game, host, attempt, media, history, views, login) =>
             {
-                feature.OnSpeedChanged();
+                feature.SetSpeed(1.5);
                 return (view.Log.ToArray(), game.Log.ToArray(), host.Fallback.Log.ToArray(), host.SpeedValueBlock.Text, attempt.Log.ToArray(), media.Log.ToArray());
             });
-            Assert.Equal("x1.0", speedText);
-            Assert.Contains("SetSpeed 1.0", gameLog); // игровой экран
-            Assert.Contains("SetSpeed 1.0", viewLog); // ряд «Скорость» карточки (S92, T93)
-            Assert.Contains("SetRate 1.0", fallbackLog); // коэффициент резервных часов (S17)
+            Assert.Equal("x1.5", speedText);
+            Assert.Contains("SetSpeed 1.5", gameLog); // игровой экран
+            Assert.Contains("SetSpeed 1.5", viewLog); // ряд «Скорость» карточки (S92, T93)
+            Assert.Contains("SetRate 1.5", fallbackLog); // коэффициент резервных часов (S17)
             Assert.Contains("RecomputeStopPoseIntervals", attemptLog); // порог интервалов позы (S102, поверхность хода танца)
             Assert.Contains("ApplySpeedSound", mediaLog); // подготовленный звук (T106b, поверхность носителей)
         }

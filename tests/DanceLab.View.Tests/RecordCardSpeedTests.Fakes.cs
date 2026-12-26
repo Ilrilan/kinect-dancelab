@@ -107,11 +107,17 @@ namespace DanceLab.View.Tests
             public bool MediaOkValue;
             public bool Media2OkValue;
             public DateTime RestartClockGuardUtcValue;
+            public int ShowSpeedCalls;
             public readonly StubClock Fallback = new StubClock();
             public readonly StubClock MusicTail = new StubClock();
 
             TextBlock IRecordCardHost.Status => StatusBlock;
-            TextBlock IRecordCardHost.SpeedValue => SpeedValueBlock;
+            public void ShowSpeed(double value, string text)
+            {
+                ShowSpeedCalls++;
+                SpeedSliderValue.Value = value;
+                SpeedValueBlock.Text = text;
+            }
             Options IRecordCardHost.Opts { get => new Options(); set { } }
             List<RecordEntry> IRecordCardHost.Catalog { get => CatalogValue; set => CatalogValue = value; }
             AttemptScorer? IRecordCardHost.Scorer { get => null; set { } }
@@ -138,7 +144,6 @@ namespace DanceLab.View.Tests
             bool IRecordCardHost.MusicEnded { get => MusicEndedValue; set => MusicEndedValue = value; }
             int IRecordCardHost.MediaGeneration { get => MediaGenerationValue; set => MediaGenerationValue = value; }
             double IRecordCardHost.LastVideoSeconds { get => 0; set { } }
-            Slider IRecordCardHost.SpeedSlider => SpeedSliderValue;
             MediaElement IRecordCardHost.Media => MediaValue;
             MediaElement IRecordCardHost.Media2 => Media2Value;
             MediaElement IRecordCardHost.SpeedMedia => new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };

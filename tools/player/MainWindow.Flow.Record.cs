@@ -69,7 +69,7 @@ namespace DanceLab.Player
         /// одна ступень среди ступеней скорости, на краю — на месте.</summary>
         void StepSpeed(int direction);
         /// <summary>Голосовая «обычная скорость» и ступень строки Speed (T111f11b, S5):
-        /// значение скорости идёт в ползок отладочной панели.</summary>
+        /// значение скорости идёт в метод SetSpeed фичи карточки записи (T111f12b).</summary>
         void SetSpeed(double value);
         /// <summary>Голосовой «ракурс N» на карточке записи (T111f11b, S2): выбор положения
         /// на карточке (положение недоступно — без действия).</summary>
@@ -217,7 +217,8 @@ namespace DanceLab.Player
         /// <summary>Голосовые «медленнее» и «быстрее» (T111f11b, S5): тело прежнего
         /// StepSpeedVoice — одна ступень среди ступеней GameChrome.SpeedSteps, direction −1
         /// «медленнее» (ближайшая меньшая, не выше 0.5 — на месте), +1 «быстрее» (ближайшая
-        /// большая, не меньше 2 — на месте). Значение идёт в ползок скорости отладочной панели.</summary>
+        /// большая, не меньше 2 — на месте). Значение идёт в метод SetSpeed фичи карточки
+        /// записи (T111f12b), записи в ползок нет.</summary>
         void IRecordFlowNode.StepSpeed(int direction)
         {
             const double tolerance = 0.01;
@@ -241,13 +242,14 @@ namespace DanceLab.Player
 
             if (Math.Abs(target - speedFactor) > tolerance)
             {
-                debugPanel.SpeedSlider.Value = target;
+                recordCard.SetSpeed(target);
             }
         }
 
         /// <summary>Голосовая «обычная скорость» и ступень строки Speed (T111f11b, S5):
-        /// значение скорости идёт в ползок отладочной панели.</summary>
-        void IRecordFlowNode.SetSpeed(double value) => debugPanel.SpeedSlider.Value = value;
+        /// значение скорости идёт в метод SetSpeed фичи карточки записи (T111f12b),
+        /// записи в ползок нет.</summary>
+        void IRecordFlowNode.SetSpeed(double value) => recordCard.SetSpeed(value);
 
         /// <summary>Голосовой «ракурс N» карточки записи (T111f11b): выбор положения на
         /// карточке; на паузе голосовой ракурс ведёт строка SwitchAngle таблицы.</summary>

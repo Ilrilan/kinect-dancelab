@@ -1,8 +1,11 @@
 // RecordCardSpeed.cs — смена скорости карточки записи (T111f8sl23, правило размеров файлов):
 // метод OnSpeedChanged переехал из RecordCardFeature.cs слово в слово, поведение не меняется.
-// RecordCardFeature.OnSpeedChanged остаётся обёрткой с прежним именем и сигнатурой — её зовёт
-// окно и таблица переходов. Члены окна фича читает через поверхность IRecordCardHost,
-// ход танца и носители — через Func (resolving в момент вызова, как в конструкторе фичи).
+// С T111f12b значение скорости приходит методом SetSpeed(значение) — единственный способ
+// смены у фичи; показ идёт операцией поверхности ShowSpeed (ползок и подпись отладочной
+// панели). Повторный вызов с тем же значением ничего не делает (идемпотентность гасит эхо:
+// показ записал значение в ползок, событие ползка снова зовёт метод). Члены окна фича читает
+// через поверхность IRecordCardHost, ход танца и носители — через Func (resolving в момент
+// вызова, как в конструкторе фичи).
 
 using System;
 using System.Collections.Generic;
@@ -60,11 +63,9 @@ namespace DanceLab.Player
         }
 
         // --- члены окна, чьи имена зовёт перенесённый код (через host) ---
-        private TextBlock speedValue => host.SpeedValue;
         private double speedFactor { get => host.SpeedFactor; set => host.SpeedFactor = value; }
         private int viewCount => host.ViewCount;
         private bool musicEnded { get => host.MusicEnded; set => host.MusicEnded = value; }
-        private Slider speedSlider => host.SpeedSlider;
         private MediaElement media => host.Media;
         private MediaElement media2 => host.Media2;
         private bool carrierHalted => Attempt.CarrierHalted; // данные носителя «стоит или идёт» у владельца — AttemptFeature (C1c-2), только чтение
@@ -74,10 +75,13 @@ namespace DanceLab.Player
         private void RecomputeStopPoseIntervals() => Attempt.RecomputeStopPoseIntervals();
         private void ApplySpeedSound() => Media.ApplySpeedSound();
 
-        /// <summary>Скорость (S17): SpeedRatio видео и коэффициент резервных часов, действует и во время воспроизведения.</summary>
-        internal void OnSpeedChanged()
+        /// <summary>Скорость (S17, T111f12b): единственный способ смены у фичи. Округление до
+        /// 0,1, зажим 0,2 … 2,0; при равном текущему значении сразу выход (идемпотентность
+        /// гасит эхо показа в ползок). Значение идёт в игроков, часы и подпись через
+        /// ShowSpeed поверхности окна.</summary>
+        internal void SetSpeed(double value)
         {
-            var v = Math.Round(speedSlider.Value, 1);
+            var v = Math.Round(value, 1);
             if (v < 0.2)
             {
                 v = 0.2;
@@ -88,8 +92,13 @@ namespace DanceLab.Player
                 v = 2.0;
             }
 
+            if (v == speedFactor)
+            {
+                return; // повторный вызов с тем же значением ничего не делает (эхо показа в ползок)
+            }
+
             speedFactor = v;
-            speedValue.Text = "x" + v.ToString("0.0", CultureInfo.InvariantCulture);
+            host.ShowSpeed(v, "x" + v.ToString("0.0", CultureInfo.InvariantCulture));
             game.SetSpeed(v);
             preGame.SetSpeed(v); // подсветка ряда «Скорость» на карточке записи следует за любой сменой (S92, T93)
             if (mediaOk)

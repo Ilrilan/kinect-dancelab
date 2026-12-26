@@ -36,11 +36,15 @@ namespace DanceLab.Player
         internal void BackToLibrary() => recordCard.BackToLibrary(); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
         internal void LoadRecord(string seq) => recordCard.LoadRecord(seq); // internal: Regression/UiStartGateRegression.cs, Regression/DuoPlayStartRegression, (T111f8sr)
         internal RecordEntry? TitleEntry(string seq) => recordCard.TitleEntry(seq); // internal: InputWindowHost (T111f8in4)
-        internal void OnSpeedChanged() => recordCard.OnSpeedChanged(); // internal: WindowChromeSetup (T111f8mw3)
+        internal void OnSpeedChanged() => recordCard.SetSpeed(debugPanel.SpeedSlider.Value); // вход ползка скорости отладочной панели, WindowChromeSetup (T111f8mw3); пересылка со значением придёт задачей T111f12d
 
         // --- IRecordCardHost: члены окна вне области, которые зовёт перенесённый код фичи ---
         TextBlock IRecordCardHost.Status => status;
-        TextBlock IRecordCardHost.SpeedValue => debugPanel.SpeedValue;
+        void IRecordCardHost.ShowSpeed(double value, string text)
+        {
+            debugPanel.SpeedSlider.Value = value;
+            debugPanel.SpeedValue.Text = text;
+        }
         Options IRecordCardHost.Opts { get => opts; set => opts = value; }
         List<RecordEntry> IRecordCardHost.Catalog { get => catalog; set => catalog = value; }
         AttemptScorer? IRecordCardHost.Scorer { get => scorer; set => scorer = value; }
@@ -67,7 +71,6 @@ namespace DanceLab.Player
         bool IRecordCardHost.MusicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
         int IRecordCardHost.MediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
         double IRecordCardHost.LastVideoSeconds { get => lastVideoSeconds; set => lastVideoSeconds = value; }
-        Slider IRecordCardHost.SpeedSlider => debugPanel.SpeedSlider;
         MediaElement IRecordCardHost.Media => media;
         MediaElement IRecordCardHost.Media2 => media2;
         MediaElement IRecordCardHost.SpeedMedia => speedMedia;

@@ -72,7 +72,11 @@ namespace DanceLab.View.Tests
         public IRecordCardDuoRun[] DuoPlayersValue = Array.Empty<IRecordCardDuoRun>();
 
         TextBlock IRecordCardHost.Status => StatusBlock;
-        TextBlock IRecordCardHost.SpeedValue => SpeedValueBlock;
+        public void ShowSpeed(double value, string text)
+        {
+            SpeedSliderValue.Value = value;
+            SpeedValueBlock.Text = text;
+        }
         Options IRecordCardHost.Opts { get => OptsValue; set { OptsValue = value; Log.Add("Opts=" + value.Seq); } }
         List<RecordEntry> IRecordCardHost.Catalog { get => CatalogValue; set => CatalogValue = value; }
         AttemptScorer? IRecordCardHost.Scorer { get => ScorerValue; set => ScorerValue = value; }
@@ -99,7 +103,6 @@ namespace DanceLab.View.Tests
         bool IRecordCardHost.MusicEnded { get => MusicEndedValue; set => MusicEndedValue = value; }
         int IRecordCardHost.MediaGeneration { get => MediaGenerationValue; set => MediaGenerationValue = value; }
         double IRecordCardHost.LastVideoSeconds { get => LastVideoSecondsValue; set => LastVideoSecondsValue = value; }
-        Slider IRecordCardHost.SpeedSlider => SpeedSliderValue;
         MediaElement IRecordCardHost.Media => MediaValue;
         MediaElement IRecordCardHost.Media2 => Media2Value;
         MediaElement IRecordCardHost.SpeedMedia => SpeedMediaValue;

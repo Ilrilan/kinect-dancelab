@@ -40,7 +40,10 @@ namespace DanceLab.Player
     {
         // показ
         System.Windows.Controls.TextBlock Status { get; }
-        System.Windows.Controls.TextBlock SpeedValue { get; }
+
+        /// <summary>Показ скорости (T111f12b): фича записывает значение в ползок скорости
+        /// и подпись отладочной панели.</summary>
+        void ShowSpeed(double value, string text);
 
         // состояние окна вне области, чьё значение даёт окно (инициализатор зависит от окна)
         Options Opts { get; set; }
@@ -69,7 +72,6 @@ namespace DanceLab.Player
         bool MusicEnded { get; set; }
         int MediaGeneration { get; set; }
         double LastVideoSeconds { get; set; }
-        Slider SpeedSlider { get; }
         MediaElement Media { get; }
         MediaElement Media2 { get; }
         MediaElement SpeedMedia { get; }

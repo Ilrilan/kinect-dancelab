@@ -206,8 +206,8 @@ namespace DanceLab.Player
         /// (зовут MainWindow.Card.cs и прежние тесты).</summary>
         internal static string GameTrackTitle(string seq, bool gameForm, RecordEntry? entry)
             => RecordCardTitles.GameTrackTitle(seq, gameForm, entry);
-        /// <summary>Скорость (S17) — сущность RecordCardSpeed (T111f8sl23): имя и сигнатура
-        /// прежние, тело в смене скорости.</summary>
-        internal void OnSpeedChanged() => speed.OnSpeedChanged();
+        /// <summary>Скорость (S17, T111f12b) — сущность RecordCardSpeed: единственный способ
+        /// смены значения, тело в смене скорости.</summary>
+        internal void SetSpeed(double value) => speed.SetSpeed(value);
     }
 }
