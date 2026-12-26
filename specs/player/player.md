@@ -423,44 +423,16 @@ public sealed class FramingPlan
 
 ```csharp
 internal enum UiMode { Debug, Game }
-
-internal sealed class GameChrome
-{
-    public GameChrome();
-    public FrameworkElement Top { get; }
-    public FrameworkElement Bottom { get; }
-    public FrameworkElement Overlay { get; }
-    public Panel CameraHost { get; }
-    public event EventHandler? PlayClick;
-    public event EventHandler? RestartClick;
-    public event EventHandler? AttemptClick;
-    public event EventHandler? CameraMenuClick;
-    public event EventHandler? DebugClick;
-    public event EventHandler? FinalRetryClick;
-    public event EventHandler? FinalCloseClick;
-    public event EventHandler<double>? SpeedSelected;   // 0.5, 1, 1.5, 2
-    public event EventHandler<double>? ZoomSelected;    // 1..3
-    public void SetTrack(string title);                 // «LO · базовый · mLO5»
-    public void SetCamera(string camera);               // «c05»
-    public void SetTime(double tSec, double durationSec);
-    public void SetScore(bool hasScore, double running01, double total01, int errors);
-    public void SetPlaying(bool playing);
-    public void SetPaused(bool paused);                // таблетка скрыта, пока показаны отсчёт или карточка результатов
-    public void SetSpeed(double speed);
-    public void SetZoom(double zoom);
-    public void ShowCountdown(int? seconds);            // null: скрыть
-    public void ShowFinal(string? title, string? bigText, string? stats); // null: скрыть
-    public void SetCameraMenu(bool open);
-    public void HideAllOverlays();
-}
 ```
+
+Игровой экран собирает частичный класс `GameChrome` (`tools/player/GameChrome.cs` и пять файлов `GameChrome.<Область>.cs`): верхняя и нижняя полосы, дорожка времени, ползок кадра, врата старта, отсчёт, карточка итогов, экраны ракурсов паузы, меню паузы. Состояние попытки показывается операциями (`SetTrack`, `SetTime`, `SetScore`, `ShowCountdown`, `ShowFinal`, `SetPaused`, `SetPauseMenu` и другими), контракт показа попытки в [play-states.md](play-states.md). Кнопки игрового экрана объявляют команды таблицы переходов, события нажатий сняты (T111f5d2p; ступени скорости: T111f11c). Событиями остались кнопка отладки, закрытие экранов ракурсов паузы и ползок кадра: `DebugClick`, `PauseScreensCloseClick`, `PauseViewsCloseClick`, `ZoomSelected`. Набросок сигнатуры класса от 21.11.2026 не поддерживался и убран 26.12.2026 (T111f11): состав класса показывает код и карта `knowledge/reference/player-architecture-map.md`.
 
 Окно (`MainWindow`, `Program.cs`):
 
 - Аргументы: `--ui debug|game` (умолчание debug); `--game-state play|pause|countdown|final|camera` задаёт состояние игрового экрана на снимке `--shot` (пауза, отсчёт с числом 3, карточка результатов попытки, открытое меню ракурса). Снимок берётся не раньше 0.6 секунды после применения состояния: слой должен успеть разложиться и доиграть анимацию, иначе на снимке его нет.
 - Переключение: кнопка «Игровой экран» в строке режима отладки, клавиша F4, шестерёнка игрового экрана.
 - `SetUiMode`. В «Игре»: панели отладки (`bars`) и подложка HUD сцены скрыты, `Top` и `Bottom` показаны; `views` получает поля 16, 8, 16, 8, у панелей видео и сцены зазор 6 между собой (скругление углов маской не применяется: видео MediaElement аппаратное и маску не уважает); кольцо камер перенесено в `CameraHost`; `GhostCanvas.ShowLabels = false`; окно переведено в режим «Игры», если была открыта «Сцена сенсора»; следящий кадр и кадр сцены сброшены (`follower.Reset`, `ghost.ResetFrame`). В «Отладке» всё возвращается на место. Видео, сенсор и состояние воспроизведения не трогаются.
-- События `GameChrome` вызывают те же методы, что кнопки отладки (`TogglePlay`, `RestartFromZero`, `StartAttempt`, `OnSpeedChanged`, `OnZoomChanged` через значения слайдеров).
+- Кнопки игрового экрана объявляют команды таблицы переходов (T111f5d2p; ступени скорости: T111f11c); событиями остались кнопка отладки, закрытие экранов ракурсов паузы и ползок кадра.
 - Тик: в «Игре» дополнительно обновляются время, оценка, воспроизведение, пауза, скорость и «Кадр» (каждый 6-й тик, вместе с HUD).
 - Отсчёт, карточка результатов и рестарт зеркалятся в `Overlay` теми же числами, что в отладке; выбор ракурса закрывает меню ракурса.
 - Тур (S34) всегда работает в отладке.
