@@ -1,7 +1,7 @@
 # Карта устройства игры: слои, классы, швы, константы, данные
 
-> Состояние кода: коммит `9a973473`. Таблицы собраны 26.12.2026 скриптом ведущего проекта прямо из кода; описания словами написаны ведущим по этим таблицам и по чтению кода.
-> Эта версия заменяет карту от 21.12.2026 (коммит c7795d9), которая описывала код до рефакторинга 22-26.12.2026: тогда в области карты было 107 файлов и 44 интерфейса, а класс окна насчитывал 11919 строк кода. Сейчас в области 603 файла и 87 интерфейсов, класс окна разрезан на части, и ни один файл игры не длиннее 200 строк кода.
+> Состояние кода: коммит `c335ffd4` (после изменения T111f11, команды через общий вход). Таблицы собраны 26.12.2026 скриптом ведущего проекта прямо из кода и сверены с новым прогоном того же скрипта после T111f11 (33 строки таблиц заменены, строка снятого класса убрана); описания словами написаны ведущим по этим таблицам и по чтению кода.
+> Эта версия заменяет карту от 21.12.2026 (коммит c7795d9), которая описывала код до рефакторинга 22-26.12.2026: тогда в области карты было 107 файлов и 44 интерфейса, а класс окна насчитывал 11919 строк кода. Сейчас в области 601 файл и 87 интерфейсов, класс окна разрезан на части, и ни один файл игры не длиннее 200 строк кода.
 > Мерка: [architecture.md](../../specs/player/architecture.md) (карта частей, правила зависимостей, принципы 1-13). Если карта и спека расходятся, верна спека: карта её объясняет, а не заменяет.
 
 ## Как читать
@@ -55,7 +55,7 @@
 - Фича соединяется с остальным тремя родами швов: поверхность окна (реализует окно), поверхность показа (реализует вид), поверхность действий (реализует сама фича). Всего интерфейсов 87: из них 38 поверхностей окна, 14 поверхностей действий, 14 поверхностей показа.
 - Числа, которые владелец будет подбирать, лежат в трёх местах: константы в коде (раздел 9), файл настройки `data/settings/tuning.json` (время удержания) и реестр оценок в спеке (`specs/estimates.md`).
 - Ядро `src/DanceLab.Core` не знает ни про окно, ни про WPF, ни про сенсор: чистые правила (жесты, ритуал, поза остановки, профили, сцена, каноническая поза, автомат).
-- Проверки: 3705 тестов без окна в четырёх проектах (Core 1087, Capture 93, Voice 23, View 2502) и прогоны с окном по шести наборам (экраны до танца, каталог, интерфейс, вдвоём, медиа, музыка).
+- Проверки: 3718 тестов без окна в четырёх проектах (Core 1094, Capture 93, Voice 23, View 2508) и прогоны с окном по шести наборам (экраны до танца, каталог, интерфейс, вдвоём, медиа, музыка).
 - Что осталось открытым: раздел 12.
 
 ## 1. Проекты и папки
@@ -84,7 +84,7 @@
 | `Features/` | 119 | фичи, их сущности, поверхности и держатели |
 | `Regression/` | 79 | проверки с окном по наборам |
 | `Attempt/` | 26 | сущности хода танца: воспроизведение, рестарт, поза остановки, ожидание позы, данные попытки |
-| `Startup/` | 19 | части окна: запуск, настройка, такты жестов, маршрут голоса |
+| `Startup/` | 18 | части окна: запуск, настройка, такты жестов |
 | `Shots/` | 11 | снимки состояний и тур по моментам |
 | `SceneSetup/` | 9 | сущности полной настройки сцены |
 | `Input/` | 8 | переходники: единый вход, жесты, голос, мышь, клавиатура |
@@ -101,14 +101,14 @@
 
 | Слой | Файлов | Строк кода | Что делает (по спеке) |
 | --- | --- | --- | --- |
-| Окно | 53 | 4306 | сборка частей и тики |
-| Виды | 169 | 14251 | раскладка, показ состояния, объявление команд элементов |
+| Окно | 52 | 4237 | сборка частей и тики |
+| Виды | 169 | 14209 | раскладка, показ состояния, объявление команд элементов |
 | Проверки и снимки | 104 | 11277 | автоматические прогоны с окном, снимки экранов, замеры без окна |
-| Переходники | 25 | 1467 | единственный вход команд, проведение команды, перевод сигналов источников |
-| Фичи | 164 | 11916 | состояние своей области и назначенные ей действия таблицы переходов |
+| Переходники | 24 | 1437 | единственный вход команд, проведение команды, перевод сигналов источников |
+| Фичи | 164 | 11908 | состояние своей области и назначенные ей действия таблицы переходов |
 | Устройства | 33 | 2533 | журнал, кадры сенсора, файлы, распознавание фраз, советчик |
 | Общие определения | 18 | 514 | перечисления и параметры, которые читают все слои |
-| Ядро: автомат | 37 | 2167 | таблица переходов и её применение к состоянию, без WPF |
+| Ядро: автомат | 37 | 2220 | таблица переходов и её применение к состоянию, без WPF |
 
 Схема. Слои и ссылки между ними. Стрелка «использует».
 
@@ -276,7 +276,7 @@ flowchart LR
 По шагам:
 
 1. Источник: жест (кивок, покачивание, удержание курсора на цели, вторая рука в сторону, нога), голосовая фраза, нажатие кнопки, клавиша или программа (регрессия, таймер отсчёта).
-2. Переходник переводит сырой сигнал в команду: `GestureInput`, `VoiceInput`, `PointerInput`, `KeyboardInput`. У каждого свой поставщик: жесты идут через владельца курсора `GestureController`, голос через `VoiceInput` и словарь фраз из библиотеки `DanceLab.Voice`.
+2. Переходник переводит сырой сигнал в команду: `GestureInput`, `VoiceInput`, `PointerInput`, `KeyboardInput`. У каждого свой поставщик: жесты идут через владельца курсора `GestureController`, голос через `VoiceInput` и словарь фраз из библиотеки `DanceLab.Voice` (переходник переводит фразу в команду одной таблицей соответствия и не читает состояние окна, T111f11b).
 3. Единый вход `UserInput`: принимает команду, при необходимости переносит выполнение в поток интерфейса.
 4. Проведение `FlowCoordinator`: читает состояние автомата, находит строку таблицы по состоянию и команде, проверяет условие строки (`FlowGuards`), переводит автомат (`FlowMachine`), выполняет действие (`FlowActions`) и пишет строку журнала `flow`.
 5. Действие принадлежит фиче: каждая фича регистрирует свои действия в `FlowActions` по именам из `PlayerFlow.Actions`.
@@ -294,16 +294,16 @@ flowchart LR
 | `FlowKey` | ключ строки: вид команды и цель (для нажатия) | |
 | `FlowEdge` | строка таблицы: условие, куда перейти, какое действие | |
 | `PlayerFlow` | сама таблица: собирается при первом обращении из строк экранов, пяти семейств строк до танца (`Record`, `Login`, `Profiles`, `Scene`, `Misc`) и строк ступени танца | 13 файлов `PlayerFlow.*.cs` |
-| `Targets` | идентификаторы целей (кнопок и элементов) | 131 имя, файлы `Targets*.cs` по пяти семействам |
+| `Targets` | идентификаторы целей (кнопок и элементов) | 144 имени (117 констант и 27 строителей), файлы `Targets*.cs` по пяти семействам |
 | `PlaySteps`, `PreGameSteps` | имена шагов танца и шагов экранов до танца | 11 и 5 семейств |
-| `PlayGuards`, `PreGameGuards` | имена условий строк | 12 и 46 |
+| `PlayGuards`, `PreGameGuards` | имена условий строк | 12 и 47 |
 | `RitualOutcomes` | исходы счёта ритуала | 6 |
 
 Файлы таблицы: `PlayerFlow.cs` (сборка), `PlayerFlow.Screens.cs` (возвраты между экранами), `PlayerFlow.PreGame.*.cs` (пять семейств строк до танца), `PlayerFlow.Play*.cs` (строки танца: старт, пауза, экраны паузы).
 
 Регистрации в игре: `Flow/FlowActions.cs` и `Flow/FlowGuards.cs` это словари «имя → функция», которые заполняют фичи; `Flow/PreGameStepReaders.cs` это словарь «экран → читатель шага», который заполняет окно (`MainWindow.Flow.*.cs`).
 
-Два места остались вне таблицы (мосты; открытый вопрос владельцу, раздел 12): признак «окно показывает экраны до танца или танец» пишет код входа напрямую (`Features/LoginEntryStep.cs:81`); голосовые команды экранов до танца и голосовое «назад» идут старым маршрутом окна (`Startup/WindowVoiceRoute.cs`).
+Одно место осталось вне таблицы (мост, до T111f5d): признак «окно показывает экраны до танца или танец» пишет код входа напрямую (`Features/LoginEntryStep.cs:81`). Голосовые команды с 26.12.2026 (T111f11) идут через общий вход: переходник `VoiceInput` переводит фразу в команду одной таблицей соответствия, не читая экран и ступень окна; прежний маршрут окна (`Startup/WindowVoiceRoute.cs`) снят. Служебные входы, оставшиеся прямыми (отладочная панель, клавиши оформления, ползок кадра и другие), перечислены в спеке [architecture.md](../../specs/player/architecture.md), раздел «Переходники».
 
 Схема. Путь команды: источник → переходник → единый вход → проведение → действие фичи → показ.
 
@@ -499,7 +499,7 @@ flowchart TB
 - `ViewsFeature` (ракурсы и виды; `MainWindow.Views.cs`). Кольцо ракурсов `AngleRing`, второй вид `SecondViewController`, выбор ракурса карточки `CardViewController`.
 - `HistoryFeature` (история и советы; `MainWindow.Advisor.cs`). История попыток профиля (`AttemptHistory` в ядре), варианты «Что потренировать» (`NextUpAdvisor`, правила в ядре `RecommendationRules`), совет локальной модели (`AdvisorClient`, `AdvisorServer`, `AdvisorHttp`).
 
-Рядом с фичами в папке `Features/` живут ещё: `UiModeSwitcher` (переключение игрового и отладочного оформления, клавиша F4 или шестерёнка), `SensorSessionController` (сеанс сенсора: старт, стоп, рестарт, строка состояния), `SessionRecorder` (запись сеанса кнопкой), `VoiceGate` (голосовая команда текущего экрана к кнопке с командой), `GestureTargetScanner`, `GesturePosePicker`, `GesturePlaneResolver` (цели жеста), `CarrierEvents` (события носителей), `ReplayClock` (часы записи), `WindowLoginState` и `WindowRitualState` (общее состояние входа).
+Рядом с фичами в папке `Features/` живут ещё: `UiModeSwitcher` (переключение игрового и отладочного оформления, клавиша F4 или шестерёнка), `SensorSessionController` (сеанс сенсора: старт, стоп, рестарт, строка состояния), `SessionRecorder` (запись сеанса кнопкой), `VoiceGate` (разрешение слушать микрофоном по ступени, экрану и паузе; маршрут команд больше не решает), `GestureTargetScanner`, `GesturePosePicker`, `GesturePlaneResolver` (цели жеста), `CarrierEvents` (события носителей), `ReplayClock` (часы записи), `WindowLoginState` и `WindowRitualState` (общее состояние входа).
 
 ## 6. Швы: кто через какой интерфейс к кому обращается
 
@@ -532,7 +532,7 @@ flowchart TB
 | `ILoginFlowNode` | прочий шов | 21 | `MainWindow` в `MainWindow.Flow.Login.cs` | нет | 2 |
 | `IMiscFlowNode` | прочий шов | 11 | `MainWindow` в `MainWindow.Flow.Misc.cs` | нет | 1 |
 | `IProfilesFlowNode` | прочий шов | 14 | `MainWindow` в `MainWindow.Flow.Profiles.cs` | нет | 1 |
-| `IRecordFlowNode` | прочий шов | 18 | `MainWindow` в `MainWindow.Flow.Record.cs` | нет | 1 |
+| `IRecordFlowNode` | прочий шов | 22 | `MainWindow` в `MainWindow.Flow.Record.cs` | нет | 1 |
 | `ISceneFlowNode` | прочий шов | 31 | `MainWindow` в `MainWindow.Flow.Scene.cs` | нет | 1 |
 | `IProfileContentHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 12 | `PreGameChrome` в `PreGameChrome.Profiles.cs` | `ProfileContentBuilder` | 1 |
 | `IProfileEditorEntryHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 10 | `PreGameChrome` в `PreGameChrome.Profiles.cs` | `ProfileEditorEntry` | 1 |
@@ -561,7 +561,7 @@ flowchart TB
 | `IDuoAnswersActions` | поверхность действий: чужие фичи зовут эту фичу | 6 | `LoginFeature` | `LoginDuoAnswers` | 2 |
 | `IDuoAttemptHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 11 | `MainWindow` в `MainWindow.Duo.cs` | `DuoAttemptRunner` | 1 |
 | `IDuoEntryHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 15 | `MainWindow` в `MainWindow.Duo.cs` | `DuoEntryOps` | 1 |
-| `IEdgePagerHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 16 | `InputWindowHost` | `EdgePagerDriver` | 1 |
+| `IEdgePagerHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 15 | `InputWindowHost` | `EdgePagerDriver` | 1 |
 | `IGesturePlaneHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 7 | `InputWindowHost` | `GesturePlaneResolver` | 1 |
 | `IGesturePoseHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 14 | `InputWindowHost` | `GesturePosePicker` | 1 |
 | `IGestureScanHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 10 | `InputWindowHost` | `GestureTargetScanner` | 1 |
@@ -657,22 +657,21 @@ flowchart TB
 
 Типы верхнего уровня по слоям. «Строк кода»: тело типа без вложенных типов. Описание: формулировка ведущего проекта или первое предложение комментария класса. Показаны типы от 15 строк кода; более мелкие перечислены именами.
 
-### Слой «Окно» (24 типов)
+### Слой «Окно» (23 типа)
 
 | Тип | Строк кода | Файл | Отвечивает за | Реализует | Кто использует |
 | --- | --- | --- | --- | --- | --- |
-| `MainWindow` | 2796 | `MainWindow.Advisor.cs` и ещё 37 | сборка частей: создаёт фичи, виды, устройства, вход; соединяет их; тики; реализует поверхности окон для фич и поверхность проверок | `IHistoryHost`, `ISensorSessionHost`, `ISessionRecorderHost`, `IRecordCardHost`, `IDuoAttemptHost`, `IDuoEntryHost` и ещё 21 | `CarrierWindowHost`, `InputWindowHost`, `Program`, `Regression/CaptureRunRegression`, `Regression/CatalogBrowseRegression`, `Regression/CatalogCameraRegression` и ещё 77 |
+| `MainWindow` | 2820 | `MainWindow.Advisor.cs` и ещё 37 | сборка частей: создаёт фичи, виды, устройства, вход; соединяет их; тики; реализует поверхности окон для фич и поверхность проверок | `IHistoryHost`, `ISensorSessionHost`, `ISessionRecorderHost`, `IRecordCardHost`, `IDuoAttemptHost`, `IDuoEntryHost` и ещё 21 | `CarrierWindowHost`, `InputWindowHost`, `Program`, `Regression/CaptureRunRegression`, `Regression/CatalogBrowseRegression`, `Regression/CatalogCameraRegression` и ещё 76 |
 | `StartupProfileShots` | 187 | `Startup/StartupProfileShots.cs` | Состояния снимков профилей, истории, сцены и сетки экранов. (из комментария класса) | нет | `Startup/WindowStartupGame` |
 | `WindowCommandInput` | 115 | `Startup/WindowCommandInput.cs` | Общий вход команд главного окна. (из комментария класса) | нет | `MainWindow` |
 | `Program` | 104 | `Program.cs` | точка входа приложения: разбор ключей запуска, создание окна, режимы без окна | нет | `Core/FlowModel` |
 | `WindowGestureTick` | 102 | `Startup/WindowGestureTick.cs` | Тик жестов окна: курсор, цели, удержания и вызовы фич за тик; состояние тика остаётся полями окна. (из комментария класса) | нет | `MainWindow.Input` |
-| `WindowVoiceRoute` | 91 | `Startup/WindowVoiceRoute.cs` | Маршрут голосовых команд окна. (из комментария класса) | нет | `MainWindow.Input` |
 | `WindowStartupGame` | 90 | `Startup/WindowStartupGame.cs` | Игровая ветвь старта: каталог записей и экран старта, снимки состояний, регрессии, сенсор, полный экран и снимок. (из комментария класса) | нет | нет |
 | `StartupRecordShots` | 88 | `Startup/StartupRecordShots.cs` | Состояния снимков карточки записи и ракурсов. (из комментария класса) | нет | нет |
-| `InputWindowHost` | 81 | `InputWindowHost.cs` | Переходник шести поверхностей ввода. (из комментария класса) | `IEdgePagerHost`, `IGestureScanHost`, `IGesturePlaneHost`, `IGesturePoseHost`, `IVoiceGateHost`, `IUiModeSwitchHost` | `MainWindow.Input` |
+| `InputWindowHost` | 80 | `InputWindowHost.cs` | Переходник шести поверхностей ввода. (из комментария класса) | `IEdgePagerHost`, `IGestureScanHost`, `IGesturePlaneHost`, `IGesturePoseHost`, `IVoiceGateHost`, `IUiModeSwitchHost` | `MainWindow.Input` |
 | `StartupLoginShots` | 78 | `Startup/StartupLoginShots.cs` | Состояния снимков входа и ритуала. (из комментария класса) | нет | `Startup/WindowStartupGame` |
-| `WindowFlowActions` | 73 | `Startup/WindowFlowActions.cs` | Регистрации действий и условий строк окна. (из комментария класса) | нет | `MainWindow.Input` |
-| `WindowViewParts` | 69 | `Startup/WindowViewParts.cs` | Сборка вида главного окна и подписки игровых экранов. (из комментария класса) | нет | `MainWindow` |
+| `WindowFlowActions` | 74 | `Startup/WindowFlowActions.cs` | Регистрации действий и условий строк окна. (из комментария класса) | нет | `MainWindow.Input` |
+| `WindowViewParts` | 68 | `Startup/WindowViewParts.cs` | Сборка вида главного окна и подписки игровых экранов. (из комментария класса) | нет | `MainWindow` |
 | `WindowKeys` | 60 | `Startup/WindowKeys.cs` | Клавиши окна: Space пауза/плей, R рестарт с нуля, F4 оформление, F11 полный экран, G жесты и V голос на игровом экране. (из комментария класса) | нет | `MainWindow` |
 | `WindowChromeSetup` | 59 | `Startup/WindowChromeSetup.cs` | Оформление главного окна и подписки носителей. (из комментария класса) | нет | `MainWindow` |
 | `CarrierWindowHost` | 53 | `CarrierWindowHost.cs` | Переходник поверхности окна для обработчиков событий носителей. (из комментария класса) | `ICarrierEventsHost` | `Startup/WindowChromeSetup` |
@@ -691,8 +690,8 @@ flowchart TB
 
 | Тип | Строк кода | Файл | Отвечивает за | Реализует | Кто использует |
 | --- | --- | --- | --- | --- | --- |
-| `PreGameChrome` | 1902 | `PreGameChrome.Camera.cs` и ещё 14 | вид до игры: раскладка экранов, показ состояния, объявление команд элементов | `IViewsPreGameView`, `IRecordCardView`, `IPreGameCardHost`, `ILoginView`, `IScreenPagingHost`, `IProfilesView` и ещё 8 | `ChromeGridMetrics`, `DuoLoginStateView`, `ISensorSessionHost`, `RecordCardTakes`, `SettingsFeature`, `LoginBlockUpdater` и ещё 9 |
-| `GameChrome` | 355 | `GameChrome.Attempt.cs` и ещё 5 | вид игрового экрана: раскладка, показ состояния попытки, объявление команд элементов | `IAttemptView`, `IMediaView`, `IRecordCardGameView`, `IViewsView` | `Attempt/FinalCardTexts`, `Attempt/IAttemptView`, `BottomBand`, `DuoScreenView`, `AttemptStopPoseOps`, `SpeedSoundController` и ещё 6 |
+| `PreGameChrome` | 1900 | `PreGameChrome.Camera.cs` и ещё 14 | вид до игры: раскладка экранов, показ состояния, объявление команд элементов | `IViewsPreGameView`, `IRecordCardView`, `IPreGameCardHost`, `ILoginView`, `IScreenPagingHost`, `IProfilesView` и ещё 8 | `ChromeGridMetrics`, `DuoLoginStateView`, `ISensorSessionHost`, `RecordCardTakes`, `SettingsFeature`, `LoginBlockUpdater` и ещё 9 |
+| `GameChrome` | 354 | `GameChrome.Attempt.cs` и ещё 5 | вид игрового экрана: раскладка, показ состояния попытки, объявление команд элементов | `IAttemptView`, `IMediaView`, `IRecordCardGameView`, `IViewsView` | `Attempt/FinalCardTexts`, `Attempt/IAttemptView`, `BottomBand`, `DuoScreenView`, `AttemptStopPoseOps`, `SpeedSoundController` и ещё 6 |
 | `ProfileEditorView` | 189 | `ProfileEditorView.cs` | Редактор профиля: шаги "Изменить" и "Цвета" и действия его кнопок. Состояние редактора здесь; идентификатор правимого профиля, поле имени и его тек… (из комментария класса) | нет | `PreGameChrome.Profiles`, `ProfileScreens` |
 | `DuoLoginStateView` | 187 | `DuoLoginStateView.cs` | Состояние входа вдвоём и его показ. (из комментария класса) | нет | `PreGameChrome.Login` |
 | `SceneCanvas` | 185 | `SceneCanvas.cs` | Сцена сенсора: скелеты всех людей палками одним проходом OnRender, без WPF Shape на кадр. Вид спереди или сверху, флаг в конструкторе. Кости парам… (из комментария класса) | нет | `SceneFeature`, `MainWindow.Scene3d`, `PreGameChrome`, `PreGameChrome.Scene`, `Scene3dView`, `SceneSetup/ISceneSetupView` и ещё 1 |
@@ -708,7 +707,7 @@ flowchart TB
 | `DebugPanelView` | 149 | `DebugPanelView.cs` | Отладочная панель, подвид окна. (из комментария класса) | нет | `MainWindow`, `Startup/WindowChromeSetup` |
 | `PageIndicator` | 149 | `PageIndicator.cs` | Индикатор листания у края. (из комментария класса) | нет | `BandFrame`, `BandFrameGeometry`, `PauseScreensView` |
 | `GameButtons` | 144 | `GameButtons.cs` | Фабрики кнопок HUD: круглая с глифом, главная "Старт", вторичная, сегментная скорости и выделение сегмента; палитра, в GameStyle. (из комментария класса) | нет | `BottomBand`, `GameChrome.NoButton`, `HeaderView`, `LoginBlockUpdater`, `LoginDuoPanelView`, `TopBand` |
-| `ContentRows` | 140 | `ContentRows.cs` | Ряды содержания рамки. (из комментария класса) | нет | `BandFrame` |
+| `ContentRows` | 131 | `ContentRows.cs` | Ряды содержания рамки. (из комментария класса) | нет | `BandFrame` |
 | `LoginScenesView` | 140 | `LoginScenesView.cs` | Сетка экрана входа и панели сцен, подвид PreGameChrome. (из комментария класса) | нет | `PreGameChrome` |
 | `SkeletonBones` | 140 | `SkeletonBones.cs` | Скелет человека: кости парами суставов; измеренные суставы сплошной линией цветом человека, достроенные золотым, Invalid пропускаются. Цвет человек… (из комментария класса) | нет | `AxonSceneShapes`, `SceneViews` |
 | `GhostPoseSolver` | 139 | `GhostPoseSolver.cs` | Прямая кинематика и метрика позы призрака. (из комментария класса) | нет | `GhostCanvas`, `GhostFigurePainter`, `GhostFloorPainter`, `GhostSceneView` |
@@ -717,8 +716,8 @@ flowchart TB
 | `GestureOverlay` | 135 | `GestureOverlay.cs` | слой жестового курсора: курсор, ореолы целей, заполнение удержания | нет | `MainWindow.Input` |
 | `ScreenPaging` | 123 | `ScreenPaging.cs` | Листание страниц экранов до игры. (из комментария класса) | нет | `PreGameChrome.Navigation` |
 | `AxonLabelLayout` | 122 | `AxonLabelLayout.cs` | Раскладка подписей аксонометрии. (из комментария класса) | нет | `SceneCanvas` |
-| `Band` | 121 | `Band.cs` | Полоса кнопок рамки: панель, кнопки в порядке SetBand и их надписи, состояние последнего SetBand; поиск кнопки по надписи для свойств кнопок экрано… (из комментария класса) | нет | `BandFrame` |
-| `BottomBand` | 121 | `BottomBand.cs` | Нижняя полоса HUD: плей/рестарт, "Старт", "Остановить показ", сегменты скорости, "Кадр" и кнопка ракурса. Дорожку времени строит подвид ProgressTra… (из комментария класса) | нет | `ChromeWiring`, `GameChrome` |
+| `Band` | 112 | `Band.cs` | Полоса кнопок рамки: панель, кнопки в порядке SetBand и их надписи, состояние последнего SetBand; поиск кнопки по надписи для свойств кнопок экрано… (из комментария класса) | нет | `BandFrame` |
+| `BottomBand` | 120 | `BottomBand.cs` | Нижняя полоса HUD: плей/рестарт, "Старт", "Остановить показ", сегменты скорости, "Кадр" и кнопка ракурса. Дорожку времени строит подвид ProgressTra… (из комментария класса) | нет | `ChromeWiring`, `GameChrome` |
 | `SceneSetupView` | 118 | `SceneSetupView.cs` | Экран полной настройки сцены, подвид PreGameChrome. (из комментария класса) | нет | `PreGameChrome` |
 | `TopBand` | 115 | `TopBand.cs` | Верхняя полоса HUD: название трека, надпись ракурса, плашка оценки "Совпадение", "К трекам" и отладка. Сеттеры, SetTrack, SetCamera, SetScore; вид… (из комментария класса) | нет | `ChromeWiring`, `GameChrome` |
 | `ProfilesListScreen` | 113 | `ProfilesListScreen.cs` | Экран "Кто играет": полоса страницами по пять, карточки игроков и последней кнопкой "Новый профиль"; кнопок страниц нет, листание у края; выбор к… (из комментария класса) | нет | `PreGameChrome.Profiles`, `ProfileScreens`, `ProfilesLibrary` |
@@ -734,7 +733,7 @@ flowchart TB
 | `TargetButtons` | 99 | `TargetButtons.cs` | нет | нет | `Band`, `ContentRows`, `FinalBand`, `HeaderView`, `MeasuresScreen`, `PauseBandLayout` и ещё 11 |
 | `DuoZoneRenderer` | 97 | `Features/DuoZoneRenderer.cs` | Отрисовка зон игрового экрана вдвоём. (из комментария класса) | нет | `MainWindow.Duo` |
 | `ProfileScreens` | 97 | `ProfileScreens.cs` | Сборка экранов профилей. (из комментария класса) | нет | `PreGameChrome.Profiles` |
-| `PauseBandLayout` | 93 | `PauseBandLayout.cs` | Геометрия экранов ракурсов паузы. (из комментария класса) | нет | `FinalBand`, `PauseCameraScreens`, `PauseScreensView` |
+| `PauseBandLayout` | 84 | `PauseBandLayout.cs` | Геометрия экранов ракурсов паузы. (из комментария класса) | нет | `FinalBand`, `PauseCameraScreens`, `PauseScreensView` |
 | `SceneParamRowTexts` | 93 | `SceneParamRowTexts.cs` | Тексты строк таблицы параметров. (из комментария класса) | нет | `PreGameChrome.SceneParams` |
 | `LoginScenePanels` | 92 | `LoginScenePanels.cs` | Панели сцены входа "Эталон" и "Вы". (из комментария класса) | нет | `LoginRitualState`, `PreGameChrome.Login` |
 | `SensorHeightEditor` | 92 | `SensorHeightEditor.cs` | Редактор высоты сенсора экрана "Параметры сцены". (из комментария класса) | нет | `PreGameChrome.SceneParams` |
@@ -784,7 +783,7 @@ flowchart TB
 | `RecordsCardFactory` | 53 | `RecordsCardFactory.cs` | Карточка записи на "Записях". (из комментария класса) | нет | `PreGameChrome.Styles`, `RecordsLibrary` |
 | `RecordInfoCard` | 52 | `RecordInfoCard.cs` | Карточка сведений записи и её геометрия. (из комментария класса) | нет | `PreGameChrome.Card` |
 | `ScreenPanelsVisibility` | 51 | `ScreenPanelsVisibility.cs` | Показ и скрытие фиксированных панелей по экрану. (из комментария класса) | нет | `PreGameChrome.Navigation` |
-| `BandItem` (struct) | 50 | `BandItem.cs` | Кнопка полосы: надпись, действие, признак выбранной, признак "цель жеста"; кнопка может нести команду вместо действия. Пустая надпись кнопку не соз… (из комментария класса) | нет | `Band`, `BandFrame`, `CameraRowsBuilder`, `ContentRows`, `HistoryScreen`, `MeasuresScreen` и ещё 20 |
+| `BandItem` (struct) | 45 | `BandItem.cs` | Кнопка полосы: надпись, команда, признак выбранной, признак "цель жеста". Кнопка несёт команду либо не несёт ничего: пустой слот ряда, подпись, вык… (из комментария класса) | нет | `Band`, `BandFrame`, `CameraRowsBuilder`, `ContentRows`, `HistoryScreen`, `MeasuresScreen` и ещё 20 |
 | `SceneCheckMockView` | 50 | `SceneCheckMockView.cs` | Макет быстрой проверки сцены, подвид PreGameChrome. (из комментария класса) | нет | `PreGameChrome` |
 | `BackButtonLabels` | 48 | `BackButtonLabels.cs` | Подписи "‹ Назад": куда ведёт кнопка шапки. Вынесено из PreGameChrome.BackButtonText. (из комментария класса) | нет | `PreGameChrome.Navigation` |
 | `SceneParamsFontFit` | 47 | `SceneParamsFontFit.cs` | Ширина блока таблицы параметров и подбор шрифта её блоков по ширине. (из комментария класса) | нет | `PreGameChrome.SceneParams` |
@@ -811,7 +810,7 @@ flowchart TB
 | `SensorHeightRowTexts` | 28 | `SensorHeightRowTexts.cs` | Тексты строки высоты сенсора. (из комментария класса) | нет | `SensorHeightEditor` |
 | `StylesGridModel` | 28 | `StylesGridModel.cs` | Модель страницы экрана "Стиль". (из комментария класса) | нет | `PreGameChrome.Styles` |
 | `PauseCameraPager` | 27 | `PauseCameraPager.cs` | Состояние листания экрана положений паузы. (из комментария класса) | нет | `PauseCameraScreens` |
-| `RecordSpeedBand` | 27 | `RecordSpeedBand.cs` | Полоса карточки записи. (из комментария класса) | нет | `PreGameChrome.Card`, `RecordCardState` |
+| `RecordSpeedBand` | 22 | `RecordSpeedBand.cs` | Полоса карточки записи. (из комментария класса) | нет | `PreGameChrome.Card`, `RecordCardState` |
 | `SceneFieldColumns` | 27 | `SceneFieldColumns.cs` | Колонки поля экрана сцены в рамке. (из комментария класса) | нет | `PreGameChrome.SceneParams` |
 | `GestureHints` | 25 | `GestureHints.cs` | нет | нет | `FinalBand`, `PreGameChrome.Menu`, `PreGameChrome.Settings`, `Regression/PreGameTutorialStepsRegression`, `Regression/UiSettingsRegression`, `StatusTexts` |
 | `MeasureRows` | 24 | `MeasureRows.cs` | Строки таблицы мерок экрана "Мерки" и текст по центру строки. (из комментария класса) | нет | `MeasuresScreen` |
@@ -935,15 +934,15 @@ flowchart TB
 
 Мельче 15 строк кода (5): `DemoPose` (14), `ShotDrivers` (14), `RepoPaths` (13), `TourReport` (13), `StatsLaunch` (11).
 
-### Слой «Переходники» (26 типов)
+### Слой «Переходники» (25 типов)
 
 | Тип | Строк кода | Файл | Отвечивает за | Реализует | Кто использует |
 | --- | --- | --- | --- | --- | --- |
-| `GestureController` | 178 | `GestureController.cs` | владелец жестового курсора: курсор, цели, ореолы, кивок и покачивание, удержание, строки журнала о курсоре | `ITutorialGestures`, `ISettingsGestures` | `Input/GestureInput`, `MainWindow.Input` |
+| `GestureController` | 174 | `GestureController.cs` | владелец жестового курсора: курсор, цели, ореолы, кивок и покачивание, удержание, строки журнала о курсоре | `ITutorialGestures`, `ISettingsGestures` | `Input/GestureInput`, `MainWindow.Input` |
 | `FlowCoordinator` | 151 | `Flow/FlowCoordinator.cs` | проведение команды: условие строки, автомат, действие, строка журнала перехода | нет | `LoginReturn`, `Flow/AttemptFlow`, `MainWindow`, `Startup/WindowCommandInput` |
 | `GestureJournalState` | 121 | `GestureJournalState.cs` | Строки журнала о курсоре и голове. (из комментария класса) | нет | `GestureController` |
 | `GestureInput` | 104 | `Input/GestureInput.cs` | перевод сигналов жестового курсора в команды | нет | `MainWindow.Input`, `Startup/WindowCommandInput` |
-| `VoiceInput` | 103 | `Input/VoiceInput.cs` | перевод услышанных фраз в команды | нет | `MainWindow`, `Startup/WindowCommandInput` |
+| `VoiceInput` | 95 | `Input/VoiceInput.cs` | перевод услышанных фраз в команды | нет | `MainWindow`, `Startup/WindowCommandInput` |
 | `GesturePresses` | 102 | `GesturePresses.cs` | Нажатия тика: кивок по фронту сигнала, вторая рука и нога по фронту счётчиков, все по одному нажатию на выдвижение. С выбранным элементом любой сп… (из комментария класса) | нет | `GestureController` |
 | `PointerInput` | 73 | `Input/PointerInput.cs` | перевод нажатий элементов мышью в команды | нет | `MainWindow`, `Startup/WindowCommandInput` |
 | `GestureHoldState` | 62 | `GestureHoldState.cs` | Удержание курсора на цели. (из комментария класса) | нет | `GestureController` |
@@ -967,7 +966,7 @@ flowchart TB
 | Тип | Строк кода | Файл | Отвечивает за | Реализует | Кто использует |
 | --- | --- | --- | --- | --- | --- |
 | `LoginEntryStep` | 191 | `Features/LoginEntryStep.cs` | Вход и смена режима с тиком входа. (из комментария класса) | нет | `LoginFeature` |
-| `ProfilesLibrary` | 191 | `ProfilesLibrary.cs` | библиотека профилей экранов до игры: хранилище профилей, история, варианты «Что потренировать», страницы списков | нет | `VoiceGate`, `PreGameChrome.Navigation`, `PreGameChrome.Profiles`, `Startup/WindowVoiceRoute` |
+| `ProfilesLibrary` | 191 | `ProfilesLibrary.cs` | библиотека профилей экранов до игры: хранилище профилей, история, варианты «Что потренировать», страницы списков | нет | `PreGameChrome.Navigation`, `PreGameChrome.Profiles` |
 | `SensorSessionController` | 189 | `Features/SensorSessionController.cs` | сеанс сенсора: старт, стоп, рестарт, статус строки состояния | нет | `AttemptSessionWatchdog`, `MainWindow.Capture` |
 | `ProfilesFeature` | 185 | `Features/ProfilesFeature.cs` | профили: список, выбор, создание, удаление, применение мерок | `IProfilesActions` | `MainWindow.Profiles` |
 | `AttemptRestart` | 179 | `Attempt/AttemptRestart.cs` | отсчёт и рестарт | нет | `AttemptParts`, `AttemptStageOps` |
@@ -996,7 +995,7 @@ flowchart TB
 | `SceneFeature` | 119 | `Features/SceneFeature.cs` | сцена в окне: параметры сцены, живая 3D сцена, образцы пола | `ISceneActions` | `ISensorSessionHost`, `MainWindow.Capture`, `MainWindow.Scene3d` |
 | `DuoEntryOps` | 118 | `Features/DuoEntryOps.cs` | Вход вдвоём: узнавание демо-входа, "Играть вдвоём", текст плашки шапки, заполнение демо-игрока пары из профиля. Сущность вынесена из MainWindow.Duo… (из комментария класса) | нет | `MainWindow.Duo` |
 | `DuoLogin` | 113 | `Login/DuoLogin.cs` | Сущность "вход вдвоём". (из комментария класса) | нет | `LoginDuoAnswers`, `LoginDuoStep`, `LoginEntryStep`, `LoginFeature` |
-| `CardViewController` | 111 | `Features/CardViewController.cs` | Ракурсы карточки записи и хранилище выбора ракурсов. (из комментария класса) | нет | `ViewsFeature` |
+| `CardViewController` | 106 | `Features/CardViewController.cs` | Ракурсы карточки записи и хранилище выбора ракурсов. (из комментария класса) | нет | `ViewsFeature` |
 | `SceneSetupSolver` | 111 | `Features/SceneSetupSolver.cs` | Решатель полной настройки сцены. (из комментария класса) | нет | `MainWindow.Solver` |
 | `SceneSetupFeature` | 108 | `Features/SceneSetupFeature.cs` | полная настройка сцены по шагам и местам | `ISceneSetupActions`, `ISceneSetupDriverHost` | `SceneSetupSolver`, `MainWindow.Flow.Scene`, `MainWindow.SceneSetup` |
 | `RecordCardFeature` | 107 | `Features/RecordCardFeature.cs` | карточка записи и каталог: загрузка записи, старт из карточки, предложение показа, выход в библиотеку | `IRecordCardActions` | `MainWindow.Card`, `MainWindow.ModeView` |
@@ -1024,7 +1023,7 @@ flowchart TB
 | `AttemptFlowCommands` | 68 | `Features/AttemptFlowCommands.cs` | Команды автомата фичи попытки. (из комментария класса) | нет | `AttemptParts` |
 | `FinalOverlay` | 68 | `Features/FinalOverlay.cs` | Итоговая вуаль: показ итогового экрана по режиму игры, карточка соло или две колонки вдвоём, прятанье оверлея и "К трекам"; тела прежних методов ф… (из комментария класса) | нет | `AttemptParts` |
 | `RecordCardHostBridge` | 68 | `Features/RecordCardHostBridge.cs` | Мост к хосту чтения записи. (из комментария класса) | нет | нет |
-| `GestureTargetScanner` | 67 | `Features/GestureTargetScanner.cs` | Сбор целей жестов: выбор корня паузы или итогов и обход визуального дерева. Обход дерева и геометрия чистые: тестируются без окна на фиктивном дереве. (из комментария класса) | нет | `MainWindow.Input` |
+| `GestureTargetScanner` | 66 | `Features/GestureTargetScanner.cs` | Сбор целей жестов: выбор корня паузы или итогов и обход визуального дерева. Обход дерева и геометрия чистые: тестируются без окна на фиктивном дереве. (из комментария класса) | нет | `MainWindow.Input` |
 | `StartGateWatcher` | 67 | `Attempt/StartGateWatcher.cs` | Сущность "ожидание начальной позы". (из комментария класса) | нет | `AttemptStartGateOps` |
 | `FinalCardTexts` | 66 | `Attempt/FinalCardTexts.cs` | Тексты итоговой карточки. (из комментария класса) | нет | `FinalOverlay` |
 | `AttemptFinalizer` | 65 | `Attempt/AttemptFinalizer.cs` | Итог попытки и конец носителя. (из комментария класса) | нет | `Attempt/AttemptPlayback` |
@@ -1043,7 +1042,7 @@ flowchart TB
 | `AttemptSessionWatchdog` | 51 | `Features/AttemptSessionWatchdog.cs` | Сторож сессии Nuitrack-триала. (из комментария класса) | нет | `SensorSessionController` |
 | `MediaFiles` | 50 | `Features/MediaFiles.cs` | Сущность поиска файлов записи. (из комментария класса) | нет | `MediaFeature` |
 | `VideoFrameStep` | 50 | `Features/VideoFrameStep.cs` | Шаг кадра видео: авто-зум и панорама видео по bbox танцора и пересчёт рамки сцены, тело прежнего StepVideoFrame фичи попытки слово в слово. Входы:… (из комментария класса) | нет | `AttemptParts` |
-| `VoiceGate` | 48 | `Features/VoiceGate.cs` | маршрут голосовой команды текущего экрана к кнопке с командой | нет | `MainWindow.Input` |
+| `VoiceGate` | 47 | `Features/VoiceGate.cs` | маршрут голосовой команды текущего экрана к кнопке с командой | нет | `MainWindow.Input` |
 | `UserBodyDisplay` | 47 | `Features/UserBodyDisplay.cs` | Сброс и показ тела человека. (из комментария класса) | нет | `AttemptLiveRun`, `AttemptParts` |
 | `DanceRefCatalog` | 43 | `Features/DanceRefCatalog.cs` | Список танцев каталога для правил рекомендаций. (из комментария класса) | нет | `HistoryFeature` |
 | `SettingsWindowChrome` | 43 | `Features/SettingsWindowChrome.cs` | Применение настроек к оформлению окна. (из комментария класса) | нет | `SettingsFeature` |
@@ -1141,13 +1140,13 @@ flowchart TB
 
 | Тип | Строк кода | Файл | Отвечивает за | Реализует | Кто использует |
 | --- | --- | --- | --- | --- | --- |
-| `PlayerFlow` | 1185 | `Core/Flow/PlayerFlow.cs` и ещё 12 | таблица переходов уровня экранов (данные, единый источник) | нет | `GameChrome.NoButton`, `PreGameChrome.Header`, `Regression/PreGameAssumedSceneCheckRegression`, `Regression/PreGameRitualProfilesRegression`, `Regression/PreGameSceneCheckRegression`, `Startup/WindowCommandInput` |
-| `Targets` | 285 | `Core/Flow/Targets.cs` и ещё 5 | Единый источник имён целей нажатия ступени Play. (из комментария класса) | нет | `BottomBand`, `CameraRowsBuilder`, `DuoLoginStateView`, `LoginDuoAnswers`, `HeaderView`, `HistoryScreen` и ещё 48 |
+| `PlayerFlow` | 1217 | `Core/Flow/PlayerFlow.cs` и ещё 12 | таблица переходов уровня экранов (данные, единый источник) | нет | `GameChrome.NoButton`, `PreGameChrome.Header`, `Regression/PreGameAssumedSceneCheckRegression`, `Regression/PreGameRitualProfilesRegression`, `Regression/PreGameSceneCheckRegression`, `Startup/WindowCommandInput` |
+| `Targets` | 305 | `Core/Flow/Targets.cs` и ещё 5 | Единый источник имён целей нажатия ступени Play. (из комментария класса) | нет | `BottomBand`, `CameraRowsBuilder`, `DuoLoginStateView`, `LoginDuoAnswers`, `HeaderView`, `HistoryScreen` и ещё 49 |
 | `PreGameSteps` | 142 | `Core/Flow/PlayerFlow.PreGameSteps.cs` и ещё 6 | Часть PreGameSteps: признак объявленных строк шагов. Каждый вызов AddStepRow запоминает экран объявленной строки шагов; строки-копии, которые строи… (из комментария класса) | нет | `Flow/PreGameStepReaders`, `MainWindow.Flow.Record`, `Core/PlayerFlow.PreGame.Login`, `Core/PlayerFlow.PreGame.Misc`, `Core/PlayerFlow.PreGame.Profiles`, `Core/PlayerFlow.PreGame.Record` и ещё 2 |
 | `PlaySteps` | 96 | `Core/Flow/PlaySteps.cs` | Имена шагов ступени Play. (из комментария класса) | нет | `Attempt/AttemptFlags`, `AttemptFlowCommands`, `AttemptStageOps`, `GameChrome.NoButton`, `MainWindow.Input`, `Regression/DuoNoVideoRegression` и ещё 14 |
-| `PreGameGuards` | 86 | `Core/Flow/PreGameGuards.cs` и ещё 5 | Единый источник имён условий строк экранов до игры. (из комментария класса) | нет | `MainWindow.Flow.Login`, `MainWindow.Flow.Misc`, `MainWindow.Flow.Profiles`, `MainWindow.Flow.Record`, `MainWindow.Flow.Scene`, `Core/PlayerFlow.PreGame.Login` и ещё 5 |
+| `PreGameGuards` | 87 | `Core/Flow/PreGameGuards.cs` и ещё 5 | Единый источник имён условий строк экранов до игры. (из комментария класса) | нет | `MainWindow.Flow.Login`, `MainWindow.Flow.Misc`, `MainWindow.Flow.Profiles`, `MainWindow.Flow.Record`, `MainWindow.Flow.Scene`, `Core/PlayerFlow.PreGame.Login` и ещё 5 |
 | `FlowMachine` | 61 | `Core/Flow/FlowMachine.cs` | чистый автомат: применение таблицы переходов к состоянию | нет | `Flow/AttemptFlow`, `Flow/FlowCoordinator`, `MainWindow`, `Startup/WindowCommandInput` |
-| `PreGameScreen` (enum) | 27 | `Core/Flow/Screens.cs` | Экраны до трека: вход, главное меню, стиль, записи стиля, карточка записи, профиль, обучение; заглушки экранов сцены из главного меню. (из комментария класса) | нет | `BackButtonLabels`, `BackRoutes`, `BandFrame`, `BandFrameGeometry`, `BandFrameScreens`, `CarrierWindowHost` и ещё 132 |
+| `PreGameScreen` (enum) | 27 | `Core/Flow/Screens.cs` | Экраны до трека: вход, главное меню, стиль, записи стиля, карточка записи, профиль, обучение; заглушки экранов сцены из главного меню. (из комментария класса) | нет | `BackButtonLabels`, `BackRoutes`, `BandFrame`, `BandFrameGeometry`, `BandFrameScreens`, `CarrierWindowHost` и ещё 131 |
 | `CommandKind` (enum) | 24 | `Core/Flow/FlowModel.cs` | Вид команды игрока: "да", "нет", "назад", нажатие цели, старт, продолжить, сначала, к трекам, повтор, листание; события попытки, источник только P… (из комментария класса) | нет | `Attempt/IAttemptFlow`, `Band`, `BandItem`, `BottomBand`, `CameraRowsBuilder`, `ContentRows` и ещё 72 |
 | `PlayGuards` | 15 | `Core/Flow/PlayGuards.cs` | Единый источник имён условий строк ступени Play (изменение specs/player/architecture-change.md, "Contract ", этап B, задача B2). (из комментария класса) | нет | `Startup/WindowFlowActions`, `Core/PlayerFlow.Play`, `Core/PlayerFlow.PlayPause`, `Core/PlayerFlow.PlayStart`, `Core/PlayerFlow.PreGame.Record` |
 
@@ -1184,7 +1183,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | `(корень)` | 1 | 1 | нет |
 | `Canonical` | 26 | 1712 | `CanonicalTrackJson` (134), `TrackStatsCompute` (125), `SpeedTrack` (99), `CanonicalFrameSampler` (94), `StopPoseState` (93), `StopPoseTracker` (92), `StopPoseCondition` (90), `TorsoAxes` (90) |
-| `Flow` | 37 | 2167 | `PlayerFlow` (172), `PlayerFlow` (150), `PlayerFlow` (142), `PlayerFlow` (117), `PlayerFlow` (108), `PlaySteps` (96), `PlayerFlow` (90), `PlayerFlow` (90) |
+| `Flow` | 37 | 2220 | `PlayerFlow` (172), `PlayerFlow` (150), `PlayerFlow` (142), `PlayerFlow` (117), `PlayerFlow` (108), `PlaySteps` (96), `PlayerFlow` (90), `PlayerFlow` (90) |
 | `Gestures` | 31 | 2492 | `HeadAngleGestures` (183), `CalmRayTracker` (175), `GestureTracker` (169), `FootConfirmTracker` (164), `GestureLeader` (156), `SideArmTracker` (115), `GestureTargetsMath` (114), `HeadPointGestures` (114) |
 | `Play` | 13 | 979 | `PlayerSlots` (149), `BuildMatcher` (120), `DuoLoginAnswers` (110), `EntranceSelector` (98), `SlotKeeper` (71), `PlayerPicker` (69), `NewcomerWatcher` (66), `FrameOps` (36) |
 | `Profiles` | 41 | 3027 | `RitualPhaseEngine` (194), `RecommendationRules` (186), `ProfileStoreReader` (180), `AnswerTextRules` (158), `UserPromptBuilder` (131), `UserProfile` (127), `RitualLeader` (117), `AttemptStatistics` (115) |
@@ -1258,12 +1257,12 @@ flowchart TB
 | `StripMath` | Gestures | 71 | Слоты полосы кнопок и ряда карточек. |
 | `SlotKeeper` | Play | 71 | Удержание и потеря игрока при заданных сложениях. |
 | `RecommendationSelection` | Profiles | 71 | Отбор и поиск вариантов рекомендаций. |
-| `PlayerFlow` | Flow | 70 | Часть таблицы: строки экранов до игры. |
-| `Targets` | Flow | 70 | Части класса Targets: семейство Record, имена целей кнопок до игры. |
+| `PlayerFlow` | Flow | 84 | Часть таблицы: строки экранов до игры. |
+| `Targets` | Flow | 77 | Части класса Targets: семейство Record, имена целей кнопок до игры. |
 | `PointingHandTracker` | Gestures | 70 | Выбор указывающей руки. |
 | `PlayerPicker` | Play | 69 | Выбор игрока, единственный владелец решения, кто игрок, кто второй, потеряны ли они и не стоит ли в центре новичок. |
 | `TorsoMeasures` | Canonical | 68 | Производные величины канонического кадра. |
-| `PlayerFlow` | Flow | 68 | Часть таблицы: строки Press семейства Record: 20 целей, 21 клетка на 10 экранах и строки шагов "Ракурса". |
+| `PlayerFlow` | Flow | 81 | Часть таблицы: строки Press семейства Record и строки шагов "Ракурса". |
 | `GestureDemo` | Gestures | 68 | Синтетический человек без сенсора. |
 | `RitualMeasureSamples` | Profiles | 68 | Образцы мерок и углов ритуала с медианами и терминальными мерками. |
 
@@ -1282,9 +1281,9 @@ flowchart TB
 
 | Проект тестов | Папка | Файлов | Строк кода |
 | --- | --- | --- | --- |
-| `DanceLab.Core.Tests` | `tests/DanceLab.Core.Tests` | 255 | 21072 |
+| `DanceLab.Core.Tests` | `tests/DanceLab.Core.Tests` | 256 | 21250 |
 | `DanceLab.Capture.Tests` | `tests/DanceLab.Capture.Tests` | 21 | 1704 |
-| `DanceLab.View.Tests` | `tests/DanceLab.View.Tests` | 642 | 54865 |
+| `DanceLab.View.Tests` | `tests/DanceLab.View.Tests` | 643 | 54977 |
 | `DanceLab.Voice.Tests` | `tests/DanceLab.Voice.Tests` | 6 | 557 |
 
 ## 9. Константы, перечисления и словари: что где лежит
@@ -1391,7 +1390,7 @@ flowchart TB
 | Тип | Где | Констант | Строк кода | Что хранит (первое предложение комментария класса) |
 | --- | --- | --- | --- | --- |
 | `Targets` | `Core/Flow/Targets.PreGame.Scene.cs`:15 | 54 | 48 | Части класса Targets: семейство Scene: быстрая проверка, параметры сцены, полная настройка и "3D сцена". |
-| `Targets` | `Core/Flow/Targets.PreGame.Record.cs`:15 | 48 | 70 | Части класса Targets: семейство Record, имена целей кнопок до игры. |
+| `Targets` | `Core/Flow/Targets.PreGame.Record.cs`:15 | 54 | 77 | Части класса Targets: семейство Record, имена целей кнопок до игры. |
 | `Targets` | `Core/Flow/Targets.PreGame.Login.cs`:17 | 42 | 56 | Части класса Targets: семейство Login, кнопки экрана входа, рядов мест вдвоём, вопроса "Играем вдвоём?", ряда "Новый профиль" и перезаписи мерок. |
 | `GestureTracker` | `Core/Gestures/GestureTracker.cs`:37 | 41 | 169 | Отслеживатель жестов: наведение руки на экран, кивок и покачивание головы, по углам из позы, когда они есть, иначе по сдвигу точки относительно ск… |
 | `PreGameGuards` | `Core/Flow/PreGameGuards.Profiles.cs`:12 | 32 | 41 | Часть PreGameGuards: условия семейства Profiles. |
@@ -1399,7 +1398,7 @@ flowchart TB
 | `PlaySteps` | `Core/Flow/PlaySteps.cs`:14 | 28 | 96 | Имена шагов ступени Play. |
 | `PreGameGuards` | `Core/Flow/PreGameGuards.Login.cs`:10 | 26 | 16 | Часть PreGameGuards: условия строк шагов входа. |
 | `PlayGuards` | `Core/Flow/PlayGuards.cs`:14 | 24 | 15 | Единый источник имён условий строк ступени Play (изменение specs/player/architecture-change.md, "Contract ", этап B, задача B2). |
-| `Targets` | `Core/Flow/Targets.cs`:15 | 24 | 39 | Единый источник имён целей нажатия ступени Play. |
+| `Targets` | `Core/Flow/Targets.cs`:17 | 34 | 52 | Единый источник имён целей нажатия ступени Play. |
 | `SkeletonBones` | `SkeletonBones.cs`:20 | 19 | 140 | Скелет человека: кости парами суставов; измеренные суставы сплошной линией цветом человека, достроенные золотым, Invalid пропускаются. Цвет человек… |
 | `PreGameGuards` | `Core/Flow/PreGameGuards.Scene.cs`:10 | 18 | 12 | Часть PreGameGuards: условия семейства Scene. |
 | `Targets` | `Core/Flow/Targets.PreGame.Misc.cs`:14 | 18 | 33 | Части класса Targets: семейство Misc. |
@@ -1449,7 +1448,7 @@ flowchart TB
 | `PlayerFlow` | `Core/Flow/PlayerFlow.cs`:44 | 4 | 117 | Таблица переходов игры и списки действий, условий и состояний, единый источник. |
 | `PlayerFlow` | `Core/Flow/PlayerFlow.PreGame.cs`:18 | 4 | 90 | Часть таблицы: сборка строк Press до игры по семействам и помощники слияния. |
 | `PreGameSteps` | `Core/Flow/PlayerFlow.PreGameSteps.cs`:142 | 4 | 19 | Часть PreGameSteps: признак объявленных строк шагов. Каждый вызов AddStepRow запоминает экран объявленной строки шагов; строки-копии, которые строи… |
-| `PreGameGuards` | `Core/Flow/PreGameGuards.Record.cs`:12 | 4 | 5 | Часть PreGameGuards: условия семейства Record. |
+| `PreGameGuards` | `Core/Flow/PreGameGuards.Record.cs`:12 | 6 | 6 | Часть PreGameGuards: условия семейства Record. |
 | `PreGameSteps` | `Core/Flow/PreGameSteps.Misc.cs`:7 | 4 | 14 | Часть PreGameSteps: шаги семейства Misc. |
 | `StopPoseDemo` | `Core/Canonical/StopPoseDemo.cs`:14 | 4 | 48 | Демо-кадр позы остановки. |
 | `GestureDemo` | `Core/Gestures/GestureDemo.cs`:16 | 4 | 68 | Синтетический человек без сенсора. |
@@ -1503,10 +1502,10 @@ flowchart TB
 
 | Проект | Файлов | Что проверяет | Тестов (26.12.2026) |
 | --- | --- | --- | --- |
-| `tests/DanceLab.Core.Tests` | 255 | ядро: автомат и таблица переходов, жесты, ритуал, профили, каноническая поза, сцена, достройка | 1087 |
+| `tests/DanceLab.Core.Tests` | 256 | ядро: автомат и таблица переходов, жесты, ритуал, профили, каноническая поза, сцена, достройка | 1094 |
 | `tests/DanceLab.Capture.Tests` | 21 | захват, запись, воспроизведение | 93 |
 | `tests/DanceLab.Voice.Tests` | 6 | словарь фраз, распознавание на фикстурах | 23 |
-| `tests/DanceLab.View.Tests` | 642 | игру без окна: фичи с заглушками поверхностей, виды и раскладку, окно; сюда же подключены инструменты `sensor_view` и `voice_probe` | 2502 |
+| `tests/DanceLab.View.Tests` | 643 | игру без окна: фичи с заглушками поверхностей, виды и раскладку, окно; сюда же подключены инструменты `sensor_view` и `voice_probe` | 2508 |
 
 Фичи проверяются без окна: у каждой поверхности есть заглушки (число заглушек в таблице интерфейсов, раздел 6). Тесты не читают личные данные владельца и датасет машины: в тестах корень данных пустой.
 
@@ -1515,7 +1514,7 @@ flowchart TB
 ## 12. Что осталось открытым
 
 - T111f7i. Проверки читают виды напрямую (около 1400 обращений в 49 файлах), а по правилу спеки должны через `IGameChecks`. Перевод стоит, по оценке ведущего, больше 10 миллионов токенов. Ждёт решения владельца.
-- Мосты вне таблицы переходов. Признак ступени пишет код входа напрямую; голосовые команды экранов до танца и голосовое «назад» идут старым маршрутом (`Startup/WindowVoiceRoute.cs`). Ждёт решения владельца по голосовому «назад».
+- Мост вне таблицы переходов. Признак ступени пишет код входа напрямую (снимается вместе с последним писателем экранов до танца, T111f5d). Голосовые команды идут через таблицу с 26.12.2026 (T111f11, решение владельца); прямыми остались служебные входы из списка спеки (отладочная панель, клавиши оформления, ползок кадра, события окна и носителей): значение скорости и кадра у фичи (T111f12), проверка целей жеста и снятие моста `Click` (T111f12a).
 - Широкие держатели попытки: `AttemptOwnerHost` (20 аргументов), `AttemptParts` (23), повтор членов у `IPlaybackOwner` и `IRestartOwner`.
 - `ProfilesLibrary` получает окно шестнадцатью отдельными вызовами.
 - Ссылки «наружу» по автоматическому подсчёту (раздел 2): фичи называют несколько типов видов (`GhostCanvas`, `SceneCanvas`, `GameChrome`, `HistoryScreen`, `AngleRing`, `SettingsStyles`); проверки знают окно и виды (T111f7i). Аудит 26.12.2026 принял состояние с замечаниями (`knowledge/status/reports/arch-critic-final.md`).
