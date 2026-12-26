@@ -25,6 +25,7 @@ internal static partial class PlayTableContract
             "Preview | Start | Start -> Preview",
             "Preview | CountdownTick | [CountdownNotLastTick] CountdownTickStep -> Preview",
             "Preview | CountdownTick | PreviewCountdownEnd -> Preview",
+            "Preview | Press:Speed:<значение> | Speed: -> Preview", // T111f11a
         };
     }
 }

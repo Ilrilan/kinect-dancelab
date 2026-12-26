@@ -1,6 +1,6 @@
 // T111f3a2+этап B (B2, B1, B3, B5, B4): буквальный список строк таблицы ступени Play — данные для
 // PlayTableTests (specs/player/play-states.md, «Таблица переходов ступени Play»;
-// изменение specs/player/architecture-change.md): 239 строк канонического вида
+// изменение specs/player/architecture-change.md): 244 строки канонического вида
 // «шаг | вид[:цель] | [условие] действие -> исход» (у безусловного
 // варианта скобок нет) и заполнители ключей-префиксов составных целей; тела массивов
 // дословные, собраны ведущим из таблицы контракта, меняются только вместе с таблицей
@@ -10,6 +10,8 @@
 // С B7c событие PauseScreensClosed (окно закрыло экраны паузы само) ведёт с шагов экранов в
 // меню паузы.
 // С B8 у каждой строки ровно одна цель: запасные исходы и составные цели сняты.
+// С T111f11a ступень скорости голосом и полосой — Press Speed: на шагах до попытки и
+// показа, цель тот же шаг (specs/player/commands-change.md).
 
 using DanceLab.Core.Flow;
 using System.Linq;
@@ -28,6 +30,7 @@ internal static partial class PlayTableContract
             (Targets.PauseSecondPrefix, "PauseSecond:<n>"),
             (Targets.PauseViewsCountPrefix, "PauseViewsCount:<n>"),
             (Targets.CameraPrefix, "Camera:<cNN>"),
+            (Targets.SpeedPrefix, "Speed:<значение>"), // T111f11a
         };
 
         /// <summary>Строки шагов ядра: WaitStartPose, Countdown, Prepare, Playing.</summary>
@@ -42,6 +45,7 @@ internal static partial class PlayTableContract
             "WaitStartPose | StartPoseHeld | CountdownRestart -> Countdown",
             "WaitStartPose | Press:Camera:<cNN> | SwitchAngle -> WaitStartPose",
             "WaitStartPose | Press:PauseViewsCount:<n> | PauseViewsCount -> WaitStartPose",
+            "WaitStartPose | Press:Speed:<значение> | Speed: -> WaitStartPose", // T111f11a
             "Countdown | Restart | [GateWanted] RestartHeld -> WaitStartPose",
             "Countdown | Restart | [CountdownRunning] RestartCountdown -> Countdown",
             "Countdown | Restart | Restart -> Playing",
@@ -51,6 +55,7 @@ internal static partial class PlayTableContract
             "Countdown | CountdownTick | [CountdownNotLastTick] CountdownTickStep -> Countdown",
             "Countdown | CountdownTick | CountdownEnd -> Playing",
             "Countdown | PlaybackEnded | AttemptFinish -> Final",
+            "Countdown | Press:Speed:<значение> | Speed: -> Countdown", // T111f11a
             "Prepare | Restart | [GateWanted] RestartHeld -> WaitStartPose",
             "Prepare | Restart | [CountdownRunning] RestartCountdown -> Countdown",
             "Prepare | Restart | Restart -> Playing",
@@ -63,6 +68,7 @@ internal static partial class PlayTableContract
             "Prepare | CountdownTick | [CarrierAtEnd] PrepareEndRestart -> Playing",
             "Prepare | CountdownTick | PrepareEnd -> Playing",
             "Prepare | PlaybackEnded | AttemptFinish -> Final",
+            "Prepare | Press:Speed:<значение> | Speed: -> Prepare", // T111f11a
             "Playing | Press:PlayPause | [CarrierOpen] Pause -> PauseMenu",
             "Playing | Restart | [GateWanted] RestartHeld -> WaitStartPose",
             "Playing | Restart | [CountdownRunning] RestartCountdown -> Countdown",
@@ -73,9 +79,10 @@ internal static partial class PlayTableContract
             "Playing | ToTracks | LeaveAttempt -> PreGame.Menu",
             "Playing | StopPoseFired | [CarrierOpen] PauseByStopPose -> PauseMenu.Stop",
             "Playing | PlaybackEnded | AttemptFinish -> Final",
+            "Playing | Press:Speed:<значение> | Speed: -> Playing", // T111f11a
         };
 
-        /// <summary>Ожидаемые строки 14 шагов — буквальный список контракта (239 строк).</summary>
+        /// <summary>Ожидаемые строки 14 шагов — буквальный список контракта (244 строки).</summary>
         internal static string[] Expected =>
             CorePlay.Concat(PauseScreens).Concat(AngleScreens).Concat(FinalPreview).ToArray();
     }

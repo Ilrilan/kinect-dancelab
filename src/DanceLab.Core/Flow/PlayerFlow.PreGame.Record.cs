@@ -17,14 +17,17 @@
 // (старт попытки)»); клетки-мосты сняты. Имена действий строк не равны целям кнопок:
 // у «Танцевать» меню действие Record.OpenStyles («Record.Dance» отдано строкам попытки),
 // у «Посмотреть» — Record.Watch, у предложения показа «Старта» — Record.OfferPreview.
+// T111f11a: голосовые команды карточки записи и «Записей» идут строками таблицы
+// (specs/player/commands-change.md): «связка N» (Record.OpenType:), ступени скорости,
+// «ракурс N» (Camera:) и «два/один ракурс» (PauseViewsCount:) карточки.
 
 namespace DanceLab.Core.Flow
 {
     using System.Collections.Generic;
 
     /// <summary>Часть таблицы: строки Press семейства Record (запись, ракурсы, показ записи):
-    /// 20 целей, 21 клетка на 10 экранах и строки шагов «Ракурса» (T111f5d2a2, T111f5d2z1,
-    /// T111f4c).</summary>
+    /// 27 целей, 29 клеток на 10 экранах и строки шагов «Ракурса» (T111f5d2a2, T111f5d2z1,
+    /// T111f4c, T111f11a).</summary>
     public static partial class PlayerFlow
     {
         internal static IReadOnlyDictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> PreGameRecordRows()
@@ -43,24 +46,42 @@ namespace DanceLab.Core.Flow
                 // Records: вкладки класса — список записей класса, экран тот же
                 // (T111f5d2z1). History: карточка записи (ПК.Styles.cs:309-327,
                 // ПК.Profiles.cs:624-638); OpenRecord безусловно зовёт Show(Record)
-                // (RecordCardFeature.cs:324).
+                // (RecordCardFeature.cs:324). T111f11a: голосовая «связка N»
+                // (Record.OpenType:) — клетка-выбор: вкладка класса с исполнением связки
+                // ведёт на «Запись», без условия остаётся на «Записях».
                 [S(PreGameScreen.Records)] = RecordPressRow(
                     PressCell(Targets.RecordClassBasic, S(PreGameScreen.Records), Targets.RecordClassBasic),
                     PressCell(Targets.RecordClassAdvanced, S(PreGameScreen.Records), Targets.RecordClassAdvanced),
                     PressCell(Targets.RecordClassFull, S(PreGameScreen.Records), Targets.RecordClassFull),
-                    PressCell(Targets.RecordOpenPrefix, S(PreGameScreen.Record), Targets.RecordOpenPrefix)),
+                    PressCell(Targets.RecordOpenPrefix, S(PreGameScreen.Record), Targets.RecordOpenPrefix),
+                    StepCell(CommandKind.Press, Targets.RecordOpenTypePrefix,
+                        (PreGameGuards.RecordTypeAvailable, S(PreGameScreen.Record), Targets.RecordOpenTypePrefix),
+                        (null, S(PreGameScreen.Records), Targets.RecordOpenTypePrefix))),
                 [S(PreGameScreen.History)] = RecordPressRow(
                     PressCell(Targets.RecordOpenPrefix, S(PreGameScreen.Record), Targets.RecordOpenPrefix)),
 
                 // Record: выбор исполнения — тот же OpenRecord (Show(Record)); «Старт» —
                 // строки с условиями (T111f4h): предложение показа, ожидание начальной позы
-                // (GateWanted ступени Play) и отсчёт; попытку из окна начинает StartAttempt,
+                // (GateWanted ступени Play) и отсчёт; T111f11a: голосовые команды карточки
+                // записи идут строками таблицы (specs/player/commands-change.md): старт
+                // попытки, ступени скорости, «ракурс N» (Camera:) и «два/один ракурс»
+                // (PauseViewsCount:); попытку из окна начинает StartAttempt,
                 // он же пишет шаг до тела, тот же, что цель строки; «Ракурс ›» — Show(Camera)
                 // (PreGameChrome.Card.cs:247-257) строкой с условиями ряда второго (T111f4):
                 // ряд открыт ведёт на шаг Camera.Second, без условия на Camera.Main; тело
                 // действия ряд не сбрасывает, ряд остаётся данным вида.
                 [S(PreGameScreen.Record)] = RecordPressRow(
                     PressCell(Targets.RecordTakePrefix, S(PreGameScreen.Record), Targets.RecordTakePrefix),
+                    StepCell(CommandKind.Start, null,
+                        (PreGameGuards.PreviewOfferWanted, S(PreGameScreen.PreviewOffer), Targets.RecordOfferPreview),
+                        (PlayGuards.GateWanted, PlaySteps.State(PlaySteps.WaitStartPose), Targets.RecordStart),
+                        (null, PlaySteps.State(PlaySteps.Countdown), Targets.RecordStart)),
+                    PressCell(Targets.SpeedDown, S(PreGameScreen.Record), Targets.SpeedDown),
+                    PressCell(Targets.SpeedUp, S(PreGameScreen.Record), Targets.SpeedUp),
+                    PressCell(Targets.SpeedNormal, S(PreGameScreen.Record), Targets.SpeedNormal),
+                    PressCell(Targets.SpeedPrefix, S(PreGameScreen.Record), Targets.SpeedPrefix),
+                    PressCell(Targets.CameraPrefix, S(PreGameScreen.Record), Targets.RecordViewAngle),
+                    PressCell(Targets.PauseViewsCountPrefix, S(PreGameScreen.Record), Targets.RecordViewsCount),
                     StepCell(CommandKind.Press, Targets.RecordStart,
                         (PreGameGuards.PreviewOfferWanted, S(PreGameScreen.PreviewOffer), Targets.RecordOfferPreview),
                         (PlayGuards.GateWanted, PlaySteps.State(PlaySteps.WaitStartPose), Targets.RecordStart),

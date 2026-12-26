@@ -1,6 +1,8 @@
 // T111f3a: имена целей нажатия ступени Play (specs/player/play-states.md,
 // «Контракт» → «Новое публичное API»). Единый источник имён целей — принцип 7
 // родительского контракта (specs/player/architecture.md).
+// С T111f11a здесь же цели скорости двух ступеней и имя действия листания экранов до игры
+// (specs/player/commands-change.md).
 
 namespace DanceLab.Core.Flow
 {
@@ -73,6 +75,41 @@ namespace DanceLab.Core.Flow
         {
             return CameraPrefix + cNN;
         }
+
+        /// <summary>Голосовое «медленнее»: одна ступень скорости вниз (T111f11a, S92,
+        /// specs/player/commands-change.md).</summary>
+        public const string SpeedDown = "Speed.Down";
+
+        /// <summary>Голосовое «быстрее»: одна ступень скорости вверх (T111f11a, S92,
+        /// specs/player/commands-change.md).</summary>
+        public const string SpeedUp = "Speed.Up";
+
+        /// <summary>Голосовое «обычная скорость»: скорость 1x (T111f11a, S92,
+        /// specs/player/commands-change.md).</summary>
+        public const string SpeedNormal = "Speed.Normal";
+
+        /// <summary>Ключ строки кнопки ступени скорости карточки записи и нижней полосы:
+        /// Speed:&lt;значение&gt;; имя действия то же (T111f11a,
+        /// specs/player/commands-change.md).</summary>
+        public const string SpeedPrefix = "Speed:";
+
+        /// <summary>Полная цель ступени скорости: Speed:&lt;значение&gt;, одна цифра после
+        /// точки инвариантной культурой (T111f11a, specs/player/commands-change.md).</summary>
+        public static string Speed(double value)
+        {
+            return SpeedPrefix + value.ToString("0.0", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Значение ступени скорости из составной цели Speed:&lt;значение&gt;,
+        /// инвариантная культура (T111f11a, specs/player/commands-change.md).</summary>
+        public static double SpeedValue(FlowStep step)
+        {
+            return double.Parse(AfterColon(step), CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Имя действия листания экранов до игры: PageNext вперёд, PagePrev назад
+        /// (T111f11a, S149, specs/player/commands-change.md).</summary>
+        public const string PreGamePage = "PreGame.Page";
 
         /// <summary>Аргумент составной цели «имя:значение» — часть после двоеточия:
         /// «Camera:c03» и «PauseCamera:c03» → «c03» (T111f8o: тело прежнего AfterColon окна

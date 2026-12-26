@@ -22,5 +22,10 @@ namespace DanceLab.Core.Flow
         /// Camera (MainWindow.Flow.Record.cs, preGame.SecondRowOpen); читает данные вида,
         /// прежний шаг и состояние автомата не читает.</summary>
         public const string CameraSecondRowOpen = "CameraSecondRowOpen";
+
+        /// <summary>На открытой вкладке класса есть исполнение связки с номером из цели
+        /// (T111f11a, specs/player/commands-change.md): условие строки «связка N» голосом
+        /// на «Записях».</summary>
+        public const string RecordTypeAvailable = "RecordTypeAvailable";
     }
 }

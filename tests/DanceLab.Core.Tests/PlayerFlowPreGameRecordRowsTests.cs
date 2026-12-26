@@ -29,6 +29,13 @@ namespace DanceLab.Core.Tests
             (PreGameScreen.Records, "Record.ClassFull", FlowState.PreGame(PreGameScreen.Records)),
             (PreGameScreen.History, "Record.Open:", FlowState.PreGame(PreGameScreen.Record)),
             (PreGameScreen.Record, "Record.Take:", FlowState.PreGame(PreGameScreen.Record)),
+            // T111f11a: ступени скорости карточки записи; у Camera: и PauseViewsCount:
+            // имена действий Record.ViewAngle и Record.ViewsCount — сверяет
+            // PlayerFlowCommandsChangeRowsTests, клетка-выбор Record.OpenType: — тоже.
+            (PreGameScreen.Record, "Speed.Down", FlowState.PreGame(PreGameScreen.Record)),
+            (PreGameScreen.Record, "Speed.Up", FlowState.PreGame(PreGameScreen.Record)),
+            (PreGameScreen.Record, "Speed.Normal", FlowState.PreGame(PreGameScreen.Record)),
+            (PreGameScreen.Record, "Speed:", FlowState.PreGame(PreGameScreen.Record)),
             (PreGameScreen.PreviewDone, "PreviewDone.Library", FlowState.PreGame(PreGameScreen.Menu)),
             (PreGameScreen.Camera, "Camera.Pick:", FlowState.PreGame(PreGameScreen.Record)), // T111f5d2a4: PickCardViewAndClose безусловно зовёт Show(Record)
             (PreGameScreen.Camera, "Camera.Second:", PreGameSteps.State(PreGameScreen.Camera, "Second")), // T111f4c: ряд второго остаётся открытым
@@ -62,6 +69,14 @@ namespace DanceLab.Core.Tests
             "Camera.SecondRow",
             "Views.Count:",
             "Recommend.Open:",
+            // T111f11a: голосовые команды карточки записи и «Записей»
+            "Record.OpenType:",
+            "Speed.Down",
+            "Speed.Up",
+            "Speed.Normal",
+            "Speed:",
+            "Camera:",
+            "PauseViewsCount:",
         };
 
         /// <summary>(1) Таблица строится: у каждой цели клетка на ожидаемом экране, имя действия
@@ -97,7 +112,11 @@ namespace DanceLab.Core.Tests
 
                 foreach (var key in pair.Value.Keys)
                 {
-                    Assert.Equal(CommandKind.Press, key.Kind);
+                    if (key.Kind != CommandKind.Press)
+                    {
+                        continue; // T111f11a: (Start, null) карточки записи — не Press
+                    }
+
                     names.Add(key.TargetId!);
                 }
             }
@@ -115,7 +134,9 @@ namespace DanceLab.Core.Tests
         [Fact]
         public void PressKeys_FamilyPrefixes_ColonOnlyAtBuilders()
         {
-            var prefixes = new[] { "Record", "Camera", "View", "Preview", "Recommend" };
+            // T111f11a: строки голосовых команд карточки записи приносят первые сегменты
+            // Speed и PauseViewsCount
+            var prefixes = new[] { "Record", "Camera", "View", "Preview", "Recommend", "Speed", "PauseViewsCount" };
             foreach (var row in PlayerFlow.PreGameRecordRows().Values)
             {
                 foreach (var key in row.Keys)
@@ -125,16 +146,18 @@ namespace DanceLab.Core.Tests
                         continue; // строки шагов семейства (T111f4c): Back и Cancel без цели
                     }
 
-                    var target = key.TargetId!;
-                    var first = target.Substring(0, target.IndexOf('.'));
-                    var inFamily = false;
-                    foreach (var prefix in prefixes)
+                var target = key.TargetId!;
+                var dot = target.IndexOf('.'); // T111f11a: у Speed: и PauseViewsCount: точки нет, первый сегмент до двоеточия
+                var first = dot < 0 ? target : target.Substring(0, dot);
+                var inFamily = false;
+                foreach (var prefix in prefixes)
+                {
+                    if (first.StartsWith(prefix, StringComparison.Ordinal))
                     {
-                        if (first.StartsWith(prefix, StringComparison.Ordinal))
-                        {
-                            inFamily = true;
-                        }
+                        inFamily = true;
                     }
+                }
+
 
                     Assert.True(inFamily, target + ": первый сегмент без приставки семейства");
                     var colons = target.Split(':').Length - 1;
@@ -190,6 +213,7 @@ namespace DanceLab.Core.Tests
             {
                 "Record.Dance", "Record.Start", "Preview.Watch", "Preview.Dance", "PreviewDone.Dance",
                 "Record.Camera", // T111f4: вариант с условием ряда второго, сверяет PlayerFlowSteppedTargetsTests
+                "Record.OpenType:", "Camera:", "PauseViewsCount:", // T111f11a: клетка-выбор и имена действий карточки, сверяет PlayerFlowCommandsChangeRowsTests
             };
 
             foreach (var pair in PlayerFlow.PreGameRecordRows())
@@ -201,7 +225,12 @@ namespace DanceLab.Core.Tests
 
                 foreach (var cell in pair.Value)
                 {
-                    if (contractChecked.Contains(cell.Key.TargetId!))
+                    if (cell.Key.TargetId == null)
+                    {
+                        continue; // T111f11a: (Start, null) карточки записи, сверяет PlayerFlowCommandsChangeRowsTests
+                    }
+
+                    if (contractChecked.Contains(cell.Key.TargetId))
                     {
                         continue; // строки старта попытки и «Танцевать» меню (T111f4h)
                     }

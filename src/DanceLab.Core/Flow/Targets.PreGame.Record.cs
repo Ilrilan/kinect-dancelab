@@ -84,6 +84,14 @@ namespace DanceLab.Core.Flow
         /// открывает ряд второго ракурса, ведёт на «Ракурс» (T111f5d2z1).</summary>
         public const string CameraSecondRow = "Camera.SecondRow";
 
+        /// <summary>Действие строки ключа Camera:&lt;cNN&gt; на карточке записи: запомнить
+        /// выбор положения (T111f11a, specs/player/commands-change.md).</summary>
+        public const string RecordViewAngle = "Record.ViewAngle";
+
+        /// <summary>Действие строки ключа PauseViewsCount:&lt;n&gt; на карточке записи
+        /// (T111f11a, specs/player/commands-change.md).</summary>
+        public const string RecordViewsCount = "Record.ViewsCount";
+
         // --- приставки ключей строк и строители: кнопки с аргументом ---
 
         /// <summary>Ключ строки карточки записи: Record.Open:&lt;seq&gt;.</summary>
@@ -107,6 +115,10 @@ namespace DanceLab.Core.Flow
         /// <summary>Ключ строки карточки рекомендации: Recommend.Open:&lt;seq&gt;.</summary>
         public const string RecommendOpenPrefix = "Recommend.Open:";
 
+        /// <summary>Ключ строки голосовой «связка N» на «Записях»: Record.OpenType:&lt;n&gt;
+        /// (T111f11a, specs/player/commands-change.md).</summary>
+        public const string RecordOpenTypePrefix = "Record.OpenType:";
+
         /// <summary>Полная цель карточки записи: Record.Open:&lt;seq&gt;; код непустой и без двоеточия.</summary>
         public static string RecordOpen(string seq)
         {
@@ -126,6 +138,13 @@ namespace DanceLab.Core.Flow
         {
             ArgWithoutColon(seq);
             return RecommendOpenPrefix + seq;
+        }
+
+        /// <summary>Полная цель голосовой «связка N»: Record.OpenType:&lt;n&gt;, число
+        /// инвариантной культурой (T111f11a, specs/player/commands-change.md).</summary>
+        public static string RecordOpenType(int number)
+        {
+            return RecordOpenTypePrefix + number.ToString(CultureInfo.InvariantCulture);
         }
 
         /// <summary>Полная цель полосы стилей: Record.Genre:&lt;код&gt;; код непустой и

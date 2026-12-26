@@ -8,24 +8,26 @@ namespace DanceLab.Core.Tests
     public partial class FlowTests
     {
         /// <summary>Столбцы таблицы по брифу T111f2b1: разрешённые команды на каждом экране (буквально);
-        /// T111f2c1 столбцы не менял — поменялся только ключ строки.</summary>
+        /// T111f2c1 столбцы не менял — поменялся только ключ строки; T111f11a: листание
+        /// (PageNext, PagePrev) разрешено на Styles, Records, Camera, Profiles, History, NextUp
+        /// (specs/player/commands-change.md).</summary>
         private static readonly IReadOnlyDictionary<PreGameScreen, CommandKind[]> AllowedColumns =
             new Dictionary<PreGameScreen, CommandKind[]>
         {
             [PreGameScreen.Login] = new[] { CommandKind.Confirm, CommandKind.Cancel },
             [PreGameScreen.Menu] = new CommandKind[0],
-            [PreGameScreen.Styles] = new[] { CommandKind.Cancel, CommandKind.Back },
-            [PreGameScreen.Records] = new[] { CommandKind.Cancel, CommandKind.Back },
-            [PreGameScreen.Record] = new[] { CommandKind.Cancel, CommandKind.Back },
-            [PreGameScreen.Camera] = new[] { CommandKind.Cancel, CommandKind.Back },
+            [PreGameScreen.Styles] = new[] { CommandKind.Cancel, CommandKind.Back, CommandKind.PageNext, CommandKind.PagePrev },
+            [PreGameScreen.Records] = new[] { CommandKind.Cancel, CommandKind.Back, CommandKind.PageNext, CommandKind.PagePrev },
+            [PreGameScreen.Record] = new[] { CommandKind.Cancel, CommandKind.Back, CommandKind.Start }, // T111f11a: голосовой «Старт» карточки записи строкой таблицы
+            [PreGameScreen.Camera] = new[] { CommandKind.Cancel, CommandKind.Back, CommandKind.PageNext, CommandKind.PagePrev },
             [PreGameScreen.Views] = new[] { CommandKind.Cancel, CommandKind.Back },
-            [PreGameScreen.Profiles] = new[] { CommandKind.Cancel, CommandKind.Back },
+            [PreGameScreen.Profiles] = new[] { CommandKind.Cancel, CommandKind.Back, CommandKind.PageNext, CommandKind.PagePrev },
             [PreGameScreen.Profile] = new[] { CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.ProfileEdit] = new[] { CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.ProfileColours] = new[] { CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.ProfileDelete] = new[] { CommandKind.Cancel, CommandKind.Back },
-            [PreGameScreen.History] = new[] { CommandKind.Cancel, CommandKind.Back },
-            [PreGameScreen.NextUp] = new[] { CommandKind.Cancel, CommandKind.Back },
+            [PreGameScreen.History] = new[] { CommandKind.Cancel, CommandKind.Back, CommandKind.PageNext, CommandKind.PagePrev },
+            [PreGameScreen.NextUp] = new[] { CommandKind.Cancel, CommandKind.Back, CommandKind.PageNext, CommandKind.PagePrev },
             [PreGameScreen.Measures] = new[] { CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.PreviewOffer] = new[] { CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.PreviewDone] = new[] { CommandKind.Cancel, CommandKind.Back },

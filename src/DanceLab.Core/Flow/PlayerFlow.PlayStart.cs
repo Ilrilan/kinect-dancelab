@@ -6,18 +6,23 @@
 // Playing и Final, поза остановки и тик отсчёта «Приготовиться» — клетки-выбор: выбор
 // исхода делают условия строки, у каждого варианта одна цель. С задачи B5 экраны паузы
 // описаны одной целью на строку, выбор ракурса делают условия. С задачи B4 показ и конец носителя описаны одной целью на строку.
+// T111f11a: ступень скорости голосом и кнопками полосы идёт строкой таблицы
+// (specs/player/commands-change.md): Press Speed: на WaitStartPose, Countdown, Prepare,
+// Playing и Preview целясь в тот же шаг.
 
 namespace DanceLab.Core.Flow
 {
     using System.Collections.Generic;
 
-    /// <summary>Часть таблицы: WaitStartPose (6 клеток), Countdown (5), Prepare (5),
-    /// Playing (7), Final (5), Preview (8) — по списку контракта; рестарт и старт с B2
+    /// <summary>Часть таблицы: WaitStartPose (7 клеток), Countdown (6), Prepare (6),
+    /// Playing (8), Final (5), Preview (9) — по списку контракта; рестарт и старт с B2
     /// (RestartCell, StartCell, тик Countdown) и плей/пауза, поза остановки, тик Prepare
-    /// с B1 и B3 — клетки-выбор: варианты с условиями, у каждого варианта одна цель.</summary>
+    /// с B1 и B3 — клетки-выбор: варианты с условиями, у каждого варианта одна цель;
+    /// ступень скорости с T111f11a.</summary>
     public static partial class PlayerFlow
     {
-        /// <summary>Строки шагов начала и конца попытки — по списку контракта.</summary>
+            /// <summary>Строки шагов начала и конца попытки — по списку контракта;
+            /// ступень скорости голосом и полосой — строкой таблицы с T111f11a.</summary>
         private static void PlayStartRows(Dictionary<FlowState, IReadOnlyDictionary<FlowKey, IReadOnlyList<FlowEdge>>> table)
         {
             AddRow(table, PlaySteps.WaitStartPose,
@@ -26,7 +31,8 @@ namespace DanceLab.Core.Flow
                 Cell(CommandKind.ToTracks, null, "LeaveAttempt", "PreGame.Menu"),
                 Cell(CommandKind.StartPoseHeld, null, "CountdownRestart", PlaySteps.Countdown),
                 Cell(CommandKind.Press, Targets.CameraPrefix, "SwitchAngle", PlaySteps.WaitStartPose), // голосовой «ракурс N» в ожидании позы (редакция 4)
-                Cell(CommandKind.Press, Targets.PauseViewsCountPrefix, "PauseViewsCount", PlaySteps.WaitStartPose)); // «два/один ракурс» в ожидании позы (редакция 4)
+                Cell(CommandKind.Press, Targets.PauseViewsCountPrefix, "PauseViewsCount", PlaySteps.WaitStartPose), // «два/один ракурс» в ожидании позы (редакция 4)
+                Cell(CommandKind.Press, Targets.SpeedPrefix, Targets.SpeedPrefix, PlaySteps.WaitStartPose)); // T111f11a: ступень скорости
             AddRow(table, PlaySteps.Countdown,
                 RestartCell(),
                 StartCell(CommandKind.Start),
@@ -34,13 +40,15 @@ namespace DanceLab.Core.Flow
                 Choice(CommandKind.CountdownTick, null,
                     When(PlayGuards.CountdownNotLastTick, "CountdownTickStep", PlaySteps.Countdown),
                     Plain("CountdownEnd", PlaySteps.Playing)),
-                Cell(CommandKind.PlaybackEnded, null, "AttemptFinish", PlaySteps.Final));
+                Cell(CommandKind.PlaybackEnded, null, "AttemptFinish", PlaySteps.Final),
+                Cell(CommandKind.Press, Targets.SpeedPrefix, Targets.SpeedPrefix, PlaySteps.Countdown)); // T111f11a: ступень скорости
             AddRow(table, PlaySteps.Prepare,
                 RestartCell(),
                 StartCell(CommandKind.Start),
                 Cell(CommandKind.ToTracks, null, "LeaveAttempt", "PreGame.Menu"),
                 PrepareTickCell(),
-                Cell(CommandKind.PlaybackEnded, null, "AttemptFinish", PlaySteps.Final));
+                Cell(CommandKind.PlaybackEnded, null, "AttemptFinish", PlaySteps.Final),
+                Cell(CommandKind.Press, Targets.SpeedPrefix, Targets.SpeedPrefix, PlaySteps.Prepare)); // T111f11a: ступень скорости
             AddRow(table, PlaySteps.Playing,
                 PauseCell(),
                 RestartCell(),
@@ -48,7 +56,8 @@ namespace DanceLab.Core.Flow
                 PlayingPauseCameraCell(),
                 Cell(CommandKind.ToTracks, null, "LeaveAttempt", "PreGame.Menu"),
                 StopPoseCell(),
-                Cell(CommandKind.PlaybackEnded, null, "AttemptFinish", PlaySteps.Final));
+                Cell(CommandKind.PlaybackEnded, null, "AttemptFinish", PlaySteps.Final),
+                Cell(CommandKind.Press, Targets.SpeedPrefix, Targets.SpeedPrefix, PlaySteps.Playing)); // T111f11a: ступень скорости
             AddRow(table, PlaySteps.Final,
                 StartCell(CommandKind.Retry),
                 StartCell(CommandKind.Start),
@@ -65,7 +74,8 @@ namespace DanceLab.Core.Flow
                     Plain("Start", PlaySteps.Preview)),
                 Choice(CommandKind.CountdownTick, null, // отсчёт поверх показа тикает без смены шага (редакция 4)
                     When(PlayGuards.CountdownNotLastTick, "CountdownTickStep", PlaySteps.Preview),
-                    Plain("PreviewCountdownEnd", PlaySteps.Preview)));
+                    Plain("PreviewCountdownEnd", PlaySteps.Preview)),
+                Cell(CommandKind.Press, Targets.SpeedPrefix, Targets.SpeedPrefix, PlaySteps.Preview)); // T111f11a: ступень скорости
         }
     }
 }
