@@ -45,11 +45,11 @@ namespace DanceLab.View.Tests
                 Assert.Equal(0, InputLines(journal, "foot"));
 
                 // с наведённой целью правая нога цели не нажимает
-                var (targets, _, clicks) = BuildTarget();
+                var (targets, _, presses) = BuildTarget(controller);
                 Hover(controller, targets);
                 StepFrames(controller, AimingWithFoot(targets[0], FootSide.Right), targets, 45);
                 Assert.Equal(0, activations);
-                Assert.Empty(clicks);
+                Assert.Empty(presses);
             });
             journal.Dispose();
         }

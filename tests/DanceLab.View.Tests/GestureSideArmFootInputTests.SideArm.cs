@@ -66,7 +66,7 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void SideArm_WithTarget_ActivatesTargetAndClick_NoConfirm()
+        public void SideArm_WithTarget_ActivatesTarget_PressWithTarget_NoFreeConfirm()
         {
             var (source, controller, commands, journal) = Setup(UiMode.Game);
             var activations = 0;
@@ -79,23 +79,25 @@ namespace DanceLab.View.Tests
 
             StaRunner.Run(() =>
             {
-                var (targets, button, clicks) = BuildTarget();
+                var (targets, button) = BuildTarget();
 
                 Hover(controller, targets);
                 StepFrames(controller, AimingWithSideArm(targets[0]), targets, 15); // 0,5 с в стороне: одно подтверждение
 
                 Assert.Equal(1, activations);
                 Assert.Equal(button, activated);
-                Assert.Single(clicks); // кнопка без объявленной команды: Click, как по кивку
                 Assert.Equal("side-arm", controller.LastConfirmSource);
                 Assert.Equal(1, controller.SideArmConfirmCount);
-                Assert.Empty(commands); // нажатие цели — путь контроллера, команды «да» нет
+                var press = Assert.Single(commands); // один путь нажатия цели: Press с целью, свободного «да» нет (T111f12a)
+                Assert.Equal(CommandKind.Press, press.Kind);
+                Assert.Equal("input-target", press.TargetId);
+                Assert.Equal(FlowSource.Gesture, press.Source);
                 Assert.DoesNotContain(ParseAll(journal.Path), l => l.Kind == "input" && l.What == "side-arm");
 
                 // держится в стороне 2 секунды — по-прежнему одно нажатие (проверка (а) спеки T110ah)
                 StepFrames(controller, AimingWithSideArm(targets[0]), targets, 60);
                 Assert.Equal(1, activations);
-                Assert.Single(clicks);
+                Assert.Single(commands); // по-прежнему одна команда: повторного нажатия нет
             });
             journal.Dispose();
             source.Dispose();

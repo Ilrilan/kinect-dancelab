@@ -86,7 +86,7 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void FootRight_WithTarget_ActivatesTarget_NoConfirmCommand()
+        public void FootRight_WithTarget_ActivatesTarget_PressWithTarget_NoFreeConfirm()
         {
             var (source, controller, commands, journal) = Setup(UiMode.Game);
             var activations = 0;
@@ -99,16 +99,18 @@ namespace DanceLab.View.Tests
 
             StaRunner.Run(() =>
             {
-                var (targets, button, clicks) = BuildTarget();
+                var (targets, button) = BuildTarget();
 
                 Hover(controller, targets);
                 StepFrames(controller, AimingWithFoot(targets[0], FootSide.Right), targets, 40);
 
                 Assert.Equal(1, activations);
                 Assert.Equal(button, activated);
-                Assert.Single(clicks);
                 Assert.Equal("foot", controller.LastConfirmSource);
-                Assert.Empty(commands); // наведённая цель нажата ногой, команды «да» нет
+                var press = Assert.Single(commands); // один путь нажатия цели: Press с целью (T111f12a)
+                Assert.Equal(CommandKind.Press, press.Kind);
+                Assert.Equal("input-target", press.TargetId);
+                Assert.Equal(FlowSource.Gesture, press.Source);
                 Assert.DoesNotContain(ParseAll(journal.Path), l => l.Kind == "input" && l.What == "foot");
             });
             journal.Dispose();
@@ -124,14 +126,13 @@ namespace DanceLab.View.Tests
 
             StaRunner.Run(() =>
             {
-                var (targets, _, clicks) = BuildTarget();
+                var (targets, _) = BuildTarget();
 
                 Hover(controller, targets);
                 StepFrames(controller, AimingWithFoot(targets[0], FootSide.Left), targets, 40);
 
                 Assert.Equal(0, activations); // левая нога — всегда «нет», цель не нажимает
-                Assert.Empty(clicks);
-                AssertCancel(commands);
+                AssertCancel(commands); // команды только «отмена»: Press с целью не подавался
                 var line = SingleInput(journal, "foot");
                 Assert.StartsWith("нога левая; ", line.Details);
             });

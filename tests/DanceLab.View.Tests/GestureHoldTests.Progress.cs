@@ -54,7 +54,7 @@ namespace DanceLab.View.Tests
             controller.Activated += _ => activations++;
             StaRunner.Run(() =>
             {
-                var (targets, _, _, _, _) = BuildTargets();
+                var (targets, _, _, _, _) = BuildTargets(controller);
 
                 Hover(controller, targets);
                 var start = controller.HoldProgress;

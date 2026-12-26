@@ -26,7 +26,7 @@ namespace DanceLab.View.Tests
 
             StaRunner.Run(() =>
             {
-                var (targets, _, _, _, _) = BuildTargets();
+                var (targets, _, _, _, _) = BuildTargets(controller);
 
                 Hover(controller, targets);
                 StepFrames(controller, AimPose(targets[0]), targets, 40); // 1,33 с: накопление без нажатия
@@ -54,7 +54,7 @@ namespace DanceLab.View.Tests
 
             StaRunner.Run(() =>
             {
-                var (targets, _, _, _, _) = BuildTargets();
+                var (targets, _, _, _, _) = BuildTargets(controller);
 
                 Hover(controller, targets);
                 StepFrames(controller, AimPose(targets[0]), targets, 40); // 1,33 с на первой цели
@@ -77,7 +77,7 @@ namespace DanceLab.View.Tests
             var (controller, journal) = Setup();
             StaRunner.Run(() =>
             {
-                var (targets, _, _, _, _) = BuildTargets();
+                var (targets, _, _, _, _) = BuildTargets(controller);
 
                 Hover(controller, targets);
                 StepFrames(controller, AimPose(targets[0]), targets, 40);

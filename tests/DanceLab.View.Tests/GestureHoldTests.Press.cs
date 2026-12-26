@@ -44,22 +44,22 @@ namespace DanceLab.View.Tests
 
             StaRunner.Run(() =>
             {
-                var (targets, left, _, leftClicks, rightClicks) = BuildTargets();
+                var (targets, left, _, leftActivations, rightActivations) = BuildTargets(controller);
 
                 Hover(controller, targets);
                 StepFrames(controller, AimPose(targets[0]), targets, HoldFrames);
 
                 Assert.Equal(1, activations); // удержание 2,5 с — одно нажатие
                 Assert.Equal(left, activated);
-                Assert.Single(leftClicks); // кнопка без команды: Click тем же путём, что кивок
+                Assert.Single(leftActivations); // нажатие цели: Activated контроллера (T111f12a)
                 Assert.Equal("hold", controller.LastConfirmSource);
                 Assert.False(controller.HoldArmed); // разряжено до ухода курсора
 
                 // держимся дальше без ухода: повторного нажатия нет (S154)
                 StepFrames(controller, AimPose(targets[0]), targets, HoldFrames);
                 Assert.Equal(1, activations);
-                Assert.Single(leftClicks);
-                Assert.Empty(rightClicks);
+                Assert.Single(leftActivations);
+                Assert.Empty(rightActivations);
 
                 // уход (стойка, один такт) и возврат: нажатие той же цели снова
                 Stance(controller, 1);
@@ -67,7 +67,7 @@ namespace DanceLab.View.Tests
                 StepFrames(controller, AimPose(targets[0]), targets, HoldFrames);
 
                 Assert.Equal(2, activations);
-                Assert.Equal(2, leftClicks.Count);
+                Assert.Equal(2, leftActivations.Count);
 
                 var holdLines = ReadAll(journal.Path).Select(JournalLine.Parse)
                     .Where(l => l.Kind == "input" && l.What == "hold").ToArray();

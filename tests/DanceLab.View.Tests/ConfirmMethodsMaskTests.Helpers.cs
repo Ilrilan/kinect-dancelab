@@ -151,8 +151,9 @@ namespace DanceLab.View.Tests
             return GestureDemo.WithFootOut(AimPose(target), side, FootOutMetres);
         }
 
-        /// <summary>Цель с кнопкой в левом верхнем квадранте и счётчиком Click (как в GestureSideArmFootInputTests).</summary>
-        private static (GestureTarget[] Targets, Button Button, List<int> Clicks) BuildTarget()
+        /// <summary>Цель с кнопкой в левом верхнем квадранте: счётчик события Activated
+        /// по кнопке (T111f12a, как в GestureHoldTests).</summary>
+        private static (GestureTarget[] Targets, Button Button, List<int> Activations) BuildTarget(GestureController controller)
         {
             var rootGrid = new Grid { Width = RootWidth, Height = RootHeight };
             var button = new Button { Width = 220, Height = 64, Content = "Цель" };
@@ -161,9 +162,15 @@ namespace DanceLab.View.Tests
             rootGrid.Arrange(new Rect(0, 0, RootWidth, RootHeight));
             rootGrid.UpdateLayout();
             var bounds = button.TransformToAncestor(rootGrid).TransformBounds(new Rect(button.RenderSize));
-            var clicks = new List<int>();
-            button.Click += (_, _) => clicks.Add(1);
-            return (new GestureTarget[] { new(button, bounds) }, button, clicks);
+            var activations = new List<int>();
+            controller.Activated += element =>
+            {
+                if (element == button)
+                {
+                    activations.Add(1);
+                }
+            };
+            return (new GestureTarget[] { new(button, bounds) }, button, activations);
         }
 
         /// <summary>Строки ввода журнала по виду (what): сколько их написано.</summary>

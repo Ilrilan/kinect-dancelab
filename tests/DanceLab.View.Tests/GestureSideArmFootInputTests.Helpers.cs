@@ -4,8 +4,8 @@
 // S153 «Подача в игру»): реальный GestureController с демо-позами
 // GestureDemo.WithSideArm и GestureDemo.WithFootOut (трекеры GestureTracker и
 // FootConfirmTracker — как в окне) подаёт SideArm и Foot в GestureInput. Вторая рука без
-// цели → Confirm(Gesture), с наведённой целью → Activated с целью и Click по кнопке без
-// объявленной команды (тем же путём, что кивок), LastConfirmSource «side-arm»; нога
+// цели → Confirm(Gesture), с наведённой целью → Activated с целью и Press с целью
+// (T111f12a: один путь нажатия), LastConfirmSource «side-arm»; нога
 // правая без цели → Confirm(Gesture), с целью → нажатие цели, нога левая → Cancel(Gesture)
 // и цель не нажимает; строки ввода side-arm и foot пишет контроллер, источник их не
 // дублирует; в отладочном оформлении команд нет; по одному подтверждению на выдвижение.
@@ -167,19 +167,20 @@ namespace DanceLab.View.Tests
             }
         }
 
-        /// <summary>Цель с кнопкой 220 на 64 в левом верхнем квадранте и счётчиком Click.</summary>
-        private static (GestureTarget[] Targets, Button Button, List<int> Clicks) BuildTarget()
+        /// <summary>Цель с кнопкой 220 на 64 в левом верхнем квадранте: объявленная
+        /// команда Press с целью, честная цель жеста (T111f12a).</summary>
+        private static (GestureTarget[] Targets, Button Button) BuildTarget()
         {
             var rootGrid = new Grid { Width = RootWidth, Height = RootHeight };
             var button = new Button { Width = 220, Height = 64, Content = "Цель" };
+            FlowDecl.SetKind(button, CommandKind.Press);
+            FlowDecl.SetTarget(button, "input-target");
             rootGrid.Children.Add(button);
             rootGrid.Measure(new Size(RootWidth, RootHeight));
             rootGrid.Arrange(new Rect(0, 0, RootWidth, RootHeight));
             rootGrid.UpdateLayout();
             var bounds = button.TransformToAncestor(rootGrid).TransformBounds(new Rect(button.RenderSize));
-            var clicks = new List<int>();
-            button.Click += (_, _) => clicks.Add(1);
-            return (new GestureTarget[] { new(button, bounds) }, button, clicks);
+            return (new GestureTarget[] { new(button, bounds) }, button);
         }
 
         private static void AssertConfirm(List<FlowCommand> commands)

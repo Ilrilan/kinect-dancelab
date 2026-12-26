@@ -41,7 +41,7 @@ namespace DanceLab.View.Tests
 
             StaRunner.Run(() =>
             {
-                var (targets, left, _, leftClicks, _) = BuildTargets();
+                var (targets, left, _, leftActivations, _) = BuildTargets(controller);
 
                 Hover(controller, targets);
                 StepFrames(controller, AimPose(targets[0]), targets, 40); // накопление 1,33 с
@@ -50,7 +50,7 @@ namespace DanceLab.View.Tests
                 StepFrames(controller, AimingWithNod(targets[0], -0.10), targets, 15); // кивок при удержании
 
                 Assert.Equal(1, activations); // нажал кивок
-                Assert.Single(leftClicks);
+                Assert.Single(leftActivations);
                 Assert.Equal("nod", controller.LastConfirmSource);
                 Assert.Equal(0.0, controller.HoldProgress); // заполнение сброшено (S154)
 
@@ -58,7 +58,7 @@ namespace DanceLab.View.Tests
                 // уход курсора (сдвиг головы ведёт луч) держит удержание без нажатия (S154)
                 StepFrames(controller, AimingWithNod(targets[0], -0.10), targets, HoldFrames);
                 Assert.Equal(1, activations);
-                Assert.Single(leftClicks);
+                Assert.Single(leftActivations);
 
                 // уход (стойка, один такт) и возврат: удержание снова может нажать
                 Stance(controller, 1);
@@ -67,7 +67,7 @@ namespace DanceLab.View.Tests
 
                 Assert.Equal(2, activations);
                 Assert.Equal("hold", controller.LastConfirmSource);
-                Assert.Equal(2, leftClicks.Count);
+                Assert.Equal(2, leftActivations.Count);
             });
             journal.Dispose();
         }

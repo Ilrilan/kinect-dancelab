@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Player;
@@ -110,12 +111,17 @@ namespace DanceLab.View.Tests
             Assert.Equal(targets[0].Element, controller.ActiveElement);
         }
 
-        /// <summary>Две цели с кнопками по краям окна и счётчиками Click.</summary>
-        private static (GestureTarget[] Targets, Button Left, Button Right, List<int> LeftClicks, List<int> RightClicks) BuildTargets()
+        /// <summary>Две цели с кнопками по краям окна: объявленная команда Press с целью
+        /// (честные цели жеста, T111f12a) и счётчики события Activated по элементу.</summary>
+        private static (GestureTarget[] Targets, Button Left, Button Right, List<int> LeftActivations, List<int> RightActivations) BuildTargets(GestureController controller)
         {
             var rootGrid = new Grid { Width = RootWidth, Height = RootHeight };
             var left = new Button { Width = 220, Height = 64, Content = "Лево", HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(60, 300, 0, 0) };
             var right = new Button { Width = 220, Height = 64, Content = "Право", HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 300, 60, 0) };
+            FlowDecl.SetKind(left, CommandKind.Press);
+            FlowDecl.SetTarget(left, "hold-left");
+            FlowDecl.SetKind(right, CommandKind.Press);
+            FlowDecl.SetTarget(right, "hold-right");
             rootGrid.Children.Add(left);
             rootGrid.Children.Add(right);
             rootGrid.Measure(new Size(RootWidth, RootHeight));
@@ -126,11 +132,21 @@ namespace DanceLab.View.Tests
                 new GestureTarget(left, left.TransformToAncestor(rootGrid).TransformBounds(new Rect(left.RenderSize))),
                 new GestureTarget(right, right.TransformToAncestor(rootGrid).TransformBounds(new Rect(right.RenderSize))),
             };
-            var leftClicks = new List<int>();
-            var rightClicks = new List<int>();
-            left.Click += (_, _) => leftClicks.Add(1);
-            right.Click += (_, _) => rightClicks.Add(1);
-            return (targets, left, right, leftClicks, rightClicks);
+            var leftActivations = new List<int>();
+            var rightActivations = new List<int>();
+            controller.Activated += element =>
+            {
+                if (element == left)
+                {
+                    leftActivations.Add(1);
+                }
+
+                if (element == right)
+                {
+                    rightActivations.Add(1);
+                }
+            };
+            return (targets, left, right, leftActivations, rightActivations);
         }
 
     }

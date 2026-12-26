@@ -29,7 +29,7 @@ namespace DanceLab.View.Tests
 
             StaRunner.Run(() =>
             {
-                var (targets, _, clicks) = BuildTarget();
+                var (targets, _, presses) = BuildTarget(controller);
 
                 // стойка первой: база головы трекера равна первому кадру — с неё кивок и замечается
                 Stance(controller, 30);
@@ -47,20 +47,20 @@ namespace DanceLab.View.Tests
                 Hover(controller, targets);
                 StepFrames(controller, AimingWithNod(targets[0], -0.10), targets, 20);
                 Assert.Equal(0, activations);
-                Assert.Empty(clicks);
+                Assert.Empty(presses);
 
                 // включение кивка на продолжающемся кивке не даёт фантомного нажатия:
                 // сигнал nodWasOn вёлся и при выключенном способе (S156)
                 controller.Methods = Only(nod: true, shake: true, sideArm: true, foot: true, cursorHold: false);
                 StepFrames(controller, AimingWithNod(targets[0], -0.10), targets, 20);
                 Assert.Equal(0, activations);
-                Assert.Empty(clicks);
+                Assert.Empty(presses);
 
                 // новый кивок после возврата головы нажимает цель, как прежде
                 StepFrames(controller, AimPose(targets[0]), targets, 45);
                 StepFrames(controller, AimingWithNod(targets[0], -0.10), targets, 60);
                 Assert.Equal(1, activations);
-                Assert.Single(clicks);
+                Assert.Single(presses);
             });
             journal.Dispose();
         }

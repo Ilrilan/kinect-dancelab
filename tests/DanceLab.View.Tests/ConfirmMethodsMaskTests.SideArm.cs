@@ -40,14 +40,14 @@ namespace DanceLab.View.Tests
                 Assert.Equal(0, InputLines(journal, "side-arm"));
 
                 // с наведённой целью: нажатия нет, но включённое удержание нажимает — источник hold
-                var (targets, _, clicks) = BuildTarget();
+                var (targets, _, presses) = BuildTarget(controller);
                 Hover(controller, targets);
                 StepFrames(controller, AimingWithSideArm(targets[0]), targets, 30);
                 Assert.Equal(0, sideArms);
                 StepFrames(controller, AimPose(targets[0]), targets, 80);
                 Assert.Equal(1, activations);
                 Assert.Equal("hold", controller.LastConfirmSource);
-                Assert.Single(clicks); // нажатие удержанием идёт путём кивка: Click цели (S154)
+                Assert.Single(presses); // нажатие удержанием идёт путём кивка: Activated цели (S154, T111f12a)
             });
             journal.Dispose();
         }

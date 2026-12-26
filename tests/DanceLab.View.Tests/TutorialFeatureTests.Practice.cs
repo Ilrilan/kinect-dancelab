@@ -46,7 +46,7 @@ namespace DanceLab.View.Tests
 
             StaRunner.Run(() =>
             {
-                var (targets, button, clicks) = BuildTarget();
+                var (targets, button, activations) = BuildTarget(controller);
                 view.PracticeButton = button;
 
                 var aim = AimPose(targets[0]);
@@ -55,7 +55,7 @@ namespace DanceLab.View.Tests
 
                 StepFrames(controller, aim, targets, HoldFrames); // дольше времени удержания
 
-                Assert.Empty(clicks); // на шаге кивка удержание кнопку не нажимает
+                Assert.Empty(activations); // на шаге кивка удержание кнопку не нажимает
                 Assert.Equal(0.0, controller.HoldElapsedSec); // накопление не велось
                 Assert.Single(flow.Events); // событие только от сетапа: шаг не засчитан
                 Assert.Equal(TutorialStep.Nod, feature.tutorialStep); // шаг не засчитан
@@ -82,19 +82,19 @@ namespace DanceLab.View.Tests
 
             StaRunner.Run(() =>
             {
-                var (targets, button, clicks) = BuildTarget();
+                var (targets, button, activations) = BuildTarget(controller);
                 view.PracticeButton = button;
 
                 var aim = AimPose(targets[0]);
                 StepFrames(controller, aim, targets, 10); // курсор на кнопке
                 StepFrames(controller, AimingWithNod(targets[0]), targets, 3); // кивок, не отпуская наведения
 
-                Assert.Empty(clicks); // на шаге удержания кивок кнопку не нажимает
+                Assert.Empty(activations); // на шаге удержания кивок кнопку не нажимает
                 Assert.Equal(TutorialStep.Hold, feature.tutorialStep);
 
                 StepFrames(controller, aim, targets, HoldFrames + 40); // удержание из настроек; после кивка сглаженному курсору нужно время вернуться в ореол
 
-                Assert.Single(clicks); // удержание нажало кнопку — шаг засчитан
+                Assert.Single(activations); // удержание нажало кнопку — шаг засчитан
                 Assert.Equal("hold", controller.LastConfirmSource);
                 Assert.Equal(5, flow.Events.Count); // четыре от сетапа и одно от нажатия
                 Assert.Equal(CommandKind.TutorialStepDone, flow.Events[flow.Events.Count - 1].Kind);
@@ -122,14 +122,14 @@ namespace DanceLab.View.Tests
 
             StaRunner.Run(() =>
             {
-                var (targets, button, clicks) = BuildTarget();
+                var (targets, button, activations) = BuildTarget(controller);
                 view.PracticeButton = button;
 
                 var aim = AimPose(targets[0]);
                 StepFrames(controller, aim, targets, 10); // курсор на кнопке
                 StepFrames(controller, GestureDemo.WithSideArm(aim, 90.0), targets, 20); // вторая рука в стороне
 
-                Assert.Single(clicks); // вторая рука нажала учебную кнопку
+                Assert.Single(activations); // вторая рука нажала учебную кнопку
                 Assert.Equal("side-arm", controller.LastConfirmSource);
                 Assert.Equal(3, flow.Events.Count); // два от сетапа и одно от нажатия
                 Assert.Equal(CommandKind.TutorialStepDone, flow.Events[flow.Events.Count - 1].Kind);
@@ -140,8 +140,9 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Цель с кнопкой 220 на 64 в левом верхнем квадранте и счётчиком Click (как в GestureSideArmFootInputTests).</summary>
-        private static (GestureTarget[] Targets, Button Button, List<int> Clicks) BuildTarget()
+        /// <summary>Учебная цель: кнопка без команды (учебная «Нажмите жестом») со счётчиком
+        /// события Activated контроллера (T111f12a, как в GestureHoldTests).</summary>
+        private static (GestureTarget[] Targets, Button Button, List<int> Activations) BuildTarget(GestureController controller)
         {
             var rootGrid = new Grid { Width = RootWidth, Height = RootHeight };
             var button = new Button { Width = 220, Height = 64, Content = "Цель" };
@@ -150,9 +151,15 @@ namespace DanceLab.View.Tests
             rootGrid.Arrange(new Rect(0, 0, RootWidth, RootHeight));
             rootGrid.UpdateLayout();
             var bounds = button.TransformToAncestor(rootGrid).TransformBounds(new Rect(button.RenderSize));
-            var clicks = new List<int>();
-            button.Click += (_, _) => clicks.Add(1);
-            return (new GestureTarget[] { new(button, bounds) }, button, clicks);
+            var activations = new List<int>();
+            controller.Activated += element =>
+            {
+                if (element == button)
+                {
+                    activations.Add(1);
+                }
+            };
+            return (new GestureTarget[] { new(button, bounds) }, button, activations);
         }
 
         /// <summary>Поза указывания в центр цели (по лучу руки на плоскость демо-сцены, S115).</summary>

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Reconstruction;
@@ -328,23 +327,13 @@ namespace DanceLab.Player
                 selection.Element != null, selection.Element, selection.HaloCount);
         }
 
-        /// <summary>Нажатие цели (S76): событие Activated поднимается всегда (журнал и обучение
-        /// в окне); дальше — правило «Нажатие цели — один путь» (specs/player/
-        /// architecture.md, T111f2c2): на элементе с объявленной командой (FlowDecl.Kind)
-        /// контроллер больше ничего не делает — команду контроллеру подаёт источник
-        /// GestureInput; элемент без команды поднимает Click кнопки (T111f11c).</summary>
+        /// <summary>Нажатие цели (S76): событие Activated поднимается всегда (журнал,
+        /// обучение в окне, счёт шагов); команду элемента с объявленной командой подаёт
+        /// источник GestureInput — правило «Нажатие цели — один путь» (specs/player/
+        /// architecture.md, T111f2c2); своего пути у контроллера больше нет (T111f12a).</summary>
         private void Activate(FrameworkElement element)
         {
             Activated?.Invoke(element);
-            if (FlowDecl.GetKind(element) != null)
-            {
-                return;
-            }
-
-            if (element is Button button)
-            {
-                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            }
         }
 
         // Реализация приёмника нажатий (T111f8sk3): обработчики GesturePresses читают выбранную
@@ -358,7 +347,7 @@ namespace DanceLab.Player
         /// <summary>Разряд удержания (S154, T154a): нажатие другим способом сбрасывает накопление.</summary>
         void GesturePressSink.DisarmHold() => hold.Disarm();
 
-        /// <summary>Нажатие цели (S76): событие Activated; кнопка без команды поднимает Click.</summary>
+        /// <summary>Нажатие цели (S76): событие Activated.</summary>
         void GesturePressSink.ActivateTarget(FrameworkElement element) => Activate(element);
 
         string GesturePressSink.JournalCursor() => JournalCursor();

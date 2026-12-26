@@ -26,13 +26,13 @@ namespace DanceLab.View.Tests
 
             StaRunner.Run(() =>
             {
-                var (targets, _, clicks) = BuildTarget();
+                var (targets, _, presses) = BuildTarget(controller);
 
                 Hover(controller, targets);
                 StepFrames(controller, AimPose(targets[0]), targets, 100); // дольше полного удержания 2,5 с
 
                 Assert.Equal(0, activations);
-                Assert.Empty(clicks);
+                Assert.Empty(presses);
                 Assert.Equal(0.0, controller.HoldElapsedSec);
                 Assert.Equal(0.0, controller.HoldProgress);
                 Assert.Equal(0, InputLines(journal, "hold"));

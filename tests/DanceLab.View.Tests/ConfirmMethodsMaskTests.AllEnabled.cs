@@ -36,13 +36,13 @@ namespace DanceLab.View.Tests
 
             StaRunner.Run(() =>
             {
-                var (targets, _, clicks) = BuildTarget();
+                var (targets, _, presses) = BuildTarget(controller);
 
                 // кивок с целью: нажатие
                 Hover(controller, targets);
                 StepFrames(controller, AimingWithNod(targets[0], -0.10), targets, 15);
                 Assert.Equal(1, activations);
-                Assert.Single(clicks);
+                Assert.Single(presses);
 
                 // покачивание: пауза стойкой длиннее кулдауна трекера (CooldownSec 0,8 с)
                 Stance(controller, 60);
@@ -85,7 +85,7 @@ namespace DanceLab.View.Tests
                 StepFrames(controller, AimPose(targets[0]), targets, 80);
                 Assert.Equal(2, activations);
                 Assert.Equal("hold", controller.LastConfirmSource);
-                Assert.Equal(2, clicks.Count);
+                Assert.Equal(2, presses.Count);
 
                 Assert.Equal(1, InputLines(journal, "side-arm"));
                 Assert.Equal(1, InputLines(journal, "foot"));

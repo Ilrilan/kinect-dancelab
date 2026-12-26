@@ -110,20 +110,24 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(б) Кивок на кнопке без команды: Click поднят (счётчик 1), раковина пуста.</summary>
+        /// <summary>(б) Кивок на кнопке без команды: событие Activated поднято один раз,
+        /// Click не поднят (счётчик 0), в UserInput ничего не подано (T111f12a).</summary>
         [Fact]
-        public void Nod_OnButtonWithoutCommand_ClickRaised_SinkEmpty()
+        public void Nod_OnButtonWithoutCommand_ActivatedRaised_ClickNotRaised_SinkEmpty()
         {
             StaRunner.Run(() =>
             {
                 var (source, controller, commands) = Setup();
                 var (_, _, _, button, targets, aimX, aimY) = SetupWithButton((source, controller, commands));
+                var activations = 0;
+                controller.Activated += _ => activations++;
                 var clicks = 0;
                 button.Click += (s, e) => clicks++;
 
                 HoverAndNod(controller, targets, aimX, aimY);
 
-                Assert.Equal(1, clicks);
+                Assert.Equal(1, activations);
+                Assert.Equal(0, clicks);
                 Assert.Empty(commands);
             });
         }
