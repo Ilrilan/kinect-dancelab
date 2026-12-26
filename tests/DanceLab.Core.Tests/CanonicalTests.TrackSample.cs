@@ -35,7 +35,7 @@ namespace DanceLab.Core.Tests
             }
         }
 
-        /// <summary>Эталон пробы от импортёра T1: загрузка, число кадров, единичность костей. Без данных — пропуск.</summary>
+        /// <summary>Эталон игры от импортёра T1: загрузка, число кадров, единичность костей. Без данных — пропуск.</summary>
         [Fact]
         public void ReferenceCanonicalJsonFromImporterLoads()
         {

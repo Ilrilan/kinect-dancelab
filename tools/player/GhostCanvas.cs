@@ -145,7 +145,7 @@ namespace DanceLab.Player
             ClipToBounds = true;
         }
 
-        /// <summary>Длины костей для прямой кинематики обоих призраков (проба: одинаковые до калибровки).</summary>
+        /// <summary>Длины костей для прямой кинематики обоих призраков (игра: одинаковые до калибровки).</summary>
         public void SetLengths(GhostLengths newLengths)
         {
             lengths = newLengths;

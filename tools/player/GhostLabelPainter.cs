@@ -29,7 +29,7 @@ namespace DanceLab.Player
             var floorY = scene.Project(targetXm, 0, targetZm, cx, cy, scale).Y;
             GhostRenderHelpers.TextOnPill(dc, GhostRenderHelpers.MakeText("пол", 11, GhostFloorPainter.FloorPen.Brush, pixelsPerDip), 12, floorY - 16);
 
-            // подпись панели прижата к правому верхнему углу: слева её перекрывает HUD пробы;
+            // подпись панели прижата к правому верхнему углу: слева её перекрывает HUD игры;
             // позиция текста сохранена, подложка с полями 8 и 4 рисуется вокруг него
             var deg = (cameraYawRad * 180.0 / Math.PI).ToString("0", System.Globalization.CultureInfo.InvariantCulture);
             var title = GhostRenderHelpers.MakeText("сцена 3D (азимут " + deg + "°), сетка пола 1 м", 13, LabelBrush, pixelsPerDip);

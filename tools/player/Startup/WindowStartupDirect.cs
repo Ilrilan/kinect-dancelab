@@ -1,5 +1,5 @@
 // Startup/WindowStartupDirect.cs — прямая ветвь применения настроек старта (T111f7f): вынесена
-// из WindowStartup.Apply слово в слово. Игровое оформление или проба, загрузка записи,
+// из WindowStartup.Apply слово в слово. Игровое оформление или игра, загрузка записи,
 // сенсор или статус, регрессии media, ui, music, тур ракурсов, полный экран и снимок.
 using System.Threading.Tasks;
 using DanceLab.Core.Canonical;
@@ -35,7 +35,7 @@ namespace DanceLab.Player
             {
                 window.SetStatus(window.mode == AppMode.Scene
                         ? "Сцена сенсора: сенсор не запущен, «Старт сенсора» его запускает."
-                        : "Идёт проба: " + window.opts.Seq + ", без сенсора (--no-sensor). Space: пауза/плей, R: рестарт.");
+                        : "Идёт игра: " + window.opts.Seq + ", без сенсора (--no-sensor). Space: пауза/плей, R: рестарт.");
             }
 
             // регрессионный сценарий (T23, S57): закрытие окна в конце сценария,

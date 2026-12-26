@@ -34,7 +34,7 @@ namespace DanceLab.Player
             }
         }
 
-        /// <summary>Сброс списка режимов: игровое оформление только в «Пробе» (S16).</summary>
+        /// <summary>Сброс списка режимов: игровое оформление только в «Игре» (S16).</summary>
         internal void ResetModeBox()
         {
             debugPanel.ModeBox.SelectedIndex = 0;
@@ -97,7 +97,7 @@ namespace DanceLab.Player
             UpdatePlayButton();
             follower?.Reset(Math.Round(debugPanel.ZoomSlider.Value, 1));
             ghost.ResetFrame();
-            SetStatus(isGame ? "Игровое оформление: F4 или шестерёнка возвращают отладку." : "Режим пробы: " + opts.Seq + ".");
+            SetStatus(isGame ? "Игровое оформление: F4 или шестерёнка возвращают отладку." : "Режим игры: " + opts.Seq + ".");
         }
     }
 }

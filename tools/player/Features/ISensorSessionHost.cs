@@ -19,7 +19,7 @@ namespace DanceLab.Player
         Grid views { get; }
         Grid sceneView { get; }
 
-        // режим окна (S16: проба либо сцена сенсора; AppMode — внутренний тип в AppMode.cs (T111f8mw10),
+        // режим окна (S16: игра либо сцена сенсора; AppMode — внутренний тип в AppMode.cs (T111f8mw10),
         // поэтому наружу идёт узкий флаг), сеанс сенсора, ключ трекера, opts, журнал,
         // запись скелета сеанса, время последнего кадра сенсора
         bool sceneMode { get; set; }

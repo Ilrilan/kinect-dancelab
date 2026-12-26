@@ -52,7 +52,7 @@ namespace DanceLab.View.Tests
 
         /// <summary>Экран «Ракурс» с видео (S146, T109lc): положений столько, сколько файлов
         /// камер — список окно передаёт через SetCameraPositions (MainWindow, CardViewCameras).
-        /// Проба: файлы положений 1, 3, 5, 7; «Ракурсы ›» всегда в ряду 2.</summary>
+        /// Игра: файлы положений 1, 3, 5, 7; «Ракурсы ›» всегда в ряду 2.</summary>
         [Fact]
         public void CameraScreen_WithVideo_AvailablePositions_MainFieldFits()
         {

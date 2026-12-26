@@ -112,14 +112,14 @@ namespace DanceLab.Player
             windowResources.Add(typeof(ComboBoxItem), darkComboBoxItemStyle);
         }
 
-        /// <summary>Селекторы: трекер по индексу из аргументов окна, режим «Проба», отсчёт 5 (S14).</summary>
+        /// <summary>Селекторы: трекер по индексу из аргументов окна, режим «Игра», отсчёт 5 (S14).</summary>
         private void FillSelectors(int trackerIndex)
         {
             _trackerBox.Items.Add("Kinect SDK 2.0");
             _trackerBox.Items.Add("Nuitrack нативный");
             _trackerBox.Items.Add("Nuitrack AI");
             _trackerBox.SelectedIndex = trackerIndex;
-            _modeBox.Items.Add("Проба");
+            _modeBox.Items.Add("Игра");
             _modeBox.Items.Add("Сцена сенсора");
             _modeBox.SelectedIndex = 0;
 

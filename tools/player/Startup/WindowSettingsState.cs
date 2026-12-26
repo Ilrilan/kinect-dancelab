@@ -40,7 +40,7 @@ namespace DanceLab.Player
         public double NormalMaxWidth { get; set; }
         public double NormalMaxHeight { get; set; }
 
-        // пробные пороги оценки (DeadZone 0.35, Saturation 1.0, MinCoverageBones 4): один экземпляр
+        // предварительные пороги оценки (DeadZone 0.35, Saturation 1.0, MinCoverageBones 4): один экземпляр
         // и для скорера, и для гейта подсветки/процента позы — значения не расходятся
         public ScoringParams AttemptParams { get; } = new ScoringParams();
     }

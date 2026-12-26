@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace DanceLab.Core.Canonical
 {
-    /// <summary>Пробные пороги оценки (player S5, S7; значения из брифа до натанцовки, меняются реестром оценок).</summary>
+    /// <summary>Предварительные пороги оценки (player S5, S7; значения из брифа до натанцовки, меняются реестром оценок).</summary>
     public sealed class ScoringParams
     {
         /// <summary>Мёртвая зона среднего отклонения, радиан: меньше — оценка максимальная.</summary>

@@ -11,7 +11,7 @@ namespace DanceLab.Player
 {
     /// <summary>
     /// Измерение «неподвижный игрок по всему каталогу» (--scan-still,
-    /// specs/player/scoring-motion.md, раздел «Проба: измерение по каталогу»):
+    /// specs/player/scoring-motion.md, раздел «Игра: измерение по каталогу»):
     /// без окна, до создания Application. Для каждой записи игрового каталога
     /// (specs/player/game-catalog*.txt, эталоны data/derived/trial, обход общий с
     /// --scan-stop-pose через CatalogScan, T109x2) скорер гоняется дважды на всю

@@ -21,7 +21,7 @@ namespace DanceLab.Player
         /// <summary>Насыщенный цвет грубого отклонения.</summary>
         internal static readonly Color ErrorColor = Color.FromRgb(0xe5, 0x39, 0x35);
 
-        /// <summary>Пробные пороги краски (ScoringParams: мёртвая зона и насыщение, радиан).</summary>
+        /// <summary>Предварительные пороги краски (ScoringParams: мёртвая зона и насыщение, радиан).</summary>
         private static readonly ScoringParams Paint = new ScoringParams();
 
         /// <summary>

@@ -122,7 +122,7 @@ namespace DanceLab.Player
 
             // список экранов на переразбивку (specs/player/gesture-targets.md, S99, T109g):
             // в регрессии окно пишет в строку состояния экраны, где зоны целей не помещаются;
-            // сам слой работает по подрезанным зонам (контракт целей, раздел «Проба: слой жестов»)
+            // сам слой работает по подрезанным зонам (контракт целей, раздел «Игра: слой жестов»)
             if (window.opts.Regress != null && window.gestures.CursorVisible && window.gestures.HaloBounds.Count > 0)
             {
                 var zonesForFits = new Zone[window.gestures.HaloBounds.Count];

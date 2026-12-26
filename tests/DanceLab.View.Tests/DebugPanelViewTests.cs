@@ -37,7 +37,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(а) Селекторы наполнены и стоят на стартовых значениях:
-        /// трекер по индексу из аргументов окна, режим «Проба», отсчёт 5 (S14).</summary>
+        /// трекер по индексу из аргументов окна, режим «Игра», отсчёт 5 (S14).</summary>
         [Fact]
         public void Build_FillsSelectorsWithStartIndices()
         {

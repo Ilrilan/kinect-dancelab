@@ -27,7 +27,7 @@ namespace DanceLab.Player
         CanonicalTrack? Track { get; }
         /// <summary>Ход в ожидании начальной позы.</summary>
         bool StartGate { get; }
-        /// <summary>Пробные пороги оценки: мёртвая зона условия.</summary>
+        /// <summary>Предварительные пороги оценки: мёртвая зона условия.</summary>
         ScoringParams AttemptParams { get; }
         /// <summary>Настройка игры: время удержания.</summary>
         TuningSettings Tuning { get; }

@@ -1,9 +1,9 @@
 namespace DanceLab.Player
 {
-    /// <summary>Длины костей и тулова для отрисовки призрака, метры. До калибровки — пробные доли длины ноги.</summary>
+    /// <summary>Длины костей и тулова для отрисовки призрака, метры. До калибровки — предварительные доли длины ноги.</summary>
     internal struct GhostLengths
     {
-        /// <summary>Пробные доли длины ноги (L = бедро + голень): это прототип, пропорции зафиксированы константами до калибровки.</summary>
+        /// <summary>Предварительные доли длины ноги (L = бедро + голень): это прототип, пропорции зафиксированы константами до калибровки.</summary>
         private const double ThighFrac = 0.50;
         private const double ShinFrac = 0.50;
         private const double UpperArmFrac = 0.35;
@@ -29,7 +29,7 @@ namespace DanceLab.Player
         /// <summary>Рост фигуры призрака в метрах.</summary>
         public double HeightM => Thigh + Shin + TorsoLen + NeckToHead + (2 * HeadR);
 
-        /// <summary>Пробные доли от заданной длины ноги (до калибровки — длина ноги эталона из track.LegLengthM).</summary>
+        /// <summary>Предварительные доли от заданной длины ноги (до калибровки — длина ноги эталона из track.LegLengthM).</summary>
         public static GhostLengths FromLeg(double legM)
         {
             var l = new GhostLengths

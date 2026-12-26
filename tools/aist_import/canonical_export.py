@@ -12,7 +12,7 @@ canonical-pose Вариант A):
   плечо/локоть/запястье = 16/17, 18/19, 20/21
   бедро/колено/лодыжка = 1/2, 4/5, 7/8
 
---source coco (прежний путь пробы, без изменений): сглаженные точки COCO-17 из
+--source coco (прежний путь игры, без изменений): сглаженные точки COCO-17 из
 data/aist/extracted/keypoints3d/<seq>.pkl, ключ keypoints3d_optim (N, 17, 3),
 сантиметры, ось y вверх, x в сторону левого плеча, лицо по +z
 (docs/aist-format-findings.md).
@@ -23,7 +23,7 @@ motions/<seq>.pkl в --src-smpl, иначе coco. Явные smpl и coco раб
 
 Построение из COCO-17 (по Contract в player.md):
   root  = середина бёдер (lhip, rhip)
-  neck  = середина плеч (lsho, rsho)  -- приближение пробы
+  neck  = середина плеч (lsho, rsho)  -- приближение игры
   chest = середина root-neck (в JSON не входит, нужны были для контракта C#)
   head  = середина ушей (lear, rear), если недоступно -- нос
 
@@ -723,7 +723,7 @@ def run_catalog(args, repo):
     равенстве имя по алфавиту; ни один кандидат не удался -- исполнение
     пропускается и попадает в список пропущенных. Строка файла:
     `имя жанр уровень номер источник` (жанр -- код стиля двумя буквами
-    (LO), как в наборе пробы; уровень basic/advanced, номер
+    (LO), как в наборе игры; уровень basic/advanced, номер
     m0..m5, источник smpl/coco); порядок: жанр по CATALOG_GENRES, basic
     раньше advanced, затем номер связки и номер танцора как числа.
     Заголовок файла -- комментарии (#): назначение со ссылкой на спеку,
@@ -833,7 +833,7 @@ def main():
                         "источник`; файлы эталонов не пишутся")
     ap.add_argument("--source", choices=("smpl", "coco", "auto"), default=None,
                     help="источник эталона: smpl = FK по smpl_poses (canonical-pose S12, "
-                         "основной путь), coco = keypoints3d_optim (прежний путь пробы), "
+                         "основной путь), coco = keypoints3d_optim (прежний путь игры), "
                          "auto = smpl, если есть motions/<seq>.pkl, иначе coco "
                          "(умолчание: smpl для --seq, auto для --batch)")
     ap.add_argument("--src", default="data/aist/extracted/keypoints3d",

@@ -47,7 +47,7 @@ namespace DanceLab.Player
             host.sceneView.Visibility = scene ? Visibility.Visible : Visibility.Collapsed;
             host.SetStatus(scene
                 ? "Режим сцены сенсора: скелеты всех людей, вид спереди и сверху."
-                : "Режим пробы: " + host.opts.Seq + ".");
+                : "Режим игры: " + host.opts.Seq + ".");
         }
 
         internal async Task OnTrackerChanged(ISensorSessionHost host)
@@ -192,10 +192,10 @@ namespace DanceLab.Player
                 host.ResetReplayClock(); // новый запуск записи — секунда с первого кадра
                 host.preGame.SetSensor(true); // «Перезаписать мерки» доступна (S67, T71)
                 host.sensorButton.Content = "Стоп сенсора";
-                // S29: статус описывает текущий режим окна, а не всегда «пробу»
+                // S29: статус описывает текущий режим окна, а не всегда «игру»
                 host.SetStatus(host.sceneMode
                     ? "Сцена сенсора: трекер " + key + ". Скелеты всех людей, виды спереди и сверху."
-                    : "Идёт проба: " + host.opts.Seq + ", трекер " + key + ".");
+                    : "Идёт игра: " + host.opts.Seq + ", трекер " + key + ".");
             }
 
             Busy = false;

@@ -28,7 +28,7 @@ namespace DanceLab.Player
         /// <summary>kinect, nuitrack, nuitrack-native или nuitrack-ai (nuitrack то же, что nuitrack-ai).</summary>
         public string Tracker { get; internal set; } = "kinect";
 
-        /// <summary>Стартовый режим окна (S16): probe (проба, по умолчанию) или scene (сцена сенсора).</summary>
+        /// <summary>Стартовый режим окна (S16): probe (игра, по умолчанию) или scene (сцена сенсора).</summary>
         public string Mode { get; internal set; } = "probe";
 
         /// <summary>Оформление окна (S50): debug или game.</summary>

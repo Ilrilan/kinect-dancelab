@@ -6,7 +6,7 @@ using DanceLab.Voice;
 namespace VoiceProbe
 {
     /// <summary>
-    /// Инструмент пробы голоса (specs/player/voice-menu.md, S91, T81): устройства
+    /// Инструмент проверки голоса (specs/player/voice-menu.md, S91, T81): устройства
     /// записи, синтез звуковых фикстур русским голосом, распознавание звукового файла,
     /// слушание микрофона. Консоль без окна; отчёт дублируется в data/preview/voice-probe.log.
     /// </summary>
@@ -113,7 +113,7 @@ namespace VoiceProbe
         /// <summary>Справка по аргументам (T81).</summary>
         private static void PrintHelp()
         {
-            Line("voice_probe — проба голосовых команд (specs/player/voice-menu.md, S91, T81)");
+            Line("voice_probe — проверка голосовых команд (specs/player/voice-menu.md, S91, T81)");
             Line("  --list             список устройств записи");
             Line("  --tts <каталог>    синтезировать фразы словаря русским голосом (WAV 16 кГц моно 16 бит и manifest.json)");
             Line("  --tts-new <каталог>  синтезировать только фразы без WAV и дополнить manifest.json (существующее не трогается)");

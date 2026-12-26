@@ -167,7 +167,7 @@ namespace DanceLab.View.Tests
                 // обход всего окна идёт от корня содержимого window.Content
                 Assert.Contains("Игровое оформление: F4 или шестерёнка возвращают отладку.", TextsUnder((DependencyObject)window.Content));
                 window.RefreshModeForms(false);
-                Assert.Contains("Режим пробы: " + window.opts.Seq + ".", TextsUnder((DependencyObject)window.Content));
+                Assert.Contains("Режим игры: " + window.opts.Seq + ".", TextsUnder((DependencyObject)window.Content));
             });
         }
 
