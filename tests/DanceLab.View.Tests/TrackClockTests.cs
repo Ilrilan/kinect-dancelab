@@ -11,8 +11,9 @@ namespace DanceLab.View.Tests
     /// позицию носителя, пока он открыт, иначе резервные часы, ноль в ожидании начальной позы,
     /// последнее видео при смене ракурса и конец музыки с резервным ходом; защита часов после
     /// «Сначала» возвращает скачок на линию и молчит после простоя; диагностика рестарта
-    /// пишет строку с номером, именем и добавкой; шаг сцены нулевой до первого тика и
-    /// ограничен сверху десятой секунды.
+    /// пишет строку с номером, именем и добавкой по смене состояния (T112x): повтор
+    /// подряд не пишется, обращение к закрытому каналу очищает память; шаг сцены нулевой
+    /// до первого тика и ограничен сверху десятой секунды.
     /// </summary>
     public class TrackClockTests
     {
@@ -130,6 +131,89 @@ namespace DanceLab.View.Tests
             Assert.StartsWith("диаг R#3", line); // номер рестарта с нуля
             Assert.Contains("музыка-открыта", line);
             Assert.Contains("clock=0.500", line);
+        }
+
+        [Fact]
+        public void RestartDiag_SameStateManyTicksWritesOnce() // С1
+        {
+            var host = new StubHost { RestartDiagActive = true, RestartDiagRun = 2 };
+            host.RestartDiagClock.Start(); // часы идут: dt каждого тика свой, в сравнении не участвует
+            var clock = new TrackClock(host);
+            clock.RestartDiag("тик-пауза-второго", "");
+            Thread.Sleep(20);
+            clock.RestartDiag("тик-пауза-второго", ""); // тот же номер, имя и дополнение
+            Assert.Contains("тик-пауза-второго", Assert.Single(host.RestartDiagLines)); // пишется один раз
+        }
+
+        [Fact]
+        public void RestartDiag_StateChangeWritesEachNewName() // С2
+        {
+            var host = new StubHost { RestartDiagActive = true };
+            var clock = new TrackClock(host);
+            clock.RestartDiag("тик-пауза-второго", "");
+            clock.RestartDiag("тик-пуск-второго", "");
+            clock.RestartDiag("тик-поправка", "");
+            Assert.Equal(3, host.RestartDiagLines.Count); // каждая смена даёт одну строку
+            Assert.Contains("тик-пуск-второго", host.RestartDiagLines[1]);
+        }
+
+        [Fact]
+        public void RestartDiag_ClosedChannelClearsMemoryAndReopenWritesAgain() // С3
+        {
+            var host = new StubHost { RestartDiagActive = true };
+            var clock = new TrackClock(host);
+            clock.RestartDiag("тик-пауза-второго", "");
+            host.RestartDiagActive = false; // канал закрылся
+            clock.RestartDiag("тик-пауза-второго", "");
+            Assert.Single(host.RestartDiagLines); // закрытый канал: строка не пишется
+            host.RestartDiagActive = true;
+            clock.RestartDiag("тик-пауза-второго", ""); // номер, имя и дополнение как у прошлой строки
+            Assert.Contains("тик-пауза-второго", host.RestartDiagLines[1]); // память очищена: пишется снова
+        }
+
+        [Fact]
+        public void RestartDiag_NewRestartNumberWritesWithSameNameAndExtra() // С4
+        {
+            var host = new StubHost { RestartDiagActive = true, RestartDiagRun = 2 };
+            var clock = new TrackClock(host);
+            clock.RestartDiag("тик-пауза-второго", "пауза=0.3");
+            host.RestartDiagRun = 3; // номер рестарта вырос, имя и дополнение те же
+            clock.RestartDiag("тик-пауза-второго", "пауза=0.3");
+            Assert.StartsWith("диаг R#3", host.RestartDiagLines[1]); // строка с новым номером пишется
+        }
+
+        [Fact]
+        public void RestartDiag_EventLineDifferentFromPreviousWrites() // С5
+        {
+            var host = new StubHost { RestartDiagActive = true };
+            var clock = new TrackClock(host);
+            clock.RestartDiag("музыка-открыта", "clock=0.500");
+            clock.RestartDiag("рестарт-попытки", ""); // писатель события: строка отлична от предыдущей
+            Assert.Contains("рестарт-попытки", host.RestartDiagLines[1]); // пишется как раньше
+        }
+
+        [Fact]
+        public void RestartDiag_AlternatingStatesWriteEveryTime() // С6
+        {
+            var host = new StubHost { RestartDiagActive = true };
+            var clock = new TrackClock(host);
+            clock.RestartDiag("тик-пауза-второго", "");
+            clock.RestartDiag("тик-пуск-второго", "");
+            clock.RestartDiag("тик-пауза-второго", "");
+            clock.RestartDiag("тик-пуск-второго", "");
+            Assert.Equal(4, host.RestartDiagLines.Count); // чередование повтором не считается
+        }
+
+        [Fact]
+        public void RestartDiag_ClosedFromStartWritesOnFirstOpenCall() // С7
+        {
+            var host = new StubHost(); // канал закрыт с начала запуска
+            var clock = new TrackClock(host);
+            clock.RestartDiag("музыка-открыта", "");
+            Assert.Empty(host.RestartDiagLines); // обращений при активном канале не было: строк нет
+            host.RestartDiagActive = true;
+            clock.RestartDiag("музыка-открыта", "");
+            Assert.Contains("музыка-открыта", Assert.Single(host.RestartDiagLines)); // первое открытое пишет строку
         }
 
         [Fact]

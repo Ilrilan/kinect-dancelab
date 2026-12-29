@@ -60,6 +60,10 @@ namespace DanceLab.Player
     {
         private readonly ITrackClockHost host;
         private DateTime sceneLastTickUtc = DateTime.MinValue; // часы реального времени сцены: проверка и настройка (T109t3)
+        private bool diagLineWritten; // есть ли в памяти последняя записанная строка канала RestartDiag (T112x)
+        private int diagLineRun; // её номер рестарта: то же значение, которое строка ставит после R#
+        private string diagLineWho = string.Empty; // её имя
+        private string diagLineExtra = string.Empty; // её дополнение; время dt в память не входит (T112x)
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
         public TrackClock(ITrackClockHost host)
@@ -81,14 +85,29 @@ namespace DanceLab.Player
 
         /// <summary>Строка таймлайна после «Сначала»: время от нажатия и событие-источник.
         /// Значения передаёт вызывающий код — метод сам не читает media.Position и
-        /// speedMedia.Position: лишнее чтение в паузе переоткрытия меняет гонку (T106h).</summary>
+        /// speedMedia.Position: лишнее чтение в паузе переоткрытия меняет гонку (T106h).
+        /// Строка пишется по смене состояния (T112x, specs/player/restart-diag-dedupe-change.md):
+        /// повтор подряд — совпали номер рестарта, имя и дополнение — не пишется, время dt
+        /// в сравнении не участвует; обращение к неактивному каналу строку не пишет и
+        /// очищает память, поэтому первое обращение после открытия канала пишет снова.</summary>
         internal void RestartDiag(string who, string extra)
         {
             if (!host.RestartDiagActive)
             {
+                diagLineWritten = false; // закрытый канал: память последней строки очищается (С3)
                 return;
             }
 
+            if (diagLineWritten && diagLineRun == host.RestartDiagRun
+                && diagLineWho == who && diagLineExtra == extra)
+            {
+                return; // та же строка подряд: повтор не пишется (С1, С6)
+            }
+
+            diagLineWritten = true;
+            diagLineRun = host.RestartDiagRun;
+            diagLineWho = who;
+            diagLineExtra = extra;
             host.RestartDiagLines.Add("диаг R#" + host.RestartDiagRun.ToString(CultureInfo.InvariantCulture)
                 + " dt=" + host.RestartDiagClock.Elapsed.TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture)
                 + " " + who
