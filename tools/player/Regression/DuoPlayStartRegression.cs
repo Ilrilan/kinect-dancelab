@@ -196,9 +196,9 @@ namespace DanceLab.Player
                     + ", частей=" + secondParts.ToString("0", inv));
                 // слои игроков второй сцены (S6, T109ze-b): показаны при двух ракурсах, угол
                 // тот же, что у второй сцены; попытка идёт с клавиши R — оба слоя получили
-                // кадры демо-игроков. Видимость ставит тик второй сцены (ShowSecondSceneLayers
-                // зовёт UpdateSecondSceneView на каждом тике), SetViewsCount слои сворачивает,
-                // поэтому ждём факт опросом, потом проверка с прежним именем
+                // кадры демо-игроков. Видимость слоёв ставится тиком второй сцены: на каждом
+                // тике UpdateSecondSceneView зовёт ShowSecondSceneLayers, SetViewsCount слои
+                // сворачивает, поэтому ждём факт опросом, потом проверка с прежним именем
                 await PollWait.Until(() => window.secondUserLeft.Visibility == Visibility.Visible && window.secondUserRight.Visibility == Visibility.Visible, TimeSpan.FromSeconds(8));
                 checks.Assert(window.secondUserLeft.Visibility == Visibility.Visible
                             && window.secondUserRight.Visibility == Visibility.Visible,
@@ -218,8 +218,10 @@ namespace DanceLab.Player
                 checks.Assert(window.secondUserLeft.UserAnchor != null && window.secondUserLeft.UserBounds() != null
                             && window.secondUserRight.UserAnchor != null && window.secondUserRight.UserBounds() != null,
                     "после старта попытки оба слоя игроков получили кадры",
-                    "левый слой " + (window.secondUserLeft.UserBounds() != null ? "получил кадр" : "не получил кадр")
-                    + ", правый слой " + (window.secondUserRight.UserBounds() != null ? "получил кадр" : "не получил кадр"));
+                    "левый слой " + (window.secondUserLeft.UserAnchor == null ? "нет якоря" : "якорь есть")
+                        + (window.secondUserLeft.UserBounds() == null ? ", нет кадра" : ", кадр получен")
+                        + ", правый слой " + (window.secondUserRight.UserAnchor == null ? "нет якоря" : "якорь есть")
+                        + (window.secondUserRight.UserBounds() == null ? ", нет кадра" : ", кадр получен"));
                 checks.Say("шаг=второй-вид-вдуо сегмент=play панель=" + window.secondViewPanel.Visibility
                     + " ширина=" + window.secondViewPanel.Width.ToString("0.0", inv)
                     + " высота=" + window.secondViewPanel.Height.ToString("0.0", inv)

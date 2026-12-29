@@ -98,10 +98,11 @@ namespace DanceLab.Player
                     + ", ожидался=" + ViewsFeature.YawRad(window.viewsFeature.SecondViewCamera).ToString("0.000", inv)
                     + ", камера=" + window.viewsFeature.SecondViewCamera);
                 // слои игроков второй сцены (S6, T109ze-b): показаны, под углом второй сцены;
-                // попытка стартовала по R — оба слоя получили кадры игроков. Видимость ставит
-                // тик второй сцены (ShowSecondSceneLayers зовёт UpdateSecondSceneView на каждом
-                // тике, у отказа media2 — Media2Failed), SetViewsCount слои сворачивает,
-                // поэтому ждём факт опросом, потом проверка с прежним именем
+                // попытка стартовала по R — оба слоя получили кадры игроков. Видимость слоёв
+                // ставится тиком второй сцены: на каждом тике UpdateSecondSceneView зовёт
+                // ShowSecondSceneLayers, при отказе второго носителя его зовёт Media2Failed,
+                // SetViewsCount слои сворачивает, поэтому ждём факт опросом, потом проверка
+                // с прежним именем
                 await PollWait.Until(() => window.secondUserLeft.Visibility == Visibility.Visible && window.secondUserRight.Visibility == Visibility.Visible, TimeSpan.FromSeconds(8));
                 checks.Assert(window.secondUserLeft.Visibility == Visibility.Visible
                             && window.secondUserRight.Visibility == Visibility.Visible,
@@ -121,8 +122,10 @@ namespace DanceLab.Player
                 checks.Assert(window.secondUserLeft.UserAnchor != null && window.secondUserLeft.UserBounds() != null
                             && window.secondUserRight.UserAnchor != null && window.secondUserRight.UserBounds() != null,
                     "после старта попытки оба слоя игроков получили кадры",
-                    "левый слой " + (window.secondUserLeft.UserBounds() != null ? "получил кадр" : "не получил кадр")
-                    + ", правый слой " + (window.secondUserRight.UserBounds() != null ? "получил кадр" : "не получил кадр"));
+                    "левый слой " + (window.secondUserLeft.UserAnchor == null ? "нет якоря" : "якорь есть")
+                        + (window.secondUserLeft.UserBounds() == null ? ", нет кадра" : ", кадр получен")
+                        + ", правый слой " + (window.secondUserRight.UserAnchor == null ? "нет якоря" : "якорь есть")
+                        + (window.secondUserRight.UserBounds() == null ? ", нет кадра" : ", кадр получен"));
                 // окно второго вида из одной части (S133): media2 закрыт, высота сходится с
                 // шириной — часть 16:9 ширины содержимого (ширина минус рамка) плюс рамка,
                 // допуск 1 пиксель; предел высоты (S5, T109ze-a2): не выше двух третей duoCenter
