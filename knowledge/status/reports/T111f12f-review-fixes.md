@@ -1,6 +1,6 @@
 # T111f12f: правки по первому контуру ревью T111f12b–T111f12d
 
-Статус: в работе.
+Статус: готово, влита в main коммитом 1e0ef691.
 
 План:
 1. Тест входа игрового ползка кадра (tests/DanceLab.View.Tests/MainWindowStartValuesTests.cs).
