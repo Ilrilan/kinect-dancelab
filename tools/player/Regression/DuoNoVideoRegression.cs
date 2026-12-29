@@ -98,22 +98,31 @@ namespace DanceLab.Player
                     + ", ожидался=" + ViewsFeature.YawRad(window.viewsFeature.SecondViewCamera).ToString("0.000", inv)
                     + ", камера=" + window.viewsFeature.SecondViewCamera);
                 // слои игроков второй сцены (S6, T109ze-b): показаны, под углом второй сцены;
-                // попытка стартовала по R — оба слоя получили кадры игроков
+                // попытка стартовала по R — оба слоя получили кадры игроков. Видимость ставит
+                // тик второй сцены (ShowSecondSceneLayers зовёт UpdateSecondSceneView на каждом
+                // тике, у отказа media2 — Media2Failed), SetViewsCount слои сворачивает,
+                // поэтому ждём факт опросом, потом проверка с прежним именем
+                await PollWait.Until(() => window.secondUserLeft.Visibility == Visibility.Visible && window.secondUserRight.Visibility == Visibility.Visible, TimeSpan.FromSeconds(8));
                 checks.Assert(window.secondUserLeft.Visibility == Visibility.Visible
                             && window.secondUserRight.Visibility == Visibility.Visible,
                     "у записи без видео слои игроков второй сцены показаны",
-                    "левый=" + window.secondUserLeft.Visibility + ", правый=" + window.secondUserRight.Visibility);
+                    "левый слой " + (window.secondUserLeft.Visibility == Visibility.Visible ? "виден" : "не виден, " + window.secondUserLeft.Visibility)
+                    + ", правый слой " + (window.secondUserRight.Visibility == Visibility.Visible ? "виден" : "не виден, " + window.secondUserRight.Visibility));
                 checks.Assert(Math.Abs(window.secondUserLeft.CameraYawRad - window.secondGhost.CameraYawRad) < 1e-9
                             && Math.Abs(window.secondUserRight.CameraYawRad - window.secondGhost.CameraYawRad) < 1e-9,
                     "угол слоёв игроков равен углу второй сцены",
                     "yaw=" + window.secondGhost.CameraYawRad.ToString("0.000", inv)
                     + ", левый=" + window.secondUserLeft.CameraYawRad.ToString("0.000", inv)
                     + ", правый=" + window.secondUserRight.CameraYawRad.ToString("0.000", inv));
+                // кадры слоёв кормит тик попытки (UpdateZoneSide зовёт SetUser кадром игрока,
+                // DuoZoneRenderer): ждём кадр каждого слоя опросом, потом проверка с прежним именем
+                await PollWait.Until(() => window.secondUserLeft.UserAnchor != null && window.secondUserLeft.UserBounds() != null
+                    && window.secondUserRight.UserAnchor != null && window.secondUserRight.UserBounds() != null, TimeSpan.FromSeconds(8));
                 checks.Assert(window.secondUserLeft.UserAnchor != null && window.secondUserLeft.UserBounds() != null
                             && window.secondUserRight.UserAnchor != null && window.secondUserRight.UserBounds() != null,
                     "после старта попытки оба слоя игроков получили кадры",
-                    "левый=" + (window.secondUserLeft.UserBounds() != null).ToString(inv)
-                    + ", правый=" + (window.secondUserRight.UserBounds() != null).ToString(inv));
+                    "левый слой " + (window.secondUserLeft.UserBounds() != null ? "получил кадр" : "не получил кадр")
+                    + ", правый слой " + (window.secondUserRight.UserBounds() != null ? "получил кадр" : "не получил кадр"));
                 // окно второго вида из одной части (S133): media2 закрыт, высота сходится с
                 // шириной — часть 16:9 ширины содержимого (ширина минус рамка) плюс рамка,
                 // допуск 1 пиксель; предел высоты (S5, T109ze-a2): не выше двух третей duoCenter
@@ -128,7 +137,7 @@ namespace DanceLab.Player
                     "панель второго вида не выше двух третей duoCenter (без видео)",
                     "высота=" + window.secondViewPanel.Height.ToString("0.0", inv)
                     + ", две трети=" + (window.duoCenter.ActualHeight * 2.0 / 3.0).ToString("0.0", inv));
-                checks.Say("шаг=второй-вид-вдуо панель=" + window.secondViewPanel.Visibility
+                checks.Say("шаг=второй-вид-вдуо сегмент=novideo панель=" + window.secondViewPanel.Visibility
                     + " ширина=" + window.secondViewPanel.Width.ToString("0.0", inv)
                     + " высота=" + window.secondViewPanel.Height.ToString("0.0", inv)
                     + " центр=" + window.duoCenter.ActualWidth.ToString("0.0", inv)
@@ -136,9 +145,10 @@ namespace DanceLab.Player
                     + " слои=" + (window.secondUserLeft.UserBounds() != null).ToString(inv) + "/"
                     + (window.secondUserRight.UserBounds() != null).ToString(inv));
             }
-            // восстановление прежнего числа ракурсов по образцу набора ui (S136): член окна
-            // SetViewsCount и демонстрационный файл настройки возвращены к одному ракурсу —
-            // исходное состояние следующих проверок сегмента и регрессий (T109ze-a8)
+            // восстановление прежнего числа ракурсов по образцу набора ui (S136, SW6): окну
+            // возвращается прежнее число ракурсов (при прежнем числе 1 окно возвращается к одному
+            // ракурсу), а демонстрационный файл настройки всегда записывается с одним ракурсом,
+            // как в образце набора ui — исходное состояние следующих проверок и регрессий (T109ze-a8)
             if (duoViewsBefore == 1)
             {
                 window.SetViewsCount(1);
