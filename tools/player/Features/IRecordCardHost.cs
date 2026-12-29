@@ -77,6 +77,8 @@ namespace DanceLab.Player
         MediaElement SpeedMedia { get; }
         GhostCanvas Ghost { get; }
         GhostCanvas SecondGhost { get; }
+        GhostCanvas SecondUserLeft { get; }   // слои игроков второй сцены парной игры (S6, T109ze-b)
+        GhostCanvas SecondUserRight { get; }
         GhostCanvas ZoneGhostLeft { get; }
         GhostCanvas ZoneGhostRight { get; }
         bool MediaOk { get; set; }

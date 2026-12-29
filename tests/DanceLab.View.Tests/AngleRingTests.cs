@@ -133,6 +133,8 @@ namespace DanceLab.View.Tests
         public MediaElement Media2 { get; } = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
         public GhostCanvas Ghost { get; } = new GhostCanvas();
         public GhostCanvas SecondGhost { get; } = new GhostCanvas();
+        public GhostCanvas SecondUserLeft { get; } = new GhostCanvas();   // слои игроков второй сцены (S6, T109ze-b)
+        public GhostCanvas SecondUserRight { get; } = new GhostCanvas();
         public bool VideoOk { get; set; }
         public bool MediaOk { get; set; }
         public bool Paused { get; set; }

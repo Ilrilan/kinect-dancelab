@@ -45,6 +45,12 @@ namespace DanceLab.Player
             Grid.SetRow(window.secondGhost, 1);
             secondViewHost.Children.Add(window.media2);
             secondViewHost.Children.Add(window.secondGhost);
+            // слои игроков второй сцены парной игры (S6, T109ze-b): та же строка 1 поверх
+            // secondGhost, без своей высоты — растягиваются по строке (размеряет UpdateSecondView)
+            Grid.SetRow(window.secondUserLeft, 1);
+            Grid.SetRow(window.secondUserRight, 1);
+            secondViewHost.Children.Add(window.secondUserLeft);
+            secondViewHost.Children.Add(window.secondUserRight);
             window.secondViewBorder.Child = secondViewHost;
             window.secondViewPanel.Children.Add(window.secondViewBorder);
             window.secondViewPanel.Children.Add(window.secondViewLabel);

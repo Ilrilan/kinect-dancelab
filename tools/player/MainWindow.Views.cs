@@ -78,6 +78,8 @@ namespace DanceLab.Player
         MediaElement IViewsHost.Media2 => media2;
         GhostCanvas IViewsHost.Ghost => ghost;
         GhostCanvas IViewsHost.SecondGhost => secondGhost;
+        GhostCanvas IViewsHost.SecondUserLeft => secondUserLeft;   // слои игроков второй сцены (S6, T109ze-b)
+        GhostCanvas IViewsHost.SecondUserRight => secondUserRight;
         bool IViewsHost.VideoOk => carrierState.VideoOk;
         bool IViewsHost.MediaOk => carrierState.MediaOk;
         bool IViewsHost.Paused => paused;

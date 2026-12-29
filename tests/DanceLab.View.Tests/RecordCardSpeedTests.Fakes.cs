@@ -150,6 +150,8 @@ namespace DanceLab.View.Tests
             MediaElement IRecordCardHost.SpeedMedia => new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
             GhostCanvas IRecordCardHost.Ghost => new GhostCanvas();
             GhostCanvas IRecordCardHost.SecondGhost => new GhostCanvas();
+            GhostCanvas IRecordCardHost.SecondUserLeft => new GhostCanvas();   // слои игроков второй сцены (S6, T109ze-b)
+            GhostCanvas IRecordCardHost.SecondUserRight => new GhostCanvas();
             GhostCanvas IRecordCardHost.ZoneGhostLeft => new GhostCanvas();
             GhostCanvas IRecordCardHost.ZoneGhostRight => new GhostCanvas();
             bool IRecordCardHost.MediaOk { get => MediaOkValue; set => MediaOkValue = value; }

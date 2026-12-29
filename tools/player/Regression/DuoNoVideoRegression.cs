@@ -88,6 +88,23 @@ namespace DanceLab.Player
                     "yaw=" + window.secondGhost.CameraYawRad.ToString("0.000", inv)
                     + ", ожидался=" + ViewsFeature.YawRad(window.viewsFeature.SecondViewCamera).ToString("0.000", inv)
                     + ", камера=" + window.viewsFeature.SecondViewCamera);
+                // слои игроков второй сцены (S6, T109ze-b): показаны, под углом второй сцены;
+                // попытка стартовала по R — оба слоя получили кадры игроков
+                checks.Assert(window.secondUserLeft.Visibility == Visibility.Visible
+                            && window.secondUserRight.Visibility == Visibility.Visible,
+                    "у записи без видео слои игроков второй сцены показаны",
+                    "левый=" + window.secondUserLeft.Visibility + ", правый=" + window.secondUserRight.Visibility);
+                checks.Assert(Math.Abs(window.secondUserLeft.CameraYawRad - window.secondGhost.CameraYawRad) < 1e-9
+                            && Math.Abs(window.secondUserRight.CameraYawRad - window.secondGhost.CameraYawRad) < 1e-9,
+                    "угол слоёв игроков равен углу второй сцены",
+                    "yaw=" + window.secondGhost.CameraYawRad.ToString("0.000", inv)
+                    + ", левый=" + window.secondUserLeft.CameraYawRad.ToString("0.000", inv)
+                    + ", правый=" + window.secondUserRight.CameraYawRad.ToString("0.000", inv));
+                checks.Assert(window.secondUserLeft.UserAnchor != null && window.secondUserLeft.UserBounds() != null
+                            && window.secondUserRight.UserAnchor != null && window.secondUserRight.UserBounds() != null,
+                    "после старта попытки оба слоя игроков получили кадры",
+                    "левый=" + (window.secondUserLeft.UserBounds() != null).ToString(inv)
+                    + ", правый=" + (window.secondUserRight.UserBounds() != null).ToString(inv));
             }
             checks.Assert(window.game.ZoneScoreLine(0).Contains("Аня")
                         && window.game.ZoneScoreLine(1).Contains("Гость"),

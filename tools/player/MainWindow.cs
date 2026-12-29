@@ -113,6 +113,13 @@ namespace DanceLab.Player
         /// тем же каналом, что в основной сцене (SetGhostUser кормит оба холста).</summary>
         internal readonly GhostCanvas secondGhost = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true }; // internal: Regression/UiStartGateRegression.cs, Regression/DuoNoVideoRegression (T111f8sr)
 
+        /// <summary>Слои игроков второй сцены парной игры (S6, T109ze-b): левый и правый игрок
+        /// под углом второй камеры поверх secondGhost — без пола, подписей и стрелки, без своего
+        /// эталона (ReferenceOpacity 0); кадры приходят там же, где кормятся боковые зоны,
+        /// настройки показа — вместе с secondGhost.</summary>
+        internal readonly GhostCanvas secondUserLeft = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 }; // internal: Regression/DuoPlayStartRegression, Regression/DuoNoVideoRegression (T109ze-b)
+        internal readonly GhostCanvas secondUserRight = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 }; // internal: Regression/DuoPlayStartRegression, Regression/DuoNoVideoRegression (T109ze-b)
+
         /// <summary>Рамка окна второго вида: 2 пикселя PanelBorder, фон как у панели видео.</summary>
         internal readonly Border secondViewBorder = new Border // internal: WindowViewParts (T111f8mw2)
         {

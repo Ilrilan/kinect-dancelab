@@ -88,13 +88,22 @@ namespace DanceLab.Player
                 scorer = new AttemptScorer(track, attemptParams);
                 ghostLen = GhostLengths.FromLeg(track.LegLengthM);
                 ghost.SetLengths(ghostLen);
-                secondGhost.SetLengths(ghostLen); // призрак второго вида тех же пропорций (T109zb)
+                // призрак второго вида и слои игроков второй сцены тех же пропорций (T109zb, T109ze-b)
+                foreach (var canvas in SecondSceneCanvases())
+                {
+                    canvas.SetLengths(ghostLen);
+                }
+
                 // поправка высоты корня эталона (S32): в долях длины ноги — остаётся верной при калибровке костей;
                 // та же поправка зонам, чтобы бледный эталон стоял на той же высоте ног, что в центре (T107e)
                 var groundShift = GhostCanvas.ComputeGroundShift(track);
                 referenceGroundShift = groundShift; // демонстрационным кадрам игроков (DemoFrameOnFloor, T107f2)
                 ghost.SetGroundShift(groundShift);
-                secondGhost.SetGroundShift(groundShift);
+                foreach (var canvas in SecondSceneCanvases())
+                {
+                    canvas.SetGroundShift(groundShift);
+                }
+
                 zoneGhostLeft.SetGroundShift(groundShift);
                 zoneGhostRight.SetGroundShift(groundShift);
             }
@@ -111,6 +120,16 @@ namespace DanceLab.Player
             // Интервалы эталона, где позу остановки держит сам танцор записи (контракт «Замер
             // по каталогу», dance-flow.md): на них распознавание у игрока не работает
             RecomputeStopPoseIntervals();
+        }
+
+        /// <summary>Холсты второй сцены второго вида (S6, T109ze-b): призрак эталона и слои
+        /// игроков парной игры получают одни и те же настройки показа — списком, без повторов
+        /// строк по три раза.</summary>
+        private IEnumerable<GhostCanvas> SecondSceneCanvases()
+        {
+            yield return secondGhost;
+            yield return secondUserLeft;
+            yield return secondUserRight;
         }
 
         private string? ChooseMedia(string seq)

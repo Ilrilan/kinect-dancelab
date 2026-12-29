@@ -69,6 +69,9 @@ namespace DanceLab.Player
                 case "two-views-no-video":
                     TwoViewsNoVideoForShot();
                     break;
+                case "two-views-duo":
+                    TwoViewsDuoForShot();
+                    break;
                 case "countdown":
                     CountdownForShot();
                     break;
@@ -147,6 +150,17 @@ namespace DanceLab.Player
             }
 
             window.UpdatePlayButton();
+        }
+
+
+        /// <summary>Парная игра с двумя ракурсами на снимке (S6, T109ze-b): второй ракурс c09.
+        /// Игру вдвоём и попытку запускает лестница старта (StartupRecordShots, по шагам
+        /// регрессии duo), здесь остаётся второй ракурс поверх идущей попытки; носитель не
+        /// трогается: демо-игроки движутся, слои второй сцены кормятся зонами.</summary>
+        private void TwoViewsDuoForShot()
+        {
+            window.viewsFeature.SecondViewCamera = NoVideoCamera;
+            window.viewsFeature.ApplySecondViewSource(); // источник заново под c09: media2 по файлу второй камеры (S132)
         }
 
 

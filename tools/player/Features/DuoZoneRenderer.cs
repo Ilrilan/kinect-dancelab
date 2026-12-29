@@ -1,10 +1,11 @@
 // Features/DuoZoneRenderer.cs — отрисовка зон игроков игрового экрана вдвоём: бледный
 // призрак эталона и призрак игрока с краской отклонений в каждой зоне, статичный вид
 // от корня эталона, линия пола со сдвигом, подсказка «игрока не видно» и строка
-// «имя NN%». Тела UpdateZones и UpdateZoneSide вынесены из MainWindow.Duo.cs слово
-// в слово (T111f8du2, specs/player/architecture.md, принцип 11): призраки зон,
-// главный призрак и область окна приходят параметрами конструктора, данные и операции
-// окна — делегатами; окно держит переходник UpdateZones.
+// «имя NN%». Те же кадры и отклонения игроков уходят слоям второй сцены парной игры
+// (S6, T109ze-b). Тела UpdateZones и UpdateZoneSide вынесены из MainWindow.Duo.cs слово
+// в слово (T111f8du2, specs/player/architecture.md, принцип 11): призраки зон, слои
+// второй сцены, главный призрак и область окна приходят параметрами конструктора,
+// данные и операции окна — делегатами; окно держит переходник UpdateZones.
 
 using System;
 using System.Windows;
@@ -21,6 +22,8 @@ namespace DanceLab.Player
     {
         private readonly GhostCanvas zoneGhostLeft;
         private readonly GhostCanvas zoneGhostRight;
+        private readonly GhostCanvas secondUserLeft;   // слои игроков второй сцены (S6, T109ze-b):
+        private readonly GhostCanvas secondUserRight;  // тот же кадр и отклонения, что боковая зона
         private readonly GhostCanvas ghost;
         private readonly Grid mainArea;
         private readonly Func<GhostLengths> ghostLen;
@@ -33,7 +36,8 @@ namespace DanceLab.Player
         private readonly double duoLostHintSec;
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public DuoZoneRenderer(GhostCanvas zoneGhostLeft, GhostCanvas zoneGhostRight, GhostCanvas ghost,
+        public DuoZoneRenderer(GhostCanvas zoneGhostLeft, GhostCanvas zoneGhostRight,
+            GhostCanvas secondUserLeft, GhostCanvas secondUserRight, GhostCanvas ghost,
             Grid mainArea, Func<GhostLengths> ghostLen, Func<CanonicalTrack?> track, Func<bool> duoAttemptOn,
             Func<PlayerSide, PlayerRun> playerBySide, Func<AttemptComparison, bool> coverageOk,
             Action<int, bool> setZoneLost, Action<int, string, bool, double> setZoneScore,
@@ -41,6 +45,8 @@ namespace DanceLab.Player
         {
             this.zoneGhostLeft = zoneGhostLeft;
             this.zoneGhostRight = zoneGhostRight;
+            this.secondUserLeft = secondUserLeft;
+            this.secondUserRight = secondUserRight;
             this.ghost = ghost;
             this.mainArea = mainArea;
             this.ghostLen = ghostLen;
@@ -63,6 +69,8 @@ namespace DanceLab.Player
             {
                 zoneGhostLeft.SetUser(null, null);
                 zoneGhostRight.SetUser(null, null);
+                secondUserLeft.SetUser(null, null); // слои второй сцены пустеют вместе с зонами (S6, T109ze-b)
+                secondUserRight.SetUser(null, null);
                 setZoneLost(0, false); // в одиночной игре подсказок зон нет (S8, T107f)
                 setZoneLost(1, false);
                 return;
@@ -77,8 +85,8 @@ namespace DanceLab.Player
             zoneGhostLeft.SetReference(reference);
             zoneGhostRight.SetReference(reference);
 
-            UpdateZoneSide(zoneGhostLeft, 0, PlayerSide.Left, refRoot, scale, floorScreenY, t);
-            UpdateZoneSide(zoneGhostRight, 1, PlayerSide.Right, refRoot, scale, floorScreenY, t);
+            UpdateZoneSide(zoneGhostLeft, secondUserLeft, 0, PlayerSide.Left, refRoot, scale, floorScreenY, t);
+            UpdateZoneSide(zoneGhostRight, secondUserRight, 1, PlayerSide.Right, refRoot, scale, floorScreenY, t);
         }
 
         /// <summary>Тик одной зоны (T107e): статичный вид от корня эталона и строка «имя NN%»
@@ -88,7 +96,7 @@ namespace DanceLab.Player
         /// масштаб — ZoneScale по высотам холстов зоны и центра, линия пола — центра со сдвигом.
         /// Тела игрока нет дольше секунды — подсказка «игрока не видно» по LostSinceSec игрока
         /// (S8, T107f2).</summary>
-        private void UpdateZoneSide(GhostCanvas zoneGhost, int index, PlayerSide side,
+        private void UpdateZoneSide(GhostCanvas zoneGhost, GhostCanvas secondUser, int index, PlayerSide side,
             GhostVec refRoot, double scale, double floorScreenY, double t)
         {
             var zoneWidth = zoneGhost.ActualWidth;
@@ -128,11 +136,13 @@ namespace DanceLab.Player
                     ? comparison.BoneDeviationRad
                     : null;
                 zoneGhost.SetUser(frame, deviation);
+                secondUser.SetUser(frame, deviation); // тот же кадр и отклонения — слою второй сцены (S6, T109ze-b)
                 zoneGhost.SetStaticView(zoneScale, floor, centerScreenX);
             }
             else
             {
                 zoneGhost.SetUser(null, null);
+                secondUser.SetUser(null, null); // игрока нет — слой второй сцены пустеет вместе с зоной (S6, T109ze-b)
                 // ось середины зоны — корень эталона и без кадра игрока (T110k): вид зоны один
                 // и тот же с кадром игрока и без; глубина — корень эталона, множитель
                 // перспективы 1

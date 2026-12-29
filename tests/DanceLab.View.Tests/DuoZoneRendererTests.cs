@@ -23,6 +23,8 @@ namespace DanceLab.View.Tests
         {
             public readonly GhostCanvas ZoneGhostLeft = new GhostCanvas();
             public readonly GhostCanvas ZoneGhostRight = new GhostCanvas();
+            public readonly GhostCanvas SecondUserLeft = new GhostCanvas();   // слои игроков второй сцены (S6, T109ze-b)
+            public readonly GhostCanvas SecondUserRight = new GhostCanvas();
             public readonly GhostCanvas Ghost = new GhostCanvas();
             public readonly Grid MainArea = new Grid();
             public readonly List<(int Index, bool Lost)> Lost = new List<(int, bool)>();
@@ -35,7 +37,7 @@ namespace DanceLab.View.Tests
             public readonly PlayerRun RightPlayer = new PlayerRun();
 
             public DuoZoneRenderer Create() => new DuoZoneRenderer(
-                ZoneGhostLeft, ZoneGhostRight, Ghost, MainArea,
+                ZoneGhostLeft, ZoneGhostRight, SecondUserLeft, SecondUserRight, Ghost, MainArea,
                 ghostLen: () => GhostLengths.FromLeg(0.8), track: () => Track,
                 duoAttemptOn: () => DuoOn,
                 playerBySide: side => side == PlayerSide.Left ? LeftPlayer : RightPlayer,

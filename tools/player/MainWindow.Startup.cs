@@ -109,17 +109,9 @@ namespace DanceLab.Player
             ghost.SetReference(track.Sample(t));
             if (secondGhost.Visibility == Visibility.Visible)
             {
-                // призрак второго вида (S133): тот же кадр эталона, своя камера; перерисовка
-                // вручную — SetFrame основного призрака его не касается
-                secondGhost.SetReference(track.Sample(t));
-                // запасной широкий вид по текущему размеру холста на каждом тике (S133, T109zg):
-                // первый рендер холста случается до разметки окна, и кадр, посчитанный для панели
-                // 0x0 (framed=true в OnRender), рисует фигуру мимо холста — панель второго вида
-                // у записи без видео оставалась пустой; запасной вид без рамки танцора не
-                // сглаживается, поэтому пересчёт на каждом тике даёт тот же результат, что
-                // у основного призрака в ветке !videoOk (StepVideoFrame)
-                secondGhost.SetFrame(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                    secondGhost.ActualWidth, secondGhost.ActualHeight, 1.0);
+                // вторая сцена (S133, S6, T109ze-b): тот же кадр эталона под своим углом,
+                // слои игроков парной игры — вместе с ней; перерисовка вручную
+                UpdateSecondSceneView(track.Sample(t));
             }
             UpdateLive(t);
             UpdateStopPoseTick(t); // поза остановки (S101): каждый тик идущего трека, кадр игрока — из UpdateLive
@@ -132,6 +124,28 @@ namespace DanceLab.Player
             {
                 UpdateHud(t);
                 UpdateGameChrome(t);
+            }
+        }
+
+
+        /// <summary>
+        /// Вторая сцена второго вида (S133, S6, T109ze-b): призрак эталона и слои игроков
+        /// парной игры получают один кадр эталона — списком, без повторов строк по три раза.
+        /// Перерисовка вручную: SetFrame основного призрака вторую сцену не касается. Запасной
+        /// широкий вид по текущему размеру холста на каждом тике (S133, T109zg): первый рендер
+        /// холста случается до разметки окна, и кадр, посчитанный для панели 0x0 (framed=true
+        /// в OnRender), рисует фигуру мимо холста — панель второго вида у записи без видео
+        /// оставалась пустой; запасной вид без рамки танцора не сглаживается, поэтому пересчёт
+        /// на каждом тике даёт тот же результат, что у основного призрака в ветке !videoOk
+        /// (StepVideoFrame).
+        /// </summary>
+        private void UpdateSecondSceneView(CanonicalFrame reference)
+        {
+            foreach (var canvas in new[] { secondGhost, secondUserLeft, secondUserRight })
+            {
+                canvas.SetReference(reference);
+                canvas.SetFrame(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                    canvas.ActualWidth, canvas.ActualHeight, 1.0);
             }
         }
 

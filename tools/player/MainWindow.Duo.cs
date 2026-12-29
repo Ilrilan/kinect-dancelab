@@ -79,8 +79,16 @@ namespace DanceLab.Player
             duoAttemptOn: DuoAttemptOn, uiMode: () => settingsState.UiMode, videoOk: () => carrierState.VideoOk,
             setDuoScreen: on => game.SetDuoScreen(on), applyVideoLayout: ApplyVideoLayout,
             setZoneScore: (index, name, hasScore, running01) => game.SetZoneScore(index, name, hasScore, running01),
-            clearZoneGhostLeft: () => duoScreen.ZoneGhostLeft.SetUser(null, null),
-            clearZoneGhostRight: () => duoScreen.ZoneGhostRight.SetUser(null, null));
+            clearZoneGhostLeft: () =>
+            {
+                duoScreen.ZoneGhostLeft.SetUser(null, null);
+                secondUserLeft.SetUser(null, null); // слои второй сцены очищаются вместе с зонами (S6, T109ze-b)
+            },
+            clearZoneGhostRight: () =>
+            {
+                duoScreen.ZoneGhostRight.SetUser(null, null);
+                secondUserRight.SetUser(null, null);
+            });
 
         /// <summary>Раскладка игрового экрана вдвоём (duel, S4, T107e): переходник
         /// к DuoLayoutView (T111f8du2), зовёт тик окна.</summary>
@@ -88,7 +96,7 @@ namespace DanceLab.Player
 
         private DuoZoneRenderer? duoZoneField;
         private DuoZoneRenderer duoZone => duoZoneField ??= new DuoZoneRenderer(
-            duoScreen.ZoneGhostLeft, duoScreen.ZoneGhostRight, ghost, mainArea,
+            duoScreen.ZoneGhostLeft, duoScreen.ZoneGhostRight, secondUserLeft, secondUserRight, ghost, mainArea,
             ghostLen: () => ghostLen, track: () => track, duoAttemptOn: DuoAttemptOn,
             playerBySide: side => PlayerBySide(side), coverageOk: comparison => CoverageOk(comparison),
             setZoneLost: (index, lost) => game.SetZoneLost(index, lost),

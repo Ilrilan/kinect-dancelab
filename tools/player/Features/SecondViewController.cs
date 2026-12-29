@@ -54,6 +54,8 @@ namespace DanceLab.Player
         private MediaElement media => host.Media;
         private MediaElement media2 => host.Media2;
         private GhostCanvas secondGhost => host.SecondGhost;
+        private GhostCanvas secondUserLeft => host.SecondUserLeft;     // слои игроков второй сцены (S6, T109ze-b)
+        private GhostCanvas secondUserRight => host.SecondUserRight;
         private bool videoOk => host.VideoOk;
         private bool mediaOk => host.MediaOk;
         private bool paused => host.Paused;
@@ -177,12 +179,18 @@ namespace DanceLab.Player
                 media2Ok = false;
                 media2.Visibility = Visibility.Collapsed;
                 secondGhost.Visibility = Visibility.Collapsed;
+                secondUserLeft.Visibility = Visibility.Collapsed; // слои игроков скрыты вместе со второй сценой (S6, T109ze-b)
+                secondUserRight.Visibility = Visibility.Collapsed;
                 return;
             }
 
             secondViewCorrections = 0;
             secondGhost.CameraYawRad = YawRad(secondViewCamera); // угол второй камеры у второй сцены
+            secondUserLeft.CameraYawRad = secondGhost.CameraYawRad; // слои игроков под тем же углом (S6, T109ze-b)
+            secondUserRight.CameraYawRad = secondGhost.CameraYawRad;
             secondGhost.Visibility = Visibility.Visible; // вторая сцена видна всегда: с видео над ней файл второй камеры (S1)
+            secondUserLeft.Visibility = Visibility.Visible;
+            secondUserRight.Visibility = Visibility.Visible;
             string? file2 = null;
             if (videoOk && currentVideoFile != null)
             {

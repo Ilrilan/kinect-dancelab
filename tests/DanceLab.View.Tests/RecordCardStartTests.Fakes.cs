@@ -57,6 +57,8 @@ namespace DanceLab.View.Tests
         public readonly MediaElement SpeedMediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, Visibility = Visibility.Collapsed };
         public readonly GhostCanvas GhostValue = new GhostCanvas();
         public readonly GhostCanvas SecondGhostValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false };
+        public readonly GhostCanvas SecondUserLeftValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 }; // слой игрока второй сцены (S6, T109ze-b)
+        public readonly GhostCanvas SecondUserRightValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 };
         public readonly GhostCanvas ZoneGhostLeftValue = new GhostCanvas();
         public readonly GhostCanvas ZoneGhostRightValue = new GhostCanvas();
         public bool MediaOkValue;
@@ -108,6 +110,8 @@ namespace DanceLab.View.Tests
         MediaElement IRecordCardHost.SpeedMedia => SpeedMediaValue;
         GhostCanvas IRecordCardHost.Ghost => GhostValue;
         GhostCanvas IRecordCardHost.SecondGhost => SecondGhostValue;
+        GhostCanvas IRecordCardHost.SecondUserLeft => SecondUserLeftValue;       // слои игроков второй сцены (S6, T109ze-b)
+        GhostCanvas IRecordCardHost.SecondUserRight => SecondUserRightValue;
         GhostCanvas IRecordCardHost.ZoneGhostLeft => ZoneGhostLeftValue;
         GhostCanvas IRecordCardHost.ZoneGhostRight => ZoneGhostRightValue;
         bool IRecordCardHost.MediaOk { get => MediaOkValue; set => MediaOkValue = value; }

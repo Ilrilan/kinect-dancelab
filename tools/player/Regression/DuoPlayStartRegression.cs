@@ -177,10 +177,30 @@ namespace DanceLab.Player
                     "высота=" + window.secondViewPanel.Height.ToString("0.0", inv)
                     + ", ширина=" + window.secondViewPanel.Width.ToString("0.0", inv)
                     + ", частей=" + secondParts.ToString("0", inv));
+                // слои игроков второй сцены (S6, T109ze-b): показаны при двух ракурсах, угол
+                // тот же, что у второй сцены; попытка идёт с клавиши R — оба слоя получили
+                // кадры демо-игроков
+                checks.Assert(window.secondUserLeft.Visibility == Visibility.Visible
+                            && window.secondUserRight.Visibility == Visibility.Visible,
+                    "в парной игре при двух ракурсах слои игроков второй сцены показаны",
+                    "левый=" + window.secondUserLeft.Visibility + ", правый=" + window.secondUserRight.Visibility);
+                checks.Assert(Math.Abs(window.secondUserLeft.CameraYawRad - window.secondGhost.CameraYawRad) < 1e-9
+                            && Math.Abs(window.secondUserRight.CameraYawRad - window.secondGhost.CameraYawRad) < 1e-9,
+                    "угол слоёв игроков равен углу второй сцены",
+                    "yaw=" + window.secondGhost.CameraYawRad.ToString("0.000", inv)
+                    + ", левый=" + window.secondUserLeft.CameraYawRad.ToString("0.000", inv)
+                    + ", правый=" + window.secondUserRight.CameraYawRad.ToString("0.000", inv));
+                checks.Assert(window.secondUserLeft.UserAnchor != null && window.secondUserLeft.UserBounds() != null
+                            && window.secondUserRight.UserAnchor != null && window.secondUserRight.UserBounds() != null,
+                    "после старта попытки оба слоя игроков получили кадры",
+                    "левый=" + (window.secondUserLeft.UserBounds() != null).ToString(inv)
+                    + ", правый=" + (window.secondUserRight.UserBounds() != null).ToString(inv));
                 checks.Say("шаг=второй-вид-вдуо панель=" + window.secondViewPanel.Visibility
                     + " ширина=" + window.secondViewPanel.Width.ToString("0.0", inv)
                     + " высота=" + window.secondViewPanel.Height.ToString("0.0", inv)
                     + " центр=" + window.duoCenter.ActualWidth.ToString("0.0", inv)
+                    + " слои=" + (window.secondUserLeft.UserBounds() != null).ToString(inv) + "/"
+                    + (window.secondUserRight.UserBounds() != null).ToString(inv)
                     + " media2Ok=" + window.carrierState.Media2Ok + " второй=" + window.secondViewCorrections.ToString(inv));
             }
             var leftPct = Math.Round((window.duoPlayers[0].LastScore?.Running01 ?? 0) * 100);
