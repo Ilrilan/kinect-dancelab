@@ -161,6 +161,19 @@ namespace DanceLab.Player
         }
 
 
+        /// <summary>Три холста второй сцены списком (призрак эталона и слои игроков, S6,
+        /// T109ze-b2): видимость всем, угол второй камеры — когда ракурса два; строки по три
+        /// раза не копируются.</summary>
+        private void ShowSecondScene(Visibility visibility, double? yawRad = null)
+        {
+            foreach (var canvas in new[] { secondGhost, secondUserLeft, secondUserRight })
+            {
+                canvas.CameraYawRad = yawRad ?? canvas.CameraYawRad; // при одном ракурсе угол холста не трогаем
+                canvas.Visibility = visibility;
+            }
+        }
+
+
         /// <summary>
         /// Источник второго вида (S132, S133; две части S1, T109ze-a): при одном ракурсе ничего
         /// не грузит (S136); при двух — вторая сцена с призраком эталона и человеком показана
@@ -178,19 +191,12 @@ namespace DanceLab.Player
                 currentVideoFile2 = null;
                 media2Ok = false;
                 media2.Visibility = Visibility.Collapsed;
-                secondGhost.Visibility = Visibility.Collapsed;
-                secondUserLeft.Visibility = Visibility.Collapsed; // слои игроков скрыты вместе со второй сценой (S6, T109ze-b)
-                secondUserRight.Visibility = Visibility.Collapsed;
+                ShowSecondScene(Visibility.Collapsed); // вторая сцена и слои игроков скрыты (S136, S6, T109ze-b2)
                 return;
             }
 
             secondViewCorrections = 0;
-            secondGhost.CameraYawRad = YawRad(secondViewCamera); // угол второй камеры у второй сцены
-            secondUserLeft.CameraYawRad = secondGhost.CameraYawRad; // слои игроков под тем же углом (S6, T109ze-b)
-            secondUserRight.CameraYawRad = secondGhost.CameraYawRad;
-            secondGhost.Visibility = Visibility.Visible; // вторая сцена видна всегда: с видео над ней файл второй камеры (S1)
-            secondUserLeft.Visibility = Visibility.Visible;
-            secondUserRight.Visibility = Visibility.Visible;
+            ShowSecondScene(Visibility.Visible, YawRad(secondViewCamera)); // вторая сцена видна всегда: с видео над ней файл второй камеры (S1)
             string? file2 = null;
             if (videoOk && currentVideoFile != null)
             {

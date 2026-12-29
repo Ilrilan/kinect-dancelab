@@ -5,7 +5,8 @@
 // одиночная игра кормит только вторую сцену каналом SetGhostUser, слои не кормятся.
 // GhostCanvas запечатан: факты читаются по якорю (UserAnchor) и габариту фигуры игрока
 // (UserBounds), как в GameChromeSecondSceneTests; зоны — настоящий DuoZoneRenderer на STA
-// (StaRunner), окно не создаётся, кроме факта раскладки (без Show, как в LoginLayoutTests).
+// (StaRunner); настоящее окно без Show — раскладка, одиночный тик сессии и выключение
+// парного вида (как в LoginLayoutTests).
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -35,6 +36,10 @@ namespace DanceLab.View.Tests
                 Assert.Equal(1, Grid.GetRow(window.secondGhost)); // все три холста в одной строке (S6)
                 Assert.Same(window.secondGhost.Parent, left.Parent);
                 Assert.Same(window.secondGhost.Parent, right.Parent);
+                var host = (Grid)window.secondGhost.Parent; // secondViewHost (WindowViewParts): порядок наложения
+                Assert.True(host.Children.IndexOf(left) > host.Children.IndexOf(window.secondGhost)
+                    && host.Children.IndexOf(right) > host.Children.IndexOf(window.secondGhost),
+                    "слои идут перед secondGhost в secondViewHost: должны быть после него, поверх");
                 Assert.True(double.IsNaN(left.Height) && double.IsNaN(right.Height),
                     "у слоёв задана своя высота: они должны растягиваться по строке");
                 Assert.Equal(0, left.ReferenceOpacity); // эталона у слоя нет: он рисуется в secondGhost
@@ -98,33 +103,73 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Одиночная игра (S7, T109ze-b): SetGhostUser кормит вторую сцену, слои
-        /// парной игры не кормятся и пусты.</summary>
+        /// <summary>Кадра игрока одной стороны нет (S6, T109ze-b2): у ушедшего игрока зона и
+        /// слой пусты, у оставшегося зона и слой с кадром (ветка «кадра игрока нет»
+        /// DuoZoneRenderer.UpdateZoneSide).</summary>
+        [Fact]
+        public void PlayerLost_ClearsHisZoneAndLayer_KeepsOther()
+        {
+            StaRunner.Run(() =>
+            {
+                var h = new ZoneHarness();
+                h.Track = Track();
+                h.ArrangeCanvases();
+                h.RightPlayer.LastFrame = Frame(1.0); // слева кадра нет: игрок пропал, справа на месте
+
+                h.Create().Update(2.0);
+
+                Assert.Null(h.ZoneGhostLeft.UserBounds());     // ушедший: зона и слой пусты
+                Assert.Null(h.SecondUserLeft.UserBounds());
+                Assert.NotNull(h.ZoneGhostRight.UserBounds()); // оставшийся: зона и слой с кадром
+                Assert.NotNull(h.SecondUserRight.UserBounds());
+            });
+        }
+
+        /// <summary>Одиночная игра (S7, T109ze-b2): одиночный тик сессии с кадром игрока через
+        /// SetGhostUser кормит вторую сцену на настоящем окне, слои парной игры не кормятся
+        /// и пусты.</summary>
         [Fact]
         public void SoloSetGhostUser_FeedsSecondGhost_NotUserLayers()
         {
             StaRunner.Run(() =>
             {
-                var chrome = new GameChrome();
-                var main = new GhostCanvas();
-                var second = new GhostCanvas();
-                var secondUserLeft = new GhostCanvas();
-                var secondUserRight = new GhostCanvas();
-                chrome.UseAttemptElements(new TextBlock(), new TextBlock(), new Button(), new Border(), new TextBlock(),
-                    new TextBlock(), new TextBlock(), new StackPanel(), new Grid(), new TextBlock[1], new TextBlock[1],
-                    new TextBlock[1], new TextBlock[1], new TextBlock(), main, new Grid(), new ScaleTransform(),
-                    new TranslateTransform());
-                chrome.AttachSecondScene(second); // окно передаёт только второй холст, слои проходят мимо
+                var window = new MainWindow(new Options()); // без Show: канал сессии и второй холст собраны
+                _ = window.attemptFeature; // сборка игрового экрана: AttachSecondScene подключил вторую сцену
                 var f = Frame(1.0);
 
-                chrome.SetGhostUser(f, null); // одиночная игра: канал SetGhostUser
+                ((ISensorSessionHost)window).SetGhostUser(f, null); // одиночная игра: канал SetGhostUser
 
-                Assert.Same(f, second.UserAnchor); // вторая сцена накормлена, как прежде
-                Assert.NotNull(second.UserBounds());
-                Assert.Null(secondUserLeft.UserAnchor);   // слои парной игры не кормятся (S7)
-                Assert.Null(secondUserRight.UserAnchor);
-                Assert.Null(secondUserLeft.UserBounds());
-                Assert.Null(secondUserRight.UserBounds());
+                Assert.Same(f, window.secondGhost.UserAnchor); // вторая сцена накормлена, как прежде
+                Assert.NotNull(window.secondGhost.UserBounds());
+                Assert.Null(window.secondUserLeft.UserAnchor);   // слои парной игры не кормятся (S7)
+                Assert.Null(window.secondUserRight.UserAnchor);
+                Assert.Null(window.secondUserLeft.UserBounds());
+                Assert.Null(window.secondUserRight.UserBounds());
+            });
+        }
+
+        /// <summary>Выключение парного вида (S6, T109ze-b2): тик настоящего окна без пары
+        /// зовёт делегаты очистки (MainWindow.Duo, DuoLayoutView.Update), зоны и слои
+        /// пусты.</summary>
+        [Fact]
+        public void DuoLayoutOff_ClearsWindowZones_AndUserLayers()
+        {
+            StaRunner.Run(() =>
+            {
+                var window = new MainWindow(new Options()); // без Show: делегаты очистки живут в окне
+                var f = Frame(1.0);
+                window.duoScreen.ZoneGhostLeft.SetUser(f, null); // имитация прежних тиков вдвоём
+                window.duoScreen.ZoneGhostRight.SetUser(f, null);
+                window.secondUserLeft.SetUser(f, null);
+                window.secondUserRight.SetUser(f, null);
+                Assert.NotNull(window.secondUserLeft.UserBounds());
+
+                window.OnTick(); // DuoAttemptOn ложь: ветка соло зовёт clearZoneGhostLeft/Right окна
+
+                Assert.Null(window.duoScreen.ZoneGhostLeft.UserBounds());
+                Assert.Null(window.duoScreen.ZoneGhostRight.UserBounds());
+                Assert.Null(window.secondUserLeft.UserBounds());
+                Assert.Null(window.secondUserRight.UserBounds());
             });
         }
 

@@ -18,7 +18,7 @@ namespace DanceLab.Player
         // сами элементы воспроизведения и призрак второго вида
         MediaElement media { get; } MediaElement media2 { get; }
         MediaElement speedMedia { get; }
-        GhostCanvas secondGhost { get; }
+        GhostCanvas secondGhost { get; } GhostCanvas secondUserLeft { get; } GhostCanvas secondUserRight { get; } // слои игроков второй сцены (S6, T109ze-b2)
 
         // флаги открытия носителей, скорость, флаги видео и режима экрана, имена файлов носителей
         bool mediaOk { set; }
@@ -201,9 +201,11 @@ namespace DanceLab.Player
         {
             host.media2Ok = false;
             host.SetStatus("Видео второго ракурса не открылось: " + message);
-            // S133: без нужной камеры второй вид показывает призрак эталона под углом второй камеры
+            // S133: без нужной камеры второй вид показывает призрак эталона под углом второй камеры;
+            // слои игроков показываются вместе со второй сценой (S6, T109ze-b2)
             host.media2.Visibility = Visibility.Collapsed;
             host.secondGhost.Visibility = Visibility.Visible;
+            host.secondUserLeft.Visibility = Visibility.Visible; host.secondUserRight.Visibility = Visibility.Visible;
         }
 
         internal void MediaEnded()

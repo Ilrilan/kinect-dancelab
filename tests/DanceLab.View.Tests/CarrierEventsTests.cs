@@ -53,6 +53,8 @@ namespace DanceLab.View.Tests
         public MediaElement Media2Value = null!;
         public MediaElement SpeedMediaValue = null!;
         public GhostCanvas SecondGhostValue = null!;
+        public GhostCanvas SecondUserLeftValue = null!;   // слои игроков второй сцены (S6, T109ze-b2)
+        public GhostCanvas SecondUserRightValue = null!;
 
         public void SetupWpf()
         {
@@ -60,6 +62,8 @@ namespace DanceLab.View.Tests
             Media2Value = new MediaElement();
             SpeedMediaValue = new MediaElement();
             SecondGhostValue = new GhostCanvas();
+            SecondUserLeftValue = new GhostCanvas();
+            SecondUserRightValue = new GhostCanvas();
         }
 
         // операции окна: записывают вызовы
@@ -80,6 +84,8 @@ namespace DanceLab.View.Tests
         public MediaElement media2 => Media2Value;
         public MediaElement speedMedia => SpeedMediaValue;
         public GhostCanvas secondGhost => SecondGhostValue;
+        public GhostCanvas secondUserLeft => SecondUserLeftValue;
+        public GhostCanvas secondUserRight => SecondUserRightValue;
 
         // флаги и счётчики окна
         public bool mediaOk { set => MediaOkValue = value; }
@@ -192,6 +198,26 @@ namespace DanceLab.View.Tests
             Assert.Equal("нет файла вариантов", host.SpeedSoundFailMessageValue);
             Assert.Contains("SetStatus Файл вариантов не открылся: нет файла вариантов", host.Calls);
             Assert.Contains("ApplySpeedSound", host.Calls);
+        }
+
+        /// <summary>Отказ файла второй камеры (S133, S6, T109ze-b2): вторая сцена и оба слоя
+        /// игроков показаны, носитель второго вида скрыт.</summary>
+        [Fact]
+        public void Media2Failed_ShowsSecondScene_AndUserLayers()
+        {
+            var host = new StubCarrierEventsHost();
+            StaRunner.Run(() =>
+            {
+                host.SetupWpf();
+                var events = new CarrierEvents(host);
+
+                events.Media2Failed("нет файла второй камеры");
+
+                Assert.Equal(Visibility.Visible, host.secondGhost.Visibility);
+                Assert.Equal(Visibility.Visible, host.secondUserLeft.Visibility);
+                Assert.Equal(Visibility.Visible, host.secondUserRight.Visibility);
+                Assert.Equal(Visibility.Collapsed, host.media2.Visibility);
+            });
         }
     }
 }

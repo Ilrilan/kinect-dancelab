@@ -119,6 +119,7 @@ namespace DanceLab.Player
         /// настройки показа — вместе с secondGhost.</summary>
         internal readonly GhostCanvas secondUserLeft = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 }; // internal: Regression/DuoPlayStartRegression, Regression/DuoNoVideoRegression (T109ze-b)
         internal readonly GhostCanvas secondUserRight = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 }; // internal: Regression/DuoPlayStartRegression, Regression/DuoNoVideoRegression (T109ze-b)
+        private readonly GhostCanvas[] secondSceneCanvases; // вторая сцена списком: один массив на все тики, присваивает конструктор (S6, T109ze-b2)
 
         /// <summary>Рамка окна второго вида: 2 пикселя PanelBorder, фон как у панели видео.</summary>
         internal readonly Border secondViewBorder = new Border // internal: WindowViewParts (T111f8mw2)
@@ -266,6 +267,7 @@ namespace DanceLab.Player
         public MainWindow(Options options)
         {
             opts = options;
+            secondSceneCanvases = new[] { secondGhost, secondUserLeft, secondUserRight }; // вторая сцена списком: один массив на все тики (S6, T109ze-b2)
             WindowJournal.Start(this);
 
             WindowJournal.RegisterClickHandler();

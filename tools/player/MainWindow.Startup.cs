@@ -141,7 +141,7 @@ namespace DanceLab.Player
         /// </summary>
         private void UpdateSecondSceneView(CanonicalFrame reference)
         {
-            foreach (var canvas in new[] { secondGhost, secondUserLeft, secondUserRight })
+            foreach (var canvas in secondSceneCanvases)
             {
                 canvas.SetReference(reference);
                 canvas.SetFrame(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
