@@ -1,6 +1,6 @@
 # Карта устройства игры: слои, классы, швы, константы, данные
 
-> Состояние кода: коммит `c335ffd4` (после изменения T111f11, команды через общий вход). Таблицы собраны 26.12.2026 скриптом ведущего проекта прямо из кода и сверены с новым прогоном того же скрипта после T111f11 (33 строки таблиц заменены, строка снятого класса убрана); описания словами написаны ведущим по этим таблицам и по чтению кода.
+> Состояние кода: коммит `dbbfd7ed` (после изменения T111f12, значение скорости и кадра у владельца-фичи). Таблицы собраны 26.12.2026 скриптом ведущего проекта прямо из кода и сверены с новым прогоном того же скрипта после T111f11 (33 строки таблиц заменены, строка снятого класса убрана) и после T111f12 (20 строк таблиц заменены: размеры изменённых файлов, состав поверхностей `IRecordCardHost`, `IAttemptView`, `IViewsHost`, `IViewsState`, строки фич и объём тестов окна; 29.12.2026); описания словами написаны ведущим по этим таблицам и по чтению кода.
 > Эта версия заменяет карту от 21.12.2026 (коммит c7795d9), которая описывала код до рефакторинга 22-26.12.2026: тогда в области карты было 107 файлов и 44 интерфейса, а класс окна насчитывал 11919 строк кода. Сейчас в области 601 файл и 87 интерфейсов, класс окна разрезан на части, и ни один файл игры не длиннее 200 строк кода.
 > Мерка: [architecture.md](../../specs/player/architecture.md) (карта частей, правила зависимостей, принципы 1-13). Если карта и спека расходятся, верна спека: карта её объясняет, а не заменяет.
 
@@ -466,18 +466,18 @@ flowchart TB
 
 | Фича | Отвечает за | Строк кода | Действия (реализует фича) | Показ (реализует вид) | Окно (реализует окно) | Прочие свои швы | Зовёт фичи | Создаёт |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `AttemptFeature` | ход одной попытки: пуск, пауза, отсчёт, ожидание начальной позы, поза остановки, итоги, показ; владелец признаков хода | 1403 | `AttemptActions` (17), `AttemptCoreActions` (12) | `AttemptView` (45) | `AttemptHost` (20), `AttemptCommandsHost` (13), `AttemptHudHost` (6), `AttemptLiveHost` (8), `AttemptOpsHost` (4), `AttemptStartGateHost` (11), `AttemptStopPoseHost` (16) | `IAttemptBody` (9), `IAttemptClock` (2), `IAttemptDemoInput` (3), `IAttemptDuoRun` (5), `IAttemptFlow` (3) | `HistoryFeature`, `RecordCardFeature`, `MediaFeature`, `SceneFeature`, `ViewsFeature`, `LoginFeature` | `MainWindow.Play` |
+| `AttemptFeature` | ход одной попытки: пуск, пауза, отсчёт, ожидание начальной позы, поза остановки, итоги, показ; владелец признаков хода | 1403 | `AttemptActions` (17), `AttemptCoreActions` (12) | `AttemptView` (44) | `AttemptHost` (20), `AttemptCommandsHost` (13), `AttemptHudHost` (6), `AttemptLiveHost` (8), `AttemptOpsHost` (4), `AttemptStartGateHost` (11), `AttemptStopPoseHost` (16) | `IAttemptBody` (9), `IAttemptClock` (2), `IAttemptDemoInput` (3), `IAttemptDuoRun` (5), `IAttemptFlow` (3) | `HistoryFeature`, `RecordCardFeature`, `MediaFeature`, `SceneFeature`, `ViewsFeature`, `LoginFeature` | `MainWindow.Play` |
 | `HistoryFeature` | история попыток профиля, рекомендации и советчик | 214 | `HistoryActions` (5) | `HistoryView` (5) | `HistoryHost` (17) | нет | `RecordCardFeature`, `SceneCheckFeature`, `SceneSetupFeature` | `MainWindow.Advisor` |
 | `LoginFeature` | вход: выбор профиля, ритуал «три счёта», вход вдвоём, возврат в начало | 954 | `LoginActions` (4) | `LoginView` (18) | `LoginHost` (46) | `ILoginRitualCount` (1), `ILoginFlowNode` (21) | `ProfilesFeature`, `SceneCheckFeature` | `MainWindow.Login` |
 | `MediaFeature` | носители: видео, музыка, звук скорости; режим показа записи | 146 | `MediaActions` (9) | `MediaView` (4) | `MediaHost` (39) | нет | `AttemptFeature`, `HistoryFeature`, `RecordCardFeature`, `LoginFeature` | `MainWindow.Media` |
 | `ProfilesFeature` | профили: список, выбор, создание, удаление, применение мерок | 376 | `ProfilesActions` (3) | `ProfilesView` (4) | `ProfilesHost` (1) | `IProfilesFlowNode` (14) | `AttemptFeature`, `HistoryFeature`, `RecordCardFeature`, `TutorialFeature`, `LoginFeature` | `MainWindow.Profiles` |
-| `RecordCardFeature` | карточка записи и каталог: загрузка записи, старт из карточки, предложение показа, выход в библиотеку | 719 | `RecordCardActions` (3) | `RecordCardGameView` (4), `RecordCardView` (4) | `RecordCardHost` (51) | `IRecordCardClock` (2), `IRecordCardDuoRun` (5) | `AttemptFeature`, `HistoryFeature`, `MediaFeature`, `ViewsFeature`, `LoginFeature` | `MainWindow.Card` |
+| `RecordCardFeature` | карточка записи и каталог: загрузка записи, старт из карточки, предложение показа, выход в библиотеку | 721 | `RecordCardActions` (3) | `RecordCardGameView` (4), `RecordCardView` (4) | `RecordCardHost` (50) | `IRecordCardClock` (2), `IRecordCardDuoRun` (5) | `AttemptFeature`, `HistoryFeature`, `MediaFeature`, `ViewsFeature`, `LoginFeature` | `MainWindow.Card` |
 | `SceneCheckFeature` | быстрая проверка сцены тремя точками | 344 | `SceneCheckActions` (5) | `SceneCheckView` (13) | `SceneCheckHost` (12) | нет | нет | `MainWindow.SceneCheck` |
 | `SceneFeature` | сцена в окне: параметры сцены, живая 3D сцена, образцы пола | 385 | `SceneActions` (4) | `SceneView` (4) | `SceneHost` (5) | `ISceneFlowNode` (31) | нет | `MainWindow.Scene3d` |
 | `SceneSetupFeature` | полная настройка сцены по шагам и местам | 1041 | `SceneSetupActions` (2) | `SceneSetupView` (16) | `SceneSetupSolverHost` (19), `SceneSetupDriverHost` (9), `SceneSetupHost` (35) | нет | `SceneCheckFeature` | `MainWindow.SceneSetup` |
 | `SettingsFeature` | настройки игры: применение настройки, включатели способов, оформление окна | 149 | `SettingsActions` (1) | `SettingsView` (4) | `SettingsHost` (25) | `ISettingsGestures` (2) | `RecordCardFeature` | `MainWindow.Settings` |
 | `TutorialFeature` | обучение жестам: план шагов по включателям, зачёт шагов | 353 | `TutorialActions` (2) | `TutorialView` (8) | `TutorialHost` (8) | `ITutorialGestures` (5) | `ProfilesFeature`, `SceneCheckFeature`, `SettingsFeature` | `MainWindow.Tutorial` |
-| `ViewsFeature` | ракурсы и виды: кольцо ракурсов, второй вид, смена и восстановление после смены записи | 156 | `ViewsActions` (5) | `ViewsPreGameView` (3), `ViewsView` (2) | `ViewsHost` (36) | `IViewsState` (3) | `AttemptFeature`, `RecordCardFeature`, `MediaFeature` | `MainWindow.Views` |
+| `ViewsFeature` | ракурсы и виды: кольцо ракурсов, второй вид, смена и восстановление после смены записи | 162 | `ViewsActions` (5) | `ViewsPreGameView` (3), `ViewsView` (2) | `ViewsHost` (35) | `IViewsState` (4) | `AttemptFeature`, `RecordCardFeature`, `MediaFeature` | `MainWindow.Views` |
 
 ### Фичи своими словами
 
@@ -555,7 +555,7 @@ flowchart TB
 | `IAttemptOpsHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 4 | `AttemptOpsHost` | `AttemptStageOps` | 1 |
 | `IAttemptStartGateHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 11 | `AttemptOpsHost` | `AttemptStartGateOps` | 1 |
 | `IAttemptStopPoseHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 16 | `AttemptOpsHost` | `AttemptStopPoseOps` | 1 |
-| `IAttemptView` | поверхность показа: фича показывает, реализует вид | 45 | `GameChrome` в `GameChrome.Attempt.cs` | `Attempt/AttemptPlayback`, `Attempt/AttemptRestart`, `Attempt/HudTexts`, `Attempt/PrepareCountdown`, `AttemptFeature`, `AttemptFlowCommands`, `AttemptHudOps`, `AttemptLiveRun` и ещё 7 | 1 |
+| `IAttemptView` | поверхность показа: фича показывает, реализует вид | 44 | `GameChrome` в `GameChrome.Attempt.cs` | `Attempt/AttemptPlayback`, `Attempt/AttemptRestart`, `Attempt/HudTexts`, `Attempt/PrepareCountdown`, `AttemptFeature`, `AttemptFlowCommands`, `AttemptHudOps`, `AttemptLiveRun` и ещё 7 | 1 |
 | `ICaptureGestureTrackerHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 2 | `MainWindow` в `MainWindow.Solver.cs` | `CaptureGestureTracker` | 1 |
 | `ICarrierEventsHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 41 | `CarrierWindowHost` | `CarrierEvents` | 1 |
 | `IDuoAnswersActions` | поверхность действий: чужие фичи зовут эту фичу | 6 | `LoginFeature` | `LoginDuoAnswers` | 2 |
@@ -584,7 +584,7 @@ flowchart TB
 | `IRecordCardClock` | адаптер часов окна | 2 | `MainWindow.ClockForward` | `IRecordCardHost`, `RecordCardHostBridge` | 3 |
 | `IRecordCardDuoRun` | адаптер игрока пары | 5 | `MainWindow.DuoRunForward` | `HistoryFeature`, `IHistoryHost`, `IRecordCardHost`, `RecordCardStart`, `MainWindow.Advisor` | 2 |
 | `IRecordCardGameView` | поверхность показа: фича показывает, реализует вид | 4 | `GameChrome` в `GameChrome.RecordCard.cs` | `RecordCardFeature`, `RecordCardLoader`, `RecordCardSpeed` | 3 |
-| `IRecordCardHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 51 | `MainWindow` в `MainWindow.Card.cs` | `RecordCardFeature`, `RecordCardHostBridge`, `RecordCardLoader`, `RecordCardSpeed`, `RecordCardStart` | 3 |
+| `IRecordCardHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 50 | `MainWindow` в `MainWindow.Card.cs` | `RecordCardFeature`, `RecordCardHostBridge`, `RecordCardLoader`, `RecordCardSpeed`, `RecordCardStart` | 3 |
 | `IRecordCardView` | поверхность показа: фича показывает, реализует вид | 4 | `PreGameChrome` в `PreGameChrome.Card.cs` | `RecordCardFeature`, `RecordCardSpeed`, `RecordCardStart` | 3 |
 | `IRestartOwner` | поверхность владельца: сущность читает общие данные через держатель | 41 | `AttemptOwnerHost` | `Attempt/AttemptRestart`, `Attempt/RestartMedia` | 2 |
 | `ISceneActions` | поверхность действий: чужие фичи зовут эту фичу | 4 | `SceneFeature` | `AttemptFeature`, `AttemptHudOps`, `AttemptLiveRun`, `AttemptParts`, `UserBodyDisplay` | 1 |
@@ -610,9 +610,9 @@ flowchart TB
 | `ITutorialView` | поверхность показа: фича показывает, реализует вид | 8 | `PreGameChrome` в `PreGameChrome.Tutorial.cs` | `TutorialFeature`, `TutorialStepTicker` | 1 |
 | `IUiModeSwitchHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 14 | `InputWindowHost` | `UiModeSwitcher` | 1 |
 | `IViewsActions` | поверхность действий: чужие фичи зовут эту фичу | 5 | `ViewsFeature` | `AttemptFeature`, `AttemptOwnerHost`, `AttemptParts`, `PauseScreensOps`, `RecordCardFeature`, `RecordCardHostBridge`, `RecordCardLoader` | 3 |
-| `IViewsHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 36 | `MainWindow` в `MainWindow.Views.cs` | `AngleRing`, `CardViewController`, `SecondViewController`, `ViewsFeature` | 2 |
+| `IViewsHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 35 | `MainWindow` в `MainWindow.Views.cs` | `AngleRing`, `CardViewController`, `SecondViewController`, `ViewsFeature` | 2 |
 | `IViewsPreGameView` | поверхность показа: фича показывает, реализует вид | 3 | `PreGameChrome` в `PreGameChrome.Camera.cs` | `CardViewController`, `ViewsFeature` | 1 |
-| `IViewsState` | прочий шов | 3 | нет | `ViewsFeature` | 0 |
+| `IViewsState` | прочий шов | 4 | нет | `ViewsFeature` | 0 |
 | `IViewsView` | поверхность показа: фича показывает, реализует вид | 2 | `GameChrome` в `GameChrome.Views.cs` | `AngleRing`, `ViewsFeature` | 1 |
 | `IVoiceGateHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 13 | `InputWindowHost` | `VoiceGate` | 2 |
 | `ITrackClockHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 18 | `MainWindow` в `MainWindow.Startup.cs` | `TrackClock` | 1 |
@@ -621,13 +621,13 @@ flowchart TB
 
 | Интерфейс | Членов | Реализует | Потребители |
 | --- | --- | --- | --- |
-| `IRecordCardHost` | 51 | `MainWindow` в `MainWindow.Card.cs` | `RecordCardFeature`, `RecordCardHostBridge`, `RecordCardLoader`, `RecordCardSpeed`, `RecordCardStart` |
+| `IRecordCardHost` | 50 | `MainWindow` в `MainWindow.Card.cs` | `RecordCardFeature`, `RecordCardHostBridge`, `RecordCardLoader`, `RecordCardSpeed`, `RecordCardStart` |
 | `ILoginHost` | 46 | `MainWindow` в `MainWindow.Login.cs` | `LoginDuoAnswers`, `LoginDuoStep`, `LoginEntryStep`, `LoginFeature`, `LoginReturn`, `LoginSoloStep` |
-| `IAttemptView` | 45 | `GameChrome` в `GameChrome.Attempt.cs` | `Attempt/AttemptPlayback`, `Attempt/AttemptRestart`, `Attempt/HudTexts`, `Attempt/PrepareCountdown`, `AttemptFeature`, `AttemptFlowCommands`, `AttemptHudOps`, `AttemptLiveRun` и ещё 7 |
+| `IAttemptView` | 44 | `GameChrome` в `GameChrome.Attempt.cs` | `Attempt/AttemptPlayback`, `Attempt/AttemptRestart`, `Attempt/HudTexts`, `Attempt/PrepareCountdown`, `AttemptFeature`, `AttemptFlowCommands`, `AttemptHudOps`, `AttemptLiveRun` и ещё 7 |
 | `IRestartOwner` | 41 | `AttemptOwnerHost` | `Attempt/AttemptRestart`, `Attempt/RestartMedia` |
 | `ICarrierEventsHost` | 41 | `CarrierWindowHost` | `CarrierEvents` |
 | `IMediaHost` | 39 | `MainWindow` в `MainWindow.Media.cs` | `MediaFeature`, `MediaFiles`, `PreviewFlow`, `SpeedSoundController` |
-| `IViewsHost` | 36 | `MainWindow` в `MainWindow.Views.cs` | `AngleRing`, `CardViewController`, `SecondViewController`, `ViewsFeature` |
+| `IViewsHost` | 35 | `MainWindow` в `MainWindow.Views.cs` | `AngleRing`, `CardViewController`, `SecondViewController`, `ViewsFeature` |
 | `ISceneSetupHost` | 35 | `MainWindow` в `MainWindow.SceneSetup.cs` | `Scene3dUserFeed`, `SceneSetupFeature`, `SceneSetupFinishExit`, `SceneSetupPlaceStep`, `SceneSetupPointsStep`, `SceneSetupRoundState`, `SceneSetupRoundSteps`, `SceneSetupStartSteps` и ещё 1 |
 | `ISceneFlowNode` | 31 | `MainWindow` в `MainWindow.Flow.Scene.cs` | нет |
 | `ISettingsHost` | 25 | `MainWindow` в `MainWindow.Settings.cs` | `SettingsFeature`, `SettingsWindowChrome` |
@@ -661,7 +661,7 @@ flowchart TB
 
 | Тип | Строк кода | Файл | Отвечивает за | Реализует | Кто использует |
 | --- | --- | --- | --- | --- | --- |
-| `MainWindow` | 2820 | `MainWindow.Advisor.cs` и ещё 37 | сборка частей: создаёт фичи, виды, устройства, вход; соединяет их; тики; реализует поверхности окон для фич и поверхность проверок | `IHistoryHost`, `ISensorSessionHost`, `ISessionRecorderHost`, `IRecordCardHost`, `IDuoAttemptHost`, `IDuoEntryHost` и ещё 21 | `CarrierWindowHost`, `InputWindowHost`, `Program`, `Regression/CaptureRunRegression`, `Regression/CatalogBrowseRegression`, `Regression/CatalogCameraRegression` и ещё 76 |
+| `MainWindow` | 2827 | `MainWindow.Advisor.cs` и ещё 37 | сборка частей: создаёт фичи, виды, устройства, вход; соединяет их; тики; реализует поверхности окон для фич и поверхность проверок | `IHistoryHost`, `ISensorSessionHost`, `ISessionRecorderHost`, `IRecordCardHost`, `IDuoAttemptHost`, `IDuoEntryHost` и ещё 21 | `CarrierWindowHost`, `InputWindowHost`, `Program`, `Regression/CaptureRunRegression`, `Regression/CatalogBrowseRegression`, `Regression/CatalogCameraRegression` и ещё 76 |
 | `StartupProfileShots` | 187 | `Startup/StartupProfileShots.cs` | Состояния снимков профилей, истории, сцены и сетки экранов. (из комментария класса) | нет | `Startup/WindowStartupGame` |
 | `WindowCommandInput` | 115 | `Startup/WindowCommandInput.cs` | Общий вход команд главного окна. (из комментария класса) | нет | `MainWindow` |
 | `Program` | 104 | `Program.cs` | точка входа приложения: разбор ключей запуска, создание окна, режимы без окна | нет | `Core/FlowModel` |
@@ -691,7 +691,7 @@ flowchart TB
 | Тип | Строк кода | Файл | Отвечивает за | Реализует | Кто использует |
 | --- | --- | --- | --- | --- | --- |
 | `PreGameChrome` | 1900 | `PreGameChrome.Camera.cs` и ещё 14 | вид до игры: раскладка экранов, показ состояния, объявление команд элементов | `IViewsPreGameView`, `IRecordCardView`, `IPreGameCardHost`, `ILoginView`, `IScreenPagingHost`, `IProfilesView` и ещё 8 | `ChromeGridMetrics`, `DuoLoginStateView`, `ISensorSessionHost`, `RecordCardTakes`, `SettingsFeature`, `LoginBlockUpdater` и ещё 9 |
-| `GameChrome` | 354 | `GameChrome.Attempt.cs` и ещё 5 | вид игрового экрана: раскладка, показ состояния попытки, объявление команд элементов | `IAttemptView`, `IMediaView`, `IRecordCardGameView`, `IViewsView` | `Attempt/FinalCardTexts`, `Attempt/IAttemptView`, `BottomBand`, `DuoScreenView`, `AttemptStopPoseOps`, `SpeedSoundController` и ещё 6 |
+| `GameChrome` | 351 | `GameChrome.Attempt.cs` и ещё 5 | вид игрового экрана: раскладка, показ состояния попытки, объявление команд элементов | `IAttemptView`, `IMediaView`, `IRecordCardGameView`, `IViewsView` | `Attempt/FinalCardTexts`, `Attempt/IAttemptView`, `BottomBand`, `DuoScreenView`, `AttemptStopPoseOps`, `SpeedSoundController` и ещё 6 |
 | `ProfileEditorView` | 189 | `ProfileEditorView.cs` | Редактор профиля: шаги "Изменить" и "Цвета" и действия его кнопок. Состояние редактора здесь; идентификатор правимого профиля, поле имени и его тек… (из комментария класса) | нет | `PreGameChrome.Profiles`, `ProfileScreens` |
 | `DuoLoginStateView` | 187 | `DuoLoginStateView.cs` | Состояние входа вдвоём и его показ. (из комментария класса) | нет | `PreGameChrome.Login` |
 | `SceneCanvas` | 185 | `SceneCanvas.cs` | Сцена сенсора: скелеты всех людей палками одним проходом OnRender, без WPF Shape на кадр. Вид спереди или сверху, флаг в конструкторе. Кости парам… (из комментария класса) | нет | `SceneFeature`, `MainWindow.Scene3d`, `PreGameChrome`, `PreGameChrome.Scene`, `Scene3dView`, `SceneSetup/ISceneSetupView` и ещё 1 |
@@ -704,7 +704,7 @@ flowchart TB
 | `AxonSceneShapes` | 158 | `AxonSceneShapes.cs` | Сбор фигур аксонометрии. (из комментария класса) | нет | `SceneCanvas` |
 | `GhostSceneView` | 155 | `GhostSceneView.cs` | Кадр сцены призрака с камерой и проекцией. (из комментария класса) | нет | `GhostCanvas`, `GhostFigurePainter`, `GhostFloorPainter`, `GhostLabelPainter` |
 | `CameraRowsBuilder` | 149 | `CameraRowsBuilder.cs` | Общий построитель экранов ракурсов. (из комментария класса) | нет | `ChromeGridMetrics`, `PauseCameraPager`, `PauseCameraScreens`, `PauseScreensView`, `PreGameChrome.Camera` |
-| `DebugPanelView` | 149 | `DebugPanelView.cs` | Отладочная панель, подвид окна. (из комментария класса) | нет | `MainWindow`, `Startup/WindowChromeSetup` |
+| `DebugPanelView` | 137 | `DebugPanelView.cs` | Отладочная панель, подвид окна. (из комментария класса) | нет | `MainWindow`, `Startup/WindowChromeSetup` |
 | `PageIndicator` | 149 | `PageIndicator.cs` | Индикатор листания у края. (из комментария класса) | нет | `BandFrame`, `BandFrameGeometry`, `PauseScreensView` |
 | `GameButtons` | 144 | `GameButtons.cs` | Фабрики кнопок HUD: круглая с глифом, главная "Старт", вторичная, сегментная скорости и выделение сегмента; палитра, в GameStyle. (из комментария класса) | нет | `BottomBand`, `GameChrome.NoButton`, `HeaderView`, `LoginBlockUpdater`, `LoginDuoPanelView`, `TopBand` |
 | `ContentRows` | 131 | `ContentRows.cs` | Ряды содержания рамки. (из комментария класса) | нет | `BandFrame` |
@@ -980,7 +980,7 @@ flowchart TB
 | `AttemptOwnerHost` | 160 | `Features/AttemptOwnerHost.cs` | держатель поверхностей владельца попытки: реализует IPlaybackOwner и IRestartOwner | `IPlaybackOwner`, `IRestartOwner` | `AttemptParts` |
 | `TutorialFeature` | 157 | `Features/TutorialFeature.cs` | обучение жестам: план шагов по включателям, зачёт шагов | `ITutorialActions` | `MainWindow.Tutorial` |
 | `RecordCardState` | 156 | `RecordCardState.cs` | Состояние карточки записи. (из комментария класса) | нет | `PreGameChrome.Card` |
-| `ViewsFeature` | 156 | `Features/ViewsFeature.cs` | ракурсы и виды: кольцо ракурсов, второй вид, смена и восстановление после смены записи | `IViewsActions` | `MainWindow.Views`, `Regression/CatalogRingCardsRegression`, `Regression/DuoNoVideoRegression`, `Shots/TourRunner` |
+| `ViewsFeature` | 162 | `Features/ViewsFeature.cs` | ракурсы и виды: кольцо ракурсов, второй вид, смена и восстановление после смены записи | `IViewsActions` | `MainWindow.Views`, `Regression/CatalogRingCardsRegression`, `Regression/DuoNoVideoRegression`, `Shots/TourRunner` |
 | `NextUpAdvisor` | 149 | `Features/NextUpAdvisor.cs` | Раздел "Что потренировать дальше" фичи истории. (из комментария класса) | нет | `HistoryFeature` |
 | `CarrierEvents` | 146 | `Features/CarrierEvents.cs` | Обработчики событий носителей. (из комментария класса) | нет | `MainWindow`, `Startup/WindowChromeSetup` |
 | `SceneCheckRunner` | 142 | `Features/SceneCheckRunner.cs` | Запуск и тик быстрой проверки сцены. (из комментария класса) | нет | `SceneCheckFeature` |
@@ -1019,7 +1019,7 @@ flowchart TB
 | `SceneSetupShowAccept` | 73 | `SceneSetupShowAccept.cs` | Приём показа на точку полной настройки сцены. (из комментария класса) | нет | `SceneCheckFeature`, `SceneCheckRunner`, `SceneSetupFeature`, `SceneSetupFinishExit`, `SceneSetupPlaceStep`, `SceneSetupPointsStep` и ещё 5 |
 | `SceneSetupPlaceStep` | 71 | `Features/SceneSetupPlaceStep.cs` | Шаг места полной настройки. (из комментария класса) | нет | `SceneSetupFeature`, `SceneSetupRoundSteps`, `SceneSetupTickRouter` |
 | `AttemptStopPoseOps` | 70 | `Features/AttemptStopPoseOps.cs` | Логика позы остановки фичи попытки. (из комментария класса) | нет | `AttemptParts`, `AttemptStageOps` |
-| `HudTexts` | 69 | `Attempt/HudTexts.cs` | Тексты показа попытки. (из комментария класса) | нет | `AttemptHudOps` |
+| `HudTexts` | 68 | `Attempt/HudTexts.cs` | Тексты показа попытки. (из комментария класса) | нет | `AttemptHudOps` |
 | `AttemptFlowCommands` | 68 | `Features/AttemptFlowCommands.cs` | Команды автомата фичи попытки. (из комментария класса) | нет | `AttemptParts` |
 | `FinalOverlay` | 68 | `Features/FinalOverlay.cs` | Итоговая вуаль: показ итогового экрана по режиму игры, карточка соло или две колонки вдвоём, прятанье оверлея и "К трекам"; тела прежних методов ф… (из комментария класса) | нет | `AttemptParts` |
 | `RecordCardHostBridge` | 68 | `Features/RecordCardHostBridge.cs` | Мост к хосту чтения записи. (из комментария класса) | нет | нет |
@@ -1029,7 +1029,7 @@ flowchart TB
 | `AttemptFinalizer` | 65 | `Attempt/AttemptFinalizer.cs` | Итог попытки и конец носителя. (из комментария класса) | нет | `Attempt/AttemptPlayback` |
 | `AttemptStageOps` | 65 | `Features/AttemptStageOps.cs` | Входы попытки фичи хода танца. (из комментария класса) | нет | `AttemptParts` |
 | `RestartMedia` | 65 | `Attempt/RestartMedia.cs` | Статическая сущность "перезапуск носителей с нуля". (из комментария класса) | нет | `Attempt/AttemptRestart` |
-| `RecordCardSpeed` | 64 | `Features/RecordCardSpeed.cs` | Смена скорости карточки записи. (из комментария класса) | нет | `RecordCardFeature` |
+| `RecordCardSpeed` | 66 | `Features/RecordCardSpeed.cs` | Смена скорости карточки записи. (из комментария класса) | нет | `RecordCardFeature` |
 | `AttemptHudOps` | 61 | `Features/AttemptHudOps.cs` | Надписи экрана фичи попытки. (из комментария класса) | нет | `AttemptParts` |
 | `CarrierOps` | 61 | `Attempt/CarrierOps.cs` | Операции носителя "стоит или идёт". (из комментария класса) | нет | `Attempt/AttemptPlayback`, `Attempt/PlayEntries` |
 | `SceneSetupTickRouter` | 61 | `Features/SceneSetupTickRouter.cs` | Тик полной настройки: по стадии ведёт шаг места, шаг показов, паузу круга и автоуход итога; на шагах диагонали и готовности делать нечего. (из комментария класса) | нет | `SceneSetupFeature` |
@@ -1041,7 +1041,7 @@ flowchart TB
 | `SceneSetupTexts` | 53 | `SceneSetup/SceneSetupTexts.cs` | Тексты настройки сцены. (из комментария класса) | нет | `SceneSetupFeature`, `SceneSetupPlaceHint`, `SceneSetupPlaceStep`, `SceneSetupPointReport`, `SceneSetupPointsStep`, `SceneSetupStartSteps` и ещё 5 |
 | `AttemptSessionWatchdog` | 51 | `Features/AttemptSessionWatchdog.cs` | Сторож сессии Nuitrack-триала. (из комментария класса) | нет | `SensorSessionController` |
 | `MediaFiles` | 50 | `Features/MediaFiles.cs` | Сущность поиска файлов записи. (из комментария класса) | нет | `MediaFeature` |
-| `VideoFrameStep` | 50 | `Features/VideoFrameStep.cs` | Шаг кадра видео: авто-зум и панорама видео по bbox танцора и пересчёт рамки сцены, тело прежнего StepVideoFrame фичи попытки слово в слово. Входы:… (из комментария класса) | нет | `AttemptParts` |
+| `VideoFrameStep` | 52 | `Features/VideoFrameStep.cs` | Шаг кадра видео: авто-зум и панорама видео по bbox танцора и пересчёт рамки сцены, тело прежнего StepVideoFrame фичи попытки слово в слово. Входы:… (из комментария класса) | нет | `AttemptParts` |
 | `VoiceGate` | 47 | `Features/VoiceGate.cs` | маршрут голосовой команды текущего экрана к кнопке с командой | нет | `MainWindow.Input` |
 | `UserBodyDisplay` | 47 | `Features/UserBodyDisplay.cs` | Сброс и показ тела человека. (из комментария класса) | нет | `AttemptLiveRun`, `AttemptParts` |
 | `DanceRefCatalog` | 43 | `Features/DanceRefCatalog.cs` | Список танцев каталога для правил рекомендаций. (из комментария класса) | нет | `HistoryFeature` |
@@ -1283,7 +1283,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | `DanceLab.Core.Tests` | `tests/DanceLab.Core.Tests` | 256 | 21250 |
 | `DanceLab.Capture.Tests` | `tests/DanceLab.Capture.Tests` | 21 | 1704 |
-| `DanceLab.View.Tests` | `tests/DanceLab.View.Tests` | 643 | 55034 |
+| `DanceLab.View.Tests` | `tests/DanceLab.View.Tests` | 646 | 55196 |
 | `DanceLab.Voice.Tests` | `tests/DanceLab.Voice.Tests` | 6 | 557 |
 
 ## 9. Константы, перечисления и словари: что где лежит
@@ -1348,7 +1348,7 @@ flowchart TB
 | `CaptureExitCode` | `DanceLab.Capture/CaptureSession.cs`:8 | 4 | нет |
 | `FloorSource` | `DanceLab.Capture/Frames.cs`:120 | 3 | Источник оценки пола живой сцены. |
 | `MetricLevel` | `Core/Canonical/MetricLevel.cs`:8 | 3 | Уровень показателя по отношению к опорному числу шкалы. |
-| `StopPoseState` | `Core/Canonical/StopPoseTracker.cs`:25 | 19 | Состояние позы остановки. |
+| `StopPoseState` | `Core/Canonical/StopPoseTracker.cs`:24 | 19 | нет |
 | `StopPoseState` | `Core/Canonical/StopPoseTracker.cs`:25 | 19 | Состояние позы остановки. |
 | `CommandKind` | `Core/Flow/FlowModel.cs`:56 | 21 | Вид команды игрока: "да", "нет", "назад", нажатие цели, старт, продолжить, сначала, к трекам, повтор, листание; события попытки, источник только P… |
 | `CommandKind` | `Core/Flow/FlowModel.cs`:56 | 21 | Вид команды игрока: "да", "нет", "назад", нажатие цели, старт, продолжить, сначала, к трекам, повтор, листание; события попытки, источник только P… |
@@ -1514,7 +1514,7 @@ flowchart TB
 ## 12. Что осталось открытым
 
 - T111f7i. Проверки читают виды напрямую (около 1400 обращений в 49 файлах), а по правилу спеки должны через `IGameChecks`. Перевод стоит, по оценке ведущего, больше 10 миллионов токенов. Ждёт решения владельца.
-- Мост вне таблицы переходов. Признак ступени пишет код входа напрямую (снимается вместе с последним писателем экранов до танца, T111f5d). Голосовые команды идут через таблицу с 26.12.2026 (T111f11, решение владельца); прямыми остались служебные входы из списка спеки (отладочная панель, клавиши оформления, ползок кадра, события окна и носителей): значение скорости и кадра у фичи (T111f12, в работе); мост `Click` в `GestureController.Activate` снят 26.12.2026, нажатие цели поднимает только событие `Activated` (T111f12a).
+- Мост вне таблицы переходов. Признак ступени пишет код входа напрямую (снимается вместе с последним писателем экранов до танца, T111f5d). Голосовые команды идут через таблицу с 26.12.2026 (T111f11, решение владельца); прямыми остались служебные входы из списка спеки (отладочная панель, клавиши оформления, ползок кадра, события окна и носителей): значение скорости и кадра у фичи (T111f12, сделано 29.12.2026: у каждого значения один владелец-фича и один метод изменения со значением в аргументе, ползки остались входами и показом); мост `Click` в `GestureController.Activate` снят 26.12.2026, нажатие цели поднимает только событие `Activated` (T111f12a).
 - Широкие держатели попытки: `AttemptOwnerHost` (20 аргументов), `AttemptParts` (23), повтор членов у `IPlaybackOwner` и `IRestartOwner`.
 - `ProfilesLibrary` получает окно шестнадцатью отдельными вызовами.
 - Ссылки «наружу» по автоматическому подсчёту (раздел 2): фичи называют несколько типов видов (`GhostCanvas`, `SceneCanvas`, `GameChrome`, `HistoryScreen`, `AngleRing`, `SettingsStyles`); проверки знают окно и виды (T111f7i). Аудит 26.12.2026 принял состояние с замечаниями (`knowledge/status/reports/arch-critic-final.md`).
