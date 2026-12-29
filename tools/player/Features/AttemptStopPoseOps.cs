@@ -2,7 +2,7 @@
 // пауза по позе, конец показа по позе, сброс трекеров, интервалы эталона) как сущность
 // (T111f8af1, specs/player/architecture.md, правило о выделенных сущностях): тела
 // переехали из Features/AttemptFeature.cs слово в слово (принцип 11). Данные фичи и окна
-// сущность читает через узкую поверхность IAttemptStopPoseHost (реализует AttemptFeature),
+// сущность читает через узкую поверхность IAttemptStopPoseHost (реализует AttemptOpsHost),
 // индикатор удержания ведёт через IAttemptView; владелец наблюдателя StopPoseWatcher
 // (T111f8c) — сущность.
 using System;

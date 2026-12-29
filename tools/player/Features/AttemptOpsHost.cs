@@ -7,7 +7,9 @@
 // журнал, таймер отсчёта, канал событий, ленивые носители и вход), держатель получает
 // конструктором; члены, чьи тела зовут методы или сущности самой фичи (пауза по позе, ядра
 // рестарта, меню паузы, вуали, сбросы, входы Start/StartHeld и условие ожидания позы),
-// приходят делегатами, которые фича задаёт лямбдами со ссылками на свои поля.
+// приходят делегатами, которые фича задаёт лямбдами со ссылками на свои поля. На поверхности
+// стоп-позы держатель отдаёт обёртки данных игроков с подстановкой демонстрационного кадра
+// (правило живёт в AttemptDemoSurfaces.cs), остальные поверхности отдают объекты фичи напрямую.
 using System;
 using System.Globalization;
 using System.Windows.Threading;
@@ -38,8 +40,10 @@ namespace DanceLab.Player
     /// IAttemptStopPoseHost (T111f8af1), ожидание начальной позы — IAttemptStartGateHost
     /// (T111f8af2), живой тик — IAttemptLiveHost (T111f8af3), надписи экрана — IAttemptHudHost
     /// (T111f8af3), команды автомата — IAttemptCommandsHost (T111f8af4), входы попытки —
-    /// IAttemptOpsHost. Каждый член — одна строка через переданные объекты и пересылки.
-    /// Поведение не меняется: те же строки делала фича.</summary>
+    /// IAttemptOpsHost. Каждый член — одна строка через переданные объекты и пересылки. На
+    /// поверхности стоп-позы держатель отдаёт обёртки данных игроков с подстановкой
+    /// демонстрационного кадра (правило живёт в AttemptDemoSurfaces.cs), остальные поверхности
+    /// отдают объекты фичи напрямую. Поведение не меняется: те же строки делала фича.</summary>
     internal sealed class AttemptOpsHost : IAttemptStopPoseHost, IAttemptStartGateHost, IAttemptLiveHost, IAttemptHudHost, IAttemptCommandsHost, IAttemptOpsHost
     {
         private readonly IAttemptHost host;
@@ -87,9 +91,9 @@ namespace DanceLab.Player
             this.stopPosePlayers = new IAttemptDuoRun[duoPlayers.Length]; // обёртки строятся один раз: на тике выделений памяти нет
             for (var i = 0; i < duoPlayers.Length; i++)
             {
-                this.stopPosePlayers[i] = new StopPoseDuoRun(duoPlayers[i], demoInput);
+                this.stopPosePlayers[i] = new StopPoseDuoRun(duoPlayers[i], () => demoInput.StopPoseDemoFrame);
             }
-            this.stopPoseSolo = new StopPoseBody(soloBody, demoInput);
+            this.stopPoseSolo = new StopPoseBody(soloBody, () => demoInput.StopPoseDemoFrame);
             this.journal = journal;
             this.countdownTimer = countdownTimer;
             this.flow = flow;
@@ -218,39 +222,5 @@ namespace DanceLab.Player
         void IAttemptOpsHost.StartHeld() => StartHeld();
         void IAttemptOpsHost.Start() => Start();
 
-        // --- обёртки данных игроков для поверхности стоп-позы (T112a6-a): каждый член — одна
-        // строка-пересылка внутреннему объекту, LastFrame — по правилу подстановки выше ---
-
-        /// <summary>Обёртка игрока пары для поверхности стоп-позы (T112a6-a): члены пересылаются,
-        /// LastFrame — по правилу подстановки.</summary>
-        private sealed class StopPoseDuoRun : IAttemptDuoRun
-        {
-            private readonly IAttemptDuoRun inner;
-            private readonly IAttemptDemoInput demoInput;
-            public StopPoseDuoRun(IAttemptDuoRun inner, IAttemptDemoInput demoInput) { this.inner = inner; this.demoInput = demoInput; }
-            public string Name => inner.Name;
-            public AttemptScore? LastScore => inner.LastScore;
-            public double CoverageSum => inner.CoverageSum;
-            public int CoverageCount => inner.CoverageCount;
-            public CanonicalFrame? LastFrame => demoInput.StopPoseDemoFrame ?? inner.LastFrame;
-        }
-
-        /// <summary>Обёртка личных данных человека для поверхности стоп-позы (T112a6-a): члены
-        /// пересылаются, LastFrame — по правилу подстановки.</summary>
-        private sealed class StopPoseBody : IAttemptBody
-        {
-            private readonly IAttemptBody inner;
-            private readonly IAttemptDemoInput demoInput;
-            public StopPoseBody(IAttemptBody inner, IAttemptDemoInput demoInput) { this.inner = inner; this.demoInput = demoInput; }
-            public HeadingUnwrapper Heading => inner.Heading;
-            public BodyCalibration Calibration => inner.Calibration;
-            public AttemptScorer? Scorer { get => inner.Scorer; set => inner.Scorer = value; }
-            public AttemptScore? LastScore { get => inner.LastScore; set => inner.LastScore = value; }
-            public double LastScoredT { get => inner.LastScoredT; set => inner.LastScoredT = value; }
-            public bool AttemptOpen { set => inner.AttemptOpen = value; }
-            public double CoverageSum { get => inner.CoverageSum; set => inner.CoverageSum = value; }
-            public int CoverageCount { get => inner.CoverageCount; set => inner.CoverageCount = value; }
-            public CanonicalFrame? LastFrame { get => demoInput.StopPoseDemoFrame ?? inner.LastFrame; set => inner.LastFrame = value; }
-        }
     }
 }
