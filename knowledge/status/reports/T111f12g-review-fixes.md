@@ -1,6 +1,6 @@
 # T111f12g: доводка по ревью коммита T111f12f
 
-Статус: в работе
+Статус: готово (влито в main, dbbfd7ed)
 
 Бриф: .pm/briefs/audit/T111f12g.md. Отчёт ревьюера: knowledge/status/reports/review-f12f.md.
 
@@ -18,7 +18,7 @@
 ## Итог
 
 Сделано:
-1. tests/DanceLab.View.Tests/RecordFlowNodeSetSpeedTests.cs:28-44: второй факт
+1. tests/DanceLab.View.Tests/RecordFlowNodeSetSpeedTests.cs:27-41: второй факт
    RecordFlowNode_StepSpeed_MovesToAdjacentSpeedStep: прямой вызов
    ((IRecordFlowNode)window).StepSpeed(+1) реального узла окна от 1,0
    (строка 34); скорость встала на соседнюю ступень таблицы SpeedStepTable 1,5,
@@ -44,4 +44,4 @@ SceneFollower, заглушки тестов) не трогал, как веле
 без ошибок и предупреждений (error lines in build: 0, exit 0), тесты View
 прошло 2519, отказов 0.
 
-Статус: готово, ждёт влива.
+Статус: готово, влито в main (dbbfd7ed).
