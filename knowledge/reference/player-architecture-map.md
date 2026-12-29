@@ -1,7 +1,7 @@
 # Карта устройства игры: слои, классы, швы, константы, данные
 
-> Состояние кода: коммит `dbbfd7ed` (после изменения T111f12, значение скорости и кадра у владельца-фичи). Таблицы собраны 26.12.2026 скриптом ведущего проекта прямо из кода и сверены с новым прогоном того же скрипта после T111f11 (33 строки таблиц заменены, строка снятого класса убрана) и после T111f12 (20 строк таблиц заменены: размеры изменённых файлов, состав поверхностей `IRecordCardHost`, `IAttemptView`, `IViewsHost`, `IViewsState`, строки фич и объём тестов окна; 29.12.2026) и после T109ze (23 строки таблиц заменены, класс `SecondViewLayout` добавлен: вторая сцена во втором виде; 29.12.2026); описания словами написаны ведущим по этим таблицам и по чтению кода.
-> Эта версия заменяет карту от 21.12.2026 (коммит c7795d9), которая описывала код до рефакторинга 22-26.12.2026: тогда в области карты было 107 файлов и 44 интерфейса, а класс окна насчитывал 11919 строк кода. Сейчас в области 601 файл и 87 интерфейсов, класс окна разрезан на части, и ни один файл игры не длиннее 200 строк кода.
+> Состояние кода: коммит `597d0149` (после изменения T112w, ожидание факта вместо фиксированной паузы в проверках времени носителя). Таблицы собраны 26.12.2026 скриптом ведущего проекта прямо из кода и сверены с новым прогоном того же скрипта после T111f11 (33 строки таблиц заменены, строка снятого класса убрана) и после T111f12 (20 строк таблиц заменены: размеры изменённых файлов, состав поверхностей `IRecordCardHost`, `IAttemptView`, `IViewsHost`, `IViewsState`, строки фич и объём тестов окна; 29.12.2026) и после T109ze (23 строки таблиц заменены, класс `SecondViewLayout` добавлен: вторая сцена во втором виде; 29.12.2026) и после T112w (12 строк таблиц заменены, классы `MediaPositionWait`, `MediaPositionFact` и константа `MediaPositionFactKind` добавлены: ожидание факта в проверках времени носителя; 29.12.2026); описания словами написаны ведущим по этим таблицам и по чтению кода.
+> Эта версия заменяет карту от 21.12.2026 (коммит c7795d9), которая описывала код до рефакторинга 22-26.12.2026: тогда в области карты было 107 файлов и 44 интерфейса, а класс окна насчитывал 11919 строк кода. Сейчас в области 603 файла и 87 интерфейсов, класс окна разрезан на части, и ни один файл игры не длиннее 200 строк кода.
 > Мерка: [architecture.md](../../specs/player/architecture.md) (карта частей, правила зависимостей, принципы 1-13). Если карта и спека расходятся, верна спека: карта её объясняет, а не заменяет.
 
 ## Как читать
@@ -81,7 +81,7 @@
 | Папка | Файлов | Что лежит |
 | --- | --- | --- |
 | корень | 283 | окно (`MainWindow.*.cs`, 29 файлов), виды и их части, устройства, общие перечисления |
-| `Features/` | 119 | фичи, их сущности, поверхности и держатели |
+| `Features/` | 121 | фичи, их сущности, поверхности и держатели |
 | `Regression/` | 79 | проверки с окном по наборам |
 | `Attempt/` | 26 | сущности хода танца: воспроизведение, рестарт, поза остановки, ожидание позы, данные попытки |
 | `Startup/` | 18 | части окна: запуск, настройка, такты жестов |
@@ -661,7 +661,7 @@ flowchart TB
 
 | Тип | Строк кода | Файл | Отвечивает за | Реализует | Кто использует |
 | --- | --- | --- | --- | --- | --- |
-| `MainWindow` | 2866 | `MainWindow.Advisor.cs` и ещё 37 | сборка частей: создаёт фичи, виды, устройства, вход; соединяет их; тики; реализует поверхности окон для фич и поверхность проверок | `IHistoryHost`, `ISensorSessionHost`, `ISessionRecorderHost`, `IRecordCardHost`, `IDuoAttemptHost`, `IDuoEntryHost` и ещё 21 | `CarrierWindowHost`, `InputWindowHost`, `Program`, `Regression/CaptureRunRegression`, `Regression/CatalogBrowseRegression`, `Regression/CatalogCameraRegression` и ещё 76 |
+| `MainWindow` | 2880 | `MainWindow.Advisor.cs` и ещё 37 | сборка частей: создаёт фичи, виды, устройства, вход; соединяет их; тики; реализует поверхности окон для фич и поверхность проверок | `IHistoryHost`, `ISensorSessionHost`, `ISessionRecorderHost`, `IRecordCardHost`, `IDuoAttemptHost`, `IDuoEntryHost` и ещё 21 | `CarrierWindowHost`, `InputWindowHost`, `Program`, `Regression/CaptureRunRegression`, `Regression/CatalogBrowseRegression`, `Regression/CatalogCameraRegression` и ещё 77 |
 | `StartupProfileShots` | 187 | `Startup/StartupProfileShots.cs` | Состояния снимков профилей, истории, сцены и сетки экранов. (из комментария класса) | нет | `Startup/WindowStartupGame` |
 | `WindowCommandInput` | 115 | `Startup/WindowCommandInput.cs` | Общий вход команд главного окна. (из комментария класса) | нет | `MainWindow` |
 | `Program` | 104 | `Program.cs` | точка входа приложения: разбор ключей запуска, создание окна, режимы без окна | нет | `Core/FlowModel` |
@@ -695,7 +695,7 @@ flowchart TB
 | `ProfileEditorView` | 189 | `ProfileEditorView.cs` | Редактор профиля: шаги "Изменить" и "Цвета" и действия его кнопок. Состояние редактора здесь; идентификатор правимого профиля, поле имени и его тек… (из комментария класса) | нет | `PreGameChrome.Profiles`, `ProfileScreens` |
 | `DuoLoginStateView` | 187 | `DuoLoginStateView.cs` | Состояние входа вдвоём и его показ. (из комментария класса) | нет | `PreGameChrome.Login` |
 | `SceneCanvas` | 185 | `SceneCanvas.cs` | Сцена сенсора: скелеты всех людей палками одним проходом OnRender, без WPF Shape на кадр. Вид спереди или сверху, флаг в конструкторе. Кости парам… (из комментария класса) | нет | `SceneFeature`, `MainWindow.Scene3d`, `PreGameChrome`, `PreGameChrome.Scene`, `Scene3dView`, `SceneSetup/ISceneSetupView` и ещё 1 |
-| `GhostCanvas` | 179 | `GhostCanvas.cs` | Сцена призраков 3D: мир поворачивается вокруг вертикали на -CameraYawRad матрицей 3x3, затем камера на D метров на высоте центра сцены с перспектив… (из комментария класса) | нет | `CarrierWindowHost`, `DuoLoginStateView`, `DuoScreenView`, `AngleRing`, `CarrierEvents`, `DuoZoneRenderer` и ещё 18 |
+| `GhostCanvas` | 179 | `GhostCanvas.cs` | Сцена призраков 3D: мир поворачивается вокруг вертикали на -CameraYawRad матрицей 3x3, затем камера на D метров на высоте центра сцены с перспектив… (из комментария класса) | нет | `CarrierWindowHost`, `DuoLoginStateView`, `DuoScreenView`, `AngleRing`, `DuoZoneRenderer`, `ICarrierEventsHost` и ещё 18 |
 | `PauseCameraScreens` | 174 | `PauseCameraScreens.cs` | Экраны ракурсов на паузе. (из комментария класса) | нет | `ChromeWiring`, `GameChrome` |
 | `LoginBlockUpdater` | 169 | `LoginBlockUpdater.cs` | Показ блока состояния одиночного входа. (из комментария класса) | нет | `PreGameChrome.Login` |
 | `SettingsStyles` | 161 | `Features/SettingsStyles.cs` | Тёмные стили окна: тёмная кнопка и полные шаблоны ComboBox и ComboBoxItem, окно регистрирует их как умолчания (Resources.Add(typeof,...)). Перенесе… (из комментария класса) | нет | `SettingsFeature` |
@@ -851,7 +851,7 @@ flowchart TB
 | `PreGameSceneCheckRegression` | 174 | `Regression/PreGameSceneCheckRegression.cs` | Сегмент "Проверка сцены" прогона pregame. (из комментария класса) | нет | `Regression/PreGameRegression` |
 | `PreGameStylesRecordsRegression` | 172 | `Regression/PreGameStylesRecordsRegression.cs` | Сегмент "путь по новому дереву. (из комментария класса) | нет | `Regression/PreGameRegression` |
 | `TourRunner` | 170 | `Shots/TourRunner.cs` | Тур ракурсов: один запуск без сенсора обходит камеры записи с файлами, на каждый момент и множитель "Кадр" ставит видео на паузу, прокручивает сгла… (из комментария класса) | нет | `Shots/ShotDrivers` |
-| `UiGameScreensRegression` | 169 | `Regression/UiGameScreensRegression.cs` | Сегмент "игра включена. (из комментария класса) | нет | `Regression/UiRegression` |
+| `UiGameScreensRegression` | 181 | `Regression/UiGameScreensRegression.cs` | Сегмент "игра включена. (из комментария класса) | нет | `Regression/UiRegression` |
 | `PreGameStyleGesturesRegression` | 165 | `Regression/PreGameStyleGesturesRegression.cs` | Сегмент "жесты на экране стиля" прогона pregame. (из комментария класса) | нет | `Regression/PreGameRegression` |
 | `PreGameMenuRegression` | 164 | `Regression/PreGameMenuRegression.cs` | Сегмент "Меню, настройки, параметры сцены" прогона pregame. (из комментария класса) | нет | `Regression/PreGameRegression` |
 | `CatalogCameraRegression` | 161 | `Regression/CatalogCameraRegression.cs` | Сегмент "экраны ракурса карточки записи" прогона catalog. (из комментария класса) | нет | `Regression/CatalogBrowseRegression` |
@@ -865,7 +865,7 @@ flowchart TB
 | `PreGameRitualProfilesRegression` | 144 | `Regression/PreGameRitualProfilesRegression.cs` | Сегмент "таймаут входа, вопрос входа, профили" прогона pregame. (из комментария класса) | нет | `Regression/PreGameRegression` |
 | `CatalogRingCardsRegression` | 139 | `Regression/CatalogRingCardsRegression.cs` | Вторая половина прогона catalog, группа "кольцо ракурсов, шаги 9-10". (из комментария класса) | нет | `Regression/CatalogRegression` |
 | `MusicStageHalfRegression` | 133 | `Regression/MusicStageHalfRegression.cs` | Сегмент "подготовленный звук ступеней 0.5 и 2" прогона music. (из комментария класса) | нет | `Regression/MusicRegression` |
-| `DuoPlayStartRegression` | 165 | `Regression/DuoPlayStartRegression.cs` | Сегмент "попытка вдвоём. (из комментария класса) | нет | `Regression/DuoRegression` |
+| `DuoPlayStartRegression` | 186 | `Regression/DuoPlayStartRegression.cs` | Сегмент "попытка вдвоём. (из комментария класса) | нет | `Regression/DuoRegression` |
 | `StopPoseScan` | 132 | `StopPoseScan.cs` | Измерение позы остановки в эталонах, без окна и без сенсора. (из комментария класса) | нет | `Program` |
 | `CaptureRunRegression` | 129 | `Regression/CaptureRunRegression.cs` | Сегмент "прогон по записи до конца" прогона capture. (из комментария класса) | нет | `Regression/CaptureRegression` |
 | `CatalogRunsRegression` | 128 | `Regression/CatalogRunsRegression.cs` | Вторая половина прогона catalog, группа "шаги 14-17". (из комментария класса) | нет | `Regression/CatalogRegression` |
@@ -873,7 +873,7 @@ flowchart TB
 | `UiStopPosePauseRegression` | 127 | `Regression/UiStopPosePauseRegression.cs` | Сегмент "поза остановки и пауза" прогона ui. (из комментария класса) | нет | `Regression/UiRegression` |
 | `CursorMetrics` | 126 | `CursorMetrics.cs` | Честные метрики курсора в градусах по последовательности кадров жестов. (из комментария класса) | нет | `CursorCalmSpeed`, `CursorHonestPairs`, `CursorRawLag`, `Regression/CaptureRegression` |
 | `PreGamePlaybackRegression` | 121 | `Regression/PreGamePlaybackRegression.cs` | Сегмент "воспроизведение записи после карточки". (из комментария класса) | нет | `Regression/PreGameRegression` |
-| `DuoNoVideoRegression` | 135 | `Regression/DuoNoVideoRegression.cs` | Сегмент "попытка вдвоём на записи без видео. (из комментария класса) | нет | `Regression/DuoRegression` |
+| `DuoNoVideoRegression` | 171 | `Regression/DuoNoVideoRegression.cs` | Сегмент "попытка вдвоём на записи без видео. (из комментария класса) | нет | `Regression/DuoRegression` |
 | `PreGameAssumedSceneCheckRegression` | 120 | `Regression/PreGameAssumedSceneCheckRegression.cs` | Блок "проверка без сцены и плоскость по предположению" сегмента "Проверка сцены" прогона pregame. (из комментария класса) | нет | `Regression/PreGameSceneCheckRegression` |
 | `PreGameSceneSetupExitRegression` | 120 | `Regression/PreGameSceneSetupExitRegression.cs` | Сегмент "выходы полной настройки и "3D сцена"" прогона pregame. (из комментария класса) | нет | `Regression/PreGameRegression` |
 | `DuoPlayerLossRegression` | 117 | `Regression/DuoPlayerLossRegression.cs` | Сегмент "потеря и возврат игрока, "Сначала" при отсутствующем игроке" прогона duo. (из комментария класса) | нет | `Regression/DuoRegression` |
@@ -881,7 +881,7 @@ flowchart TB
 | `PreGameRecordCardGesturesRegression` | 116 | `Regression/PreGameRecordCardGesturesRegression.cs` | Сегмент "жесты на карточке записи" прогона pregame. (из комментария класса) | нет | `Regression/PreGameRegression` |
 | `UiStartGateRegression` | 122 | `Regression/UiStartGateRegression.cs` | Сегмент "ожидание начальной позы" прогона ui. (из комментария класса) | нет | `Regression/UiRegression` |
 | `TourSteps` | 113 | `Shots/TourSteps.cs` | Шаги тура ракурсов: список камер с файлами видео, перемотка на момент с ожиданием смены кадра, шаг на после перемотки, листы "девяти ракурсов" посл… (из комментария класса) | нет | `Shots/TourRunner` |
-| `UiCountdownRestartRegression` | 113 | `Regression/UiCountdownRestartRegression.cs` | Сегмент ""Сначала" во время отсчёта" прогона ui. (из комментария класса) | нет | `Regression/UiRegression` |
+| `UiCountdownRestartRegression` | 150 | `Regression/UiCountdownRestartRegression.cs` | Сегмент ""Сначала" во время отсчёта" прогона ui. (из комментария класса) | нет | `Regression/UiRegression` |
 | `DuoLoginConfirmRegression` | 111 | `Regression/DuoLoginConfirmRegression.cs` | Сегмент "вопрос "Играем вдвоём?" на одиночном входе" прогона duo. (из комментария класса) | нет | `Regression/DuoRegression` |
 | `PreGameNewcomerJournalRegression` | 111 | `Regression/PreGameNewcomerJournalRegression.cs` | Заключительные проверки прогона pregame. (из комментария класса) | нет | `Regression/PreGameRegression` |
 | `PreGameHistoryTailRegression` | 109 | `Regression/PreGameHistoryTailRegression.cs` | Сегмент "хвост серии истории". (из комментария класса) | нет | `Regression/PreGameRegression` |
@@ -926,6 +926,8 @@ flowchart TB
 | `CaptureMath` | 28 | `Regression/CaptureMath.cs` | Расчёт ожиданий регрессии capture. (из комментария класса) | нет | `Regression/CaptureRegression` |
 | `PreGameVoiceOpenCardRegression` | 28 | `Regression/PreGameVoiceOpenCardRegression.cs` | Сегмент "голос открывает карточку записи" прогона pregame. (из комментария класса) | нет | `Regression/PreGameVoiceSpeedAngleRegression` |
 | `RegressionChecks` | 22 | `Regression/RegressionChecks.cs` | Журнальный стержень прогона. (из комментария класса) | нет | `Regression/CaptureRegression`, `Regression/CaptureRunRegression`, `Regression/CatalogBrowseRegression`, `Regression/CatalogCameraRegression`, `Regression/CatalogRegression`, `Regression/CatalogRingCardsRegression` и ещё 58 |
+| `MediaPositionWait` | 68 | `Regression/RegressionChecks.cs` | Общее ожидание факта о позиции главного носителя для сегментов набора ui. (из комментария класса) | нет | нет |
+| `MediaPositionFact` | 19 | `Regression/RegressionChecks.cs` | Итог ожидания факта о позиции главного носителя. (из комментария класса) | нет | нет |
 | `PngSnapshot` | 19 | `Regression/PngSnapshot.cs` | Рендер содержимого окна в PNG-файл. (из комментария класса) | нет | `Regression/Drivers` |
 | `CanonicalSourceReader` | 18 | `Shots/CanonicalSourceReader.cs` | Чтение канонического источника. (из комментария класса) | нет | `Shots/TourRunner` |
 | `CaptureCursorSample` (struct) | 16 | `Regression/CaptureMath.cs` | Кадр протокола курсора. (из комментария класса) | нет | `CaptureGestureTracker`, `Regression/CaptureRegression` |
@@ -972,7 +974,7 @@ flowchart TB
 | `AttemptRestart` | 179 | `Attempt/AttemptRestart.cs` | отсчёт и рестарт | нет | `AttemptParts`, `AttemptStageOps` |
 | `HistoryFeature` | 177 | `Features/HistoryFeature.cs` | история попыток профиля, рекомендации и советчик | `IHistoryActions` | `NextUpAdvisor`, `MainWindow.Advisor`, `Regression/PreGameDemoHistoryRegression` |
 | `SecondViewController` | 184 | `Features/SecondViewController.cs` | Второй вид эталона и число ракурсов. (из комментария класса) | нет | `CardViewController`, `ViewsFeature` |
-| `SecondViewLayout` | 46 | `Features/SecondViewLayout.cs` | Размеры окна второго вида и видимость слоёв игроков второй сцены. (из комментария класса) | нет | `SecondViewController`, `MainWindow.Startup`, `Regression/DuoPlayStartRegression` |
+| `SecondViewLayout` | 46 | `Features/SecondViewLayout.cs` | Размеры окна второго вида и видимость слоёв игроков второй сцены. (из комментария класса) | нет | `SecondViewController`, `MainWindow.Startup`, `Regression/DuoNoVideoRegression`, `Regression/DuoPlayStartRegression` |
 | `SpeedSoundController` | 174 | `Features/SpeedSoundController.cs` | Сущность подготовленного звука скорости. (из комментария класса) | нет | `MediaFeature` |
 | `LoginFeature` | 172 | `Features/LoginFeature.cs` | вход: выбор профиля, ритуал «три счёта», вход вдвоём, возврат в начало | `ILoginActions`, `ILoginRitualCount`, `IDuoAnswersActions` | `DuoAttemptRunner`, `InputWindowHost`, `LoginBlockUpdater`, `LoginRitualState`, `MainWindow.Login`, `Startup/WindowStartupGame` |
 | `LoginSoloStep` | 165 | `Features/LoginSoloStep.cs` | Шаг счёта соло входа: тик счёта "три счёта", исходы события LoginOutcome без вдвоём и совпадение профиля после счёта. Показ, через ILoginView, общ… (из комментария класса) | нет | `LoginEntryStep`, `LoginFeature` |
@@ -983,7 +985,7 @@ flowchart TB
 | `RecordCardState` | 156 | `RecordCardState.cs` | Состояние карточки записи. (из комментария класса) | нет | `PreGameChrome.Card` |
 | `ViewsFeature` | 162 | `Features/ViewsFeature.cs` | ракурсы и виды: кольцо ракурсов, второй вид, смена и восстановление после смены записи | `IViewsActions` | `MainWindow.Views`, `Regression/CatalogRingCardsRegression`, `Regression/DuoNoVideoRegression`, `Shots/TourRunner` |
 | `NextUpAdvisor` | 149 | `Features/NextUpAdvisor.cs` | Раздел "Что потренировать дальше" фичи истории. (из комментария класса) | нет | `HistoryFeature` |
-| `CarrierEvents` | 147 | `Features/CarrierEvents.cs` | Обработчики событий носителей. (из комментария класса) | нет | `MainWindow`, `Startup/WindowChromeSetup` |
+| `CarrierEvents` | 155 | `Features/CarrierEvents.cs` | Обработчики событий носителей. (из комментария класса) | нет | `MainWindow`, `Startup/WindowChromeSetup` |
 | `SceneCheckRunner` | 142 | `Features/SceneCheckRunner.cs` | Запуск и тик быстрой проверки сцены. (из комментария класса) | нет | `SceneCheckFeature` |
 | `RecordCardLoader` | 153 | `Features/RecordCardLoader.cs` | Чтение записи: загрузка эталона, камер и видео после сброса состояния прежней записи. (из комментария класса) | нет | `RecordCardFeature` |
 | `AttemptOpsHost` | 140 | `Features/AttemptOpsHost.cs` | держатель поверхностей сущностей попытки | `IAttemptStopPoseHost`, `IAttemptStartGateHost`, `IAttemptLiveHost`, `IAttemptHudHost`, `IAttemptCommandsHost`, `IAttemptOpsHost` | `AttemptParts` |
@@ -1117,7 +1119,7 @@ flowchart TB
 | `VoiceDeviceProbe` | 25 | `VoiceDeviceProbe.cs` | Поиск микрофонного массива сенсора и проверка модели Vosk. (из комментария класса) | нет | `VoiceController` |
 | `JournalPrint` | 24 | `JournalPrint.cs` | нет | нет | `Options`, `Program` |
 | `DemoProfiles` | 21 | `DemoProfiles.cs` | Демонстрационное хранилище профилей. (из комментария класса) | нет | `LoginFeature`, `Regression/CaptureRegression`, `Regression/DuoRegression`, `Regression/PreGameRegression`, `Regression/PreGameRitualProfilesRegression`, `Startup/StartupProfiles` |
-| `StopwatchLike` | 21 | `StopwatchLike.cs` | Мини-часы на случай, когда видео не нашлось. (из комментария класса) | нет | `Attempt/RestartState`, `CarrierWindowHost`, `CarrierEvents`, `CarrierState`, `MainWindow.Play`, `MainWindow.Startup` и ещё 1 |
+| `StopwatchLike` | 21 | `StopwatchLike.cs` | Мини-часы на случай, когда видео не нашлось. (из комментария класса) | нет | `Attempt/RestartState`, `CarrierWindowHost`, `CarrierState`, `ICarrierEventsHost`, `MainWindow.Play`, `MainWindow.Startup` и ещё 1 |
 
 Мельче 15 строк кода (3): `AdvisorAnswer` (12), `AdvisorStatus` (7), `MediaQuirks` (6).
 
@@ -1147,7 +1149,7 @@ flowchart TB
 | `PlaySteps` | 96 | `Core/Flow/PlaySteps.cs` | Имена шагов ступени Play. (из комментария класса) | нет | `Attempt/AttemptFlags`, `AttemptFlowCommands`, `AttemptStageOps`, `GameChrome.NoButton`, `MainWindow.Input`, `Regression/DuoNoVideoRegression` и ещё 14 |
 | `PreGameGuards` | 87 | `Core/Flow/PreGameGuards.cs` и ещё 5 | Единый источник имён условий строк экранов до игры. (из комментария класса) | нет | `MainWindow.Flow.Login`, `MainWindow.Flow.Misc`, `MainWindow.Flow.Profiles`, `MainWindow.Flow.Record`, `MainWindow.Flow.Scene`, `Core/PlayerFlow.PreGame.Login` и ещё 5 |
 | `FlowMachine` | 61 | `Core/Flow/FlowMachine.cs` | чистый автомат: применение таблицы переходов к состоянию | нет | `Flow/AttemptFlow`, `Flow/FlowCoordinator`, `MainWindow`, `Startup/WindowCommandInput` |
-| `PreGameScreen` (enum) | 27 | `Core/Flow/Screens.cs` | Экраны до трека: вход, главное меню, стиль, записи стиля, карточка записи, профиль, обучение; заглушки экранов сцены из главного меню. (из комментария класса) | нет | `BackButtonLabels`, `BackRoutes`, `BandFrame`, `BandFrameGeometry`, `BandFrameScreens`, `CarrierWindowHost` и ещё 131 |
+| `PreGameScreen` (enum) | 27 | `Core/Flow/Screens.cs` | Экраны до трека: вход, главное меню, стиль, записи стиля, карточка записи, профиль, обучение; заглушки экранов сцены из главного меню. (из комментария класса) | нет | `BackButtonLabels`, `BackRoutes`, `BandFrame`, `BandFrameGeometry`, `BandFrameScreens`, `CarrierWindowHost` и ещё 132 |
 | `CommandKind` (enum) | 24 | `Core/Flow/FlowModel.cs` | Вид команды игрока: "да", "нет", "назад", нажатие цели, старт, продолжить, сначала, к трекам, повтор, листание; события попытки, источник только P… (из комментария класса) | нет | `Attempt/IAttemptFlow`, `Band`, `BandItem`, `BottomBand`, `CameraRowsBuilder`, `ContentRows` и ещё 72 |
 | `PlayGuards` | 15 | `Core/Flow/PlayGuards.cs` | Единый источник имён условий строк ступени Play (изменение specs/player/architecture-change.md, "Contract ", этап B, задача B2). (из комментария класса) | нет | `Startup/WindowFlowActions`, `Core/PlayerFlow.Play`, `Core/PlayerFlow.PlayPause`, `Core/PlayerFlow.PlayStart`, `Core/PlayerFlow.PreGame.Record` |
 
@@ -1284,7 +1286,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | `DanceLab.Core.Tests` | `tests/DanceLab.Core.Tests` | 256 | 21250 |
 | `DanceLab.Capture.Tests` | `tests/DanceLab.Capture.Tests` | 21 | 1704 |
-| `DanceLab.View.Tests` | `tests/DanceLab.View.Tests` | 652 | 55922 |
+| `DanceLab.View.Tests` | `tests/DanceLab.View.Tests` | 653 | 56014 |
 | `DanceLab.Voice.Tests` | `tests/DanceLab.Voice.Tests` | 6 | 557 |
 
 ## 9. Константы, перечисления и словари: что где лежит
@@ -1379,6 +1381,7 @@ flowchart TB
 | `DuoDemoMatchKind` | `Features/WindowLoginState.cs`:15 | 3 | Вариант узнавания демо-входа вдвоём. |
 | `LoginRitualOutcome` | `Login/LoginRitual.cs`:18 | 5 | Чем тик счёта закончился. |
 | `Expectations` | `Regression/CaptureMath.cs`:34 | 3 | Набор ожиданий регрессии capture для записи. |
+| `MediaPositionFactKind` | `Regression/RegressionChecks.cs`:53 | 2 | Род ожидаемого факта о позиции главного носителя. |
 | `SceneSetupPlace` | `SceneSetup/SceneSetupPlace.cs`:9 | 3 | Места круга настройки. |
 | `SceneSetupStage` | `SceneSetup/SceneSetupStage.cs`:10 | 7 | Этапы полной настройки сцены. |
 | `SceneSetupStep` | `SceneSetupStep.cs`:8 | 7 | Шаг полной настройки сцены. |
@@ -1506,7 +1509,7 @@ flowchart TB
 | `tests/DanceLab.Core.Tests` | 256 | ядро: автомат и таблица переходов, жесты, ритуал, профили, каноническая поза, сцена, достройка | 1094 |
 | `tests/DanceLab.Capture.Tests` | 21 | захват, запись, воспроизведение | 93 |
 | `tests/DanceLab.Voice.Tests` | 6 | словарь фраз, распознавание на фикстурах | 23 |
-| `tests/DanceLab.View.Tests` | 643 | игру без окна: фичи с заглушками поверхностей, виды и раскладку, окно; сюда же подключены инструменты `sensor_view` и `voice_probe` | 2508 |
+| `tests/DanceLab.View.Tests` | 653 | игру без окна: фичи с заглушками поверхностей, виды и раскладку, окно; сюда же подключены инструменты `sensor_view` и `voice_probe` | 2551 |
 
 Фичи проверяются без окна: у каждой поверхности есть заглушки (число заглушек в таблице интерфейсов, раздел 6). Тесты не читают личные данные владельца и датасет машины: в тестах корень данных пустой.
 
