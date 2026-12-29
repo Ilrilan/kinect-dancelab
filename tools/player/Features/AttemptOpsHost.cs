@@ -49,6 +49,8 @@ namespace DanceLab.Player
         private readonly IAttemptDemoInput demoInput; // суррогаты регрессий и снимков: чтение через узкий контракт (T111f8sl37)
         private readonly IAttemptDuoRun[] duoPlayers;
         private readonly IAttemptBody soloBody;
+        private readonly IAttemptDuoRun[] stopPosePlayers; // обёртки игроков для поверхности стоп-позы (T112a6-a)
+        private readonly IAttemptBody stopPoseSolo;        // обёртка личных данных для поверхности стоп-позы (T112a6-a)
         private readonly SessionJournal? journal;
         private readonly DispatcherTimer countdownTimer;
         private readonly IAttemptFlow flow; // поверхность хода попытки (T111f3b4+T111f3c1a): Emit и NoteProgram
@@ -65,7 +67,8 @@ namespace DanceLab.Player
         private readonly Action startHeld;                   // действие строки «StartHeld» (B2): restart.StartHeld
         private readonly Action start;                       // действие строки «Start» (B2): restart.Start
 
-        /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
+        /// <summary>Конструктор запоминает переданное и один раз строит обёртки данных игроков
+        /// для поверхности стоп-позы: на тике выделений памяти нет (T112a6-a).</summary>
         public AttemptOpsHost(IAttemptHost host, PlayState state, AttemptFlags flags, CarrierState carrierState,
             IAttemptDemoInput demoInput, IAttemptDuoRun[] duoPlayers, IAttemptBody soloBody,
             SessionJournal? journal, DispatcherTimer countdownTimer, IAttemptFlow flow,
@@ -81,6 +84,12 @@ namespace DanceLab.Player
             this.demoInput = demoInput;
             this.duoPlayers = duoPlayers;
             this.soloBody = soloBody;
+            this.stopPosePlayers = new IAttemptDuoRun[duoPlayers.Length]; // обёртки строятся один раз: на тике выделений памяти нет
+            for (var i = 0; i < duoPlayers.Length; i++)
+            {
+                this.stopPosePlayers[i] = new StopPoseDuoRun(duoPlayers[i], demoInput);
+            }
+            this.stopPoseSolo = new StopPoseBody(soloBody, demoInput);
             this.journal = journal;
             this.countdownTimer = countdownTimer;
             this.flow = flow;
@@ -131,15 +140,16 @@ namespace DanceLab.Player
         private ILoginActions Login => loginFactory();
 
         // --- IAttemptStopPoseHost: узкая поверхность фичи и окна для AttemptStopPoseOps (T111f8af1,
-        // правило 9 шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
+        // правило 9 шаблона выноса). Правило подстановки кадров одно: LastFrame на этой поверхности
+        // равен demoInput.StopPoseDemoFrame ?? кадр игрока, поэтому DuoPlayers и SoloBody отдают
+        // обёртки, построенные в конструкторе (T112a6-a) ---
         bool IAttemptStopPoseHost.DuoAttemptOn() => DuoAttemptOn();
-        IAttemptDuoRun[] IAttemptStopPoseHost.DuoPlayers => duoPlayers;
-        IAttemptBody IAttemptStopPoseHost.SoloBody => soloBody;
+        IAttemptDuoRun[] IAttemptStopPoseHost.DuoPlayers => stopPosePlayers;
+        IAttemptBody IAttemptStopPoseHost.SoloBody => stopPoseSolo;
         CanonicalTrack? IAttemptStopPoseHost.Track => track;
         bool IAttemptStopPoseHost.Paused => flags.Paused;
         bool IAttemptStopPoseHost.FinalShown => flags.FinalShown;
         int IAttemptStopPoseHost.CountdownRemaining => countdownRemaining;
-        CanonicalFrame? IAttemptStopPoseHost.StopPoseDemoFrame => demoInput.StopPoseDemoFrame;
         double IAttemptStopPoseHost.SpeedFactor => speedFactor;
         double IAttemptStopPoseHost.ClockSeconds() => ClockSeconds();
         string IAttemptStopPoseHost.Pos() => Pos();
@@ -207,5 +217,40 @@ namespace DanceLab.Player
         bool IAttemptOpsHost.StartGateWanted() => StartGateWanted();
         void IAttemptOpsHost.StartHeld() => StartHeld();
         void IAttemptOpsHost.Start() => Start();
+
+        // --- обёртки данных игроков для поверхности стоп-позы (T112a6-a): каждый член — одна
+        // строка-пересылка внутреннему объекту, LastFrame — по правилу подстановки выше ---
+
+        /// <summary>Обёртка игрока пары для поверхности стоп-позы (T112a6-a): члены пересылаются,
+        /// LastFrame — по правилу подстановки.</summary>
+        private sealed class StopPoseDuoRun : IAttemptDuoRun
+        {
+            private readonly IAttemptDuoRun inner;
+            private readonly IAttemptDemoInput demoInput;
+            public StopPoseDuoRun(IAttemptDuoRun inner, IAttemptDemoInput demoInput) { this.inner = inner; this.demoInput = demoInput; }
+            public string Name => inner.Name;
+            public AttemptScore? LastScore => inner.LastScore;
+            public double CoverageSum => inner.CoverageSum;
+            public int CoverageCount => inner.CoverageCount;
+            public CanonicalFrame? LastFrame => demoInput.StopPoseDemoFrame ?? inner.LastFrame;
+        }
+
+        /// <summary>Обёртка личных данных человека для поверхности стоп-позы (T112a6-a): члены
+        /// пересылаются, LastFrame — по правилу подстановки.</summary>
+        private sealed class StopPoseBody : IAttemptBody
+        {
+            private readonly IAttemptBody inner;
+            private readonly IAttemptDemoInput demoInput;
+            public StopPoseBody(IAttemptBody inner, IAttemptDemoInput demoInput) { this.inner = inner; this.demoInput = demoInput; }
+            public HeadingUnwrapper Heading => inner.Heading;
+            public BodyCalibration Calibration => inner.Calibration;
+            public AttemptScorer? Scorer { get => inner.Scorer; set => inner.Scorer = value; }
+            public AttemptScore? LastScore { get => inner.LastScore; set => inner.LastScore = value; }
+            public double LastScoredT { get => inner.LastScoredT; set => inner.LastScoredT = value; }
+            public bool AttemptOpen { set => inner.AttemptOpen = value; }
+            public double CoverageSum { get => inner.CoverageSum; set => inner.CoverageSum = value; }
+            public int CoverageCount { get => inner.CoverageCount; set => inner.CoverageCount = value; }
+            public CanonicalFrame? LastFrame { get => demoInput.StopPoseDemoFrame ?? inner.LastFrame; set => inner.LastFrame = value; }
+        }
     }
 }

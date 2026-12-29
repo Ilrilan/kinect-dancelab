@@ -22,7 +22,6 @@ namespace DanceLab.View.Tests
         public bool PausedValue = false;
         public bool FinalShownValue = false;
         public int CountdownRemainingValue = 0;
-        public CanonicalFrame? StopPoseDemoFrameValue = null;
         public double SpeedFactorValue = 1.0;
         public double ClockSecondsValue = 12.0;
         public double StopPoseStartClockValue = double.NaN;
@@ -37,7 +36,6 @@ namespace DanceLab.View.Tests
         public bool Paused => PausedValue;
         public bool FinalShown => FinalShownValue;
         public int CountdownRemaining => CountdownRemainingValue;
-        public CanonicalFrame? StopPoseDemoFrame => StopPoseDemoFrameValue;
         public double SpeedFactor => SpeedFactorValue;
         public double ClockSeconds() { Calls.Add("ClockSeconds"); return ClockSecondsValue; }
         public string Pos() { Calls.Add("Pos"); return "12.000"; }
@@ -58,7 +56,7 @@ namespace DanceLab.View.Tests
             return (new AttemptStopPoseOps(trackers, host.ParamsValue, host, view), host, view, trackers);
         }
 
-        /// <summary>Тик без кадра игрока (демо-кадра и LastFrame нет): событие не подаётся,
+        /// <summary>Тик без кадра игрока (LastFrame нет): событие не подаётся,
         /// индикатор не показывается.</summary>
         [Fact]
         public void Tick_NoPose_NoEvent_NoHoldShown()
@@ -82,7 +80,7 @@ namespace DanceLab.View.Tests
             var (ops, host, view, _) = Create();
             host.ParamsValue.HoldSec = 0.001; // порог читается трекером на каждом шаге
             host.TrackValue = new CanonicalTrack(25.0, 0.8, new[] { StopPoseDemo.Pose() });
-            host.StopPoseDemoFrameValue = StopPoseDemo.Pose(); // без сенсора: синтетический кадр игрока
+            host.SoloBodyValue.LastFrame = StopPoseDemo.Pose(); // без сенсора: синтетический кадр игрока
 
             ops.UpdateStopPoseTick(12.0); // первый тик: поза взята на удержание
             Assert.Contains("SetStopPoseHold True 1", view.Calls); // StopPoseSecondsLeft: минимум 1
@@ -104,7 +102,7 @@ namespace DanceLab.View.Tests
             var (ops, host, view, trackers) = Create();
             host.ParamsValue.HoldSec = 0.001;
             host.TrackValue = new CanonicalTrack(25.0, 0.8, new[] { StopPoseDemo.Pose() });
-            host.StopPoseDemoFrameValue = StopPoseDemo.Pose();
+            host.SoloBodyValue.LastFrame = StopPoseDemo.Pose();
             ops.UpdateStopPoseTick(12.0); // удержание идёт
             Assert.Contains("SetStopPoseHold True 1", view.Calls);
 

@@ -32,8 +32,6 @@ namespace DanceLab.Player
         bool FinalShown { get; }
         /// <summary>Остаток отсчёта попытки.</summary>
         int CountdownRemaining { get; }
-        /// <summary>Синтетический кадр позы остановки: суррогат сенсора для регрессий (T111f8sl37).</summary>
-        CanonicalFrame? StopPoseDemoFrame { get; }
         /// <summary>Скорость носителя.</summary>
         double SpeedFactor { get; }
         /// <summary>Часы трека.</summary>
@@ -102,7 +100,7 @@ namespace DanceLab.Player
 
             var running = !(host.Track == null || host.Paused || host.CountdownRemaining > 0 || host.FinalShown);
             var players = duoAttempt ? Math.Min(stopPoseTrackers.Length, host.DuoPlayers.Length) : 1;
-            var tick = stopPose.Update(DateTime.UtcNow, t, running, host.StopPoseDemoFrame, players, stopPose.TickFrames);
+            var tick = stopPose.Update(DateTime.UtcNow, t, running, null, players, stopPose.TickFrames);
             if (!tick.Active)
             {
                 ResetStopPoseTrackers(); // поза ничего не делает вне идущего трека или на отрезке эталона (S101)
