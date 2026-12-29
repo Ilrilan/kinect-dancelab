@@ -439,10 +439,9 @@ namespace DanceLab.Player
         internal bool InReferenceStopPose(double t) => parts.StopPoseOps.InReferenceStopPose(t);
 
 
-        /// <summary>Ожидание начальной позы включается, когда есть сенсорная сессия; синтетический
-        /// кадр StartGateDemoFrame — суррогат сенсора для регрессии и снимков (как
-        /// StopPoseDemoFrame), StartGateSessionDemo — суррогат сессии без человека в кадре
-        /// (регрессия ui: ожидание открыто, подсказка «Войдите в кадр целиком», T109zg).
+        /// <summary>Ожидание начальной позы включается, когда есть источник позы: сеанс сенсора,
+        /// признак демонстрации сеанса или демонстрационный кадр ожидания (член HasPoseSource
+        /// поверхности IAttemptStartGateHost, T112a6-b).
         /// Тело — в AttemptStartGateOps (T111f8af2).</summary>
         internal bool StartGateWanted() => parts.StartGateOps.StartGateWanted();
 

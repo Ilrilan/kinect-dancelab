@@ -144,12 +144,9 @@ namespace DanceLab.View.Tests
         {
             var (ops, host, _) = Create();
 
-            Assert.False(ops.StartGateWanted()); // без источника позы ожидания нет
+            Assert.False(ops.StartGateWanted()); // флаг источника позы сброшен: ожидания нет
             host.HasPoseSourceValue = true;
-            Assert.True(ops.StartGateWanted()); // источник позы есть: сеанс сенсора
-            host.HasPoseSourceValue = false;
-            host.HasPoseSourceValue = true; // источник позы есть: демонстрационный кадр
-            Assert.True(ops.StartGateWanted());
+            Assert.True(ops.StartGateWanted()); // источник позы задан флагом заглушки; состав источника проверяет факт держателя
         }
     }
 }

@@ -1,6 +1,7 @@
 // Features/AttemptOpsHost.cs — держатель поверхностей сущностей фичи попытки: явные
 // реализации IAttemptStopPoseHost, IAttemptStartGateHost, IAttemptLiveHost, IAttemptHudHost,
-// IAttemptCommandsHost (по одной строке на член через объекты фичи) как тип (T111f8af5,
+// IAttemptCommandsHost (члены блоков — одна строка через объекты фичи, кроме данных
+// игроков двух поверхностей с подстановкой кадра: там обёртки) как тип (T111f8af5,
 // specs/player/architecture.md, правило о выделенных сущностях): строки переехали из
 // Features/AttemptFeature.cs слово в слово (принцип 11). Объекты, через которые фича делает
 // эти строки (окно, данные попытки, флаги хода, данные носителя, суррогаты регрессий, игроки,
@@ -175,10 +176,9 @@ namespace DanceLab.Player
         void IAttemptStopPoseHost.EmitStopPoseFired(int playerIndex) => flow.Emit(CommandKind.StopPoseFired, playerIndex.ToString(CultureInfo.InvariantCulture));
 
         // --- IAttemptStartGateHost: узкая поверхность фичи и окна для AttemptStartGateOps
-        // (T111f8af2, правило 9 шаблона выноса): каждый член — одна строка через существующие
-        // пересылки фичи. Поверхность с подстановкой кадра: DuoPlayers и SoloBody отдают
-        // обёртки с подстановкой демонстрационного кадра ожидания (T112a6-b), источник позы —
-        // сводка суррогатов ---
+        // (T111f8af2, правило 9 шаблона выноса): члены — одна строка через пересылки фичи,
+        // кроме DuoPlayers и SoloBody: обёртки с демонстрационным кадром ожидания (T112a6-b);
+        // источник позы — сеанс сенсора, признак демонстрации сеанса или демонстрационный кадр ---
         bool IAttemptStartGateHost.DuoAttemptOn() => DuoAttemptOn();
         IAttemptDuoRun[] IAttemptStartGateHost.DuoPlayers => startGatePlayers;
         IAttemptBody IAttemptStartGateHost.SoloBody => startGateSolo;

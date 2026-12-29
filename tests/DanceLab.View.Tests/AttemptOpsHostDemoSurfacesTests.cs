@@ -2,7 +2,9 @@
 // стоп-поза и ожидание начальной позы отдают обёртки данных игроков, каждая поверхность
 // подставляет свой демонстрационный кадр. Окно не запускается: держатель строится на
 // заглушках (StubAttemptHost, StubAttemptFlow), WPF-элементы окну не нужны.
+using System;
 using System.Windows.Threading;
+using DanceLab.Capture;
 using DanceLab.Core.Canonical;
 using DanceLab.Player;
 using Xunit;
@@ -89,8 +91,9 @@ namespace DanceLab.View.Tests
             window.StopPoseDemoFrameValue = stopPoseFrame;
             window.StartGateDemoFrameValue = startGateFrame;
 
-            var stopPose = (IAttemptStopPoseHost)BuildHost(window, flow, duoPlayers, soloBody);
-            var startGate = (IAttemptStartGateHost)BuildHost(window, flow, duoPlayers, soloBody);
+            var host = BuildHost(window, flow, duoPlayers, soloBody); // держатель реализует обе поверхности
+            var stopPose = (IAttemptStopPoseHost)host;
+            var startGate = (IAttemptStartGateHost)host;
 
             Assert.Same(stopPoseFrame, stopPose.DuoPlayers[0].LastFrame);
             Assert.Same(stopPoseFrame, stopPose.DuoPlayers[1].LastFrame);
@@ -104,7 +107,7 @@ namespace DanceLab.View.Tests
             Assert.NotSame(duoPlayers[0], startGate.DuoPlayers[0]);
             Assert.NotSame(duoPlayers[1], startGate.DuoPlayers[1]);
             Assert.NotSame(soloBody, startGate.SoloBody);
-            Assert.NotSame(stopPose.DuoPlayers[0], startGate.DuoPlayers[0]); // у каждой поверхности свои обёртки
+            Assert.NotSame(stopPose.DuoPlayers[0], startGate.DuoPlayers[0]); // обёртки двух поверхностей одного держателя различны
             Assert.NotSame(stopPose.SoloBody, startGate.SoloBody);
         }
 
@@ -125,8 +128,8 @@ namespace DanceLab.View.Tests
             Assert.Same(surface.SoloBody, surface.SoloBody);
         }
 
-        /// <summary>Сводка источника позы: без сеанса и суррогатов false, с признаком
-        /// демонстрации сеанса true, только с демонстрационным кадром true.</summary>
+        /// <summary>Сводка источника позы: без сеанса и суррогатов false, с сеансом сенсора true,
+        /// с признаком демонстрации сеанса true, только с демонстрационным кадром true.</summary>
         [Fact]
         public void HasPoseSource_ReflectsSessionAndDemoFlags()
         {
@@ -142,6 +145,11 @@ namespace DanceLab.View.Tests
 
             window.StartGateDemoFrameValue = StopPoseDemo.Pose();
             Assert.True(surface.HasPoseSource); // только демонстрационный кадр
+
+            window.StartGateDemoFrameValue = null;
+            using var session = new PlayerSession("kinect", new FakeSource(), () => null, () => "test");
+            window.SessionValue = session; // непустой сеанс сенсора, суррогаты не заданы
+            Assert.True(surface.HasPoseSource); // сеанс сенсора
         }
 
         /// <summary>Держатель на заглушках: ленивые фабрики поверхностей чужих фич и делегаты
@@ -152,5 +160,27 @@ namespace DanceLab.View.Tests
                 window, duoPlayers, soloBody, null, new DispatcherTimer(), flow,
                 () => null!, () => null!,
                 () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { }, () => true, () => { }, () => { });
+
+        /// <summary>Заглушка источника позы: кадры не подаёт (как в соседних тестах).</summary>
+        private sealed class FakeSource : IPoseSource
+        {
+            public string TrackerId => "kinect-sdk-2";
+            public SensorInfo Sensor { get; } = new SensorInfo("fake", null, null, null);
+            public bool IsAvailable => true;
+#pragma warning disable CS0067
+            public event Action<SkeletonFrame>? FrameReceived;
+#pragma warning restore CS0067
+            public void Start()
+            {
+            }
+
+            public void Stop()
+            {
+            }
+
+            public void Dispose()
+            {
+            }
+        }
     }
 }
