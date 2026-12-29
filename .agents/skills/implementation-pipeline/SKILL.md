@@ -1,6 +1,6 @@
 ---
 name: implementation-pipeline
-description: "Mandatory delivery pipeline for DanceLab code changes. The PM (main session) never writes or edits code: the PM records requirements in specs, decomposes into tasks, briefs flash implementers, then reviews through two circuits (PM deep review with a checklist, critic verification); the PM views UI screenshots itself (the PM model has vision), the designer is an optional extra look. Load before any implementation work in this repository."
+description: "Mandatory delivery pipeline for DanceLab code changes. The PM (main session) never writes or edits code: the PM records requirements in specs, decomposes into tasks, briefs flash implementers, then reviews through two circuits (a separate reviewer on the main model returns numbered findings, the PM decides on them and builds the checklist; critic verification); the PM views UI screenshots itself (the PM model has vision), the designer is an optional extra look. Load before any implementation work in this repository."
 ---
 
 # Implementation pipeline (mandatory)
@@ -14,7 +14,7 @@ The main session is the PM (owner's order, 2026-11-22: «ты менеджер�
 3. Brief every executor per `subagent-delegation`: exact paths, frozen input list, hard budget, checkpoint status file under `knowledge/status/reports/` updated at least every 10 minutes, "не подтвердил" is a valid result, stop after the report.
 4. The implementer (flash) implements, builds, and tests. Executors never commit.
 4a. Test selection by impact (owner, 2026-12-20: «зачем после каждого шага делать все проверки? У тебя тесты разве не разбиты по тому, что тестируют и на что влияет?… Итоговый полный прогон есть смысл делать только в конце»). Tests are partitioned by part; each part owns its tests. After a task run the build, the tests of the parts the task touched, and the window regression that passes through them. The full suite (all tests, all window regressions, replays) runs at the end of a milestone in multi-step work and at the end of the work, not after every task. The map "part → its tests" lives in the architecture spec (`specs/player/architecture.md`, section «Проверки»). A unit test must not need the window unless it tests the window itself. The critic still runs only after the affected tests are green.
-5. First circuit: the PM reviews the diff deeply and produces a numbered checklist (contract compliance, formulas, edge cases, regressions). For UI deliverables the PM views every screenshot itself with Read (the PM model has vision since GLM-5.4, verified 2026-11-23) and adds its visual findings to the checklist.
+5. First circuit (owner, 2026-12-29: «Ты МЕНЕДЖЕР а не кодер»): a separate reviewer agent (role `reviewer`, main model, fresh small context) reads the diff against the task contract and returns numbered findings with evidence (contract compliance, formulas, edge cases, regressions, missed call sites). The PM decides on each finding (fix through an implementer, or accept with a reason) and turns them into the numbered checklist. The PM does not read diffs, code or logs in its own context: facts come from flash explorers as short excerpts, or from a targeted script when that is cheaper than a brief. For UI deliverables the PM views every screenshot itself with Read (the PM model has vision since GLM-5.4, verified 2026-11-23) and adds its visual findings to the checklist.
 6. Second circuit: the critic (flash) verifies every checklist item mechanically against the code and independent runs. Read-only.
 7. Visual acceptance belongs to the PM: the owner released the obligation to depend on executors for screenshots (2026-11-23). The designer (flash) is optional, at the PM's decision, for an extra independent look (for example a new UI mode before the owner's live run).
 8. Acceptance: the PM commits accepted work by topic, updates spec Tasks, `knowledge/status/STATUS.md` and reports, then pushes.
@@ -27,6 +27,7 @@ When the PM reports an autonomous assignment as done, the chat report MUST attac
 ## PM prohibitions
 
 - Never write or edit code under `src/`, `tools/`, `tests/`. Accidental PM edits are reverted before briefing.
+- Never read code, diffs or logs in the PM context to check executor work (owner, 2026-12-29): the reviewer and flash executors return short findings and the PM reads only those. Everything read stays in the history and is re-sent with every later request until compaction, so a read costs its size times the remaining steps.
 - Never accept work without both review circuits; for UI this includes your own viewing of the screenshots.
 - Never create a parallel mechanism when an existing one can be extended.
 - Never report an autonomous assignment complete without attaching UI screenshots (see above).
