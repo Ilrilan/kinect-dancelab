@@ -4,6 +4,10 @@
 // Один экземпляр на прогон: счётчики проверок и итог RESULT не разъезжаются по водителям
 // (arch-facts-regression-drivers-split.md, риск 2). Станет общим для остальных водителей
 // в их задачах; других членов не добавлять.
+// T112w-a: в этом же файле живёт помощник ожидания факта о позиции носителя
+// MediaPositionWait (в UiRegression.cs не влезает по пределу 200 строк кода) с родом
+// факта MediaPositionFactKind и итогом MediaPositionFact. Запрет «других членов не
+// добавлять» касается членов класса RegressionChecks, а не файла.
 
 using System;
 using System.Collections.Generic;
@@ -54,17 +58,26 @@ namespace DanceLab.Player
 
     /// <summary>Итог ожидания факта о позиции главного носителя (T112w-a): достигнут ли
     /// факт, позиция в момент факта, для первого роста обе позиции соседних чтений
-    /// (PrevPosition — первое, Position — второе), прошедшее время ожидания.</summary>
+    /// (PrevPosition — первое, Position — второе), прошедшее время ожидания. Отказ
+    /// порога (T112w-a2): RolledBack — откат во время ожидания, тогда PrevPosition —
+    /// максимум позиции, Position — позиция в момент отката; PausedAgain — носитель
+    /// снова встал на паузу, Position — чтение при паузе; порог не достигнут —
+    /// Position хранит последнее чтение (максимум), остальное NaN.</summary>
     internal sealed class MediaPositionFact
     {
         public bool Achieved { get; }
+        public bool RolledBack { get; }
+        public bool PausedAgain { get; }
         public double PrevPosition { get; }
         public double Position { get; }
         public TimeSpan Elapsed { get; }
 
-        public MediaPositionFact(bool achieved, double prevPosition, double position, TimeSpan elapsed)
+        public MediaPositionFact(bool achieved, bool rolledBack, bool pausedAgain,
+            double prevPosition, double position, TimeSpan elapsed)
         {
             Achieved = achieved;
+            RolledBack = rolledBack;
+            PausedAgain = pausedAgain;
             PrevPosition = prevPosition;
             Position = position;
             Elapsed = elapsed;
@@ -75,31 +88,59 @@ namespace DanceLab.Player
     /// (T112w-a, смена regression-waits-change; в UiRegression.cs помощник не влезает —
     /// предел 200 строк кода). Опрос построен на существующем WaitFor (шаг 100 мс, предел
     /// таймаута), своего цикла ожидания нет; позиция читается как window.media.Position,
-    /// время меряется от входа в ожидание.</summary>
+    /// время меряется от входа в ожидание. В Threshold помощник, пока порог не достигнут,
+    /// следит за максимумом позиции: падение больше чем на 0,2 с от максимума — откат
+    /// (RolledBack), пауза носителя во время ожидания — PausedAgain (T112w-a2).</summary>
     internal static class MediaPositionWait
     {
         /// <summary>Ждёт факт о позиции главного носителя не дольше timeout. Для Threshold
-        /// факт — позиция доросла до thresholdSec; для FirstGrowth thresholdSec не
-        /// используется, факт — позиция при очередном опросе строго больше позиции при
-        /// предыдущем опросе.</summary>
-        internal static async Task<MediaPositionFact> Until(MainWindow window, MediaPositionFactKind kind, double thresholdSec, TimeSpan timeout)
+        /// факт — позиция не меньше thresholdSec (NaN порог не достигает); для FirstGrowth
+        /// thresholdSec не используется, факт — позиция при очередном опросе строго больше
+        /// позиции при предыдущем опросе. playing — носитель не на паузе, то же выражение,
+        /// что в WaitFor «не на паузе»; ложь во время ожидания порога даёт PausedAgain.</summary>
+        internal static async Task<MediaPositionFact> Until(MainWindow window, MediaPositionFactKind kind,
+            double thresholdSec, TimeSpan timeout, Func<bool> playing)
         {
             var started = DateTime.UtcNow;
             var prev = double.NaN; // предыдущее чтение для первого роста
+            var max = double.NaN; // максимум позиции за ожидание (Threshold: откат, последнее чтение)
             var factPrev = double.NaN;
             var factPos = double.NaN;
-            var achieved = await MainWindow.WaitFor(() =>
+            var rolledBack = false;
+            var pausedAgain = false;
+            var stopped = await MainWindow.WaitFor(() =>
             {
                 var now = window.media.Position.TotalSeconds;
                 if (kind == MediaPositionFactKind.Threshold)
                 {
-                    if (now < thresholdSec)
+                    if (double.IsNaN(max) || now > max)
                     {
-                        return false;
+                        max = now;
                     }
 
-                    factPos = now;
-                    return true;
+                    if (now >= thresholdSec) // «не меньше порога»: NaN не достигает
+                    {
+                        factPos = now;
+                        return true;
+                    }
+
+                    if (!playing())
+                    {
+                        factPrev = max;
+                        factPos = now;
+                        pausedAgain = true;
+                        return true;
+                    }
+
+                    if (!double.IsNaN(max) && max - now > 0.2)
+                    {
+                        factPrev = max;
+                        factPos = now;
+                        rolledBack = true;
+                        return true;
+                    }
+
+                    return false;
                 }
 
                 if (!double.IsNaN(prev) && now > prev)
@@ -112,7 +153,14 @@ namespace DanceLab.Player
                 prev = now;
                 return false;
             }, timeout);
-            return new MediaPositionFact(achieved, factPrev, factPos, DateTime.UtcNow - started);
+            if (!stopped && kind == MediaPositionFactKind.Threshold)
+            {
+                factPos = max; // порог не достигнут: в строке отказа последнее чтение вместо NaN
+            }
+
+            var achieved = stopped && !rolledBack && !pausedAgain;
+            return new MediaPositionFact(achieved, rolledBack, pausedAgain, factPrev, factPos,
+                DateTime.UtcNow - started);
         }
     }
 }

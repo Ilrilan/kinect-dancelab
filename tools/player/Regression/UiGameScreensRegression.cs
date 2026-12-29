@@ -19,7 +19,9 @@ namespace DanceLab.Player
     /// открывают экран положений, «Ракурсы ›» — экран «Ракурсы эталона», число ракурсов
     /// применяется сразу, «нет» закрывает экраны, «Нет» шапки продолжает танец, скорость,
     /// «Кадр» и ракурс сохранены, снимок игрового оформления (S50-S51, S57, S94, S103, S130,
-    /// S134, S146, S148, S149, S155, T108b, T109le, T109le3, T110y2, T110ae4, T155b).</summary>
+    /// S134, S146, S148, S149, S155, T108b, T109le, T109le3, T110y2, T110ae4, T155b, T112w-a,
+    /// T112w-a2: ожидание факта вместо фиксированной паузы в проверке «видео прошло
+    /// дальше», окно контроля только при достигнутом факте).</summary>
     internal sealed class UiGameScreensRegression
     {
         private readonly MainWindow window;
@@ -219,17 +221,22 @@ namespace DanceLab.Player
 
             // видео прошло дальше: ждём первого роста позиции не дольше 8 с, затем окно
             // 1,2 с от момента зафиксированного роста (T112w-a, смена regression-waits-change)
-            var grew0 = await MediaPositionWait.Until(window, MediaPositionFactKind.FirstGrowth, 0.0, TimeSpan.FromSeconds(8));
-            checks.Assert(grew0.Achieved, "видео прошло дальше за 1.2 с",
-                "p0=" + p0.ToString("0.000", inv) + "s, pos=" + window.Pos() + "s, paused=" + window.paused
+            var grew0 = await MediaPositionWait.Until(window, MediaPositionFactKind.FirstGrowth, 0.0, TimeSpan.FromSeconds(8), () => !window.paused);
+            checks.Assert(grew0.Achieved, "видео прошло дальше: первый рост позиции не дольше чем за 8 с",
+                (grew0.Achieved ? "" : "рост не зафиксирован: ")
+                + "p0=" + p0.ToString("0.000", inv) + "s, pos=" + window.Pos() + "s, paused=" + window.paused
                 + ", ожидание=" + grew0.Elapsed.TotalSeconds.ToString("0.00", inv) + "s");
-            await Task.Delay(1200); // окно контроля от момента зафиксированного роста
-            var delta0 = window.media.Position.TotalSeconds - grew0.Position;
-            checks.Say("шаг=игра-1.2с delta=" + delta0.ToString("0.000", inv) + "s speedFactor=" + window.speedFactor.ToString("0.0", inv));
-            checks.Assert(delta0 >= 0.5 && delta0 <= 5.0, "видео прошло дальше: окно контроля от первого роста",
-                "p0=" + p0.ToString("0.000", inv) + "s, рост=" + grew0.Position.ToString("0.000", inv)
-                + "s, конец=" + window.media.Position.TotalSeconds.ToString("0.000", inv)
-                + "s, ожидание=" + grew0.Elapsed.TotalSeconds.ToString("0.00", inv) + "s");
+            if (grew0.Achieved)
+            {
+                await Task.Delay(1200); // окно контроля от момента зафиксированного роста
+                var delta0 = window.media.Position.TotalSeconds - grew0.Position;
+                checks.Say("шаг=игра-1.2с delta=" + delta0.ToString("0.000", inv) + "s speedFactor=" + window.speedFactor.ToString("0.0", inv));
+                checks.Assert(delta0 >= 0.5 && delta0 <= 5.0, "видео прошло дальше: за окно контроля 1,2 с от первого роста прирост от 0,5 до 5,0 с",
+                    "p0=" + p0.ToString("0.000", inv) + "s, рост=" + grew0.Position.ToString("0.000", inv)
+                    + "s, конец=" + window.media.Position.TotalSeconds.ToString("0.000", inv)
+                    + "s, paused=" + window.paused
+                    + ", ожидание=" + grew0.Elapsed.TotalSeconds.ToString("0.00", inv) + "s");
+            }
             checks.Assert(window.speedFactor == 1.5, "скорость 1.5 сохранена в игре", "speedFactor=" + window.speedFactor.ToString("0.0", inv));
             checks.Assert(Math.Round(window.debugPanel.ZoomSlider.Value, 1) == 2.0, "«Кадр» 2.0 сохранён в игре", "zoom=" + Math.Round(window.debugPanel.ZoomSlider.Value, 1).ToString("0.0", inv));
             checks.Assert(window.media.SpeedRatio == 1.5, "SpeedRatio=1.5 в игре", "SpeedRatio=" + window.media.SpeedRatio.ToString("0.000", inv));
