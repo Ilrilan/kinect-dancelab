@@ -95,6 +95,33 @@ namespace DanceLab.View.Tests
                 Assert.Contains("pendingRestore=нет", diag);
                 Assert.Matches(@"pos=\d+\.\d{3}", diag);
                 Assert.DoesNotContain("HoldAtZero", attempt.Calls); // на ступени Play решает шаг автомата
+                Assert.Contains("ApplyStepToCarrier", attempt.Calls); // на ступени Play обработчик обязан позвать шаг автомата
+            });
+        }
+
+        [Fact]
+        public void MediaOpened_WithRestoreBeforePlay_CallsResumeOrHold()
+        {
+            var host = new StubCarrierEventsHost
+            {
+                PendingRestoreValue = TimeSpan.FromSeconds(3.5),
+                StageValue = Stage.PreGame,
+            };
+            var attempt = new StubCarrierAttempt();
+            StaRunner.Run(() =>
+            {
+                host.SetupWpf();
+                var events = new CarrierEvents(host, () => attempt);
+
+                events.MediaOpened();
+
+                var diag = Assert.Single(host.DiagCalls);
+                Assert.StartsWith("музыка-открыта ", diag);
+                Assert.Contains("ветка=restore", diag);
+                Assert.Contains("pendingRestore=3.500", diag);
+                Assert.Matches(@"pos=\d+\.\d{3}", diag);
+                Assert.Null(host.PendingRestoreValue); // позиция восстановлена и обнулена
+                Assert.Contains("ResumeOrHold False", attempt.Calls); // вне ступени Play восстановление идёт через ResumeOrHold
             });
         }
     }

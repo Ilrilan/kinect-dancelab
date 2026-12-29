@@ -66,7 +66,7 @@ namespace DanceLab.Player
 
         /// <summary>Команды хода танца (T111f3-lite): обработчик MediaOpened и чужие фичи зовут их
         /// вместо записей флагов; реализация фичей явная, поэтому присваивание интерфейсу.</summary>
-        internal IAttemptActions attempt => attemptFeature; // internal: CarrierWindowHost (T111f8mw4)
+        internal IAttemptActions attempt => attemptFeature; // internal: нужен коду вне класса окна; единственный читатель — лямбда () => window.attempt в Startup/WindowChromeSetup.cs:85, фабрика передаёт её в CarrierEvents (T112a1-b)
 
         /// <summary>Создание фичи хода танца (T111f5e): вид получает элементы отладочного слоя,
         /// призрак, вторую сцену второго вида и видео-трансформы до первого показа; фича —
