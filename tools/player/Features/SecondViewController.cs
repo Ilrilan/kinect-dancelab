@@ -65,7 +65,8 @@ namespace DanceLab.Player
         private int secondViewCorrections { get => host.SecondViewCorrections; set => host.SecondViewCorrections = value; }
         private UiMode uiMode => host.UiMode;
 
-        // --- Перенесённые члены области (ViewsFeature.cs → сюда, слово в слово, T111f8sl1) ---
+        // --- Перенесённые члены области (ViewsFeature.cs → сюда, T111f8sl1); UpdateSecondView
+        // ведёт окно по SecondViewLayout: размеры и ужатие считает функция (T109ze-a2) ---
         /// <summary>
         /// Ведение второго вида (specs/player/second-scene-change.md, S131, S5, T109zb, T109ze-a):
         /// на каждом тике, когда панель видна. Размер окна считает SecondViewLayout: ширина —

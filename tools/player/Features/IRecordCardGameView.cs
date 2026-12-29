@@ -45,6 +45,6 @@ namespace DanceLab.Player
 
         // фигура человека у призрака и второй сцены (S135, T109ze-a2): тот же канал, каким
         // фича попытки кормит холсты (game.SetGhostUser), чтобы человек исчезал в обеих сценах
-        void SetGhostUser(DanceLab.Core.Canonical.CanonicalFrame? frame, double[]? deviationRad);
+        void SetGhostUser(CanonicalFrame? frame, double[]? deviationRad);
     }
 }

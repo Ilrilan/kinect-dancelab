@@ -32,7 +32,7 @@ namespace DanceLab.Player
         DateTime lastSensorFrameUtc { set; }
 
         // операции окна: строка состояния, калибровка тела, часы воспроизведения, подписки кадров,
-        // запись скелета сеанса, запись кнопкой, сенсор прегейма, пол сцены, призрак
+        // запись скелета сеанса, запись кнопкой, сенсор прегейма, пол сцены
         void SetStatus(string text);
         void ResetBodyCalibration();
         void ResetReplayClock();
@@ -41,7 +41,6 @@ namespace DanceLab.Player
         void StopSessionRecorder();
         int StopRecorder();
         PreGameChrome preGame { get; }
-        GhostCanvas ghost { get; }
         SceneFeature sceneFeature { get; }
 
         // фигура человека у призрака и второй сцены (S135, T109ze-a2): тот же канал, каким

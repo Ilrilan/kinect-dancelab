@@ -158,10 +158,12 @@ namespace DanceLab.Player
                     + ", порядок=" + window.duoCenter.Children.IndexOf(window.secondViewPanel).ToString(inv) + ">"
                     + window.duoCenter.Children.IndexOf(window.videoPanel).ToString(inv)
                     + ", панель=" + window.secondViewPanel.Visibility);
-                // высота окна второго вида (S5, T109ze-a2): не выше двух третей duoCenter
-                // и не выше 90 процентов высоты панели сцены, допуск 1 пиксель
+                // высота окна второго вида (S5, T109ze-a2): не выше двух третей duoCenter всегда;
+                // не выше 90 процентов высоты панели сцены только при положительной высоте панели
+                // (так считает SecondViewLayout), допуск 1 пиксель
                 checks.Assert(window.secondViewPanel.Height <= window.duoCenter.ActualHeight * 2.0 / 3.0 + 1.0
-                        && window.secondViewPanel.Height <= window.ghostPanel.ActualHeight * 0.9 + 1.0,
+                        && (window.ghostPanel.ActualHeight <= 0
+                            || window.secondViewPanel.Height <= window.ghostPanel.ActualHeight * 0.9 + 1.0),
                     "панель второго вида не выше двух третей duoCenter и 90 процентов панели сцены",
                     "высота=" + window.secondViewPanel.Height.ToString("0.0", inv)
                     + ", ширина=" + window.secondViewPanel.Width.ToString("0.0", inv)

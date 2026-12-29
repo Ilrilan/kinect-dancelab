@@ -138,5 +138,18 @@ namespace DanceLab.View.Tests
             });
             Assert.Contains("SetTrack abc", gameLog);
         }
+
+        [Fact]
+        public void LoadRecord_SendsEmptyUserFrame_ToGameView()
+        {
+            // после загрузки записи игровой экран получает пустой кадр человека (S135, T109ze-a2):
+            // канал фичи попытки убирает фигуру и из второй сцены
+            var gameLog = InSta(rig =>
+            {
+                rig.Loader.LoadRecord("zz");
+                return rig.Game.Log.ToArray();
+            });
+            Assert.Contains("SetGhostUser", gameLog);
+        }
     }
 }

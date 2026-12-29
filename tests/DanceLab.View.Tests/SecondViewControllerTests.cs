@@ -168,6 +168,22 @@ namespace DanceLab.View.Tests
                     Assert.Null(host.Media2.Source); // носитель закрыт
                     Assert.Equal(Visibility.Collapsed, host.Media2.Visibility); // свёрнут: одна вторая сцена (S1)
                     Assert.Equal(Visibility.Visible, host.SecondGhost.Visibility);
+
+                    // размеры одной части (T109ze-a3): UpdateSecondView размеряет окно и призрака
+                    host.SecondViewPanel.Visibility = Visibility.Visible;
+                    host.Views.Visibility = Visibility.Visible;
+                    host.DuoViews.Visibility = Visibility.Collapsed;
+                    host.GhostPanel.Measure(new Size(400, 300));
+                    host.GhostPanel.Arrange(new Rect(0, 0, 400, 300)); // без ужатия: часть 16:9 ширины 128
+                    controller.UpdateSecondView();
+                    host.SecondViewPanel.Children.Add(host.SecondGhost); // как в окне: призрак внутри панели
+                    host.SecondViewPanel.Measure(new Size(host.SecondViewPanel.Width, host.SecondViewPanel.Height));
+                    host.SecondViewPanel.Arrange(new Rect(0, 0, host.SecondViewPanel.Width, host.SecondViewPanel.Height));
+                    Assert.True(Math.Abs(host.SecondGhost.ActualWidth * 9.0 / 16.0 - host.SecondGhost.Height) <= 1.0,
+                        "высота призрака второй сцены равна 16:9 его ширины");
+                    Assert.True(Math.Abs(host.SecondViewPanel.Height
+                        - (host.SecondGhost.Height + SecondViewLayout.FrameBorderPx)) <= 1.0,
+                        "высота окна равна высоте призрака плюс 4 пикселя рамки");
                 }
                 finally
                 {
@@ -205,6 +221,12 @@ namespace DanceLab.View.Tests
                 Assert.Equal(76.444, host.SecondViewPanel.Width, 3);
                 Assert.Equal(43.0, host.Media2.Height, 3); // Auto-строки окна размеряет высота части
                 Assert.Equal(90.0, host.SecondViewPanel.Height, 3);
+                // обе части одной высоты, окно — части плюс рамка (T109ze-a3)
+                Assert.True(Math.Abs(host.SecondGhost.Height - host.Media2.Height) <= 1.0,
+                    "высота призрака второй сцены равна высоте media2");
+                Assert.True(Math.Abs(host.SecondViewPanel.Height
+                    - (host.Media2.Height + host.SecondGhost.Height + SecondViewLayout.FrameBorderPx)) <= 1.0,
+                    "высота окна равна media2 плюс призрак плюс 4 пикселя рамки");
             });
         }
 
