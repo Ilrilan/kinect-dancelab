@@ -3,7 +3,10 @@
 // время между тиками сцены (SceneDt) как сущность (T111f8st3, specs/player/architecture.md,
 // принцип 11): тела переехали из MainWindow.Startup.cs слово в слово. Состояние рестарта,
 // носители и настройки окно отдаёт через узкую поверхность ITrackClockHost (реализует окно
-// явно); личное состояние сущности — часы последнего тика сцены (sceneLastTickUtc).
+// явно); личное состояние сущности — часы последнего тика сцены (sceneLastTickUtc). Канал
+// RestartDiag не пишет строку, совпадающую с последней записанной по номеру рестарта, имени
+// и дополнению (память последней строки в четырёх приватных полях); обращение к закрытому
+// каналу память очищает.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -55,7 +58,10 @@ namespace DanceLab.Player
 
     /// <summary>Часы трека окна (T111f8st3): мастер-часы носителя, защита часов после «Сначала»
     /// (T106h), строки таймлайна рестарта и реальное время между тиками сцены. Состояние окна —
-    /// через ITrackClockHost; своё — только часы последнего тика сцены (T109t3).</summary>
+    /// через ITrackClockHost; своё — только часы последнего тика сцены (T109t3). Канал
+    /// RestartDiag не пишет строку, совпадающую с последней записанной по номеру рестарта,
+    /// имени и дополнению (память в четырёх приватных полях); обращение к закрытому каналу
+    /// память очищает.</summary>
     internal sealed class TrackClock
     {
         private readonly ITrackClockHost host;
@@ -98,17 +104,18 @@ namespace DanceLab.Player
                 return;
             }
 
-            if (diagLineWritten && diagLineRun == host.RestartDiagRun
+            var run = host.RestartDiagRun; // одно чтение: то же значение в сравнении, памяти и строке
+            if (diagLineWritten && diagLineRun == run
                 && diagLineWho == who && diagLineExtra == extra)
             {
                 return; // та же строка подряд: повтор не пишется (С1, С6)
             }
 
             diagLineWritten = true;
-            diagLineRun = host.RestartDiagRun;
+            diagLineRun = run;
             diagLineWho = who;
             diagLineExtra = extra;
-            host.RestartDiagLines.Add("диаг R#" + host.RestartDiagRun.ToString(CultureInfo.InvariantCulture)
+            host.RestartDiagLines.Add("диаг R#" + run.ToString(CultureInfo.InvariantCulture)
                 + " dt=" + host.RestartDiagClock.Elapsed.TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture)
                 + " " + who
                 + (extra.Length > 0 ? " " + extra : string.Empty));
