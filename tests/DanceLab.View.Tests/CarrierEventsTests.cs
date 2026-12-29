@@ -21,12 +21,6 @@ namespace DanceLab.View.Tests
         // полный текст вызовов RestartDiag (who + extra) для проверок диагностики (SW8, T112w-d)
         public List<string> DiagCalls { get; } = new List<string>();
 
-        // возвращаемое значение HoldAtZero: управление веткой hold обработчика (T112w-d)
-        public bool HoldAtZeroReturnValue;
-
-        // возвращаемое значение ApplyStepToCarrier: ветка hold на ступени Play (T112w-d2)
-        public bool ApplyStepToCarrierReturnValue;
-
         // состояние окна, которое читают и пишут обработчики
         public bool MediaOkValue;
         public bool Media2OkValue;
@@ -62,8 +56,6 @@ namespace DanceLab.View.Tests
         public MediaElement Media2Value = null!;
         public MediaElement SpeedMediaValue = null!;
         public GhostCanvas SecondGhostValue = null!;
-        public GhostCanvas SecondUserLeftValue = null!;   // слои игроков второй сцены (S6, T109ze-b2)
-        public GhostCanvas SecondUserRightValue = null!;
 
         public void SetupWpf()
         {
@@ -72,8 +64,6 @@ namespace DanceLab.View.Tests
             Media2Value = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
             SpeedMediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
             SecondGhostValue = new GhostCanvas();
-            SecondUserLeftValue = new GhostCanvas();
-            SecondUserRightValue = new GhostCanvas();
         }
 
         // операции окна: записывают вызовы
@@ -90,17 +80,12 @@ namespace DanceLab.View.Tests
         public void FinishPlayback() => Calls.Add("FinishPlayback");
         public void ShowSecondSceneLayers() => Calls.Add("ShowSecondSceneLayers"); // правило слоёв на окне (T109ze-a5)
         public void ApplySpeedSound() => Calls.Add("ApplySpeedSound");
-        public bool ApplyStepToCarrier() { Calls.Add("ApplyStepToCarrier"); return ApplyStepToCarrierReturnValue; }
-        public void ResumeOrHold(bool resume) => Calls.Add("ResumeOrHold " + resume);
-        public bool HoldAtZero(bool previewScreenOpen) { Calls.Add("HoldAtZero " + previewScreenOpen); return HoldAtZeroReturnValue; }
 
         // элементы окна: созданы в STA
         public MediaElement media => MediaValue;
         public MediaElement media2 => Media2Value;
         public MediaElement speedMedia => SpeedMediaValue;
         public GhostCanvas secondGhost => SecondGhostValue;
-        public GhostCanvas secondUserLeft => SecondUserLeftValue;
-        public GhostCanvas secondUserRight => SecondUserRightValue;
 
         // флаги и счётчики окна
         public bool mediaOk { set => MediaOkValue = value; }
@@ -144,7 +129,8 @@ namespace DanceLab.View.Tests
             StaRunner.Run(() =>
             {
                 host.SetupWpf();
-                var events = new CarrierEvents(host);
+                var attempt = new StubCarrierAttempt();
+                var events = new CarrierEvents(host, () => attempt);
 
                 events.MediaOpened();
 
@@ -159,7 +145,7 @@ namespace DanceLab.View.Tests
         public void MediaFailed_SetsStatusWithMessage()
         {
             var host = new StubCarrierEventsHost { PauseCameraOpenValue = true };
-            var events = new CarrierEvents(host);
+            var events = new CarrierEvents(host, () => new StubCarrierAttempt());
 
             events.MediaFailed("файл исчез");
 
@@ -176,7 +162,7 @@ namespace DanceLab.View.Tests
             StaRunner.Run(() =>
             {
                 host.SetupWpf();
-                var events = new CarrierEvents(host);
+                var events = new CarrierEvents(host, () => new StubCarrierAttempt());
 
                 events.MediaEnded();
 
@@ -190,7 +176,7 @@ namespace DanceLab.View.Tests
         public void MediaEnded_Video_CallsFinishPlayback()
         {
             var host = new StubCarrierEventsHost { VideoOkValue = true };
-            var events = new CarrierEvents(host);
+            var events = new CarrierEvents(host, () => new StubCarrierAttempt());
 
             events.MediaEnded();
 
@@ -203,7 +189,7 @@ namespace DanceLab.View.Tests
         public void SpeedMediaFailed_MarksTargetAndReappliesSpeedSound()
         {
             var host = new StubCarrierEventsHost();
-            var events = new CarrierEvents(host);
+            var events = new CarrierEvents(host, () => new StubCarrierAttempt());
 
             events.SpeedMediaFailed("нет файла вариантов");
 
@@ -225,7 +211,7 @@ namespace DanceLab.View.Tests
             StaRunner.Run(() =>
             {
                 host.SetupWpf();
-                var events = new CarrierEvents(host);
+                var events = new CarrierEvents(host, () => new StubCarrierAttempt());
 
                 events.Media2Failed("нет файла второй камеры");
 

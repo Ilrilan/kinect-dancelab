@@ -17,8 +17,16 @@ namespace DanceLab.Player
     internal sealed class CarrierEvents
     {
         private readonly ICarrierEventsHost host;
+        private readonly Func<IAttemptActions> attemptFactory; // лениво: операции попытки зовутся при открытии носителя (правило 9, T111f3-lite)
 
-        internal CarrierEvents(ICarrierEventsHost host) { this.host = host; }
+        /// <summary>Фича хода танца: resolving в момент вызова, не в конструкторе (как Func&lt;IProfilesActions&gt;).</summary>
+        private IAttemptActions Attempt => attemptFactory();
+
+        internal CarrierEvents(ICarrierEventsHost host, Func<IAttemptActions> attempt)
+        {
+            this.host = host;
+            this.attemptFactory = attempt;
+        }
 
         internal void MediaOpened()
         {
@@ -51,11 +59,11 @@ namespace DanceLab.Player
                 bool haltedAfterSwitch;
                 if (host.stage == Stage.Play)
                 {
-                    haltedAfterSwitch = host.ApplyStepToCarrier(); // на ступени Play носитель следует шагу автомата; причина журнала не нужна: паузу ведёт шаг
+                    haltedAfterSwitch = Attempt.ApplyStepToCarrier(); // на ступени Play носитель следует шагу автомата; причина журнала не нужна: паузу ведёт шаг
                 }
                 else
                 {
-                    host.ResumeOrHold(resume); // вне ступени Play: операция носителя с прежней причиной «смена ракурса» (T111f3-lite)
+                    Attempt.ResumeOrHold(resume); // вне ступени Play: операция носителя с прежней причиной «смена ракурса» (T111f3-lite)
                     haltedAfterSwitch = !resume;
                 }
 
@@ -78,8 +86,8 @@ namespace DanceLab.Player
                 // он стоит и после открытия. Вне ступени экран показа считает окно и передаёт
                 // команде одним значением (T111f3-lite)
                 var holdAtZero = host.stage == Stage.Play
-                    ? host.ApplyStepToCarrier()
-                    : host.HoldAtZero(host.stage == Stage.PreGame
+                    ? Attempt.ApplyStepToCarrier()
+                    : Attempt.HoldAtZero(host.stage == Stage.PreGame
                         && (host.CurrentScreen == PreGameScreen.PreviewOffer
                             || host.CurrentScreen == PreGameScreen.PreviewDone));
                 if (holdAtZero)

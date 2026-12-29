@@ -15,7 +15,7 @@ namespace DanceLab.Player
         // сами элементы воспроизведения и призрак второго вида
         MediaElement media { get; } MediaElement media2 { get; }
         MediaElement speedMedia { get; }
-        GhostCanvas secondGhost { get; } GhostCanvas secondUserLeft { get; } GhostCanvas secondUserRight { get; } void ShowSecondSceneLayers(); // слои игроков второй сцены (S6, T109ze-b2); видимость слоёв решает окно: только вдвоём (S6, S7, T109ze-a5)
+        GhostCanvas secondGhost { get; } void ShowSecondSceneLayers(); // слои игроков второй сцены (S6, T109ze-b2); видимость слоёв решает окно: только вдвоём (S6, S7, T109ze-a5)
 
         // флаги открытия носителей, скорость, флаги видео и режима экрана, имена файлов носителей
         bool mediaOk { set; }
@@ -55,7 +55,7 @@ namespace DanceLab.Player
         double speedSoundStep { get; }
 
         // операции окна: строка состояния, диагностика рестарта, часы окна, кнопка пуска,
-        // закрытие экранов ракурсов, конец носителя, операции носителя, подготовленный звук
+        // закрытие экранов ракурсов, конец носителя, подготовленный звук
         void SetStatus(string text);
         void RestartDiag(string who, string extra);
         void UpdatePlayButton();
@@ -64,8 +64,5 @@ namespace DanceLab.Player
         void PauseScreensClosedByWindow();
         void FinishPlayback();
         void ApplySpeedSound();
-        bool ApplyStepToCarrier();
-        void ResumeOrHold(bool resume);
-        bool HoldAtZero(bool previewScreenOpen);
     }
 }

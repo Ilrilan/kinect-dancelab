@@ -6,9 +6,9 @@ namespace DanceLab.Player
 {
     /// <summary>Узкая поверхность фичи хода танца для чужих фич и окна (правило 9 шаблона выноса,
     /// T111f3-lite): команды хода вместо чужих записей флагов. Состав — ровно по букве задачи.
-    /// Реализует AttemptFeature явно; RecordCardFeature и MediaFeature получают её отложенно
-    /// (Func&lt;IAttemptActions&gt; в конструкторе, как Func&lt;IProfilesActions&gt;), окно зовёт
-    /// из обработчика MediaOpened.</summary>
+    /// Реализует AttemptFeature явно; RecordCardFeature, MediaFeature и обработчик событий
+    /// носителя CarrierEvents получают её отложенно (Func&lt;IAttemptActions&gt; в конструкторе,
+    /// как Func&lt;IProfilesActions&gt;), окно зовёт из обработчика MediaOpened.</summary>
     internal interface IAttemptActions
     {
         /// <summary>Носитель стоит: данные носителя «стоит или идёт» (C1c-2). Читают RecordCardFeature (часы

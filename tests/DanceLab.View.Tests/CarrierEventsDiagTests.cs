@@ -19,10 +19,11 @@ namespace DanceLab.View.Tests
         public void MediaOpened_WithPendingRestore_ReportsRestoreBranch()
         {
             var host = new StubCarrierEventsHost { PendingRestoreValue = TimeSpan.FromSeconds(3.5) };
+            var attempt = new StubCarrierAttempt();
             StaRunner.Run(() =>
             {
                 host.SetupWpf();
-                var events = new CarrierEvents(host);
+                var events = new CarrierEvents(host, () => attempt);
 
                 events.MediaOpened();
 
@@ -38,15 +39,12 @@ namespace DanceLab.View.Tests
         [Fact]
         public void MediaOpened_WithHoldAtZero_ReportsHoldBranch()
         {
-            var host = new StubCarrierEventsHost
-            {
-                StageValue = Stage.PreGame,
-                HoldAtZeroReturnValue = true,
-            };
+            var host = new StubCarrierEventsHost { StageValue = Stage.PreGame };
+            var attempt = new StubCarrierAttempt { HoldAtZeroReturnValue = true };
             StaRunner.Run(() =>
             {
                 host.SetupWpf();
-                var events = new CarrierEvents(host);
+                var events = new CarrierEvents(host, () => attempt);
 
                 events.MediaOpened();
 
@@ -61,15 +59,12 @@ namespace DanceLab.View.Tests
         [Fact]
         public void MediaOpened_WithApplyStepHoldAtPlay_ReportsHoldBranch()
         {
-            var host = new StubCarrierEventsHost
-            {
-                StageValue = Stage.Play,
-                ApplyStepToCarrierReturnValue = true,
-            };
+            var host = new StubCarrierEventsHost { StageValue = Stage.Play };
+            var attempt = new StubCarrierAttempt { ApplyStepToCarrierReturnValue = true };
             StaRunner.Run(() =>
             {
                 host.SetupWpf();
-                var events = new CarrierEvents(host);
+                var events = new CarrierEvents(host, () => attempt);
 
                 events.MediaOpened();
 
@@ -78,7 +73,7 @@ namespace DanceLab.View.Tests
                 Assert.Contains("ветка=hold", diag);
                 Assert.Contains("pendingRestore=нет", diag);
                 Assert.Matches(@"pos=\d+\.\d{3}", diag);
-                Assert.Contains("ApplyStepToCarrier", host.Calls); // hold на ступени Play идёт через шаг автомата
+                Assert.Contains("ApplyStepToCarrier", attempt.Calls); // hold на ступени Play идёт через шаг автомата
             });
         }
 
@@ -86,10 +81,11 @@ namespace DanceLab.View.Tests
         public void MediaOpened_WithoutRestoreOrHold_ReportsOpenBranch()
         {
             var host = new StubCarrierEventsHost();
+            var attempt = new StubCarrierAttempt();
             StaRunner.Run(() =>
             {
                 host.SetupWpf();
-                var events = new CarrierEvents(host);
+                var events = new CarrierEvents(host, () => attempt);
 
                 events.MediaOpened();
 
@@ -98,7 +94,7 @@ namespace DanceLab.View.Tests
                 Assert.Contains("ветка=open", diag);
                 Assert.Contains("pendingRestore=нет", diag);
                 Assert.Matches(@"pos=\d+\.\d{3}", diag);
-                Assert.DoesNotContain("HoldAtZero", host.Calls); // на ступени Play решает шаг автомата
+                Assert.DoesNotContain("HoldAtZero", attempt.Calls); // на ступени Play решает шаг автомата
             });
         }
     }
