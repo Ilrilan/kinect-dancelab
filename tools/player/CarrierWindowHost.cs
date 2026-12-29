@@ -29,6 +29,7 @@ namespace DanceLab.Player
         GhostCanvas ICarrierEventsHost.secondGhost => window.secondGhost;
         GhostCanvas ICarrierEventsHost.secondUserLeft => window.secondUserLeft; // слои игроков второй сцены (S6, T109ze-b2)
         GhostCanvas ICarrierEventsHost.secondUserRight => window.secondUserRight;
+        void ICarrierEventsHost.ShowSecondSceneLayers() => window.ShowSecondSceneLayers(); // правило слоёв одно, на окне (S6, S7, T109ze-a5)
         bool ICarrierEventsHost.mediaOk { set => window.carrierState.MediaOk = value; }
         bool ICarrierEventsHost.media2Ok { get => window.carrierState.Media2Ok; set => window.carrierState.Media2Ok = value; }
         bool ICarrierEventsHost.videoOk => window.carrierState.VideoOk;

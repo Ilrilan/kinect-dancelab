@@ -141,12 +141,28 @@ namespace DanceLab.Player
         /// </summary>
         private void UpdateSecondSceneView(CanonicalFrame reference)
         {
+            ShowSecondSceneLayers(); // пустые слои соло не закрашивают сцену (S6, S7, T109ze-a5)
             foreach (var canvas in secondSceneCanvases)
             {
                 canvas.SetReference(reference);
                 canvas.SetFrame(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                     canvas.ActualWidth, canvas.ActualHeight, 1.0);
             }
+        }
+
+
+        /// <summary>
+        /// Слои игроков второй сцены показываются только вдвоём (S6, S7, T109ze-a5): в одиночной
+        /// игре они не кормятся и пусты, а пустой GhostCanvas рисует непрозрачный фон на весь
+        /// холст прежде порога 50 пикселей — два пустых слоя закрашивали призрак эталона второй
+        /// сцены. Правило одно: зовут его тик второй сцены и отказ файла второй камеры
+        /// (Media2Failed через ICarrierEventsHost).
+        /// </summary>
+        internal void ShowSecondSceneLayers()
+        {
+            var visibility = DuoAttemptOn() ? Visibility.Visible : Visibility.Collapsed;
+            secondUserLeft.Visibility = visibility;
+            secondUserRight.Visibility = visibility;
         }
 
 

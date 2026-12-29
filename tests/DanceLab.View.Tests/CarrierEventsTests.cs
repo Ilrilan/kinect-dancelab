@@ -74,6 +74,7 @@ namespace DanceLab.View.Tests
         public void ClosePauseCameraScreens() => Calls.Add("ClosePauseCameraScreens");
         public void PauseScreensClosedByWindow() => Calls.Add("PauseScreensClosedByWindow");
         public void FinishPlayback() => Calls.Add("FinishPlayback");
+        public void ShowSecondSceneLayers() => Calls.Add("ShowSecondSceneLayers"); // правило слоёв на окне (T109ze-a5)
         public void ApplySpeedSound() => Calls.Add("ApplySpeedSound");
         public bool ApplyStepToCarrier() { Calls.Add("ApplyStepToCarrier"); return false; }
         public void ResumeOrHold(bool resume) => Calls.Add("ResumeOrHold " + resume);
@@ -200,8 +201,9 @@ namespace DanceLab.View.Tests
             Assert.Contains("ApplySpeedSound", host.Calls);
         }
 
-        /// <summary>Отказ файла второй камеры (S133, S6, T109ze-b2): вторая сцена и оба слоя
-        /// игроков показаны, носитель второго вида скрыт.</summary>
+        /// <summary>Отказ файла второй камеры (S133, S6, T109ze-b2): вторая сцена показана,
+        /// видимость слоёв игроков передана правилу окна (показываются только вдвоём,
+        /// T109ze-a5), носитель второго вида скрыт.</summary>
         [Fact]
         public void Media2Failed_ShowsSecondScene_AndUserLayers()
         {
@@ -214,8 +216,7 @@ namespace DanceLab.View.Tests
                 events.Media2Failed("нет файла второй камеры");
 
                 Assert.Equal(Visibility.Visible, host.secondGhost.Visibility);
-                Assert.Equal(Visibility.Visible, host.secondUserLeft.Visibility);
-                Assert.Equal(Visibility.Visible, host.secondUserRight.Visibility);
+                Assert.Contains("ShowSecondSceneLayers", host.Calls);
                 Assert.Equal(Visibility.Collapsed, host.media2.Visibility);
             });
         }
