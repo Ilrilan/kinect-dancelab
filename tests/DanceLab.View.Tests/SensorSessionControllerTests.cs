@@ -1,37 +1,61 @@
-// SensorSessionControllerTests.cs — безоконная проверка остановки сеанса сенсора (T109ze-a4,
-// specs/player/reference-views.md, раздел «Игра: второй вид», S135): после StopAsync хост получает пустой кадр человека
-// через тот же канал SetGhostUser, каким фича попытки кормит холсты (SensorSessionController.cs,
-// вызов при остановке). Заглушка ISensorSessionHost: живые элементы WPF (STA, StaRunner),
-// PreGameChrome без окна, SceneFeature над заглушками StubSceneHost/StubSceneView из
-// SceneFeatureTests.cs. Сессии нет: StartAsync требует PlayerSession с устройством сенсора и
-// без окна не проверяется. Окно не создаётся, сенсор не запускается.
+// SensorSessionControllerTests.cs — безоконная проверка сеанса сенсора (T109ze-a4, T112a2-a,
+// specs/player/arch-critic-t109-change.md, сценарии У1-У3): индикатор сенсора идёт операцией
+// хоста SetSensorIndicator (класс вида PreGameChrome контроллеру не отдаётся), сырой пол
+// сбрасывается через узкую поверхность ISceneActions. Заглушка ISensorSessionHost: живые
+// элементы WPF (STA, StaRunner), SceneFeature над заглушками StubSceneHost/StubSceneView из
+// SceneFeatureTests.cs, обёрнутая в записывающий декоратор CountingSceneActions. Сенсор не
+// запускается: удачный и неудачный старт идут по --replay; запись синтетическая, пишется
+// библиотекой захвата во временный каталог (как в ReplayControllerTests), настоящие записи
+// не используются; неудачный старт — путь записи, которого нет. Окно не создаётся.
 
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
+using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using DanceLab.Capture;
 using DanceLab.Core.Canonical;
+using DanceLab.Core.Reconstruction;
 using DanceLab.Player;
+using DanceLab.View;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
+    /// <summary>Записывающий декоратор ISceneActions (T112a2-a): считает вызовы ClearRawFloor,
+    /// остальные члены передаёт фиче сцены дальше.</summary>
+    internal sealed class CountingSceneActions : ISceneActions
+    {
+        public int ClearRawFloorCalls;
+        private readonly SceneFeature inner;
+        public CountingSceneActions(SceneFeature inner) { this.inner = inner; }
+        public void ClearRawFloor() { ClearRawFloorCalls++; inner.ClearRawFloor(); }
+        public void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs) => inner.CollectFloorSample(pose, deviceTimeUs);
+        public string FloorHudLine(CultureInfo inv) => inner.FloorHudLine(inv);
+        public double FloorYm => inner.FloorYm;
+        public void ResetFloor() => inner.ResetFloor();
+    }
+
     /// <summary>Заглушка хоста сеанса сенсора (T109ze-a4): элементы окна создаются в STA
-    /// (SetupWpf), команды окна и чужих фич ведут журнал строк.</summary>
+    /// (SetupWpf), команды окна и чужих фич ведут журнал строк, индикатор сенсора —
+    /// отдельный список значений (T112a2-a).</summary>
     internal sealed class StubSensorSessionHost : ISensorSessionHost
     {
         public readonly List<string> Log = new List<string>();
+        public readonly List<bool> SensorIndicatorCalls = new List<bool>();
 
         public ComboBox ModeBoxValue = null!;  // элементы и фичи создаёт SetupWpf (STA)
         public ComboBox TrackerBoxValue = null!;
         public Button SensorButtonValue = null!;
         public Grid ViewsValue = null!;
         public Grid SceneViewValue = null!;
-        public PreGameChrome PreGameValue = null!;
         public SceneFeature SceneValue = null!;
+        public CountingSceneActions SceneActionsValue = null!;
+        public Options OptsValue = Options.Parse(Array.Empty<string>());
 
         public void SetupWpf()
         {
@@ -40,10 +64,10 @@ namespace DanceLab.View.Tests
             SensorButtonValue = new Button();
             ViewsValue = new Grid();
             SceneViewValue = new Grid();
-            PreGameValue = new PreGameChrome();
             var view = new StubSceneView();
             view.SetupWpf();
             SceneValue = new SceneFeature(new StubSceneHost(), view);
+            SceneActionsValue = new CountingSceneActions(SceneValue);
         }
 
         public ComboBox modeBox => ModeBoxValue;
@@ -53,9 +77,9 @@ namespace DanceLab.View.Tests
         public Grid sceneView => SceneViewValue;
 
         public bool sceneMode { get; set; }
-        public PlayerSession? session { get; set; } // сессии нет: сенсор не запускается
+        public PlayerSession? session { get; set; }
         public string SelectedKey => "kinect-sdk";
-        public Options opts => Options.Parse(Array.Empty<string>());
+        public Options opts => OptsValue;
         public SessionJournal? journal => null;
         public LiveRecorder? sessionRecorder { set { } }
         public DateTime lastSensorFrameUtc { set { } }
@@ -63,12 +87,12 @@ namespace DanceLab.View.Tests
         public void SetStatus(string text) { Log.Add("SetStatus"); }
         public void ResetBodyCalibration() { Log.Add("ResetBodyCalibration"); }
         public void ResetReplayClock() { Log.Add("ResetReplayClock"); }
-        public void TrackFloorY(SkeletonFrame frame) { Log.Add("TrackFloorY"); }
-        public void TrackReplayFrame(SkeletonFrame frame) { Log.Add("TrackReplayFrame"); }
+        public void TrackFloorY(SkeletonFrame frame) { } // кадры приходят с потока перекачки записи: в журнал не пишем (T112a2-a)
+        public void TrackReplayFrame(SkeletonFrame frame) { } // тот же поток: в журнал не пишем (T112a2-a)
         public void StopSessionRecorder() { Log.Add("StopSessionRecorder"); }
         public int StopRecorder() { Log.Add("StopRecorder"); return 0; }
-        public PreGameChrome preGame => PreGameValue;
-        public SceneFeature sceneFeature => SceneValue;
+        public void SetSensorIndicator(bool running) { SensorIndicatorCalls.Add(running); }
+        public ISceneActions sceneActions => SceneActionsValue;
         public void SetGhostUser(CanonicalFrame? frame, double[]? deviationRad)
         {
             Log.Add("SetGhostUser " + (frame == null ? "кадр пуст" : "кадр есть") + ", отклонения " + (deviationRad == null ? "пусты" : "есть"));
@@ -79,10 +103,10 @@ namespace DanceLab.View.Tests
     {
         /// <summary>Сущность с заглушкой хоста создаётся и вызывается в одном STA-потоке
         /// (владение WPF). Контекст синхронизации диспетчера, как у UI-потока окна:
-        /// продолжения await StopAsync возвращаются на STA-поток; очередь диспетчера качаем
+        /// продолжения await возвращаются на STA-поток; очередь диспетчера качаем
         /// вручную с границей 10 секунд: дольше задача не завершится и тест отказывает,
         /// а не зависает (ревью T109ze-a4).</summary>
-        private static void Run(Action<SensorSessionController, StubSensorSessionHost> body)
+        private static void Run(Func<SensorSessionController, StubSensorSessionHost, Task> call, Action<SensorSessionController, StubSensorSessionHost> body)
         {
             StaRunner.Run(() =>
             {
@@ -90,7 +114,7 @@ namespace DanceLab.View.Tests
                 host.SetupWpf();
                 var controller = new SensorSessionController();
                 SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
-                var task = controller.StopAsync(host); // сессии нет: сброс состояния и пустой кадр человека
+                var task = call(controller, host);
                 var stopwatch = Stopwatch.StartNew();
                 while (!task.IsCompleted && stopwatch.Elapsed < TimeSpan.FromSeconds(10))
                 {
@@ -99,16 +123,95 @@ namespace DanceLab.View.Tests
                 }
 
                 Assert.True(task.IsCompleted,
-                    "StopAsync не завершилась за 10 секунд: продолжение не вернулось на диспетчер STA-потока"); // граница ожидания: отказ с сообщением, а не зависание
+                    "Операция не завершилась за 10 секунд: продолжение не вернулось на диспетчер STA-потока"); // граница ожидания: отказ с сообщением, а не зависание
                 task.GetAwaiter().GetResult(); // исключение задачи пробрасывается в тест
                 body(controller, host);
             });
         }
 
+        /// <summary>Синтетическая запись из двух кадров во временном каталоге (T112a2-a):
+        /// удачный StartAsync идёт по --replay без настоящего сенсора.</summary>
+        private static string WriteRecord()
+        {
+            var path = Path.Combine(Path.GetTempPath(), "sensor-session-" + Guid.NewGuid().ToString("N") + ".jsonl");
+            var header = new RunHeader(Topology.Kinect, "test", null, new SensorInfo("sensor-1", null, null, null), new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero), "static-front", null);
+            var user = new[] { new TrackedUser(7, new[] { new RawJoint("Head", 0.1, 1.7, 2.5, 0.9, "tracked") }) };
+            using (var fs = File.Create(path))
+            using (var w = new SkeletonRecordWriter(fs, header))
+            {
+                w.Write(new SkeletonFrame(0L, 637000000000000000L, user, null));
+                w.Write(new SkeletonFrame(1_000_000L, 637000000000000001L, user, null));
+                w.Complete();
+            }
+
+            return path;
+        }
+
+        /// <summary>У1 (T112a2-a): удачный StartAsync включает индикатор, когда сенсор работает.
+        /// Явного «выключен» контроллер при старте не даёт: индикатор гасится только при неудачном
+        /// старте и в StopAsync, поэтому последовательность — один вызов true (расхождение со
+        /// сценарием У1 спеки записано в отчёте T112a2-a).</summary>
+        [Fact]
+        public void SensorIndicator_StartAsyncSuccess_EnablesIndicatorWhenRunning()
+        {
+            var path = WriteRecord();
+            try
+            {
+                Run((c, h) =>
+                {
+                    h.OptsValue.Replay = path;
+                    return c.StartAsync(h);
+                }, (c, host) =>
+                {
+                    var call = Assert.Single(host.SensorIndicatorCalls);
+                    Assert.True(call);
+                    host.session?.Dispose(); // источник записи останавливается: перекачка не переживёт тест
+                });
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        /// <summary>У2 (T112a2-a): StopAsync — индикатор выключается, сырой пол сбрасывается
+        /// ровно один раз через ISceneActions; SceneFeature контроллеру не отдаётся.</summary>
+        [Fact]
+        public void SensorIndicator_StopAsync_TurnsOffAndClearsRawFloorOnce()
+        {
+            Run((c, h) => c.StopAsync(h), (c, host) =>
+            {
+                var call = Assert.Single(host.SensorIndicatorCalls);
+                Assert.False(call);
+                Assert.Equal(1, host.SceneActionsValue.ClearRawFloorCalls);
+            });
+        }
+
+        /// <summary>У3 (T112a2-a): запуск обрывается до того, как сенсор заработал (записи по
+        /// пути нет: InvalidOperationException из ReplayPoseSource); контроллер гасит индикатор,
+        /// и он остаётся выключенным.</summary>
+        [Fact]
+        public void SensorIndicator_StartAsyncFailure_LeavesIndicatorOff()
+        {
+            Run((c, h) =>
+            {
+                h.OptsValue.Replay = Path.Combine(Path.GetTempPath(), "sensor-session-missing-" + Guid.NewGuid().ToString("N") + ".jsonl");
+                return c.StartAsync(h);
+            }, (c, host) =>
+            {
+                var call = Assert.Single(host.SensorIndicatorCalls);
+                Assert.False(call);
+                Assert.Null(host.session);
+            });
+        }
+
+        /// <summary>Безоконная проверка остановки сеанса сенсора (T109ze-a4, specs/player/reference-views.md,
+        /// раздел «Игра: второй вид», S135): после StopAsync хост получает пустой кадр человека
+        /// через тот же канал SetGhostUser, каким фича попытки кормит холсты.</summary>
         [Fact]
         public void StopAsync_SendsEmptyUserFrame_ToHost()
         {
-            Run((controller, host) =>
+            Run((c, h) => c.StopAsync(h), (controller, host) =>
             {
                 Assert.Contains("SetGhostUser кадр пуст, отклонения пусты", host.Log); // человек уходит и из второй сцены (S135, T109ze-a4)
             });

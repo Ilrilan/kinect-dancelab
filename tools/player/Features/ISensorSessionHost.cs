@@ -32,7 +32,7 @@ namespace DanceLab.Player
         DateTime lastSensorFrameUtc { set; }
 
         // операции окна: строка состояния, калибровка тела, часы воспроизведения, подписки кадров,
-        // запись скелета сеанса, запись кнопкой, сенсор прегейма, пол сцены
+        // запись скелета сеанса, запись кнопкой, индикатор сенсора, поверхность сцены
         void SetStatus(string text);
         void ResetBodyCalibration();
         void ResetReplayClock();
@@ -40,8 +40,12 @@ namespace DanceLab.Player
         void TrackReplayFrame(SkeletonFrame frame);
         void StopSessionRecorder();
         int StopRecorder();
-        PreGameChrome preGame { get; }
-        SceneFeature sceneFeature { get; }
+        /// <summary>Индикатор сенсора и доступность «Перезаписать мерки»: реализует MainWindow через
+        /// PreGameChrome.SetSensor; контроллеру класс вида не отдаётся (T112a2-a).</summary>
+        void SetSensorIndicator(bool running);
+        /// <summary>Узкая поверхность фичи сцены: реализует SceneFeature явно; контроллер
+        /// сбрасывает сырой пол при остановке сенсора (T112a2-a).</summary>
+        ISceneActions sceneActions { get; }
 
         // фигура человека у призрака и второй сцены (S135, T109ze-a2): тот же канал, каким
         // фича попытки кормит холсты (game.SetGhostUser), чтобы человек исчезал в обеих сценах

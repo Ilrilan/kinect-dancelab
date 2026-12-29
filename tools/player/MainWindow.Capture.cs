@@ -279,9 +279,9 @@ namespace DanceLab.Player
         void ISensorSessionHost.TrackReplayFrame(SkeletonFrame frame) => TrackReplayFrame(frame);
         void ISensorSessionHost.StopSessionRecorder() => StopSessionRecorder();
         int ISensorSessionHost.StopRecorder() => StopRecorder();
-        PreGameChrome ISensorSessionHost.preGame => preGame;
+        void ISensorSessionHost.SetSensorIndicator(bool running) => preGame.SetSensor(running); // индикатор сенсора и «Перезаписать мерки» остаются у окна (T112a2-a)
         void ISensorSessionHost.SetGhostUser(CanonicalFrame? frame, double[]? deviationRad) => game.SetGhostUser(frame, deviationRad); // обе сцены (S135, T109ze-a2)
-        SceneFeature ISensorSessionHost.sceneFeature => sceneFeature;
+        ISceneActions ISensorSessionHost.sceneActions => sceneFeature; // контроллеру отдаётся узкая поверхность сцены (T112a2-a)
         PlayerSession? ISessionRecorderHost.session => session;
         string ISessionRecorderHost.Seq => opts.Seq;
         void ISessionRecorderHost.SetStatus(string text) => SetStatus(text);

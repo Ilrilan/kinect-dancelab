@@ -82,5 +82,6 @@ namespace DanceLab.View.Tests
         public string FloorHudLine(CultureInfo inv) { Calls.Add("FloorHudLine"); return "пол: оцениваю"; }
         public double FloorYm => 0.9;
         public void ResetFloor() { Calls.Add("ResetFloor"); }
+        public void ClearRawFloor() { Calls.Add("ClearRawFloor"); } // новый член ISceneActions (T112a2-a)
     }
 }

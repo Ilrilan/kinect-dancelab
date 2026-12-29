@@ -75,6 +75,10 @@ namespace DanceLab.Player
 
         /// <summary>Сброс пола при сбросе калибровки тела (спека: «сброс калибровки зовёт сцену»).</summary>
         void ResetFloor();
+
+        /// <summary>Сенсор остановлен: сырого пола от трекера нет, пол снова от лодыжек или
+        /// «оцениваю» (T112a2-a); зовёт контроллер сеанса сенсора.</summary>
+        void ClearRawFloor();
     }
 
     /// <summary>Фича «3D сцена и привязка сцены» (T111f5b): живой вид сцены сенсора (S16) и расчёт
@@ -152,6 +156,8 @@ namespace DanceLab.Player
         double ISceneActions.FloorYm => FloorYm;
 
         void ISceneActions.ResetFloor() => ResetFloor();
+
+        void ISceneActions.ClearRawFloor() => ClearRawFloor();
 
         /// <summary>Пол сцены (S15): за кадр — минимум высот валидных лодыжек ближайшего пользователя, окно до 300 значений.</summary>
         internal void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs)

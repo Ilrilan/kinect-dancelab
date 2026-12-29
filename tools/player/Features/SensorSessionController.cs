@@ -170,7 +170,7 @@ namespace DanceLab.Player
             {
                 WantRunning = false;
                 host.session = null;
-                host.preGame.SetSensor(false); // «Перезаписать мерки» недоступна (S67, T71)
+                host.SetSensorIndicator(false); // «Перезаписать мерки» недоступна (S67, T71)
                 host.SetStatus("Сенсор не запустился: " + (error ?? "неизвестная ошибка") + " (видео и эталон-призрак продолжают идти)");
                 host.sensorButton.Content = "Старт сенсора";
             }
@@ -190,7 +190,7 @@ namespace DanceLab.Player
                         created.Version, created.Key == "nuitrack-ai" ? "CNN_HPE" : null);
                 }
                 host.ResetReplayClock(); // новый запуск записи — секунда с первого кадра
-                host.preGame.SetSensor(true); // «Перезаписать мерки» доступна (S67, T71)
+                host.SetSensorIndicator(true); // «Перезаписать мерки» доступна (S67, T71)
                 host.sensorButton.Content = "Стоп сенсора";
                 // S29: статус описывает текущий режим окна, а не всегда «игру»
                 host.SetStatus(host.sceneMode
@@ -212,13 +212,13 @@ namespace DanceLab.Player
             host.StopRecorder();
             var old = host.session;
             host.session = null;
-            host.preGame.SetSensor(false); // «Перезаписать мерки» недоступна (S67, T71)
+            host.SetSensorIndicator(false); // «Перезаписать мерки» недоступна (S67, T71)
             if (old != null)
             {
                 old.Source.FrameReceived -= host.TrackFloorY;
             }
 
-            host.sceneFeature.ClearRawFloor(); // сенсор остановлен — пол снова от лодыжек или «оцениваю»
+            host.sceneActions.ClearRawFloor(); // сенсор остановлен — пол снова от лодыжек или «оцениваю»
             await Task.Run(() =>
             {
                 try
