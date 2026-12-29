@@ -46,7 +46,10 @@ namespace DanceLab.Player
             secondViewHost.Children.Add(window.media2);
             secondViewHost.Children.Add(window.secondGhost);
             // слои игроков второй сцены парной игры (S6, T109ze-b): та же строка 1 поверх
-            // secondGhost, без своей высоты — растягиваются по строке (размеряет UpdateSecondView)
+            // secondGhost, без своей высоты — растягиваются по строке (размеряет UpdateSecondView);
+            // до первого показа слои скрыты: видимость ставит только правило окна (T109ze-a7)
+            window.secondUserLeft.Visibility = Visibility.Collapsed;
+            window.secondUserRight.Visibility = Visibility.Collapsed;
             Grid.SetRow(window.secondUserLeft, 1);
             Grid.SetRow(window.secondUserRight, 1);
             secondViewHost.Children.Add(window.secondUserLeft);

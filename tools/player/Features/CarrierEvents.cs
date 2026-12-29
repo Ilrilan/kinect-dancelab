@@ -202,7 +202,7 @@ namespace DanceLab.Player
             host.media2Ok = false;
             host.SetStatus("Видео второго ракурса не открылось: " + message);
             // S133: без нужной камеры второй вид показывает призрак эталона под углом второй камеры;
-            // слои игроков показываются вместе со второй сценой (S6, T109ze-b2)
+            // слои игроков показывает правило окна, видны только в парной игре (S6, S7, T109ze-a5)
             host.media2.Visibility = Visibility.Collapsed;
             host.secondGhost.Visibility = Visibility.Visible;
             host.ShowSecondSceneLayers(); // слои игроков показываются только вдвоём (S6, S7, T109ze-a5)

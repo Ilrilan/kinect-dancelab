@@ -77,5 +77,15 @@ namespace DanceLab.View.Tests
             Assert.Equal(0.0, duo.Width, 3); // тот же выход при пределе парной игры
             Assert.Equal(0.0, duo.PartHeight, 3);
         }
+
+        /// <summary>Видимость слоёв игроков второй сцены, обе ветки (S6, S7, T109ze-a7):
+        /// парная игра идёт — слои видимы; не идёт — слои скрыты (пустой слой закрашивает
+        /// призрак эталона). Решение зовёт ShowSecondSceneLayers.</summary>
+        [Fact]
+        public void UserLayersVisible_DuoAttemptOnOff()
+        {
+            Assert.True(SecondViewLayout.UserLayersVisible(duoAttemptOn: true)); // вдвоём: слои видимы (S6)
+            Assert.False(SecondViewLayout.UserLayersVisible(duoAttemptOn: false)); // соло: слои скрыты (S7)
+        }
     }
 }
