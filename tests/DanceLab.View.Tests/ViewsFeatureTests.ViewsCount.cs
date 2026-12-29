@@ -15,7 +15,7 @@ namespace DanceLab.View.Tests
         {
             var (feature, host, _, preGame, card, _, media) = Make();
             host.UiMode = UiMode.Debug;
-            feature.ViewCount = 1;
+            feature.SetViewCount(1); // установщик свойства ViewCount снят (T112a8-b): число пишется методом
             feature.SecondViewCamera = "c02"; // состояние ракурсов теперь во фиче: было умолчанием заглушки окна
             host.AppearancePath = Path.Combine(root, "appearance.json");
 

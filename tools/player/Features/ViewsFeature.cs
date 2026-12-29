@@ -112,7 +112,7 @@ namespace DanceLab.Player
         // ракурс в кольце (AngleRing.CurrentCamera), число ракурсов и второй ракурс во втором
         // виде (SecondViewController). Доступ окна и тестов — прежние свойства фичи. ---
         internal string? CurrentCamera { get => ring.CurrentCamera; set => ring.CurrentCamera = value; }
-        internal int ViewCount { get => secondView.ViewCount; set => secondView.ViewCount = value; }
+        internal int ViewCount => secondView.ViewCount; // запись числа ракурсов только через SetViewCount: установщик снят (T112a8-b, В8)
         internal string SecondViewCamera { get => secondView.SecondViewCamera; set => secondView.SecondViewCamera = value; }
         internal double ZoomValue => zoomFactor;
 

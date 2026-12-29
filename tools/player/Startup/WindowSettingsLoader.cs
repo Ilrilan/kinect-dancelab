@@ -9,10 +9,12 @@ namespace DanceLab.Player
     /// <summary>
     /// Чтение настроек запуска главного окна (T111f8mw3): куски конструктора MainWindow
     /// «настройка игры» (tuning.json и создание объектов, которым нужно удержание) и
-    /// «настройка вида „Ракурсы эталона“» (appearance.json и перекрытия --views и --camera2)
-    /// вынесены слово в слово; обращения к членам окна идут через window. Поля окна readonly
-    /// (duoRitual, tutorialStopTracker, stopPoseTrackers, edgePager) строит Make*,
-    /// присваивает конструктор.
+    /// «настройка вида „Ракурсы эталона“» (appearance.json и перекрытие --camera2) вынесены
+    /// слово в слово; обращения к членам окна идут через window. Число ракурсов с перекрытием
+    /// --views — ApplyViewCount (T112a8-b2): конструктор зовёт его после построения частей
+    /// окна; файл настройки читается один раз в ApplyAppearance, шаг записи получает
+    /// настройки параметром. Поля окна readonly (duoRitual, tutorialStopTracker,
+    /// stopPoseTrackers, edgePager) строит Make*, присваивает конструктор.
     /// </summary>
     internal static class WindowSettingsLoader
     {
@@ -39,25 +41,34 @@ namespace DanceLab.Player
         }
 
         // настройка вида «Ракурсы эталона» (S130, T109za): appearance.json читается при старте,
-        // путь как у профилей (AppearanceStore.DefaultPath); --views и --camera2 перекрывают файл.
+        // путь как у профилей (AppearanceStore.DefaultPath); --camera2 перекрывает файл.
         // В регрессиях и снимках состояний файл настройки демонстрационный (T109zc): рабочий
-        // data/settings/appearance.json не читается и не пишется
-        internal static void ApplyAppearance(MainWindow window)
+        // data/settings/appearance.json не читается и не пишется. Файл настройки читается
+        // здесь один раз, шаг записи ApplyViewCount получает настройки параметром
+        internal static AppearanceSettings ApplyAppearance(MainWindow window)
         {
             window.settingsState.AppearancePath = window.opts.Regress != null || window.opts.GameState != null
                 ? Path.Combine(MainWindow.RepoRoot(), "data", "preview", "appearance-demo.json")
                 : AppearanceStore.DefaultPath;
             var appearance = AppearanceStore.Load(window.settingsState.AppearancePath);
-            window.viewsFeature.ViewCount = appearance.ViewCount;
-            window.viewsFeature.SecondViewCamera = appearance.SecondCamera;
-            if (window.opts.Views.HasValue)
-            {
-                window.viewsFeature.ViewCount = window.opts.Views.Value;
-            }
-
+            window.viewsFeature.SecondViewCamera = appearance.SecondCamera; // ракурс второй камеры до числа: SetViewCount сам подгружает источник второго вида (S132)
             if (window.opts.Camera2 != null)
             {
                 window.viewsFeature.SecondViewCamera = window.opts.Camera2;
+            }
+            return appearance;
+        }
+
+        // пишет число ракурсов через метод состояния вида; зовётся конструктором окна после
+        // построения частей окна, потому что метод строит медиа-часть окна (T112a8-b2).
+        // Настройки получены параметром из ApplyAppearance (файл настройки читается один
+        // раз там), затем перекрытие --views (В7)
+        internal static void ApplyViewCount(MainWindow window, AppearanceSettings appearance)
+        {
+            window.viewsFeature.SetViewCount(appearance.ViewCount); // число ракурсов через метод (T112a8-b, В6): панель и носитель согласованы при старте
+            if (window.opts.Views.HasValue)
+            {
+                window.viewsFeature.SetViewCount(window.opts.Views.Value); // перекрытие параметром запуска тем же методом, после настройки (В7)
             }
         }
 

@@ -279,9 +279,10 @@ namespace DanceLab.Player
             tutorialStopTracker = WindowSettingsLoader.MakeTutorialStopTracker(this);
             stopPoseTrackers = WindowSettingsLoader.MakeStopPoseTrackers(this);
             edgePager = WindowSettingsLoader.MakeEdgePager(this);
-            // настройка вида «Ракурсы эталона» (T111f8mw3): appearance.json и перекрытия
-            // --views и --camera2 — WindowSettingsLoader.ApplyAppearance
-            WindowSettingsLoader.ApplyAppearance(this);
+            // настройка вида «Ракурсы эталона» (T111f8mw3): appearance.json и перекрытие
+            // --camera2 — WindowSettingsLoader.ApplyAppearance; число ракурсов и перекрытие
+            // --views — ApplyViewCount ниже, после построения частей окна (T112a8-b2)
+            var appearance = WindowSettingsLoader.ApplyAppearance(this);
 
             // оформление окна (T111f8mw3): размер, рабочая область, границы полного экрана, фон,
             // отладочная панель с подписками, кольцо камер и кнопка игрового экрана —
@@ -333,6 +334,10 @@ namespace DanceLab.Player
             voiceInput = WindowCommandInput.MakeVoiceInput(this);
             WindowCommandInput.WireVoiceHandlers(this);
             WindowCommandInput.WireProfiles(this);
+
+            // число ракурсов пишется здесь, после построения частей окна: метод состояния вида
+            // строит медиа-часть окна (T112a8-b2); до подписок и запуска таймера
+            WindowSettingsLoader.ApplyViewCount(this, appearance);
 
             // подписки игрового экрана и финала, стартовый режим --mode scene и строка
             // состояния — WindowViewParts.SubscribeScreens (T111f8mw2)
