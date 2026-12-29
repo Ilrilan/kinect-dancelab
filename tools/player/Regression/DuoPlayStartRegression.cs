@@ -161,18 +161,24 @@ namespace DanceLab.Player
                 // высота окна второго вида (S5, T109ze-a2): не выше двух третей duoCenter всегда;
                 // не выше 90 процентов высоты панели сцены только при положительной высоте панели
                 // (так считает SecondViewLayout), допуск 1 пиксель
+                var sceneHeight = window.ghostPanel.ActualHeight; // предел 90 процентов пропускается, пока высота панели не положительна (T109ze-a4)
                 checks.Assert(window.secondViewPanel.Height <= window.duoCenter.ActualHeight * 2.0 / 3.0 + 1.0
-                        && (window.ghostPanel.ActualHeight <= 0
-                            || window.secondViewPanel.Height <= window.ghostPanel.ActualHeight * 0.9 + 1.0),
-                    "панель второго вида не выше двух третей duoCenter и 90 процентов панели сцены",
+                        && (sceneHeight <= 0
+                            || window.secondViewPanel.Height <= sceneHeight * 0.9 + 1.0),
+                    sceneHeight <= 0
+                        ? "панель второго вида не выше двух третей duoCenter (предел панели сцены пропущен: высота панели не положительна)"
+                        : "панель второго вида не выше двух третей duoCenter и 90 процентов панели сцены",
                     "высота=" + window.secondViewPanel.Height.ToString("0.0", inv)
                     + ", ширина=" + window.secondViewPanel.Width.ToString("0.0", inv)
-                    + ", две трети=" + (window.duoCenter.ActualHeight * 2.0 / 3.0).ToString("0.0", inv));
-                // частей две, когда media2 показан (S1, T109ze-a2): высота окна сходится
-                // с шириной — части 16:9 плюс 4 пикселя рамки, допуск 1 пиксель
+                    + ", две трети=" + (window.duoCenter.ActualHeight * 2.0 / 3.0).ToString("0.0", inv)
+                    + ", панель сцены=" + sceneHeight.ToString("0.0", inv));
+                // частей две, когда media2 показан (S1, T109ze-a4): высота окна сходится
+                // с шириной — части 16:9 ширины содержимого (ширина минус рамка) плюс рамка,
+                // допуск 1 пиксель
                 var secondParts = window.media2.Visibility == Visibility.Visible ? 2.0 : 1.0;
                 checks.Assert(Math.Abs(window.secondViewPanel.Height
-                        - (window.secondViewPanel.Width * 9.0 / 16.0 * secondParts + SecondViewLayout.FrameBorderPx)) <= 1.0,
+                        - ((window.secondViewPanel.Width - SecondViewLayout.FrameBorderPx) * 9.0 / 16.0 * secondParts
+                            + SecondViewLayout.FrameBorderPx)) <= 1.0,
                     "высота окна второго вида сходится с числом частей: две при показанном media2",
                     "высота=" + window.secondViewPanel.Height.ToString("0.0", inv)
                     + ", ширина=" + window.secondViewPanel.Width.ToString("0.0", inv)

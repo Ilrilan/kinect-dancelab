@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using DanceLab.Core.Canonical;
 using DanceLab.Player;
 
 namespace DanceLab.View.Tests
@@ -51,6 +52,6 @@ namespace DanceLab.View.Tests
         public void SetPreview(bool on) { Log.Add("SetPreview " + on); }
         public void SetSpeed(double speed) { Log.Add("SetSpeed " + speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)); }
         public void HideAllOverlays() { Log.Add("HideAllOverlays"); }
-        public void SetGhostUser(DanceLab.Core.Canonical.CanonicalFrame? frame, double[]? deviationRad) { Log.Add("SetGhostUser"); } // канал фичи попытки (S135)
+        public void SetGhostUser(CanonicalFrame? frame, double[]? deviationRad) { Log.Add("SetGhostUser " + (frame == null ? "кадр пуст" : "кадр есть") + ", отклонения " + (deviationRad == null ? "пусты" : "есть")); } // канал фичи попытки (S135): журнал хранит признаки аргументов
     }
 }

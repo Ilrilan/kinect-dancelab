@@ -174,13 +174,13 @@ namespace DanceLab.View.Tests
                     host.Views.Visibility = Visibility.Visible;
                     host.DuoViews.Visibility = Visibility.Collapsed;
                     host.GhostPanel.Measure(new Size(400, 300));
-                    host.GhostPanel.Arrange(new Rect(0, 0, 400, 300)); // без ужатия: часть 16:9 ширины 128
+                    host.GhostPanel.Arrange(new Rect(0, 0, 400, 300)); // без ужатия: ширина 128, часть (128 − 4) × 9 / 16 = 69,75
                     controller.UpdateSecondView();
                     host.SecondViewPanel.Children.Add(host.SecondGhost); // как в окне: призрак внутри панели
                     host.SecondViewPanel.Measure(new Size(host.SecondViewPanel.Width, host.SecondViewPanel.Height));
                     host.SecondViewPanel.Arrange(new Rect(0, 0, host.SecondViewPanel.Width, host.SecondViewPanel.Height));
-                    Assert.True(Math.Abs(host.SecondGhost.ActualWidth * 9.0 / 16.0 - host.SecondGhost.Height) <= 1.0,
-                        "высота призрака второй сцены равна 16:9 его ширины");
+                    Assert.True(Math.Abs((host.SecondGhost.ActualWidth - SecondViewLayout.FrameBorderPx) * 9.0 / 16.0 - host.SecondGhost.Height) <= 1.0,
+                        "высота призрака второй сцены равна 16:9 ширины содержимого окна");
                     Assert.True(Math.Abs(host.SecondViewPanel.Height
                         - (host.SecondGhost.Height + SecondViewLayout.FrameBorderPx)) <= 1.0,
                         "высота окна равна высоте призрака плюс 4 пикселя рамки");
@@ -215,10 +215,10 @@ namespace DanceLab.View.Tests
 
                 controller.UpdateSecondView();
 
-                // без ограничения ширина 128 (32 процента панели), две части 16:9 с рамкой
-                // дают окно 148 выше границы 90 процентов панели сцены (90): ширина ужата
-                // до 76,444, высота части 43 и окна ровно на границе (S5, T109ze-a2)
-                Assert.Equal(76.444, host.SecondViewPanel.Width, 3);
+                // без ограничения ширина 128 (32 процента панели), две части 16:9 от содержимого
+                // с рамкой дают окно 143,5 выше границы 90 процентов панели сцены (90): ширина
+                // ужата до 80,444, высота части 43 и окна ровно на границе (S5, T109ze-a4)
+                Assert.Equal(80.444, host.SecondViewPanel.Width, 3);
                 Assert.Equal(43.0, host.Media2.Height, 3); // Auto-строки окна размеряет высота части
                 Assert.Equal(90.0, host.SecondViewPanel.Height, 3);
                 // обе части одной высоты, окно — части плюс рамка (T109ze-a3)

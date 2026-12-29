@@ -10,23 +10,23 @@ namespace DanceLab.View.Tests
     public class SecondViewLayoutTests
     {
         [Fact]
-        public void Panel800x600_TwoParts_Width256_Part144_Window292()
+        public void Panel800x600_TwoParts_Width256_Part141_75_Window287_5()
         {
             var layout = SecondViewLayout.Compute(800, 600, 2, 0);
 
             Assert.Equal(256.0, layout.Width, 3); // 32 процента ширины панели сцены (S5)
-            Assert.Equal(144.0, layout.PartHeight, 3); // часть 16:9
-            Assert.Equal(292.0, layout.PartHeight * 2 + SecondViewLayout.FrameBorderPx, 3); // окно из двух частей с рамкой (S1)
+            Assert.Equal(141.75, layout.PartHeight, 3); // часть — 16:9 от содержимого: (256 − 4) × 9 / 16 (S5)
+            Assert.Equal(287.5, layout.PartHeight * 2 + SecondViewLayout.FrameBorderPx, 3); // окно из двух частей с рамкой (S1)
         }
 
         [Fact]
-        public void Panel800x600_OnePart_Window148()
+        public void Panel800x600_OnePart_Window145_75()
         {
             var layout = SecondViewLayout.Compute(800, 600, 1, 0);
 
             Assert.Equal(256.0, layout.Width, 3);
-            Assert.Equal(144.0, layout.PartHeight, 3);
-            Assert.Equal(148.0, layout.PartHeight + SecondViewLayout.FrameBorderPx, 3); // окно из одной части с рамкой
+            Assert.Equal(141.75, layout.PartHeight, 3);
+            Assert.Equal(145.75, layout.PartHeight + SecondViewLayout.FrameBorderPx, 3); // окно из одной части с рамкой
         }
 
         [Fact]
@@ -35,7 +35,7 @@ namespace DanceLab.View.Tests
             var layout = SecondViewLayout.Compute(400, 150, 2, 0);
 
             var window = layout.PartHeight * 2 + SecondViewLayout.FrameBorderPx;
-            Assert.True(layout.Width < 128.0, "ширина не ужалась: " + layout.Width); // граница 90 процентов панели (135) ужает 128
+            Assert.True(layout.Width < 128.0, "ширина не ужалась: " + layout.Width); // граница 90 процентов панели (135) ужает 128 до 120,444
             Assert.True(window <= 135.0, "окно выше 135: " + window); // окно не выше 90 процентов высоты панели сцены (S5)
         }
 

@@ -149,7 +149,7 @@ namespace DanceLab.View.Tests
                 rig.Loader.LoadRecord("zz");
                 return rig.Game.Log.ToArray();
             });
-            Assert.Contains("SetGhostUser", gameLog);
+            Assert.Contains("SetGhostUser кадр пуст, отклонения пусты", gameLog); // точные пустые аргументы вызова (T109ze-a4)
         }
     }
 }
