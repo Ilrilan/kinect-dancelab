@@ -78,6 +78,7 @@ namespace DanceLab.View.Tests
                 Assert.Contains("ветка=hold", diag);
                 Assert.Contains("pendingRestore=нет", diag);
                 Assert.Matches(@"pos=\d+\.\d{3}", diag);
+                Assert.Contains("ApplyStepToCarrier", host.Calls); // hold на ступени Play идёт через шаг автомата
             });
         }
 

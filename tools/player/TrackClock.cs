@@ -43,7 +43,7 @@ namespace DanceLab.Player
         double SpeedFactor { get; }
         /// <summary>Счётчик исправлений защиты часов за прогон.</summary>
         int RestartClockFixes { get; set; }
-        /// <summary>Диагностика рестарта активна (регрессия, часы в окне 2 с).</summary>
+        /// <summary>Диагностика рестарта активна (регрессия, часы в окне 2 с; также при флаге DiagForced, его ставит сегмент регрессии).</summary>
         bool RestartDiagActive { get; }
         /// <summary>Буфер строк диагностики рестарта: пишет сущность, сливает регрессия.</summary>
         List<string> RestartDiagLines { get; }
