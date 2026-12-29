@@ -124,8 +124,9 @@ namespace DanceLab.Player
                     : uiGrew.RolledBack
                         ? "откат: макс=" + uiGrew.PrevPosition.ToString("0.000", inv)
                             + "s, pos=" + uiGrew.Position.ToString("0.000", inv) + "s"
-                        : (uiGrew.PausedAgain ? "повторная пауза: pos=" : "порог не достигнут: pos=")
-                            + uiGrew.Position.ToString("0.000", inv) + "s")
+                        : (uiGrew.PausedAgain ? "повторная пауза: " : "порог не достигнут: ")
+                            + "макс=" + uiGrew.PrevPosition.ToString("0.000", inv)
+                            + "s, pos=" + uiGrew.Position.ToString("0.000", inv) + "s")
                 + ", paused=" + window.paused
                 + ", ожидание=" + uiGrew.Elapsed.TotalSeconds.ToString("0.00", inv) + "s");
             if (uiGrew.Achieved)
@@ -170,8 +171,9 @@ namespace DanceLab.Player
                     : uiGrew2.RolledBack
                         ? "откат: макс=" + uiGrew2.PrevPosition.ToString("0.000", inv)
                             + "s, pos=" + uiGrew2.Position.ToString("0.000", inv) + "s"
-                        : (uiGrew2.PausedAgain ? "повторная пауза: pos=" : "порог не достигнут: pos=")
-                            + uiGrew2.Position.ToString("0.000", inv) + "s")
+                        : (uiGrew2.PausedAgain ? "повторная пауза: " : "порог не достигнут: ")
+                            + "макс=" + uiGrew2.PrevPosition.ToString("0.000", inv)
+                            + "s, pos=" + uiGrew2.Position.ToString("0.000", inv) + "s")
                 + ", paused=" + window.paused
                 + ", ожидание=" + uiGrew2.Elapsed.TotalSeconds.ToString("0.00", inv) + "s");
             if (uiGrew2.Achieved)

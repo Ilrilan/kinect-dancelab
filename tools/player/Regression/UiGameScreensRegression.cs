@@ -221,7 +221,7 @@ namespace DanceLab.Player
 
             // видео прошло дальше: ждём первого роста позиции не дольше 8 с, затем окно
             // 1,2 с от момента зафиксированного роста (T112w-a, смена regression-waits-change)
-            var grew0 = await MediaPositionWait.Until(window, MediaPositionFactKind.FirstGrowth, 0.0, TimeSpan.FromSeconds(8), () => !window.paused);
+            var grew0 = await MediaPositionWait.Until(window, MediaPositionFactKind.FirstGrowth, 0.0, TimeSpan.FromSeconds(8));
             checks.Assert(grew0.Achieved, "видео прошло дальше: первый рост позиции не дольше чем за 8 с",
                 (grew0.Achieved ? "" : "рост не зафиксирован: ")
                 + "p0=" + p0.ToString("0.000", inv) + "s, pos=" + window.Pos() + "s, paused=" + window.paused

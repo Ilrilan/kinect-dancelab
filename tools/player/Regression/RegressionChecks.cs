@@ -47,7 +47,7 @@ namespace DanceLab.Player
     }
 
     /// <summary>Род ожидаемого факта о позиции главного носителя (T112w-a, смена
-    /// regression-waits-change): Threshold — позиция достигла заданной секунды;
+    /// regression-waits-change): Threshold — позиция не меньше порога;
     /// FirstGrowth — первый рост: позиция при очередном опросе строго больше позиции
     /// при предыдущем опросе.</summary>
     internal enum MediaPositionFactKind
@@ -61,8 +61,9 @@ namespace DanceLab.Player
     /// (PrevPosition — первое, Position — второе), прошедшее время ожидания. Отказ
     /// порога (T112w-a2): RolledBack — откат во время ожидания, тогда PrevPosition —
     /// максимум позиции, Position — позиция в момент отката; PausedAgain — носитель
-    /// снова встал на паузу, Position — чтение при паузе; порог не достигнут —
-    /// Position хранит последнее чтение (максимум), остальное NaN.</summary>
+    /// снова встал на паузу, PrevPosition — максимум позиции, Position — чтение при
+    /// паузе; порог не достигнут за таймаут — PrevPosition — максимум позиции за
+    /// ожидание, Position — последнее чтение, то есть позиция на момент отказа.</summary>
     internal sealed class MediaPositionFact
     {
         public bool Achieved { get; }
@@ -103,7 +104,8 @@ namespace DanceLab.Player
         {
             var started = DateTime.UtcNow;
             var prev = double.NaN; // предыдущее чтение для первого роста
-            var max = double.NaN; // максимум позиции за ожидание (Threshold: откат, последнее чтение)
+            var max = double.NaN; // максимум позиции за ожидание (Threshold: откат, пауза, таймаут)
+            var last = double.NaN; // последнее чтение позиции (Threshold: таймаут)
             var factPrev = double.NaN;
             var factPos = double.NaN;
             var rolledBack = false;
@@ -111,6 +113,7 @@ namespace DanceLab.Player
             var stopped = await MainWindow.WaitFor(() =>
             {
                 var now = window.media.Position.TotalSeconds;
+                last = now; // последнее чтение на каждом опросе
                 if (kind == MediaPositionFactKind.Threshold)
                 {
                     if (double.IsNaN(max) || now > max)
@@ -155,12 +158,22 @@ namespace DanceLab.Player
             }, timeout);
             if (!stopped && kind == MediaPositionFactKind.Threshold)
             {
-                factPos = max; // порог не достигнут: в строке отказа последнее чтение вместо NaN
+                factPrev = max; // порог не достигнут: в строке отказа максимум за ожидание
+                factPos = last; // и последнее чтение — позиция на момент отказа (T112w-p)
             }
 
             var achieved = stopped && !rolledBack && !pausedAgain;
             return new MediaPositionFact(achieved, rolledBack, pausedAgain, factPrev, factPos,
                 DateTime.UtcNow - started);
+        }
+
+        /// <summary>То же ожидание без playing (T112w-p): FirstGrowth признак паузы не
+        /// читает, поэтому вызывающий его не передаёт; для Threshold бери перегрузку
+        /// с playing — без него PausedAgain не возникает.</summary>
+        internal static Task<MediaPositionFact> Until(MainWindow window, MediaPositionFactKind kind,
+            double thresholdSec, TimeSpan timeout)
+        {
+            return Until(window, kind, thresholdSec, timeout, () => true);
         }
     }
 }

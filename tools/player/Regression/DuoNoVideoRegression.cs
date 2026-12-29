@@ -116,7 +116,8 @@ namespace DanceLab.Player
                     + ", левый=" + window.secondUserLeft.CameraYawRad.ToString("0.000", inv)
                     + ", правый=" + window.secondUserRight.CameraYawRad.ToString("0.000", inv));
                 // кадры слоёв кормит тик попытки (UpdateZoneSide зовёт SetUser кадром игрока,
-                // DuoZoneRenderer): ждём кадр каждого слоя опросом, потом проверка с прежним именем
+                // DuoZoneRenderer): ждём якорь и кадр каждого слоя опросом, потом проверка
+                // с прежним именем
                 await PollWait.Until(() => window.secondUserLeft.UserAnchor != null && window.secondUserLeft.UserBounds() != null
                     && window.secondUserRight.UserAnchor != null && window.secondUserRight.UserBounds() != null, TimeSpan.FromSeconds(8));
                 checks.Assert(window.secondUserLeft.UserAnchor != null && window.secondUserLeft.UserBounds() != null

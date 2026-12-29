@@ -197,8 +197,9 @@ namespace DanceLab.Player
                 // слои игроков второй сцены (S6, T109ze-b): показаны при двух ракурсах, угол
                 // тот же, что у второй сцены; попытка идёт с клавиши R — оба слоя получили
                 // кадры демо-игроков. Видимость слоёв ставится тиком второй сцены: на каждом
-                // тике UpdateSecondSceneView зовёт ShowSecondSceneLayers, SetViewsCount слои
-                // сворачивает, поэтому ждём факт опросом, потом проверка с прежним именем
+                // тике UpdateSecondSceneView зовёт ShowSecondSceneLayers, при отказе второго
+                // носителя его зовёт Media2Failed, SetViewsCount слои сворачивает, поэтому
+                // ждём факт опросом, потом проверка с прежним именем
                 await PollWait.Until(() => window.secondUserLeft.Visibility == Visibility.Visible && window.secondUserRight.Visibility == Visibility.Visible, TimeSpan.FromSeconds(8));
                 checks.Assert(window.secondUserLeft.Visibility == Visibility.Visible
                             && window.secondUserRight.Visibility == Visibility.Visible,
@@ -212,7 +213,8 @@ namespace DanceLab.Player
                     + ", левый=" + window.secondUserLeft.CameraYawRad.ToString("0.000", inv)
                     + ", правый=" + window.secondUserRight.CameraYawRad.ToString("0.000", inv));
                 // кадры слоёв кормит тик попытки (UpdateZoneSide зовёт SetUser кадром игрока,
-                // DuoZoneRenderer): ждём кадр каждого слоя опросом, потом проверка с прежним именем
+                // DuoZoneRenderer): ждём якорь и кадр каждого слоя опросом, потом проверка
+                // с прежним именем
                 await PollWait.Until(() => window.secondUserLeft.UserAnchor != null && window.secondUserLeft.UserBounds() != null
                     && window.secondUserRight.UserAnchor != null && window.secondUserRight.UserBounds() != null, TimeSpan.FromSeconds(8));
                 checks.Assert(window.secondUserLeft.UserAnchor != null && window.secondUserLeft.UserBounds() != null
