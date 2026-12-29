@@ -259,6 +259,16 @@ namespace DanceLab.Player
             }
 
             ApplyTuning(TuningSettings.Default); // демо-файл настроек возвращён к умолчанию (T110ae4)
+
+            // SW8 (T112w-d): диагностические строки рестарта, накопленные за прогон ui, —
+            // в журнал набора по образцу MusicSpeedGuardRegression.cs:37-42
+            Say("диаг-рестарт: строки канала RestartDiag за прогон ui:");
+            foreach (var line in restartState.DiagLines)
+            {
+                Say(line);
+            }
+
+            restartState.DiagLines.Clear();
             failures.AddRange(uiRegressionChecks.Failures); // отказы сегментов UiStartRegression и UiGameScreensRegression (T111f8sr)
             uiRegressionChecks.Failures.Clear();
             log.Dispose();

@@ -18,6 +18,12 @@ namespace DanceLab.View.Tests
     {
         public List<string> Calls { get; } = new List<string>();
 
+        // полный текст вызовов RestartDiag (who + extra) для проверок диагностики (SW8, T112w-d)
+        public List<string> DiagCalls { get; } = new List<string>();
+
+        // возвращаемое значение HoldAtZero: управление веткой hold обработчика (T112w-d)
+        public bool HoldAtZeroReturnValue;
+
         // состояние окна, которое читают и пишут обработчики
         public bool MediaOkValue;
         public bool Media2OkValue;
@@ -58,9 +64,10 @@ namespace DanceLab.View.Tests
 
         public void SetupWpf()
         {
-            MediaValue = new MediaElement();
-            Media2Value = new MediaElement();
-            SpeedMediaValue = new MediaElement();
+            // ручное управление, как в окне (MainWindow.cs:73,82,109): обработчики зовут Play/Pause (T112w-d)
+            MediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
+            Media2Value = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
+            SpeedMediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
             SecondGhostValue = new GhostCanvas();
             SecondUserLeftValue = new GhostCanvas();
             SecondUserRightValue = new GhostCanvas();
@@ -68,7 +75,11 @@ namespace DanceLab.View.Tests
 
         // операции окна: записывают вызовы
         public void SetStatus(string text) => Calls.Add("SetStatus " + text);
-        public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
+        public void RestartDiag(string who, string extra)
+        {
+            Calls.Add("RestartDiag " + who);
+            DiagCalls.Add(who + " " + extra); // полный текст строки диагностики (SW8, T112w-d)
+        }
         public void UpdatePlayButton() => Calls.Add("UpdatePlayButton");
         public double ClockSeconds() => 12.0;
         public void ClosePauseCameraScreens() => Calls.Add("ClosePauseCameraScreens");
@@ -78,7 +89,7 @@ namespace DanceLab.View.Tests
         public void ApplySpeedSound() => Calls.Add("ApplySpeedSound");
         public bool ApplyStepToCarrier() { Calls.Add("ApplyStepToCarrier"); return false; }
         public void ResumeOrHold(bool resume) => Calls.Add("ResumeOrHold " + resume);
-        public bool HoldAtZero(bool previewScreenOpen) { Calls.Add("HoldAtZero " + previewScreenOpen); return false; }
+        public bool HoldAtZero(bool previewScreenOpen) { Calls.Add("HoldAtZero " + previewScreenOpen); return HoldAtZeroReturnValue; }
 
         // элементы окна: созданы в STA
         public MediaElement media => MediaValue;

@@ -1,0 +1,78 @@
+// T112w-d (SW8): строка диагностики общего выхода MediaOpened (канал RestartDiag): ветки
+// restore / hold / open, запрошенная позиция восстановления и позиция носителя. Заглушка
+// StubCarrierEventsHost (CarrierEventsTests.cs) запоминает полный текст вызовов RestartDiag
+// в DiagCalls; способ подачи событий — как в существующих тестах CarrierEventsTests.cs.
+
+using System;
+using DanceLab.Core.Flow;
+using DanceLab.Player;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    /// <summary>Факты трёх веток MediaOpened в диагностической строке (SW8): restore при
+    /// восстановлении позиции, hold при удержании на нуле, open при обычном открытии;
+    /// первый аргумент канала — прежний «музыка-открыта».</summary>
+    public class CarrierEventsDiagTests
+    {
+        [Fact]
+        public void MediaOpened_WithPendingRestore_ReportsRestoreBranch()
+        {
+            var host = new StubCarrierEventsHost { PendingRestoreValue = TimeSpan.FromSeconds(3.5) };
+            StaRunner.Run(() =>
+            {
+                host.SetupWpf();
+                var events = new CarrierEvents(host);
+
+                events.MediaOpened();
+
+                var diag = Assert.Single(host.DiagCalls);
+                Assert.StartsWith("музыка-открыта ", diag);
+                Assert.Contains("ветка=restore", diag);
+                Assert.Contains("pendingRestore=3.500", diag);
+                Assert.Null(host.PendingRestoreValue); // позиция восстановлена и обнулена
+            });
+        }
+
+        [Fact]
+        public void MediaOpened_WithHoldAtZero_ReportsHoldBranch()
+        {
+            var host = new StubCarrierEventsHost
+            {
+                StageValue = Stage.PreGame,
+                HoldAtZeroReturnValue = true,
+            };
+            StaRunner.Run(() =>
+            {
+                host.SetupWpf();
+                var events = new CarrierEvents(host);
+
+                events.MediaOpened();
+
+                var diag = Assert.Single(host.DiagCalls);
+                Assert.StartsWith("музыка-открыта ", diag);
+                Assert.Contains("ветка=hold", diag);
+                Assert.Contains("pendingRestore=нет", diag);
+            });
+        }
+
+        [Fact]
+        public void MediaOpened_WithoutRestoreOrHold_ReportsOpenBranch()
+        {
+            var host = new StubCarrierEventsHost();
+            StaRunner.Run(() =>
+            {
+                host.SetupWpf();
+                var events = new CarrierEvents(host);
+
+                events.MediaOpened();
+
+                var diag = Assert.Single(host.DiagCalls);
+                Assert.StartsWith("музыка-открыта ", diag);
+                Assert.Contains("ветка=open", diag);
+                Assert.Contains("pendingRestore=нет", diag);
+                Assert.DoesNotContain("HoldAtZero", host.Calls); // на ступени Play решает шаг автомата
+            });
+        }
+    }
+}
