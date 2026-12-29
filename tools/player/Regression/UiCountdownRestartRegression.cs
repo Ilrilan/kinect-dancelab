@@ -111,11 +111,18 @@ namespace DanceLab.Player
                     "после отсчёта оба вида стартовали с нуля",
                     "pos2=" + window.media2.Position.TotalSeconds.ToString("0.000", inv) + "s");
             }
-            await Task.Delay(1500);
-            var uiPosAfterStart = window.media.Position.TotalSeconds;
-            checks.Assert(uiPosAfterStart > 0.5,
+            // ожидание факта вместо фиксированной паузы (T112w-a, смена regression-waits-change):
+            // носитель дорастает до 0,5 с не дольше чем за 8 с, затем окно контроля 1,5 с
+            var uiGrew = await MediaPositionWait.Until(window, MediaPositionFactKind.Threshold, 0.5, TimeSpan.FromSeconds(8));
+            checks.Assert(uiGrew.Achieved,
                 "повторного рестарта нет: носитель ушёл с нуля за 1,5 с",
-                "pos=" + uiPosAfterStart.ToString("0.000", inv));
+                "pos=" + window.Pos() + "s, paused=" + window.paused
+                + ", ожидание=" + uiGrew.Elapsed.TotalSeconds.ToString("0.00", inv) + "s");
+            await Task.Delay(1500); // окно контроля от момента зафиксированного факта
+            var uiPosAfterStart = window.media.Position.TotalSeconds;
+            checks.Assert(uiPosAfterStart - uiGrew.Position >= 0.5,
+                "окно контроля 1,5 с: носитель вырос не меньше чем на 0,5 с",
+                "pos=" + uiGrew.Position.ToString("0.000", inv) + "s, стало=" + uiPosAfterStart.ToString("0.000", inv) + "s");
             var uiHistoryLines = AttemptHistory.Load(uiHistoryPath).Count;
             checks.Assert(uiHistoryLines == 1,
                 "в истории одна новая попытка (устаревший тик не дописал вторую)",
@@ -138,10 +145,17 @@ namespace DanceLab.Player
                 "осталось=" + window.countdownRemaining.ToString(inv) + ", пригот=" + window.resumeCountdown);
             var uiRestarted2 = await MainWindow.WaitFor(() => !window.paused, TimeSpan.FromSeconds(8));
             checks.Assert(uiRestarted2, "после R в отсчёте попытки попытка стартовала с нуля", "paused=" + window.paused);
-            await Task.Delay(1500);
-            checks.Assert(window.media.Position.TotalSeconds > 0.5,
+            // то же ожидание факта и окно контроля (T112w-a, смена regression-waits-change)
+            var uiGrew2 = await MediaPositionWait.Until(window, MediaPositionFactKind.Threshold, 0.5, TimeSpan.FromSeconds(8));
+            checks.Assert(uiGrew2.Achieved,
                 "после R в отсчёте попытки повторного рестарта нет",
-                "pos=" + window.Pos() + "s");
+                "pos=" + window.Pos() + "s, paused=" + window.paused
+                + ", ожидание=" + uiGrew2.Elapsed.TotalSeconds.ToString("0.00", inv) + "s");
+            await Task.Delay(1500); // окно контроля от момента зафиксированного факта
+            var uiPosAfterR = window.media.Position.TotalSeconds;
+            checks.Assert(uiPosAfterR - uiGrew2.Position >= 0.5,
+                "окно контроля 1,5 с после R в отсчёте попытки: носитель вырос не меньше чем на 0,5 с",
+                "pos=" + uiGrew2.Position.ToString("0.000", inv) + "s, стало=" + uiPosAfterR.ToString("0.000", inv) + "s");
             checks.Assert(AttemptHistory.Load(uiHistoryPath).Count == 1,
                 "история не дополнена рестартом в отсчёте попытки",
                 "строк=" + AttemptHistory.Load(uiHistoryPath).Count.ToString(inv));

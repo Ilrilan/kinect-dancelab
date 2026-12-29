@@ -217,11 +217,19 @@ namespace DanceLab.Player
                 "«Нет» на паузе продолжила танец: Cancel → Play.PauseMenu, действие PauseResume (S155)",
                 "paused=" + window.paused + ", menu=" + window.pauseMenuOpen);
 
-            // за 1.2 с видео прошло дальше, скорость, «Кадр» и ракурс сохранены
-            await Task.Delay(1200);
-            var delta0 = window.media.Position.TotalSeconds - p0;
+            // видео прошло дальше: ждём первого роста позиции не дольше 8 с, затем окно
+            // 1,2 с от момента зафиксированного роста (T112w-a, смена regression-waits-change)
+            var grew0 = await MediaPositionWait.Until(window, MediaPositionFactKind.FirstGrowth, 0.0, TimeSpan.FromSeconds(8));
+            checks.Assert(grew0.Achieved, "видео прошло дальше за 1.2 с",
+                "p0=" + p0.ToString("0.000", inv) + "s, pos=" + window.Pos() + "s, paused=" + window.paused
+                + ", ожидание=" + grew0.Elapsed.TotalSeconds.ToString("0.00", inv) + "s");
+            await Task.Delay(1200); // окно контроля от момента зафиксированного роста
+            var delta0 = window.media.Position.TotalSeconds - grew0.Position;
             checks.Say("шаг=игра-1.2с delta=" + delta0.ToString("0.000", inv) + "s speedFactor=" + window.speedFactor.ToString("0.0", inv));
-            checks.Assert(delta0 >= 0.5 && delta0 <= 5.0, "видео прошло дальше за 1.2 с", "delta=" + delta0.ToString("0.000", inv) + "s");
+            checks.Assert(delta0 >= 0.5 && delta0 <= 5.0, "видео прошло дальше: окно контроля от первого роста",
+                "p0=" + p0.ToString("0.000", inv) + "s, рост=" + grew0.Position.ToString("0.000", inv)
+                + "s, конец=" + window.media.Position.TotalSeconds.ToString("0.000", inv)
+                + "s, ожидание=" + grew0.Elapsed.TotalSeconds.ToString("0.00", inv) + "s");
             checks.Assert(window.speedFactor == 1.5, "скорость 1.5 сохранена в игре", "speedFactor=" + window.speedFactor.ToString("0.0", inv));
             checks.Assert(Math.Round(window.debugPanel.ZoomSlider.Value, 1) == 2.0, "«Кадр» 2.0 сохранён в игре", "zoom=" + Math.Round(window.debugPanel.ZoomSlider.Value, 1).ToString("0.0", inv));
             checks.Assert(window.media.SpeedRatio == 1.5, "SpeedRatio=1.5 в игре", "SpeedRatio=" + window.media.SpeedRatio.ToString("0.000", inv));
