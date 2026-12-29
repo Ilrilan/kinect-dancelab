@@ -1,5 +1,5 @@
 // SensorSessionControllerTests.cs — безоконная проверка остановки сеанса сенсора (T109ze-a4,
-// specs/player/second-scene-change.md, S135): после StopAsync хост получает пустой кадр человека
+// specs/player/reference-views.md, раздел «Игра: второй вид», S135): после StopAsync хост получает пустой кадр человека
 // через тот же канал SetGhostUser, каким фича попытки кормит холсты (SensorSessionController.cs,
 // вызов при остановке). Заглушка ISensorSessionHost: живые элементы WPF (STA, StaRunner),
 // PreGameChrome без окна, SceneFeature над заглушками StubSceneHost/StubSceneView из
