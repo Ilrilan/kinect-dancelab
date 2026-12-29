@@ -30,6 +30,7 @@ namespace DanceLab.View.Tests
                 Assert.StartsWith("музыка-открыта ", diag);
                 Assert.Contains("ветка=restore", diag);
                 Assert.Contains("pendingRestore=3.500", diag);
+                Assert.Matches(@"pos=\d+\.\d{3}", diag);
                 Assert.Null(host.PendingRestoreValue); // позиция восстановлена и обнулена
             });
         }
@@ -53,6 +54,30 @@ namespace DanceLab.View.Tests
                 Assert.StartsWith("музыка-открыта ", diag);
                 Assert.Contains("ветка=hold", diag);
                 Assert.Contains("pendingRestore=нет", diag);
+                Assert.Matches(@"pos=\d+\.\d{3}", diag);
+            });
+        }
+
+        [Fact]
+        public void MediaOpened_WithApplyStepHoldAtPlay_ReportsHoldBranch()
+        {
+            var host = new StubCarrierEventsHost
+            {
+                StageValue = Stage.Play,
+                ApplyStepToCarrierReturnValue = true,
+            };
+            StaRunner.Run(() =>
+            {
+                host.SetupWpf();
+                var events = new CarrierEvents(host);
+
+                events.MediaOpened();
+
+                var diag = Assert.Single(host.DiagCalls);
+                Assert.StartsWith("музыка-открыта ", diag);
+                Assert.Contains("ветка=hold", diag);
+                Assert.Contains("pendingRestore=нет", diag);
+                Assert.Matches(@"pos=\d+\.\d{3}", diag);
             });
         }
 
@@ -71,6 +96,7 @@ namespace DanceLab.View.Tests
                 Assert.StartsWith("музыка-открыта ", diag);
                 Assert.Contains("ветка=open", diag);
                 Assert.Contains("pendingRestore=нет", diag);
+                Assert.Matches(@"pos=\d+\.\d{3}", diag);
                 Assert.DoesNotContain("HoldAtZero", host.Calls); // на ступени Play решает шаг автомата
             });
         }

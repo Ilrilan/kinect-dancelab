@@ -24,6 +24,9 @@ namespace DanceLab.View.Tests
         // возвращаемое значение HoldAtZero: управление веткой hold обработчика (T112w-d)
         public bool HoldAtZeroReturnValue;
 
+        // возвращаемое значение ApplyStepToCarrier: ветка hold на ступени Play (T112w-d2)
+        public bool ApplyStepToCarrierReturnValue;
+
         // состояние окна, которое читают и пишут обработчики
         public bool MediaOkValue;
         public bool Media2OkValue;
@@ -87,7 +90,7 @@ namespace DanceLab.View.Tests
         public void FinishPlayback() => Calls.Add("FinishPlayback");
         public void ShowSecondSceneLayers() => Calls.Add("ShowSecondSceneLayers"); // правило слоёв на окне (T109ze-a5)
         public void ApplySpeedSound() => Calls.Add("ApplySpeedSound");
-        public bool ApplyStepToCarrier() { Calls.Add("ApplyStepToCarrier"); return false; }
+        public bool ApplyStepToCarrier() { Calls.Add("ApplyStepToCarrier"); return ApplyStepToCarrierReturnValue; }
         public void ResumeOrHold(bool resume) => Calls.Add("ResumeOrHold " + resume);
         public bool HoldAtZero(bool previewScreenOpen) { Calls.Add("HoldAtZero " + previewScreenOpen); return HoldAtZeroReturnValue; }
 

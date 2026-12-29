@@ -118,9 +118,18 @@ namespace DanceLab.Player
                 await startSegment.Run();
 
                 // F4 включает игру, экраны ракурсов на паузе, «Нет» шапки, сохранение и снимок —
-                // сегмент UiGameScreensRegression (T111f8sr)
+                // сегмент UiGameScreensRegression (T111f8sr); сегмент держит диагностику рестарта
+                // включённой на всё своё время и снимает её (SW8, T112w-d2)
                 var gameScreens = new UiGameScreensRegression(this, uiRegressionChecks, inv);
-                await gameScreens.Run();
+                restartState.DiagForced = true;
+                try
+                {
+                    await gameScreens.Run();
+                }
+                finally
+                {
+                    restartState.DiagForced = false;
+                }
 
                 // поза остановки и пауза: T109le3, T110p, T109m, T109le — сегмент
                 // UiStopPosePauseRegression (T111f8sr)

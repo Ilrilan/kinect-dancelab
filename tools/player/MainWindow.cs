@@ -346,9 +346,10 @@ namespace DanceLab.Player
         }
 
         // --- Диагностика «Сначала» (T106h): только в режиме регрессии (--regress ...), в обычной
-        // игре окно ничего не печатает. Строки копятся в буфер, регрессия сливает их в свой лог. ---
-        private bool RestartDiagActive => opts.Regress != null && restartState.DiagClock.IsRunning
-            && restartState.DiagClock.Elapsed.TotalSeconds <= 2.0;
+        // игре окно ничего не печатает. Строки копятся в буфер, регрессия сливает их в свой лог.
+        // При поставленном флаге DiagForced часы не смотрятся (T112w-d2). ---
+        private bool RestartDiagActive => opts.Regress != null && (restartState.DiagForced
+            || (restartState.DiagClock.IsRunning && restartState.DiagClock.Elapsed.TotalSeconds <= 2.0));
     }
 }
 

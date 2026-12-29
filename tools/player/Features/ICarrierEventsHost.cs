@@ -1,17 +1,15 @@
 // Интерфейс ICarrierEventsHost — вынесен из Features/CarrierEvents.cs без изменения состава
 // членов (T112w-d, сценарий SW8): файл обработчиков стоял ровно на пределе 200 строк кода.
-// MainWindow реализует интерфейс явно, члены окна остаются на месте.
+// Интерфейс реализует переходник CarrierWindowHost (T111f8mw4), члены окна остаются на месте.
 using System;
-using System.Globalization;
-using System.IO;
-using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
 
 namespace DanceLab.Player
 {
     /// <summary>Поверхность окна для обработчиков событий носителей (T111f8ce1): всё, что тела
-    /// читают и пишут у окна; имена — прежние члены окна. MainWindow реализует интерфейс явно.</summary>
+    /// читают и пишут у окна; имена — прежние члены окна. Интерфейс реализует переходник
+    /// CarrierWindowHost (T111f8mw4).</summary>
     internal interface ICarrierEventsHost
     {
         // сами элементы воспроизведения и призрак второго вида

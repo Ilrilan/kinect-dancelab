@@ -30,6 +30,10 @@ namespace DanceLab.Player
         /// <summary>Номер текущего рестарта с нуля (строки диагностики: «диаг R#N»).</summary>
         public int DiagRun { get; set; }
 
+        /// <summary>Диагностику рестарта принудительно держит включённой сегмент регрессии,
+        /// он же её снимает; при поставленном флаге часы диагностики не смотрятся.</summary>
+        public bool DiagForced { get; set; }
+
         /// <summary>Строки диагностики рестарта; читает и очищает регрессия музыки.</summary>
         public List<string> DiagLines { get; } = new List<string>();
 
