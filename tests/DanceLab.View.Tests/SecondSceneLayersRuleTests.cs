@@ -48,6 +48,8 @@ namespace DanceLab.View.Tests
                 window.timer.Stop(); // конструктор запустил таймер тика: тик не должен менять входы правила (ревью T112a8-a)
                 window.duo = true; // игра вдвоём (MainWindow.Startup.cs:231)
                 window.playersCount = 2; // выбраны два игрока (MainWindow.Duo.cs:147)
+                Assert.Equal(Visibility.Collapsed, window.secondUserLeft.Visibility); // исходное состояние, на которое опирается факт (правило зовётся сменой показа, а не самим фактом)
+                Assert.Equal(Visibility.Collapsed, window.secondUserRight.Visibility);
                 window.viewsFeature.SetViewCount(2); // вторая сцена показана (S1): контроллер сам зовёт правило окна
                 Assert.Equal(Visibility.Visible, window.secondGhost.Visibility);
                 Assert.Equal(Visibility.Visible, window.secondUserLeft.Visibility); // правило вызвано сменой показа, не фактом
@@ -69,6 +71,7 @@ namespace DanceLab.View.Tests
                 window.playersCount = 2; // выбраны два игрока (MainWindow.Duo.cs:147)
                 window.viewsFeature.SetViewCount(2); // показ: сцена видна
                 window.viewsFeature.SetViewCount(1); // один ракурс: панель скрыта, показ сцены ещё прежний
+                Assert.Equal(Visibility.Visible, window.secondGhost.Visibility); // промежуточное состояние, на которое опирается следующий шаг: вторая сцена ещё показана
                 window.viewsFeature.ApplySecondViewSource(); // сворачивает вторую сцену (S136): контроллер сам зовёт правило окна
                 Assert.Equal(Visibility.Collapsed, window.secondGhost.Visibility);
                 Assert.Equal(Visibility.Collapsed, window.secondUserLeft.Visibility); // правило вызвано сменой показа, не фактом

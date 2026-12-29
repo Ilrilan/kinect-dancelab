@@ -12,7 +12,8 @@ namespace DanceLab.View.Tests
 {
     /// <summary>Факты трёх веток MediaOpened в диагностической строке (SW8): restore при
     /// восстановлении позиции, hold при удержании на нуле, open при обычном открытии;
-    /// первый аргумент канала — прежний «музыка-открыта».</summary>
+    /// первый аргумент канала — прежний «музыка-открыта». Каждый факт проверяет и вызовы
+    /// операций попытки по журналу заглушки (T112a1-c).</summary>
     public class CarrierEventsDiagTests
     {
         [Fact]
@@ -101,7 +102,7 @@ namespace DanceLab.View.Tests
                 Assert.Contains("ветка=open", diag);
                 Assert.Contains("pendingRestore=нет", diag);
                 Assert.Matches(@"pos=\d+\.\d{3}", diag);
-                Assert.DoesNotContain("HoldAtZero", attempt.Calls); // на ступени Play решает шаг автомата
+                Assert.DoesNotContain(attempt.Calls, call => call.StartsWith("HoldAtZero", StringComparison.Ordinal)); // на ступени Play решает шаг автомата
                 Assert.Contains("ApplyStepToCarrier", attempt.Calls); // на ступени Play обработчик обязан позвать шаг автомата
                 Assert.DoesNotContain(attempt.Calls, call => call.StartsWith("ResumeOrHold", StringComparison.Ordinal)); // restore-ветка не входила
             });
@@ -158,6 +159,7 @@ namespace DanceLab.View.Tests
                 Assert.Contains("pendingRestore=3.500", diag);
                 Assert.Matches(@"pos=\d+\.\d{3}", diag);
                 Assert.Null(host.PendingRestoreValue); // позиция восстановлена и обнулена
+                Assert.False(host.PendingResumeValue); // флаг возобновления сброшен (tools/player/Features/CarrierEvents.cs:58)
                 Assert.Contains("ResumeOrHold True", attempt.Calls); // причина «смена ракурса» активна: носитель пускается после восстановления
                 Assert.DoesNotContain("ResumeOrHold False", attempt.Calls);
                 Assert.DoesNotContain("ApplyStepToCarrier", attempt.Calls); // вне Play шаг автомата не зовётся
