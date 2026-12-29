@@ -132,21 +132,21 @@ namespace DanceLab.Player
                 + ", area=" + areaWidth.ToString("0.0", inv));
             if (window.viewsFeature.ViewCount == 2)
             {
-                // второй вид в парной игре (S131, T109zb): панель лежит в средней колонке
-                // поверх сцены, ширина — 45 процентов ширины средней колонки
+                // второй вид в парной игре (S131, T109zb, T109ze-a2): панель лежит в средней
+                // колонке поверх сцены, ширина — 32 процента ширины панели сцены
                 window.shell.UpdateLayout();
                 checks.Assert(window.ghostPanel.Parent == window.duoCenter && window.secondViewPanel.Visibility == Visibility.Visible,
                     "в парной игре панель второго вида в средней колонке",
                     "родитель-сцены=" + (window.ghostPanel.Parent == window.duoCenter ? "duoCenter" : "views")
                     + ", панель=" + window.secondViewPanel.Visibility);
-                var expectedPanelW = window.duoCenter.ActualWidth * 0.45;
-                checks.Assert(Math.Abs(window.secondViewPanel.Width - expectedPanelW) <= 1.0,
-                    "ширина панели второго вида — 45% ширины средней колонки",
+                var expectedPanelW = window.ghostPanel.ActualWidth * 0.32;
+                checks.Assert(window.secondViewPanel.Width > 0 && window.secondViewPanel.Width <= expectedPanelW + 1.0,
+                    "ширина панели второго вида — 32% ширины панели сцены (ужатие по высоте только уменьшает)",
                     "ширина=" + window.secondViewPanel.Width.ToString("0.0", inv)
-                    + ", ожидалась=" + expectedPanelW.ToString("0.0", inv));
+                    + ", граница=" + expectedPanelW.ToString("0.0", inv));
                 // панель второго вида поверх видео (S131, S132, T109zg): отдельный ребёнок
                 // средней колонки, по порядку наложения выше панели видео и видима; не выше
-                // трети высоты колонки, в правом нижнем углу — призраков игроков боковых
+                // двух третей высоты колонки, в правом нижнем углу — призраков игроков боковых
                 // зон не закрывает
                 checks.Assert(window.secondViewPanel.Parent == window.duoCenter
                         && window.duoCenter.Children.IndexOf(window.secondViewPanel) > window.duoCenter.Children.IndexOf(window.videoPanel)
@@ -158,12 +158,26 @@ namespace DanceLab.Player
                     + ", порядок=" + window.duoCenter.Children.IndexOf(window.secondViewPanel).ToString(inv) + ">"
                     + window.duoCenter.Children.IndexOf(window.videoPanel).ToString(inv)
                     + ", панель=" + window.secondViewPanel.Visibility);
-                checks.Assert(window.secondViewPanel.Height <= window.duoCenter.ActualHeight / 3.0 + 1.0,
-                    "панель второго вида не выше трети высоты средней колонки",
-                    "высота=" + window.secondViewPanel.Height.ToString("0.0", inv) + ", треть="
-                    + (window.duoCenter.ActualHeight / 3.0).ToString("0.0", inv));
+                // высота окна второго вида (S5, T109ze-a2): не выше двух третей duoCenter
+                // и не выше 90 процентов высоты панели сцены, допуск 1 пиксель
+                checks.Assert(window.secondViewPanel.Height <= window.duoCenter.ActualHeight * 2.0 / 3.0 + 1.0
+                        && window.secondViewPanel.Height <= window.ghostPanel.ActualHeight * 0.9 + 1.0,
+                    "панель второго вида не выше двух третей duoCenter и 90 процентов панели сцены",
+                    "высота=" + window.secondViewPanel.Height.ToString("0.0", inv)
+                    + ", ширина=" + window.secondViewPanel.Width.ToString("0.0", inv)
+                    + ", две трети=" + (window.duoCenter.ActualHeight * 2.0 / 3.0).ToString("0.0", inv));
+                // частей две, когда media2 показан (S1, T109ze-a2): высота окна сходится
+                // с шириной — части 16:9 плюс 4 пикселя рамки, допуск 1 пиксель
+                var secondParts = window.media2.Visibility == Visibility.Visible ? 2.0 : 1.0;
+                checks.Assert(Math.Abs(window.secondViewPanel.Height
+                        - (window.secondViewPanel.Width * 9.0 / 16.0 * secondParts + SecondViewLayout.FrameBorderPx)) <= 1.0,
+                    "высота окна второго вида сходится с числом частей: две при показанном media2",
+                    "высота=" + window.secondViewPanel.Height.ToString("0.0", inv)
+                    + ", ширина=" + window.secondViewPanel.Width.ToString("0.0", inv)
+                    + ", частей=" + secondParts.ToString("0", inv));
                 checks.Say("шаг=второй-вид-вдуо панель=" + window.secondViewPanel.Visibility
                     + " ширина=" + window.secondViewPanel.Width.ToString("0.0", inv)
+                    + " высота=" + window.secondViewPanel.Height.ToString("0.0", inv)
                     + " центр=" + window.duoCenter.ActualWidth.ToString("0.0", inv)
                     + " media2Ok=" + window.carrierState.Media2Ok + " второй=" + window.secondViewCorrections.ToString(inv));
             }

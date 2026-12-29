@@ -5,6 +5,7 @@
 using System;
 using System.Windows.Controls;
 using DanceLab.Capture;
+using DanceLab.Core.Canonical;
 
 namespace DanceLab.Player
 {
@@ -42,5 +43,9 @@ namespace DanceLab.Player
         PreGameChrome preGame { get; }
         GhostCanvas ghost { get; }
         SceneFeature sceneFeature { get; }
+
+        // фигура человека у призрака и второй сцены (S135, T109ze-a2): тот же канал, каким
+        // фича попытки кормит холсты (game.SetGhostUser), чтобы человек исчезал в обеих сценах
+        void SetGhostUser(CanonicalFrame? frame, double[]? deviationRad);
     }
 }

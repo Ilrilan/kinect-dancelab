@@ -230,7 +230,7 @@ namespace DanceLab.Player
                     // сенсор уже освобождён или недоступен
                 }
             });
-            host.ghost.SetUser(null, null);
+            host.SetGhostUser(null, null); // канал фичи попытки: человек уходит и из второй сцены (S135, T109ze-a2)
             host.sensorButton.Content = "Старт сенсора";
             if (!WantRunning)
             {

@@ -42,5 +42,9 @@ namespace DanceLab.Player
         void SetPreview(bool on);
         void SetSpeed(double speed);
         void HideAllOverlays();
+
+        // фигура человека у призрака и второй сцены (S135, T109ze-a2): тот же канал, каким
+        // фича попытки кормит холсты (game.SetGhostUser), чтобы человек исчезал в обеих сценах
+        void SetGhostUser(DanceLab.Core.Canonical.CanonicalFrame? frame, double[]? deviationRad);
     }
 }

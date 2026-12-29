@@ -68,11 +68,12 @@ namespace DanceLab.Player
         // --- Перенесённые члены области (ViewsFeature.cs → сюда, слово в слово, T111f8sl1) ---
         /// <summary>
         /// Ведение второго вида (specs/player/second-scene-change.md, S131, S5, T109zb, T109ze-a):
-        /// на каждом тике, когда панель видна. Размер окна — 45 процентов ширины ghostPanel,
-        /// высота части 16:9, частей две, когда media2 показан, иначе одна; окно не выше 90
-        /// процентов высоты ghostPanel, иначе ширина пропорционально уменьшается, в парной игре
-        /// не выше двух третей высоты duoCenter тем же способом (пересчитывается на каждом тике:
-        /// в парной игре панель сцены переезжает в среднюю колонку). Носитель второго вида следует
+        /// на каждом тике, когда панель видна. Размер окна считает SecondViewLayout: ширина —
+        /// 32 процента ширины ghostPanel, высота части 16:9, частей две, когда media2 показан,
+        /// иначе одна; окно не выше 90 процентов высоты ghostPanel, в парной игре не выше двух
+        /// третей высоты duoCenter, иначе ширина пропорционально уменьшается (пересчитывается
+        /// на каждом тике: в парной игре панель сцены переезжает в среднюю колонку). Нулевой
+        /// выход функции — размеры не назначаются. Носитель второго вида следует
         /// за основным: Play, Pause
         /// и SpeedRatio ставятся вместе с media (TogglePlay, FinishPlayback, StartAttempt, смена
         /// скорости), позиция — здесь: расхождение больше 0,1 секунды ставит media2 на позицию
@@ -89,35 +90,15 @@ namespace DanceLab.Player
                 return; // один ракурс: панель скрыта, носитель не ведётся (S136); режим сцены: панели сцены скрыты
             }
 
-            var w = ghostPanel.ActualWidth * 0.45;
-            var parts = media2.Visibility == Visibility.Visible ? 2.0 : 1.0; // части одна над другой (S1)
-            if (w > 0)
+            var parts = media2.Visibility == Visibility.Visible ? 2 : 1; // части одна над другой (S1)
+            var duoHeight = secondViewPanel.Parent == duoCenter ? duoCenter.ActualHeight : 0.0; // 0 вне парной игры
+            var layout = SecondViewLayout.Compute(ghostPanel.ActualWidth, ghostPanel.ActualHeight, parts, duoHeight);
+            if (layout.Width > 0)
             {
-                var heightLimit = ghostPanel.ActualHeight * 0.9; // окно не выше 90 процентов высоты панели сцены (S5)
-                if (secondViewPanel.Parent == duoCenter && duoCenter.ActualHeight > 0)
-                {
-                    // в парной игре окно второго вида не выше двух третей высоты средней колонки (S5, T109zg)
-                    var duoLimit = duoCenter.ActualHeight * 2.0 / 3.0;
-                    if (duoLimit > 0 && duoLimit < heightLimit)
-                    {
-                        heightLimit = duoLimit;
-                    }
-                }
-
-                var h = w * 9.0 / 16.0 * parts;
-                if (heightLimit > 0 && h > heightLimit)
-                {
-                    w *= heightLimit / h; // пропорциональное уменьшение: высота окна равна границе
-                }
-            }
-
-            if (!double.IsNaN(w) && !double.IsInfinity(w) && w > 0)
-            {
-                var part = w * 9.0 / 16.0; // высота одной части 16:9 (на глаз)
-                media2.Height = part;      // Auto-строки окна второго вида размеряет высота части
-                secondGhost.Height = part;
-                secondViewPanel.Width = w;
-                secondViewPanel.Height = part * parts; // части одна над другой (S5)
+                media2.Height = layout.PartHeight; // Auto-строки окна второго вида размеряет высота части
+                secondGhost.Height = layout.PartHeight;
+                secondViewPanel.Width = layout.Width;
+                secondViewPanel.Height = layout.PartHeight * parts + SecondViewLayout.FrameBorderPx; // части плюс рамка (S5)
             }
 
             UpdateSecondViewLabel();
@@ -275,7 +256,7 @@ namespace DanceLab.Player
             }
             else
             {
-                ApplySecondViewSource(); // файл второй камеры или призрак текущей записи
+                ApplySecondViewSource(); // вторая сцена всегда, сверху файл второй камеры, если он есть (S132, S133, S1)
             }
 
             ApplyVideoLayout();

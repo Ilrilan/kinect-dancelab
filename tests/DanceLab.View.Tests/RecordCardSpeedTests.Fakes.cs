@@ -37,6 +37,7 @@ namespace DanceLab.View.Tests
             public void SetPreview(bool on) { }
             public void SetSpeed(double speed) { Speed = speed; }
             public void HideAllOverlays() { }
+            public void SetGhostUser(DanceLab.Core.Canonical.CanonicalFrame? frame, double[]? deviationRad) { } // канал фичи попытки (S135)
         }
 
         /// <summary>Заглушка часов (StopwatchLike остаётся в окне).</summary>

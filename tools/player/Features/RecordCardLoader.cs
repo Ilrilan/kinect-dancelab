@@ -72,7 +72,7 @@ namespace DanceLab.Player
             fallbackClock.Restart();
             lastVideoSeconds = 0;
             Attempt.ResetForNewRecord(); // новая запись: пауза снята, меню, отметка отката и отсчёт сброшены (T111f3-lite)
-            ghost.SetUser(null, null);
+            game.SetGhostUser(null, null); // канал фичи попытки: человек уходит и из второй сцены (S135, T109ze-a2)
             ghost.ResetFrame();
             HideFinalOverlay();
             game.HideAllOverlays(); // меню паузы и экраны ракурсов закрыты (S103, S148, T109le)
@@ -177,7 +177,7 @@ namespace DanceLab.Player
         {
             // RestartFromZero подходит для свежей записи: носитель не ставит на паузу (mediaOk ещё false,
             // ветка fallback-часов), сенсор не трогает, скорер пересоздаёт заново
-            ApplySecondViewSource(); // источник второго вида новой записи: файл камеры или призрак (S132, S133)
+            ApplySecondViewSource(); // вторая сцена новой записи, сверху файл второй камеры, если он есть (S132, S133, S1)
             Media.ApplyVideoLayout();
             RestartFromZero();
             // путь музыки и сторож — после RestartFromZero (T91b): при загрузке currentMusicFile ещё

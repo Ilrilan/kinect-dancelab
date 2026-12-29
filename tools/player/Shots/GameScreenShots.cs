@@ -17,6 +17,12 @@ namespace DanceLab.Player
         /// пауза, отсчёт, карточка результатов, меню ракурса и прочие состояния на снимке.</summary>
     internal sealed class GameScreenShots
     {
+        // запись и ракурс без второго видео для снимка two-views-no-video (T109ze-a2):
+        // gMH_sBM_cAll_d22_mMH2_ch01 — единственная последовательность, у которой нет
+        // одного из девяти файлов ракурсов (c09, docs/aist-inventory.md)
+        private const string NoVideoSeq = "gMH_sBM_cAll_d22_mMH2_ch01";
+        private const string NoVideoCamera = "c09";
+
         private readonly MainWindow window;
 
         public GameScreenShots(MainWindow window)
@@ -58,8 +64,10 @@ namespace DanceLab.Player
                     CameraViewPauseForShot();
                     break;
                 case "two-views":
-                case "two-views-no-video":
                     TwoViewsForShot();
+                    break;
+                case "two-views-no-video":
+                    TwoViewsNoVideoForShot();
                     break;
                 case "countdown":
                     CountdownForShot();
@@ -114,9 +122,21 @@ namespace DanceLab.Player
         }
 
 
+        /// <summary>Запись без второго видео для снимка two-views-no-video (S133, T109ze-a2):
+        /// единственная последовательность датасета с недостающим ракурсом — у неё нет файла
+        /// c09 (docs/aist-inventory.md), ракурс второго вида ставится на c09 без записи
+        /// в хранилище, запись грузится заново; дальше как two-views: ApplySecondViewSource
+        /// сам оставляет одну вторую сцену, носитель на паузе для снимка.</summary>
+        private void TwoViewsNoVideoForShot()
+        {
+            window.viewsFeature.SecondViewCamera = NoVideoCamera;
+            window.LoadRecord(NoVideoSeq);
+            TwoViewsForShot();
+        }
+
+
         /// <summary>Два ракурса эталона на снимке (S131-S133, T109zb): панель показывается даже
-        /// без --views 2; no-video отличается записью без файла видео — второй вид
-        /// сам уходит в призрак (ApplySecondViewSource), носитель на паузе для снимка.</summary>
+        /// без --views 2; носитель на паузе для снимка.</summary>
         private void TwoViewsForShot()
         {
             window.SetViewCount(2);

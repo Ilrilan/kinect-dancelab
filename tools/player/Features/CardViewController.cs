@@ -131,7 +131,7 @@ namespace DanceLab.Player
 
             secondViewCamera = "c" + number.ToString("00", CultureInfo.InvariantCulture);
             SaveAppearance();
-            ApplySecondViewSource(); // файл второй камеры или призрак текущей записи
+            ApplySecondViewSource(); // вторая сцена всегда, сверху файл второй камеры, если он есть (S132, S133, S1)
             UpdateCardViewCamera();
         }
 

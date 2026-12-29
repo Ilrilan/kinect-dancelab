@@ -41,6 +41,7 @@ namespace DanceLab.View.Tests
             public void SetPreview(bool on) { Log.Add("SetPreview " + on); }
             public void SetSpeed(double speed) { Log.Add("SetSpeed " + speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)); }
             public void HideAllOverlays() { Log.Add("HideAllOverlays"); }
+            public void SetGhostUser(DanceLab.Core.Canonical.CanonicalFrame? frame, double[]? deviationRad) { Log.Add("SetGhostUser"); } // канал фичи попытки (S135)
         }
 
         /// <summary>Заглушка часов (StopwatchLike остаётся в окне).</summary>

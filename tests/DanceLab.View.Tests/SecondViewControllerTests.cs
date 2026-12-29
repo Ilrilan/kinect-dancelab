@@ -111,6 +111,7 @@ namespace DanceLab.View.Tests
                     controller.ApplySecondViewSource();
 
                     Assert.Equal(camera2, host.CurrentVideoFile2); // файл второй камеры найден по имени основного
+                    Assert.NotNull(host.Media2.Source); // носитель открыт
                     Assert.Equal(Visibility.Visible, host.Media2.Visibility); // сверху видео второй камеры (S1)
                     Assert.Equal(Visibility.Visible, host.SecondGhost.Visibility); // под ним вторая сцена (S1)
                 }
@@ -146,7 +147,44 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void UpdateSecondView_TwoViews_NarrowScenePanel_LimitsHeightAndShrinksWidth()
+        public void ApplySecondViewSource_TwoViews_VideoWithoutCameraFile_ShowsSecondSceneOnly()
+        {
+            StaRunner.Run(() =>
+            {
+                var dir = Path.Combine(Path.GetTempPath(), "second-view-tests-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(dir);
+                try
+                {
+                    var main = Path.Combine(dir, "mXX1_c05_video.mp4"); // видео записи есть
+                    File.WriteAllText(main, string.Empty);
+                    var (host, controller, _) = Make();
+                    host.VideoOk = true;
+                    host.CurrentVideoFile = main;
+                    controller.ViewCount = 2;
+
+                    controller.ApplySecondViewSource(); // файла второй камеры нет: FindVideo тоже молчит
+
+                    Assert.Null(host.CurrentVideoFile2);
+                    Assert.Null(host.Media2.Source); // носитель закрыт
+                    Assert.Equal(Visibility.Collapsed, host.Media2.Visibility); // свёрнут: одна вторая сцена (S1)
+                    Assert.Equal(Visibility.Visible, host.SecondGhost.Visibility);
+                }
+                finally
+                {
+                    try
+                    {
+                        Directory.Delete(dir, recursive: true);
+                    }
+                    catch (Exception)
+                    {
+                        // занятый носителем файл не роняет тесты: временный каталог останется
+                    }
+                }
+            });
+        }
+
+        [Fact]
+        public void UpdateSecondView_TwoParts_NarrowScenePanel_LimitsHeightAndShrinksWidth()
         {
             StaRunner.Run(() =>
             {
@@ -155,15 +193,17 @@ namespace DanceLab.View.Tests
                 host.SecondViewPanel.Visibility = Visibility.Visible;
                 host.Views.Visibility = Visibility.Visible;
                 host.DuoViews.Visibility = Visibility.Collapsed;
-                host.Media2.Visibility = Visibility.Collapsed; // запись без видео: одна часть
+                host.Media2.Visibility = Visibility.Visible; // файл второй камеры: частей две
                 host.GhostPanel.Measure(new Size(400, 100));
                 host.GhostPanel.Arrange(new Rect(0, 0, 400, 100)); // узкая панель сцены: ActualWidth 400, ActualHeight 100
 
                 controller.UpdateSecondView();
 
-                // без ограничения ширина 180, высота части 101,25 выше границы 90 процентов
-                // панели сцены (90): ширина ужата до 160, высота части и окна равна границе (S5)
-                Assert.Equal(160.0, host.SecondViewPanel.Width, 3);
+                // без ограничения ширина 128 (32 процента панели), две части 16:9 с рамкой
+                // дают окно 148 выше границы 90 процентов панели сцены (90): ширина ужата
+                // до 76,444, высота части 43 и окна ровно на границе (S5, T109ze-a2)
+                Assert.Equal(76.444, host.SecondViewPanel.Width, 3);
+                Assert.Equal(43.0, host.Media2.Height, 3); // Auto-строки окна размеряет высота части
                 Assert.Equal(90.0, host.SecondViewPanel.Height, 3);
             });
         }

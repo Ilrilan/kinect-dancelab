@@ -1,0 +1,72 @@
+// Features/SecondViewLayout.cs — чистая функция размеров окна второго вида (T109ze-a2):
+// без элементов WPF, окно и тесты считают по ней одни и те же числа. Правило
+// (specs/player/second-scene-change.md, S5, правка приёмки 29.12.2026): ширина окна —
+// 32 процента ширины панели сцены, высота части 16:9, высота окна = части × высота
+// части + 4 пикселя рамки; окно не выше 90 процентов высоты панели сцены и в парной
+// игре не выше двух третей высоты средней колонки, иначе ширина пропорционально
+// уменьшается. Панели и носители ведёт SecondViewController.UpdateSecondView.
+namespace DanceLab.Player
+{
+    /// <summary>Размеры окна второго вида (S1, S5, T109ze-a2): входы — ширина и высота
+    /// панели сцены, число показанных частей (1 или 2), высота средней колонки (0 вне
+    /// парной игры); выходы — ширина окна и высота одной части.</summary>
+    internal static class SecondViewLayout
+    {
+        /// <summary>Рамка окна второго вида: 4 пикселя поверх частей (BorderThickness 2
+        /// вокруг содержимого), входят в высоту окна и в сравнение с границей высоты.</summary>
+        internal const double FrameBorderPx = 4.0;
+
+        /// <summary>Ширина окна и высота одной части (S5, T109ze-a2). Ширина панели 0 или
+        /// не число — выход нули. Часть 16:9; если высота окна (части × высота части плюс
+        /// рамка) больше 90 процентов высоты панели сцены (панель выше 0) или больше двух
+        /// третей средней колонки в парной игре (колонка выше 0, даже если высота панели
+        /// сцены 0), ширина пропорционально уменьшается: рамка постоянна, содержимое
+        /// прижимается точно к границе.</summary>
+        internal static (double Width, double PartHeight) Compute(
+            double panelWidth, double panelHeight, int parts, double duoCenterHeight)
+        {
+            if (!Positive(panelWidth))
+            {
+                return (0, 0); // панели нет или ширина не число: размеры не назначаем
+            }
+
+            var width = panelWidth * 0.32; // ширина окна — 32 процента ширины панели сцены (S5)
+            var heightLimit = double.PositiveInfinity;
+            if (panelHeight > 0)
+            {
+                heightLimit = panelHeight * 0.9; // окно не выше 90 процентов высоты панели сцены (S5)
+            }
+
+            if (duoCenterHeight > 0)
+            {
+                // в парной игре окно не выше двух третей высоты средней колонки (S5, T109zg),
+                // работает и когда высота панели сцены ещё не известна
+                var duoLimit = duoCenterHeight * 2.0 / 3.0;
+                if (duoLimit < heightLimit)
+                {
+                    heightLimit = duoLimit;
+                }
+            }
+
+            var part = width * 9.0 / 16.0; // высота части 16:9
+            var content = parts * part; // части одна над другой (S1)
+            if (content + FrameBorderPx > heightLimit)
+            {
+                width *= (heightLimit - FrameBorderPx) / content; // рамка не тянется: высота окна равна границе
+                part = width * 9.0 / 16.0;
+            }
+
+            if (!Positive(width) || !Positive(part))
+            {
+                return (0, 0); // граница ниже рамки: окна нет
+            }
+
+            return (width, part);
+        }
+
+        private static bool Positive(double value)
+        {
+            return !double.IsNaN(value) && !double.IsInfinity(value) && value > 0;
+        }
+    }
+}

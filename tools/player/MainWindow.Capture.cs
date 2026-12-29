@@ -281,6 +281,7 @@ namespace DanceLab.Player
         int ISensorSessionHost.StopRecorder() => StopRecorder();
         PreGameChrome ISensorSessionHost.preGame => preGame;
         GhostCanvas ISensorSessionHost.ghost => ghost;
+        void ISensorSessionHost.SetGhostUser(CanonicalFrame? frame, double[]? deviationRad) => game.SetGhostUser(frame, deviationRad); // обе сцены (S135, T109ze-a2)
         SceneFeature ISensorSessionHost.sceneFeature => sceneFeature;
         PlayerSession? ISessionRecorderHost.session => session;
         string ISessionRecorderHost.Seq => opts.Seq;

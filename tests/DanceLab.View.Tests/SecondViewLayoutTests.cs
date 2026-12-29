@@ -1,0 +1,64 @@
+// SecondViewLayoutTests.cs — чистая функция размеров окна второго вида (T109ze-a2):
+// числа правила S5 без окна и без STA. Базовый размер при одной и двух частях, ужатие
+// по высоте панели сцены, граница парной игры при нулевой панели сцены, нули на
+// плохом входе. Окно не создаётся, носители не создаются.
+using DanceLab.Player;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    public class SecondViewLayoutTests
+    {
+        [Fact]
+        public void Panel800x600_TwoParts_Width256_Part144_Window292()
+        {
+            var layout = SecondViewLayout.Compute(800, 600, 2, 0);
+
+            Assert.Equal(256.0, layout.Width, 3); // 32 процента ширины панели сцены (S5)
+            Assert.Equal(144.0, layout.PartHeight, 3); // часть 16:9
+            Assert.Equal(292.0, layout.PartHeight * 2 + SecondViewLayout.FrameBorderPx, 3); // окно из двух частей с рамкой (S1)
+        }
+
+        [Fact]
+        public void Panel800x600_OnePart_Window148()
+        {
+            var layout = SecondViewLayout.Compute(800, 600, 1, 0);
+
+            Assert.Equal(256.0, layout.Width, 3);
+            Assert.Equal(144.0, layout.PartHeight, 3);
+            Assert.Equal(148.0, layout.PartHeight + SecondViewLayout.FrameBorderPx, 3); // окно из одной части с рамкой
+        }
+
+        [Fact]
+        public void Panel400x150_TwoParts_WindowNotAbove135_WidthShrinks()
+        {
+            var layout = SecondViewLayout.Compute(400, 150, 2, 0);
+
+            var window = layout.PartHeight * 2 + SecondViewLayout.FrameBorderPx;
+            Assert.True(layout.Width < 128.0, "ширина не ужалась: " + layout.Width); // граница 90 процентов панели (135) ужает 128
+            Assert.True(window <= 135.0, "окно выше 135: " + window); // окно не выше 90 процентов высоты панели сцены (S5)
+        }
+
+        [Fact]
+        public void Duo_Panel600x0_Center300_WidthPositive_WindowNotAbove200()
+        {
+            var layout = SecondViewLayout.Compute(600, 0, 2, 300);
+
+            var window = layout.PartHeight * 2 + SecondViewLayout.FrameBorderPx;
+            Assert.True(layout.Width > 0, "ширина нулевая при нуле высоты панели сцены"); // правило duo работает и без высоты панели (S5)
+            Assert.True(window <= 200.0, "окно выше 200: " + window); // не выше двух третей средней колонки (S5, T109zg)
+        }
+
+        [Fact]
+        public void PanelWidth_ZeroOrNaN_AllOutputsZero()
+        {
+            var zero = SecondViewLayout.Compute(0, 600, 2, 0);
+            var notNumber = SecondViewLayout.Compute(double.NaN, 600, 2, 0);
+
+            Assert.Equal(0.0, zero.Width, 3); // панели нет: размеры не назначаем
+            Assert.Equal(0.0, zero.PartHeight, 3);
+            Assert.Equal(0.0, notNumber.Width, 3); // ширина не число: то же правило
+            Assert.Equal(0.0, notNumber.PartHeight, 3);
+        }
+    }
+}

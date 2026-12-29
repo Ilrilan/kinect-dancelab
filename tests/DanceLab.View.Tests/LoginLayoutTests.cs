@@ -196,5 +196,28 @@ namespace DanceLab.View.Tests
             Assert.True(zoneLeft, "у зоны слева выключен UserAtReferenceRoot");
             Assert.True(zoneRight, "у зоны справа выключен UserAtReferenceRoot");
         }
+
+        /// <summary>Окно второго вида из двух частей (S1, T109ze-a2): media2 в строке 0,
+        /// secondGhost в строке 1, общий родитель — рамка собирается в конструкторе окна
+        /// (без Show, как в факте о переключателе S123).</summary>
+        [Fact]
+        public void SecondViewParts_Media2Row0_SecondGhostRow1_SameParent()
+        {
+            object? mediaParent = null, ghostParent = null;
+            int mediaRow = -1, ghostRow = -1;
+            StaRunner.Run(() =>
+            {
+                var window = new MainWindow(new Options()); // без Show: раскладка второго вида собирается в конструкторе
+                mediaParent = window.media2.Parent;
+                ghostParent = window.secondGhost.Parent;
+                mediaRow = Grid.GetRow(window.media2);
+                ghostRow = Grid.GetRow(window.secondGhost);
+            });
+
+            Assert.Equal(0, mediaRow); // сверху видео второй камеры
+            Assert.Equal(1, ghostRow); // под ним вторая сцена с призраком и человеком
+            Assert.NotNull(mediaParent);
+            Assert.Same(mediaParent, ghostParent); // общий родитель: рамка из двух Auto-строк
+        }
     }
 }
