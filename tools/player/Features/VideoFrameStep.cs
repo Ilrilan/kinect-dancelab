@@ -21,18 +21,18 @@ namespace DanceLab.Player
         private readonly FrameFollower follower;
         private readonly CarrierState carrierState;
         private readonly Func<string?> currentCameraProvider;
-        private readonly Func<double> sliderZoomProvider;
+        private readonly Func<double> zoomProvider;
 
         /// <summary>Конструктор запоминает переданное (шаблон выноса, п. 2).</summary>
         internal VideoFrameStep(IAttemptView game, MediaElement media, FrameFollower follower,
-            CarrierState carrierState, Func<string?> currentCameraProvider, Func<double> sliderZoomProvider)
+            CarrierState carrierState, Func<string?> currentCameraProvider, Func<double> zoomProvider)
         {
             this.game = game;
             this.media = media;
             this.follower = follower;
             this.carrierState = carrierState;
             this.currentCameraProvider = currentCameraProvider;
-            this.sliderZoomProvider = sliderZoomProvider;
+            this.zoomProvider = zoomProvider;
         }
 
         // --- члены прежнего окружения фичи, чтение через переданные поверхности ---
@@ -46,24 +46,24 @@ namespace DanceLab.Player
         /// сглаживание 0.2, окно ±0.7 с, fallback 1.6) — в DanceLab.View.FrameFollower; окно только
         /// проверяет готовность видео, кормит числами и применяет итог к трансформам. Возвращает
         /// итоговый зум, панораму и рамку танцора (тур S34 пишет их в tour.tsv); видео не готово —
-        /// зум слайдера, нули и невалидная рамка.
+        /// значение кадра фичи, нули и невалидная рамка.
         /// </summary>
         internal (double Zoom, double PanX, double PanY, ScreenBox Box) Step(double t)
         {
-            var sliderZoom = Math.Max(1.0, Math.Min(3.0, Math.Round(sliderZoomProvider(), 1)));
+            var zoom = Math.Max(1.0, Math.Min(3.0, Math.Round(zoomProvider(), 1)));
             var winH = game.VideoPanelHeight;
             if (!videoOk || !mediaOk || media.NaturalVideoWidth <= 0 ||
                     media.ActualWidth < 10 || media.ActualHeight < 10 || winH < 10)
             {
-                follower.Reset(sliderZoom);
+                follower.Reset(zoom);
                 game.SetVideoPan(0, 0);
-                game.SetGhostFrame(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, sliderZoom);
-                return (sliderZoom, 0, 0, default(ScreenBox));
+                game.SetGhostFrame(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, zoom);
+                return (zoom, 0, 0, default(ScreenBox));
             }
 
             var frame = follower.Update(t, currentCamera,
                 media.ActualWidth, winH,
-                media.NaturalVideoWidth, media.NaturalVideoHeight, sliderZoom);
+                media.NaturalVideoWidth, media.NaturalVideoHeight, zoom);
             game.SetVideoZoom(frame.Zoom);
             game.SetVideoPan(frame.PanX, frame.PanY);
 
@@ -81,7 +81,7 @@ namespace DanceLab.Player
             game.SetGhostFrame(frame.Box.IsValid, frame.Box.Top * ky, frame.Box.Bottom * ky,
                     frame.Box.Left * kx, frame.Box.Right * kx, frame.Box.FeetY * ky, rootX,
                     frame.Box.CurTop * ky, frame.Box.CurBottom * ky, frame.Box.CurFeetY * ky,
-                    frame.Box.CurLeft * kx, frame.Box.CurRight * kx, sliderZoom);
+                    frame.Box.CurLeft * kx, frame.Box.CurRight * kx, zoom);
             return frame;
         }
     }

@@ -3,6 +3,8 @@
 // (specs/player/values-owner-change.md, сценарии S2, S3, S5). Окно создаётся без показа,
 // как в MainWindowModeViewTests.
 
+using System.Linq;
+using System.Windows.Controls;
 using DanceLab.Player;
 using Xunit;
 
@@ -43,6 +45,22 @@ namespace DanceLab.View.Tests
             {
                 var window = new MainWindow(new Options());
                 window.debugPanel.ZoomSlider.Value = 2.5; // вход ползка отладочной панели
+                Assert.Equal(2.5, window.viewsFeature.ZoomValue);
+                Assert.Equal("x2.5 × авто", window.debugPanel.ZoomValue.Text);
+            });
+        }
+
+        [Fact]
+        public void GameZoomSliderInput_ReachesFeatureAndDebugLabel()
+        {
+            StaRunner.Run(() =>
+            {
+                var window = new MainWindow(new Options());
+                // вход игрового ползка кадра: смена ползунка рукой в ZoomControl поднимает
+                // ZoomSelected игрового вида, окно подаёт его той же пересылкой, что ползок
+                // отладочной панели (WindowViewParts; specs/player/values-owner-change.md, S4)
+                var slider = Assert.Single(LayoutFitsScreen.Descendants(window.game.Bottom).OfType<Slider>());
+                slider.Value = 2.5;
                 Assert.Equal(2.5, window.viewsFeature.ZoomValue);
                 Assert.Equal("x2.5 × авто", window.debugPanel.ZoomValue.Text);
             });

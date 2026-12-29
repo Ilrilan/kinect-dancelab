@@ -51,7 +51,7 @@ namespace DanceLab.Player
         internal void SwitchAngle(string cam) => viewsFeature.SwitchAngle(cam); // internal: Regression/CatalogRingCardsRegression, CatalogRunsRegression, CatalogUi (К16-cat2)
         internal bool AngleAvailable(string cam) => viewsFeature.AngleAvailable(cam); // internal: WindowFlowActions (T111f8in3)
         private void PickCardView(int number) => viewsFeature.PickCardView(number);
-        internal void OnZoomChanged(double value) => viewsFeature.OnZoomChanged(value); // вход обоих ползков кадра и стартовое значение, WindowChromeSetup и WindowViewParts (T111f12d) // internal: WindowChromeSetup (T111f8mw3)
+        internal void OnZoomChanged(double value) => viewsFeature.OnZoomChanged(value); // вход обоих ползков кадра и стартовое значение, WindowChromeSetup и WindowViewParts (T111f12d)
         internal void UpdateCardViewCamera() => viewsFeature.UpdateCardViewCamera(); // internal: InputWindowHost (T111f8in4)
         internal string AngleButtonLabel(string cam) => viewsFeature.AngleButtonLabel(cam); // internal: InputWindowHost (T111f8in4)
         internal void VoiceViewAngle(int number) => viewsFeature.VoiceViewAngle(number); // internal: MainWindow.Flow.Record.cs (T111f11b)

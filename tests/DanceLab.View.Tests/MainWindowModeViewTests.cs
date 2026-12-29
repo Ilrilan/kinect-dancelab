@@ -155,7 +155,7 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void RefreshModeForms_RoundsZoomAndWritesStatus()
+        public void RefreshModeForms_ShowsZoomValueAndWritesStatus()
         {
             StaRunner.Run(() =>
             {
