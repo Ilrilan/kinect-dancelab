@@ -31,8 +31,8 @@ namespace DanceLab.View.Tests
     internal sealed class CountingSceneActions : ISceneActions
     {
         public int ClearRawFloorCalls;
-        private readonly SceneFeature inner;
-        public CountingSceneActions(SceneFeature inner) { this.inner = inner; }
+        private readonly ISceneActions inner;
+        public CountingSceneActions(ISceneActions inner) { this.inner = inner; }
         public void ClearRawFloor() { ClearRawFloorCalls++; inner.ClearRawFloor(); }
         public void CollectFloorSample(ReconstructedPose pose, long deviceTimeUs) => inner.CollectFloorSample(pose, deviceTimeUs);
         public string FloorHudLine(CultureInfo inv) => inner.FloorHudLine(inv);
@@ -67,7 +67,7 @@ namespace DanceLab.View.Tests
             var view = new StubSceneView();
             view.SetupWpf();
             SceneValue = new SceneFeature(new StubSceneHost(), view);
-            SceneActionsValue = new CountingSceneActions(SceneValue);
+            SceneActionsValue = new CountingSceneActions((ISceneActions)SceneValue);
         }
 
         public ComboBox modeBox => ModeBoxValue;
@@ -163,9 +163,15 @@ namespace DanceLab.View.Tests
                     return c.StartAsync(h);
                 }, (c, host) =>
                 {
-                    var call = Assert.Single(host.SensorIndicatorCalls);
-                    Assert.True(call);
-                    host.session?.Dispose(); // источник записи останавливается: перекачка не переживёт тест
+                    try
+                    {
+                        var call = Assert.Single(host.SensorIndicatorCalls);
+                        Assert.True(call);
+                    }
+                    finally
+                    {
+                        host.session?.Dispose(); // источник записи останавливается: перекачка не переживёт тест
+                    }
                 });
             }
             finally

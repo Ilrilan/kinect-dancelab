@@ -61,7 +61,8 @@ namespace DanceLab.Player
     }
 
     /// <summary>Узкая поверхность фичи сцены для чужих фич (правило 9 шаблона выноса,
-    /// T111f5b3-2): сэмплы пола и строка HUD пола. Реализует SceneFeature явно; зовёт попытка.</summary>
+    /// T111f5b3-2): сэмплы пола, строка HUD пола и сброс сырого пола. Реализует SceneFeature
+    /// явно; сэмплы и строку HUD зовёт попытка, сброс сырого пола — контроллер сеанса сенсора.</summary>
     internal interface ISceneActions
     {
         /// <summary>Сэмпл высоты пола по лодыжкам кадра (S15, T17).</summary>
@@ -105,7 +106,8 @@ namespace DanceLab.Player
         internal double FloorYm => floor.FloorYm;
 
         /// <summary>Сенсор остановлен: сырого пола от трекера нет, пол снова от лодыжек или
-        /// «оцениваю». Зовёт окно (StopAsync, StopNow); тело прежних двух блокировок окна.</summary>
+        /// «оцениваю». Зовёт окно (StopNow) и контроллер сеанса сенсора (StopAsync, через явный
+        /// переходник интерфейса ниже); тело прежних двух блокировок окна.</summary>
         internal void ClearRawFloor()
         {
             floor.ClearRawFloor();
