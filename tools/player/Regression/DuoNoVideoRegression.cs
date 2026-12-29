@@ -17,6 +17,7 @@ using System.Windows.Input;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
+using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
@@ -72,6 +73,14 @@ namespace DanceLab.Player
                 "duoViews=" + window.duoScreen.DuoViews.Visibility
                 + ", зоны=" + window.duoScreen.LeftZone.Visibility + "/" + window.duoScreen.RightZone.Visibility
                 + ", центр=" + window.ghostPanel.Visibility + "/" + window.videoPanel.Visibility);
+            // два ракурса к начатой попытке (T109ze-a8, S133): тем же членом окна, что голос
+            // «два ракурса» на паузе в наборе ui, — SetViewsCount; у записи без видео файла
+            // второй камеры нет: вторая сцена одна (media2 закрыт), прежнее число возвращается
+            // после блока
+            var duoViewsBefore = window.viewsFeature.ViewCount;
+            window.SetViewsCount(2);
+            await Task.Delay(300); // тик попытки кормит слои игроков второй сцены (S6, T109ze-b)
+            window.shell.UpdateLayout();
             if (window.viewsFeature.ViewCount == 2)
             {
                 // второй вид у записи без видео (S133, T109zb): второй призрак под углом
@@ -105,7 +114,39 @@ namespace DanceLab.Player
                     "после старта попытки оба слоя игроков получили кадры",
                     "левый=" + (window.secondUserLeft.UserBounds() != null).ToString(inv)
                     + ", правый=" + (window.secondUserRight.UserBounds() != null).ToString(inv));
+                // окно второго вида из одной части (S133): media2 закрыт, высота сходится с
+                // шириной — часть 16:9 ширины содержимого (ширина минус рамка) плюс рамка,
+                // допуск 1 пиксель; предел высоты (S5, T109ze-a2): не выше двух третей duoCenter
+                window.shell.UpdateLayout();
+                checks.Assert(Math.Abs(window.secondViewPanel.Height
+                            - ((window.secondViewPanel.Width - SecondViewLayout.FrameBorderPx) * 9.0 / 16.0
+                                + SecondViewLayout.FrameBorderPx)) <= 1.0,
+                    "у записи без видео окно второго вида из одной части",
+                    "высота=" + window.secondViewPanel.Height.ToString("0.0", inv)
+                    + ", ширина=" + window.secondViewPanel.Width.ToString("0.0", inv));
+                checks.Assert(window.secondViewPanel.Height <= window.duoCenter.ActualHeight * 2.0 / 3.0 + 1.0,
+                    "панель второго вида не выше двух третей duoCenter (без видео)",
+                    "высота=" + window.secondViewPanel.Height.ToString("0.0", inv)
+                    + ", две трети=" + (window.duoCenter.ActualHeight * 2.0 / 3.0).ToString("0.0", inv));
+                checks.Say("шаг=второй-вид-вдуо панель=" + window.secondViewPanel.Visibility
+                    + " ширина=" + window.secondViewPanel.Width.ToString("0.0", inv)
+                    + " высота=" + window.secondViewPanel.Height.ToString("0.0", inv)
+                    + " центр=" + window.duoCenter.ActualWidth.ToString("0.0", inv)
+                    + " media2=" + window.media2.Visibility
+                    + " слои=" + (window.secondUserLeft.UserBounds() != null).ToString(inv) + "/"
+                    + (window.secondUserRight.UserBounds() != null).ToString(inv));
             }
+            // восстановление прежнего числа ракурсов по образцу набора ui (S136): член окна
+            // SetViewsCount и демонстрационный файл настройки возвращены к одному ракурсу —
+            // исходное состояние следующих проверок сегмента и регрессий (T109ze-a8)
+            if (duoViewsBefore == 1)
+            {
+                window.SetViewsCount(1);
+                await Task.Delay(300);
+            }
+            checks.Assert(window.viewsFeature.ViewCount == duoViewsBefore, "число видов возвращено к исходному",
+                "viewCount=" + window.viewsFeature.ViewCount.ToString(inv) + ", было=" + duoViewsBefore.ToString(inv));
+            AppearanceStore.Save(window.settingsState.AppearancePath, new AppearanceSettings(1, window.viewsFeature.SecondViewCamera));
             checks.Assert(window.game.ZoneScoreLine(0).Contains("Аня")
                         && window.game.ZoneScoreLine(1).Contains("Гость"),
                 "метки зон называют игроков", "left=" + window.game.ZoneScoreLine(0)

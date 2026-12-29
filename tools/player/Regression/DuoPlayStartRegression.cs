@@ -16,6 +16,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
+using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
@@ -130,6 +131,16 @@ namespace DanceLab.Player
                 "left=" + leftWidth.ToString("0.0", inv) + ", center=" + centerWidth.ToString("0.0", inv)
                 + ", right=" + rightWidth.ToString("0.0", inv)
                 + ", area=" + areaWidth.ToString("0.0", inv));
+            // два ракурса к начатой попытке (T109ze-a8, S131): тем же членом окна, что голос
+            // «два ракурса» на паузе в наборе ui, — SetViewsCount ставит число и сразу
+            // сохраняет демонстрационный файл настройки; прежнее число возвращается после блока
+            var duoViewsBefore = window.viewsFeature.ViewCount;
+            window.SetViewsCount(2);
+            var duoMedia2 = await MainWindow.WaitFor(() => window.carrierState.Media2Ok || window.media2.Visibility == Visibility.Collapsed, TimeSpan.FromSeconds(15));
+            await Task.Delay(300); // тик попытки кормит слои игроков второй сцены (S6, T109ze-b)
+            window.shell.UpdateLayout();
+            checks.Say("шаг=два-ракурса-вдуо было=" + duoViewsBefore.ToString(inv) + " media2Ok=" + window.carrierState.Media2Ok
+                + " media2=" + window.media2.Visibility + " открылся=" + duoMedia2.ToString(inv));
             if (window.viewsFeature.ViewCount == 2)
             {
                 // второй вид в парной игре (S131, T109zb, T109ze-a2): панель лежит в средней
@@ -209,6 +220,17 @@ namespace DanceLab.Player
                     + (window.secondUserRight.UserBounds() != null).ToString(inv)
                     + " media2Ok=" + window.carrierState.Media2Ok + " второй=" + window.secondViewCorrections.ToString(inv));
             }
+            // восстановление прежнего числа ракурсов по образцу набора ui (S136): член окна
+            // SetViewsCount и демонстрационный файл настройки возвращены к одному ракурсу —
+            // исходное состояние следующих сегментов и регрессий (T109ze-a8)
+            if (duoViewsBefore == 1)
+            {
+                window.SetViewsCount(1);
+                await Task.Delay(300);
+            }
+            checks.Assert(window.viewsFeature.ViewCount == duoViewsBefore, "число видов возвращено к исходному",
+                "viewCount=" + window.viewsFeature.ViewCount.ToString(inv) + ", было=" + duoViewsBefore.ToString(inv));
+            AppearanceStore.Save(window.settingsState.AppearancePath, new AppearanceSettings(1, window.viewsFeature.SecondViewCamera));
             var leftPct = Math.Round((window.duoPlayers[0].LastScore?.Running01 ?? 0) * 100);
             var rightPct = Math.Round((window.duoPlayers[1].LastScore?.Running01 ?? 0) * 100);
             checks.Assert(window.game.ZoneScoreLine(0).Contains("Аня")
