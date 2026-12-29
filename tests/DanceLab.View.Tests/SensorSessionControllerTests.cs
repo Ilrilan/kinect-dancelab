@@ -8,6 +8,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -79,7 +80,8 @@ namespace DanceLab.View.Tests
         /// <summary>Сущность с заглушкой хоста создаётся и вызывается в одном STA-потоке
         /// (владение WPF). Контекст синхронизации диспетчера, как у UI-потока окна:
         /// продолжения await StopAsync возвращаются на STA-поток; очередь диспетчера качаем
-        /// вручную, пока задача не завершится.</summary>
+        /// вручную с границей 10 секунд: дольше задача не завершится и тест отказывает,
+        /// а не зависает (ревью T109ze-a4).</summary>
         private static void Run(Action<SensorSessionController, StubSensorSessionHost> body)
         {
             StaRunner.Run(() =>
@@ -89,12 +91,15 @@ namespace DanceLab.View.Tests
                 var controller = new SensorSessionController();
                 SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
                 var task = controller.StopAsync(host); // сессии нет: сброс состояния и пустой кадр человека
-                while (!task.IsCompleted)
+                var stopwatch = Stopwatch.StartNew();
+                while (!task.IsCompleted && stopwatch.Elapsed < TimeSpan.FromSeconds(10))
                 {
                     Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.Background, new Action(() => { }));
                     Thread.Sleep(1);
                 }
 
+                Assert.True(task.IsCompleted,
+                    "StopAsync не завершилась за 10 секунд: продолжение не вернулось на диспетчер STA-потока"); // граница ожидания: отказ с сообщением, а не зависание
                 task.GetAwaiter().GetResult(); // исключение задачи пробрасывается в тест
                 body(controller, host);
             });

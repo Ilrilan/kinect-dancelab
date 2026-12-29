@@ -104,8 +104,9 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Кадра игрока одной стороны нет (S6, T109ze-b2): у ушедшего игрока зона и
-        /// слой пусты, у оставшегося зона и слой с кадром (ветка «кадра игрока нет»
-        /// DuoZoneRenderer.UpdateZoneSide).</summary>
+        /// слой очищены, у оставшегося зона и слой с кадром (ветка «кадра игрока нет»
+        /// DuoZoneRenderer.UpdateZoneSide). Сначала тик с кадрами обоих игроков, затем кадр
+        /// слева убран: без очистки левые холсты остались бы с предыдущего тика.</summary>
         [Fact]
         public void PlayerLost_ClearsHisZoneAndLayer_KeepsOther()
         {
@@ -114,11 +115,18 @@ namespace DanceLab.View.Tests
                 var h = new ZoneHarness();
                 h.Track = Track();
                 h.ArrangeCanvases();
-                h.RightPlayer.LastFrame = Frame(1.0); // слева кадра нет: игрок пропал, справа на месте
+                h.LeftPlayer.LastFrame = Frame(1.0);
+                h.RightPlayer.LastFrame = Frame(1.0);
 
                 h.Create().Update(2.0);
+                Assert.NotNull(h.ZoneGhostLeft.UserBounds());    // до потери оба игрока накормлены
+                Assert.NotNull(h.SecondUserLeft.UserBounds());
 
-                Assert.Null(h.ZoneGhostLeft.UserBounds());     // ушедший: зона и слой пусты
+                h.LeftPlayer.LastFrame = null; // слева кадра нет: игрок пропал, справа на месте
+
+                h.Create().Update(3.0);
+
+                Assert.Null(h.ZoneGhostLeft.UserBounds());     // ушедший: зона и слой очищены
                 Assert.Null(h.SecondUserLeft.UserBounds());
                 Assert.NotNull(h.ZoneGhostRight.UserBounds()); // оставшийся: зона и слой с кадром
                 Assert.NotNull(h.SecondUserRight.UserBounds());
@@ -162,7 +170,10 @@ namespace DanceLab.View.Tests
                 window.duoScreen.ZoneGhostRight.SetUser(f, null);
                 window.secondUserLeft.SetUser(f, null);
                 window.secondUserRight.SetUser(f, null);
+                Assert.NotNull(window.duoScreen.ZoneGhostLeft.UserBounds());  // до выключения все четыре холста не пусты
+                Assert.NotNull(window.duoScreen.ZoneGhostRight.UserBounds());
                 Assert.NotNull(window.secondUserLeft.UserBounds());
+                Assert.NotNull(window.secondUserRight.UserBounds());
 
                 window.OnTick(); // DuoAttemptOn ложь: ветка соло зовёт clearZoneGhostLeft/Right окна
 

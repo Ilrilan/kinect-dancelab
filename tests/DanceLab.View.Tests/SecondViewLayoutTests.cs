@@ -1,7 +1,7 @@
 // SecondViewLayoutTests.cs — чистая функция размеров окна второго вида (T109ze-a2):
 // числа правила S5 без окна и без STA. Базовый размер при одной и двух частях, ужатие
 // по высоте панели сцены, граница парной игры при нулевой панели сцены, нули на
-// плохом входе. Окно не создаётся, носители не создаются.
+// плохом входе и при пределе высоты ниже рамки. Окно не создаётся, носители не создаются.
 using DanceLab.Player;
 using Xunit;
 
@@ -59,6 +59,23 @@ namespace DanceLab.View.Tests
             Assert.Equal(0.0, zero.PartHeight, 3);
             Assert.Equal(0.0, notNumber.Width, 3); // ширина не число: то же правило
             Assert.Equal(0.0, notNumber.PartHeight, 3);
+        }
+
+        /// <summary>Предел высоты ниже рамки 4 пикселя (T109ze-a6, SecondViewLayout.cs:56-64):
+        /// обратная формула от предела даёт неположительную часть, выход нули. Два источника
+        /// предела: 90 процентов положительной высоты панели сцены (панель высотой 3 пикселя
+        /// даёт предел 2,7) и две трети средней колонки парной игры (duoCenter 3 пикселя
+        /// дают предел 2).</summary>
+        [Fact]
+        public void HeightLimit_BelowFrame_AllOutputsZero()
+        {
+            var panel = SecondViewLayout.Compute(800, 3, 2, 0); // предел 0,9 высоты панели: 2,7 ниже рамки 4
+            var duo = SecondViewLayout.Compute(800, 0, 2, 3); // предел две трети duoCenter: 2 ниже рамки 4
+
+            Assert.Equal(0.0, panel.Width, 3); // граница ниже рамки: окна нет
+            Assert.Equal(0.0, panel.PartHeight, 3);
+            Assert.Equal(0.0, duo.Width, 3); // тот же выход при пределе парной игры
+            Assert.Equal(0.0, duo.PartHeight, 3);
         }
     }
 }
