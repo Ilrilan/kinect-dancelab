@@ -76,12 +76,15 @@ namespace DanceLab.Player
             return !double.IsNaN(value) && !double.IsInfinity(value) && value > 0;
         }
 
-        /// <summary>Видимость слоёв игроков второй сцены (S137, T109ze-a7): парная игра
-        /// идёт — слои видимы, иначе скрыты (пустой GhostCanvas закрашивает холст и прячет
-        /// призрак эталона). Решение одно, зовёт его ShowSecondSceneLayers.</summary>
-        internal static bool UserLayersVisible(bool duoAttemptOn)
+        /// <summary>Видимость слоёв игроков второй сцены (S137, T109ze-a7, T112a8-a): слои
+        /// видимы, только когда вторая сцена показана и идёт парная игра, иначе скрыты —
+        /// правило окна ShowSecondSceneLayers (tools/player/MainWindow.Startup.cs): пустой
+        /// GhostCanvas закрашивает холст и прячет призрак эталона, а над свёрнутой сценой
+        /// слоёв не остаётся. Решение одно, зовут правило тик второй сцены, отказ файла
+        /// второй камеры и контроллер второго вида после смены показа.</summary>
+        internal static bool UserLayersVisible(bool secondSceneShown, bool duoAttemptOn)
         {
-            return duoAttemptOn;
+            return secondSceneShown && duoAttemptOn;
         }
     }
 }

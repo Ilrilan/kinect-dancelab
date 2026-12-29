@@ -164,8 +164,8 @@ namespace DanceLab.Player
 
         /// <summary>Правило показа второй сцены (призрак эталона и слои игроков, S137,
         /// T109ze-b2, T109ze-a7): угол второй камеры получают все три холста, видимость —
-        /// только призрак эталона; слои игроков при показе свёрнуты, их показывает только
-        /// правило окна ShowSecondSceneLayers, при сворачивании скрыты все три холста (S136).</summary>
+        /// только призрак эталона; после смены показа второй сцены контроллер зовёт правило
+        /// окна ShowSecondSceneLayers через свой хост, видимость слоёв игроков сам не пишет.</summary>
         private void ShowSecondScene(Visibility visibility, double? yawRad = null)
         {
             foreach (var canvas in new[] { secondGhost, secondUserLeft, secondUserRight })
@@ -174,9 +174,7 @@ namespace DanceLab.Player
             }
 
             secondGhost.Visibility = visibility;
-            secondUserLeft.Visibility = Visibility.Collapsed; // слои игроков показывает
-            // правило окна (S137, T109ze-a7)
-            secondUserRight.Visibility = Visibility.Collapsed;
+            host.ShowSecondSceneLayers(); // правило окна слоёв игроков второй сцены (S137, T109ze-a7)
         }
 
 

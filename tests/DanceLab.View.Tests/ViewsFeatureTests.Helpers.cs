@@ -98,6 +98,11 @@ namespace DanceLab.View.Tests
             ShownZoomText = text;
             ShowZoomCalls++;
         }
+
+        // правило окна слоёв игроков второй сцены (T112a8-a)
+        public int ShowSecondSceneLayersCalls { get; private set; }
+        public void ShowSecondSceneLayers() => ShowSecondSceneLayersCalls++;
+
         // Поверхности чужих фич — заглушки FakeCard, FakeAttempt, FakeMedia ниже.
 
         public Grid Views { get; } = null!;

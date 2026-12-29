@@ -21,6 +21,10 @@ namespace DanceLab.Player
         /// и подпись отладочной панели.</summary>
         void ShowZoom(double value, string text);
 
+        /// <summary>Правило окна ShowSecondSceneLayers (T112a8-a): ставит видимость обоих
+        /// слоёв игроков второй сцены (S137, T109ze-a7).</summary>
+        void ShowSecondSceneLayers();
+
         // общее состояние приложения (читают и пишут разные области)
         Grid Views { get; }
         Grid DuoViews { get; }

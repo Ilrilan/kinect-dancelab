@@ -66,6 +66,8 @@ namespace DanceLab.Player
             debugPanel.ZoomValue.Text = text;
         }
 
+        void IViewsHost.ShowSecondSceneLayers() => ShowSecondSceneLayers(); // правило окна слоёв (S137, T109ze-a7, T112a8-a)
+
         Grid IViewsHost.Views => views;
         Grid IViewsHost.DuoViews => duoScreen.DuoViews;
         Grid IViewsHost.GhostPanel => ghostPanel;

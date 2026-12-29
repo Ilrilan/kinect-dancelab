@@ -121,6 +121,9 @@ namespace DanceLab.View.Tests
 
         public void ShowZoom(double value, string text) { }
 
+        public int ShowSecondSceneLayersCalls; // вызовы правила окна слоёв (T112a8-a)
+        public void ShowSecondSceneLayers() => ShowSecondSceneLayersCalls++;
+
         public Grid Views { get; } = new Grid();
         public Grid DuoViews { get; } = new Grid();
         public Grid GhostPanel { get; } = new Grid();

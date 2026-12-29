@@ -155,13 +155,16 @@ namespace DanceLab.Player
         /// Слои игроков второй сцены показываются только вдвоём (S6, S7, T109ze-a5): в одиночной
         /// игре они не кормятся и пусты, а пустой GhostCanvas рисует непрозрачный фон на весь
         /// холст прежде порога 50 пикселей — два пустых слоя закрашивали призрак эталона
-        /// второй сцены. Правило одно: зовут его тик второй сцены и отказ файла второй камеры
-        /// (Media2Failed через ICarrierEventsHost). Решение о видимости — чистая функция
-        /// SecondViewLayout.UserLayersVisible (T109ze-a7), обе ветки под фактом.
+        /// второй сцены. Правило одно: зовут его тик второй сцены, отказ файла второй камеры
+        /// (Media2Failed через ICarrierEventsHost) и контроллер второго вида после смены
+        /// показа второй сцены (ShowSecondScene через IViewsHost). Решение о видимости —
+        /// чистая функция SecondViewLayout.UserLayersVisible (T109ze-a7): входы «вторая сцена
+        /// показана» и «идёт парная игра», обе ветки под фактом.
         /// </summary>
         internal void ShowSecondSceneLayers()
         {
-            var visibility = SecondViewLayout.UserLayersVisible(DuoAttemptOn())
+            var visibility = SecondViewLayout.UserLayersVisible(
+                secondGhost.Visibility == Visibility.Visible, DuoAttemptOn())
                 ? Visibility.Visible : Visibility.Collapsed;
             secondUserLeft.Visibility = visibility;
             secondUserRight.Visibility = visibility;
