@@ -2,10 +2,10 @@
 // условие включения, сброс удержания; владелец наблюдателя StartGateWatcher) как сущность
 // (T111f8af2, specs/player/architecture.md, правило о выделенных сущностях): тела
 // переехали из Features/AttemptFeature.cs слово в слово (принцип 11). Данные фичи и окна
-// сущность читает через узкую поверхность IAttemptStartGateHost (реализует AttemptFeature),
+// сущность читает через узкую поверхность IAttemptStartGateHost (реализует держатель
+// AttemptOpsHost),
 // надпись, подсказку и полосу удержания ведёт через IAttemptView.
 using System;
-using DanceLab.Capture;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Play;
 using DanceLab.Core.Settings;
@@ -31,20 +31,18 @@ namespace DanceLab.Player
         ScoringParams AttemptParams { get; }
         /// <summary>Настройка игры: время удержания.</summary>
         TuningSettings Tuning { get; }
-        /// <summary>Сенсорная сессия; null — сенсора нет.</summary>
-        PlayerSession? Session { get; }
-        /// <summary>Синтетический кадр ожидания: суррогат сенсора для регрессий (T111f8sl37).</summary>
-        CanonicalFrame? StartGateDemoFrame { get; }
-        /// <summary>Суррогат сессии без человека в кадре: регрессия ui ожидания (T109zg).</summary>
-        bool StartGateSessionDemo { get; }
+        /// <summary>Источник позы есть: сеанс сенсора или демонстрационный кадр; выбор кадра
+        /// с подстановкой делает обёртка держателя (T112a6-b).</summary>
+        bool HasPoseSource { get; }
         /// <summary>Событие попытки StartPoseHeld: условие удержано всеми игроками (T111f3b4).</summary>
         void EmitStartPoseHeld();
     }
 
     /// <summary>Логика ожидания начальной позы фичи попытки (T111f8af2): тик ожидания, условие
-    /// включения, сброс удержания. Владелец наблюдателя StartGateWatcher (T111f8h). Данные фичи
-    /// и окна — через IAttemptStartGateHost, показ — через IAttemptView (принцип 11,
-    /// specs/player/architecture.md).</summary>
+        /// включения, сброс удержания. Владелец наблюдателя StartGateWatcher (T111f8h). Данные фичи
+        /// и окна — через IAttemptStartGateHost, показ — через IAttemptView (принцип 11,
+        /// specs/player/architecture.md). Кадры игроков приходят через данные игроков
+        /// (IAttemptDuoRun/IAttemptBody): подстановку делает обёртка держателя (T112a6-b).</summary>
     internal sealed class AttemptStartGateOps
     {
         private readonly IAttemptStartGateHost host;
@@ -61,11 +59,10 @@ namespace DanceLab.Player
             startGateWatcher = new StartGateWatcher(coverageOk); // T111f8h: правило покрытия — от фичи; буферы тика — в собственности наблюдателей (T111f8ad)
         }
 
-        /// <summary>Ожидание начальной позы включается, когда есть сенсорная сессия; синтетический
-        /// кадр StartGateDemoFrame — суррогат сенсора для регрессии и снимков (как
-        /// StopPoseDemoFrame), StartGateSessionDemo — суррогат сессии без человека в кадре
-        /// (регрессия ui: ожидание открыто, подсказка «Войдите в кадр целиком», T109zg).</summary>
-        internal bool StartGateWanted() => host.Session != null || host.StartGateSessionDemo || host.StartGateDemoFrame != null;
+        /// <summary>Ожидание начальной позы включается, когда есть источник позы
+        /// (host.HasPoseSource): сеанс сенсора или суррогат для регрессий; подстановку кадра
+        /// делает обёртка держателя (T112a6-b), сущность кадр не выбирает.</summary>
+        internal bool StartGateWanted() => host.HasPoseSource;
 
         /// <summary>Удержание «встал» начинается заново у каждого игрока.</summary>
         internal void ResetStartGateHold()
@@ -77,8 +74,8 @@ namespace DanceLab.Player
         /// <summary>
         /// Тик ожидания начальной позы (S104-S105): сравнение кадров игроков с позой
         /// track.Sample(0), непрерывное удержание каждого игрока и строки подсказки ведёт
-        /// StartGateWatcher (T111f8h) — результат тика значением; без сенсора кадр игрока —
-        /// синтетический startGateDemoFrame. Здесь — решения о ходе танца: надпись и подсказка
+        /// StartGateWatcher (T111f8h) — результат тика значением; кадр игрока приходит через
+        /// данные игроков. Здесь — решения о ходе танца: надпись и подсказка
         /// живут, пока идёт ожидание; полосу удержания ведёт SetStartGateProgress (доля —
         /// время, которое условие держится, к времени удержания из настроек, правило
         /// удержаний, T110v, specs/player/settings.md, T110ae2); когда условие
@@ -94,20 +91,19 @@ namespace DanceLab.Player
             }
 
             var start = host.Track.Sample(0);
-            var demo = host.StartGateDemoFrame;
             var players = 1;
             if (host.DuoAttemptOn())
             {
                 players = host.DuoPlayers.Length;
                 for (var i = 0; i < players; i++)
                 {
-                    startGateWatcher.TickFrames[i] = demo ?? host.DuoPlayers[i].LastFrame;
+                    startGateWatcher.TickFrames[i] = host.DuoPlayers[i].LastFrame;
                     startGateWatcher.TickNames[i] = host.DuoPlayers[i].Name;
                 }
             }
             else
             {
-                startGateWatcher.TickFrames[0] = demo ?? host.SoloBody.LastFrame;
+                startGateWatcher.TickFrames[0] = host.SoloBody.LastFrame;
                 startGateWatcher.TickNames[0] = null;
             }
 

@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
-using DanceLab.Capture;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Settings;
 using DanceLab.Player;
@@ -25,9 +24,7 @@ namespace DanceLab.View.Tests
         public bool StartGateValue = true;
         public ScoringParams ParamsValue = new ScoringParams();
         public TuningSettings TuningValue = TuningSettings.Default;
-        public PlayerSession? SessionValue = null;
-        public CanonicalFrame? StartGateDemoFrameValue = null;
-        public bool StartGateSessionDemoValue = false;
+        public bool HasPoseSourceValue = false;
 
         public bool DuoAttemptOn() => DuoAttemptOnValue;
         public IAttemptDuoRun[] DuoPlayers => DuoPlayersValue;
@@ -36,9 +33,7 @@ namespace DanceLab.View.Tests
         public bool StartGate => StartGateValue;
         public ScoringParams AttemptParams => ParamsValue;
         public TuningSettings Tuning => TuningValue;
-        public PlayerSession? Session => SessionValue;
-        public CanonicalFrame? StartGateDemoFrame => StartGateDemoFrameValue;
-        public bool StartGateSessionDemo => StartGateSessionDemoValue;
+        public bool HasPoseSource => HasPoseSourceValue;
         public void EmitStartPoseHeld() => HeldCount++;
     }
 
@@ -68,7 +63,8 @@ namespace DanceLab.View.Tests
             var (ops, host, view) = Create();
             host.StartGateValue = false; // ход не в ожидании начальной позы
             host.TrackValue = TrackWithPose();
-            host.StartGateDemoFrameValue = Pose();
+            host.HasPoseSourceValue = true; // источник позы есть, но ход не в ожидании
+            host.SoloBodyValue.LastFrame = Pose();
 
             ops.UpdateStartGateTick();
 
@@ -82,7 +78,8 @@ namespace DanceLab.View.Tests
         public void Tick_NoPose_NoEvent_HintShown_ProgressZero()
         {
             var (ops, host, view) = Create();
-            host.TrackValue = TrackWithPose(); // кадра игрока нет
+            host.HasPoseSourceValue = true; // источник позы есть, кадра игрока ещё нет
+            host.TrackValue = TrackWithPose();
 
             ops.UpdateStartGateTick();
 
@@ -99,7 +96,8 @@ namespace DanceLab.View.Tests
         {
             var (ops, host, view) = Create();
             host.TrackValue = TrackWithPose();
-            host.StartGateDemoFrameValue = Pose(); // без сенсора: синтетический кадр игрока
+            host.HasPoseSourceValue = true; // источник позы есть
+            host.SoloBodyValue.LastFrame = Pose(); // кадр игрока приходит через данные игроков (T112a6-b)
             host.TuningValue = new TuningSettings(1.0); // нижняя граница удержания: тест не ждёт дольше
 
             ops.UpdateStartGateTick(); // первый тик: «встал», удержание с нуля
@@ -123,7 +121,8 @@ namespace DanceLab.View.Tests
         {
             var (ops, host, _) = Create();
             host.TrackValue = TrackWithPose();
-            host.StartGateDemoFrameValue = Pose();
+            host.HasPoseSourceValue = true; // источник позы есть
+            host.SoloBodyValue.LastFrame = Pose(); // кадр игрока приходит через данные игроков (T112a6-b)
             host.TuningValue = new TuningSettings(1.0);
             for (var i = 0; i < 50 && host.HeldCount == 0; i++)
             {
@@ -138,19 +137,19 @@ namespace DanceLab.View.Tests
             Assert.Equal(1, host.HeldCount); // нового события нет
         }
 
-        /// <summary>Условие включения: суррогат сессии регрессий и суррогат кадра включают
-        /// ожидание, без сенсора и суррогатов ожидания нет.</summary>
+        /// <summary>Условие включения: источник позы включает ожидание, без него ожидания нет;
+        /// кадр игрокам доставляют данные игроков (обёртки держателя).</summary>
         [Fact]
-        public void StartGateWanted_SessionSurrogates()
+        public void StartGateWanted_HasPoseSource()
         {
             var (ops, host, _) = Create();
 
-            Assert.False(ops.StartGateWanted()); // без сессии и суррогатов ожидания нет
-            host.StartGateSessionDemoValue = true;
-            Assert.True(ops.StartGateWanted()); // суррогат сессии регрессий включает ожидание
-            host.StartGateSessionDemoValue = false;
-            host.StartGateDemoFrameValue = Pose();
-            Assert.True(ops.StartGateWanted()); // кадр-суррогат тоже включает ожидание
+            Assert.False(ops.StartGateWanted()); // без источника позы ожидания нет
+            host.HasPoseSourceValue = true;
+            Assert.True(ops.StartGateWanted()); // источник позы есть: сеанс сенсора
+            host.HasPoseSourceValue = false;
+            host.HasPoseSourceValue = true; // источник позы есть: демонстрационный кадр
+            Assert.True(ops.StartGateWanted());
         }
     }
 }

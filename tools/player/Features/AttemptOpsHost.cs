@@ -7,9 +7,10 @@
 // журнал, таймер отсчёта, канал событий, ленивые носители и вход), держатель получает
 // конструктором; члены, чьи тела зовут методы или сущности самой фичи (пауза по позе, ядра
 // рестарта, меню паузы, вуали, сбросы, входы Start/StartHeld и условие ожидания позы),
-// приходят делегатами, которые фича задаёт лямбдами со ссылками на свои поля. На поверхности
-// стоп-позы держатель отдаёт обёртки данных игроков с подстановкой демонстрационного кадра
-// (правило живёт в AttemptDemoSurfaces.cs), остальные поверхности отдают объекты фичи напрямую.
+// приходят делегатами, которые фича задаёт лямбдами со ссылками на свои поля. На двух
+// поверхностях с подстановкой кадра (стоп-поза и ожидание начальной позы) держатель отдаёт
+// обёртки данных игроков (правило живёт в AttemptDemoSurfaces.cs; T112a6-a, T112a6-b),
+// остальные поверхности отдают объекты фичи напрямую.
 using System;
 using System.Globalization;
 using System.Windows.Threading;
@@ -41,9 +42,10 @@ namespace DanceLab.Player
     /// (T111f8af2), живой тик — IAttemptLiveHost (T111f8af3), надписи экрана — IAttemptHudHost
     /// (T111f8af3), команды автомата — IAttemptCommandsHost (T111f8af4), входы попытки —
     /// IAttemptOpsHost. Каждый член — одна строка через переданные объекты и пересылки. На
-    /// поверхности стоп-позы держатель отдаёт обёртки данных игроков с подстановкой
-    /// демонстрационного кадра (правило живёт в AttemptDemoSurfaces.cs), остальные поверхности
-    /// отдают объекты фичи напрямую. Поведение не меняется: те же строки делала фича.</summary>
+    /// двух поверхностях с подстановкой кадра (стоп-поза и ожидание начальной позы) держатель
+    /// отдаёт обёртки данных игроков (правило живёт в AttemptDemoSurfaces.cs; T112a6-a,
+    /// T112a6-b), остальные поверхности отдают объекты фичи напрямую. Поведение не меняется:
+    /// те же строки делала фича.</summary>
     internal sealed class AttemptOpsHost : IAttemptStopPoseHost, IAttemptStartGateHost, IAttemptLiveHost, IAttemptHudHost, IAttemptCommandsHost, IAttemptOpsHost
     {
         private readonly IAttemptHost host;
@@ -55,6 +57,8 @@ namespace DanceLab.Player
         private readonly IAttemptBody soloBody;
         private readonly IAttemptDuoRun[] stopPosePlayers; // обёртки игроков для поверхности стоп-позы (T112a6-a)
         private readonly IAttemptBody stopPoseSolo;        // обёртка личных данных для поверхности стоп-позы (T112a6-a)
+        private readonly IAttemptDuoRun[] startGatePlayers; // обёртки игроков для поверхности ожидания начальной позы (T112a6-b)
+        private readonly IAttemptBody startGateSolo;        // обёртка личных данных для поверхности ожидания начальной позы (T112a6-b)
         private readonly SessionJournal? journal;
         private readonly DispatcherTimer countdownTimer;
         private readonly IAttemptFlow flow; // поверхность хода попытки (T111f3b4+T111f3c1a): Emit и NoteProgram
@@ -72,7 +76,8 @@ namespace DanceLab.Player
         private readonly Action start;                       // действие строки «Start» (B2): restart.Start
 
         /// <summary>Конструктор запоминает переданное и один раз строит обёртки данных игроков
-        /// для поверхности стоп-позы: на тике выделений памяти нет (T112a6-a).</summary>
+        /// для поверхностей стоп-позы и ожидания начальной позы: на тике выделений памяти нет
+        /// (T112a6-a, T112a6-b).</summary>
         public AttemptOpsHost(IAttemptHost host, PlayState state, AttemptFlags flags, CarrierState carrierState,
             IAttemptDemoInput demoInput, IAttemptDuoRun[] duoPlayers, IAttemptBody soloBody,
             SessionJournal? journal, DispatcherTimer countdownTimer, IAttemptFlow flow,
@@ -91,9 +96,15 @@ namespace DanceLab.Player
             this.stopPosePlayers = new IAttemptDuoRun[duoPlayers.Length]; // обёртки строятся один раз: на тике выделений памяти нет
             for (var i = 0; i < duoPlayers.Length; i++)
             {
-                this.stopPosePlayers[i] = new StopPoseDuoRun(duoPlayers[i], () => demoInput.StopPoseDemoFrame);
+                this.stopPosePlayers[i] = new DemoDuoRun(duoPlayers[i], () => demoInput.StopPoseDemoFrame);
             }
-            this.stopPoseSolo = new StopPoseBody(soloBody, () => demoInput.StopPoseDemoFrame);
+            this.stopPoseSolo = new DemoBody(soloBody, () => demoInput.StopPoseDemoFrame);
+            this.startGatePlayers = new IAttemptDuoRun[duoPlayers.Length]; // обёртки строятся один раз: на тике выделений памяти нет (T112a6-b)
+            for (var i = 0; i < duoPlayers.Length; i++)
+            {
+                this.startGatePlayers[i] = new DemoDuoRun(duoPlayers[i], () => demoInput.StartGateDemoFrame);
+            }
+            this.startGateSolo = new DemoBody(soloBody, () => demoInput.StartGateDemoFrame);
             this.journal = journal;
             this.countdownTimer = countdownTimer;
             this.flow = flow;
@@ -165,17 +176,17 @@ namespace DanceLab.Player
 
         // --- IAttemptStartGateHost: узкая поверхность фичи и окна для AttemptStartGateOps
         // (T111f8af2, правило 9 шаблона выноса): каждый член — одна строка через существующие
-        // пересылки фичи ---
+        // пересылки фичи. Поверхность с подстановкой кадра: DuoPlayers и SoloBody отдают
+        // обёртки с подстановкой демонстрационного кадра ожидания (T112a6-b), источник позы —
+        // сводка суррогатов ---
         bool IAttemptStartGateHost.DuoAttemptOn() => DuoAttemptOn();
-        IAttemptDuoRun[] IAttemptStartGateHost.DuoPlayers => duoPlayers;
-        IAttemptBody IAttemptStartGateHost.SoloBody => soloBody;
+        IAttemptDuoRun[] IAttemptStartGateHost.DuoPlayers => startGatePlayers;
+        IAttemptBody IAttemptStartGateHost.SoloBody => startGateSolo;
         CanonicalTrack? IAttemptStartGateHost.Track => track;
         bool IAttemptStartGateHost.StartGate => flags.StartGate;
         ScoringParams IAttemptStartGateHost.AttemptParams => attemptParams;
         TuningSettings IAttemptStartGateHost.Tuning => host.Tuning;
-        PlayerSession? IAttemptStartGateHost.Session => session;
-        CanonicalFrame? IAttemptStartGateHost.StartGateDemoFrame => demoInput.StartGateDemoFrame;
-        bool IAttemptStartGateHost.StartGateSessionDemo => demoInput.StartGateSessionDemo;
+        bool IAttemptStartGateHost.HasPoseSource => session != null || demoInput.StartGateSessionDemo || demoInput.StartGateDemoFrame != null;
         void IAttemptStartGateHost.EmitStartPoseHeld() => flow.Emit(CommandKind.StartPoseHeld, null);
 
         // --- IAttemptLiveHost: узкая поверхность фичи и окна для AttemptLiveRun (T111f8af3,

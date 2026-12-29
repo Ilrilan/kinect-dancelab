@@ -1,20 +1,21 @@
-// Features/AttemptDemoSurfaces.cs — обёртки данных игроков для поверхности стоп-позы
-// (T112a6-c): правило подстановки демонстрационного кадра одно — LastFrame каждой обёртки
-// равен demoFrame() ?? LastFrame внутреннего объекта, где функция demoFrame читается при
-// каждом обращении. Классы рассчитаны на повторное использование поверхностью ожидания
-// начальной позы (T112a6-b).
+// Features/AttemptDemoSurfaces.cs — обёртки данных игроков для двух поверхностей операции
+// попытки (стоп-поза и ожидание начальной позы; T112a6-a, T112a6-b): правило подстановки
+// демонстрационного кадра одно — LastFrame каждой обёртки равен demoFrame() ?? LastFrame
+// внутреннего объекта, где функция demoFrame читается при каждом обращении. Каждая
+// поверхность подставляет свой демонстрационный кадр (свою фабрику demoFrame).
 using System;
 using DanceLab.Core.Canonical;
 
 namespace DanceLab.Player
 {
-    /// <summary>Обёртка игрока пары для поверхности стоп-позы (T112a6-a, T112a6-c): члены
-    /// пересылаются внутреннему объекту, LastFrame — по правилу подстановки в заголовке файла.</summary>
-    internal sealed class StopPoseDuoRun : IAttemptDuoRun
+    /// <summary>Обёртка игрока пары для поверхностей стоп-позы и ожидания начальной позы
+    /// (T112a6-a, T112a6-b): члены пересылаются внутреннему объекту, LastFrame — по правилу
+    /// подстановки в заголовке файла.</summary>
+    internal sealed class DemoDuoRun : IAttemptDuoRun
     {
         private readonly IAttemptDuoRun inner;
         private readonly Func<CanonicalFrame?> demoFrame;
-        public StopPoseDuoRun(IAttemptDuoRun inner, Func<CanonicalFrame?> demoFrame) { this.inner = inner; this.demoFrame = demoFrame; }
+        public DemoDuoRun(IAttemptDuoRun inner, Func<CanonicalFrame?> demoFrame) { this.inner = inner; this.demoFrame = demoFrame; }
         public string Name => inner.Name;
         public AttemptScore? LastScore => inner.LastScore;
         public double CoverageSum => inner.CoverageSum;
@@ -22,14 +23,14 @@ namespace DanceLab.Player
         public CanonicalFrame? LastFrame => demoFrame() ?? inner.LastFrame;
     }
 
-    /// <summary>Обёртка личных данных человека для поверхности стоп-позы (T112a6-a, T112a6-c):
-    /// члены пересылаются внутреннему объекту, LastFrame — по правилу подстановки в заголовке
-    /// файла.</summary>
-    internal sealed class StopPoseBody : IAttemptBody
+    /// <summary>Обёртка личных данных человека для поверхностей стоп-позы и ожидания начальной
+    /// позы (T112a6-a, T112a6-b): члены пересылаются внутреннему объекту, LastFrame — по
+    /// правилу подстановки в заголовке файла.</summary>
+    internal sealed class DemoBody : IAttemptBody
     {
         private readonly IAttemptBody inner;
         private readonly Func<CanonicalFrame?> demoFrame;
-        public StopPoseBody(IAttemptBody inner, Func<CanonicalFrame?> demoFrame) { this.inner = inner; this.demoFrame = demoFrame; }
+        public DemoBody(IAttemptBody inner, Func<CanonicalFrame?> demoFrame) { this.inner = inner; this.demoFrame = demoFrame; }
         public HeadingUnwrapper Heading => inner.Heading;
         public BodyCalibration Calibration => inner.Calibration;
         public AttemptScorer? Scorer { get => inner.Scorer; set => inner.Scorer = value; }
