@@ -33,6 +33,8 @@ namespace DanceLab.View.Tests
                 Assert.Contains("pendingRestore=3.500", diag);
                 Assert.Matches(@"pos=\d+\.\d{3}", diag);
                 Assert.Null(host.PendingRestoreValue); // позиция восстановлена и обнулена
+                Assert.Contains("ApplyStepToCarrier", attempt.Calls); // на ступени Play восстановление идёт через шаг автомата (C1c-2)
+                Assert.DoesNotContain(attempt.Calls, call => call.StartsWith("ResumeOrHold", StringComparison.Ordinal)); // на Play операция вне-Play ветки не зовётся
             });
         }
 
@@ -53,6 +55,9 @@ namespace DanceLab.View.Tests
                 Assert.Contains("ветка=hold", diag);
                 Assert.Contains("pendingRestore=нет", diag);
                 Assert.Matches(@"pos=\d+\.\d{3}", diag);
+                Assert.Contains("HoldAtZero False", attempt.Calls); // вне Play нулевое удержание зовётся; экран показа не открыт, причина false
+                Assert.DoesNotContain("ApplyStepToCarrier", attempt.Calls); // шаг автомата на ступени Play не звался
+                Assert.DoesNotContain(attempt.Calls, call => call.StartsWith("ResumeOrHold", StringComparison.Ordinal)); // restore-ветка не входила
             });
         }
 
@@ -74,6 +79,8 @@ namespace DanceLab.View.Tests
                 Assert.Contains("pendingRestore=нет", diag);
                 Assert.Matches(@"pos=\d+\.\d{3}", diag);
                 Assert.Contains("ApplyStepToCarrier", attempt.Calls); // hold на ступени Play идёт через шаг автомата
+                Assert.DoesNotContain(attempt.Calls, call => call.StartsWith("ResumeOrHold", StringComparison.Ordinal)); // restore-ветка не входила
+                Assert.DoesNotContain(attempt.Calls, call => call.StartsWith("HoldAtZero", StringComparison.Ordinal)); // на Play HoldAtZero не зовётся
             });
         }
 
@@ -96,6 +103,7 @@ namespace DanceLab.View.Tests
                 Assert.Matches(@"pos=\d+\.\d{3}", diag);
                 Assert.DoesNotContain("HoldAtZero", attempt.Calls); // на ступени Play решает шаг автомата
                 Assert.Contains("ApplyStepToCarrier", attempt.Calls); // на ступени Play обработчик обязан позвать шаг автомата
+                Assert.DoesNotContain(attempt.Calls, call => call.StartsWith("ResumeOrHold", StringComparison.Ordinal)); // restore-ветка не входила
             });
         }
 
@@ -122,6 +130,37 @@ namespace DanceLab.View.Tests
                 Assert.Matches(@"pos=\d+\.\d{3}", diag);
                 Assert.Null(host.PendingRestoreValue); // позиция восстановлена и обнулена
                 Assert.Contains("ResumeOrHold False", attempt.Calls); // вне ступени Play восстановление идёт через ResumeOrHold
+                Assert.DoesNotContain("ApplyStepToCarrier", attempt.Calls); // восстановление вне Play идёт без шага автомата
+                Assert.DoesNotContain("ResumeOrHold True", attempt.Calls); // причина «смена ракурса» не ставилась
+            });
+        }
+
+        [Fact]
+        public void MediaOpened_WithRestoreBeforePlayAndResume_CallsResumeOrHoldWithTrue()
+        {
+            var host = new StubCarrierEventsHost
+            {
+                PendingRestoreValue = TimeSpan.FromSeconds(3.5),
+                PendingResumeValue = true,
+                StageValue = Stage.PreGame,
+            };
+            var attempt = new StubCarrierAttempt();
+            StaRunner.Run(() =>
+            {
+                host.SetupWpf();
+                var events = new CarrierEvents(host, () => attempt);
+
+                events.MediaOpened();
+
+                var diag = Assert.Single(host.DiagCalls);
+                Assert.StartsWith("музыка-открыта ", diag);
+                Assert.Contains("ветка=restore", diag);
+                Assert.Contains("pendingRestore=3.500", diag);
+                Assert.Matches(@"pos=\d+\.\d{3}", diag);
+                Assert.Null(host.PendingRestoreValue); // позиция восстановлена и обнулена
+                Assert.Contains("ResumeOrHold True", attempt.Calls); // причина «смена ракурса» активна: носитель пускается после восстановления
+                Assert.DoesNotContain("ResumeOrHold False", attempt.Calls);
+                Assert.DoesNotContain("ApplyStepToCarrier", attempt.Calls); // вне Play шаг автомата не зовётся
             });
         }
     }
