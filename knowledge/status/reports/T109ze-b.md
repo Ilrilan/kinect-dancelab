@@ -1,6 +1,6 @@
 # T109ze-b: слои игроков второй сцены в парной игре
 
-Статус: готово, ждёт влива
+Статус: влито в main 29.12.2026
 
 Бриф: .pm/briefs/audit/T109ze-b.md. Спека: specs/player/second-scene-change.md (S2, S3, S6, Contract, строка T109ze-b). Факты: knowledge/status/reports/facts-t109ze-duo-channel.md.
 
