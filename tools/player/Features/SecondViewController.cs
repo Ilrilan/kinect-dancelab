@@ -70,7 +70,7 @@ namespace DanceLab.Player
         // --- Перенесённые члены области (ViewsFeature.cs → сюда, T111f8sl1); UpdateSecondView
         // ведёт окно по SecondViewLayout: размеры и ужатие считает функция (T109ze-a2) ---
         /// <summary>
-        /// Ведение второго вида (specs/player/second-scene-change.md, S131, S5, T109zb, T109ze-a):
+        /// Ведение второго вида (specs/player/reference-views.md, раздел «Игра: второй вид», S131, S5, T109zb, T109ze-a):
         /// на каждом тике, когда панель видна. Размер окна считает SecondViewLayout: ширина —
         /// 32 процента ширины ghostPanel, высота части 16:9, частей две, когда media2 показан,
         /// иначе одна; окно не выше 90 процентов высоты ghostPanel, в парной игре не выше двух
