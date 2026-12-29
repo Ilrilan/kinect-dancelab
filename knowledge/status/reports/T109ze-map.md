@@ -1,6 +1,6 @@
 # T109ze-map: карта архитектуры игрока по коду после T109ze
 
-Статус: готово, ждёт влива
+Статус: влито в main 29.12.2026
 
 - Копия: C:/work/dancelab-wt/z109map (ветка z109map)
 - Бриф: C:/work/dancelab/.pm/briefs/audit/T109ze-map.md
