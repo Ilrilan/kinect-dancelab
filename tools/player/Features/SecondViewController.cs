@@ -1,9 +1,9 @@
 // Features/SecondViewController.cs — второй вид эталона и число ракурсов (T111f8sl1): ведение
 // носителя второго вида на тиках, подпись окна второго вида, источник второго вида (файл второй
-// камеры или призрак), показ и скрытие панели при смене числа ракурсов. Вынесено из
-// ViewsFeature.cs слово в слово (UpdateSecondView, UpdateSecondViewLabel, ApplySecondViewSource,
-// SetViewCount); состояние viewCount и secondViewCamera живёт здесь, окно и карточка читают
-// его через прежние свойства ViewsFeature.
+// камеры над второй сценой, без файла одна вторая сцена), показ и скрытие панели при смене числа
+// ракурсов. Вынесено из ViewsFeature.cs (UpdateSecondView, UpdateSecondViewLabel,
+// ApplySecondViewSource, SetViewCount); состояние viewCount и secondViewCamera живёт здесь, окно
+// и карточка читают его через прежние свойства ViewsFeature.
 using System;
 using System.Globalization;
 using System.IO;
@@ -13,9 +13,10 @@ using System.Windows.Controls;
 
 namespace DanceLab.Player
 {
-    /// <summary>Второй вид эталона (S131, S132, S136) и число ракурсов (S130): носитель второго
-    /// вида следует за основным, файла нет — призрак под углом второй камеры, один ракурс —
-    /// панель скрыта и носитель закрыт.</summary>
+    /// <summary>Второй вид эталона (S131, S132, S136; две части S1-S2, T109ze-a) и число
+    /// ракурсов (S130): окно из двух частей — видео второй камеры над второй сценой (призрак
+    /// эталона и человек); файла нет — одна вторая сцена; один ракурс — панель скрыта и
+    /// носитель закрыт. Носитель второго вида следует за основным.</summary>
     internal sealed class SecondViewController
     {
         private readonly IViewsHost host;
@@ -66,10 +67,13 @@ namespace DanceLab.Player
 
         // --- Перенесённые члены области (ViewsFeature.cs → сюда, слово в слово, T111f8sl1) ---
         /// <summary>
-        /// Ведение второго вида (specs/player/reference-views.md, контракт «Игра: второй вид»,
-        /// S131, T109zb): на каждом тике, когда панель видна. Размер окна — 45 процентов ширины
-        /// ghostPanel, высота по 16:9 (пересчитывается на каждом тике: в парной игре панель сцены
-        /// переезжает в среднюю колонку). Носитель второго вида следует за основным: Play, Pause
+        /// Ведение второго вида (specs/player/second-scene-change.md, S131, S5, T109zb, T109ze-a):
+        /// на каждом тике, когда панель видна. Размер окна — 45 процентов ширины ghostPanel,
+        /// высота части 16:9, частей две, когда media2 показан, иначе одна; окно не выше 90
+        /// процентов высоты ghostPanel, иначе ширина пропорционально уменьшается, в парной игре
+        /// не выше двух третей высоты duoCenter тем же способом (пересчитывается на каждом тике:
+        /// в парной игре панель сцены переезжает в среднюю колонку). Носитель второго вида следует
+        /// за основным: Play, Pause
         /// и SpeedRatio ставятся вместе с media (TogglePlay, FinishPlayback, StartAttempt, смена
         /// скорости), позиция — здесь: расхождение больше 0,1 секунды ставит media2 на позицию
         /// media и растит счётчик secondViewCorrections. Часы трека остаются media.Position —
@@ -86,16 +90,34 @@ namespace DanceLab.Player
             }
 
             var w = ghostPanel.ActualWidth * 0.45;
-            if (secondViewPanel.Parent == duoCenter && duoCenter.ActualHeight > 0)
+            var parts = media2.Visibility == Visibility.Visible ? 2.0 : 1.0; // части одна над другой (S1)
+            if (w > 0)
             {
-                // в парной игре окно второго вида не выше трети высоты средней колонки (S131, T109zg)
-                w = Math.Min(w, duoCenter.ActualHeight / 3.0 * 16.0 / 9.0);
+                var heightLimit = ghostPanel.ActualHeight * 0.9; // окно не выше 90 процентов высоты панели сцены (S5)
+                if (secondViewPanel.Parent == duoCenter && duoCenter.ActualHeight > 0)
+                {
+                    // в парной игре окно второго вида не выше двух третей высоты средней колонки (S5, T109zg)
+                    var duoLimit = duoCenter.ActualHeight * 2.0 / 3.0;
+                    if (duoLimit > 0 && duoLimit < heightLimit)
+                    {
+                        heightLimit = duoLimit;
+                    }
+                }
+
+                var h = w * 9.0 / 16.0 * parts;
+                if (heightLimit > 0 && h > heightLimit)
+                {
+                    w *= heightLimit / h; // пропорциональное уменьшение: высота окна равна границе
+                }
             }
 
             if (!double.IsNaN(w) && !double.IsInfinity(w) && w > 0)
             {
+                var part = w * 9.0 / 16.0; // высота одной части 16:9 (на глаз)
+                media2.Height = part;      // Auto-строки окна второго вида размеряет высота части
+                secondGhost.Height = part;
                 secondViewPanel.Width = w;
-                secondViewPanel.Height = w * 9.0 / 16.0; // видео 16:9 (на глаз, вариант A3 спеки)
+                secondViewPanel.Height = part * parts; // части одна над другой (S5)
             }
 
             UpdateSecondViewLabel();
@@ -156,11 +178,13 @@ namespace DanceLab.Player
 
 
         /// <summary>
-        /// Источник второго вида (S132, S133, T109zb): при одном ракурсе ничего не грузит (S136);
-        /// при записи с видео ищется файл второй камеры тем же правилом, что основной — замена кода
-        /// камеры в имени и поиск FindVideo; файла нет — призрак эталона под углом второй камеры.
-        /// При записи без видео — всегда призрак. Вызывается при загрузке записи и при смене числа
-        /// ракурсов на 2; смену второго ракурса тем же методом ведёт меню ракурса (T109zc).
+        /// Источник второго вида (S132, S133; две части S1, T109ze-a): при одном ракурсе ничего
+        /// не грузит (S136); при двух — вторая сцена с призраком эталона и человеком показана
+        /// всегда, а сверху ищется файл второй камеры тем же правилом, что основной — замена кода
+        /// камеры в имени и поиск FindVideo. Файл есть — media2 открыт и показан над второй
+        /// сценой; файла нет (или запись без видео) — media2 закрыт и свёрнут, осталась одна
+        /// вторая сцена. Вызывается при загрузке записи и при смене числа ракурсов на 2; смену
+        /// второго ракурса тем же методом ведёт меню ракурса (T109zc).
         /// </summary>
         internal void ApplySecondViewSource()
         {
@@ -175,7 +199,8 @@ namespace DanceLab.Player
             }
 
             secondViewCorrections = 0;
-            secondGhost.CameraYawRad = YawRad(secondViewCamera); // угол второй камеры у обеих форм вида
+            secondGhost.CameraYawRad = YawRad(secondViewCamera); // угол второй камеры у второй сцены
+            secondGhost.Visibility = Visibility.Visible; // вторая сцена видна всегда: с видео над ней файл второй камеры (S1)
             string? file2 = null;
             if (videoOk && currentVideoFile != null)
             {
@@ -212,7 +237,6 @@ namespace DanceLab.Player
                 media2.Play();
 
                 media2.Visibility = Visibility.Visible;
-                secondGhost.Visibility = Visibility.Collapsed;
             }
             else
             {
@@ -222,7 +246,6 @@ namespace DanceLab.Player
                 media2.Close();
                 media2.Source = null;
                 media2.Visibility = Visibility.Collapsed;
-                secondGhost.Visibility = Visibility.Visible;
             }
         }
 

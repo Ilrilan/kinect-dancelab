@@ -69,12 +69,14 @@ namespace DanceLab.Player
         internal IAttemptActions attempt => attemptFeature; // internal: CarrierWindowHost (T111f8mw4)
 
         /// <summary>Создание фичи хода танца (T111f5e): вид получает элементы отладочного слоя,
-        /// призрак и видео-трансформы до первого показа; фича — устройства и поверхности.</summary>
+        /// призрак, вторую сцену второго вида и видео-трансформы до первого показа; фича —
+        /// устройства и поверхности.</summary>
         private AttemptFeature CreateAttemptFeature()
         {
             game.UseAttemptElements(debugPanel.Hud, debugPanel.CountdownText, debugPanel.PlayButton, final.FinalCard, final.FinalTitle, final.FinalTotal,
                 final.FinalStats, final.FinalSoloStack, final.FinalDuoGrid, final.FinalDuoNames, final.FinalDuoTitles, final.FinalDuoBigs,
                 final.FinalDuoStats, final.FinalDuoDuration, ghost, videoPanel, videoZoom, videoPan);
+            game.AttachSecondScene(secondGhost); // вторая сцена второго вида кормится вместе с призраком (S135, T109ze-a)
             return new AttemptFeature(this, game, journal, restartState, carrierState, media, media2, speedMedia, follower,
                 playerPicker, attemptSoloBody, attemptDuoPlayers, stopPoseTrackers, settingsState.StopPoseParams,
                 countdownTimer, () => recordCard, () => mediaFeature, () => historyFeature,

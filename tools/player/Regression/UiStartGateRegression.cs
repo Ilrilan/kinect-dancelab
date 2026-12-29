@@ -112,6 +112,14 @@ namespace DanceLab.Player
                     "bounds=" + secondBounds.ToString(inv) + ", холст="
                     + window.secondGhost.ActualWidth.ToString("0", inv)
                     + "x" + window.secondGhost.ActualHeight.ToString("0", inv));
+                checks.Assert(window.media2.Visibility == Visibility.Collapsed,
+                    "без видео носитель второго вида свёрнут, осталась одна вторая сцена (S1, T109ze-a)",
+                    "media2=" + window.media2.Visibility);
+                checks.Assert(window.secondViewPanel.Height > 0
+                        && window.secondViewPanel.Height <= window.ghostPanel.ActualHeight * 0.9 + 0.5,
+                    "окно второго вида не выше 90 процентов высоты панели сцены (S5)",
+                    "окно=" + window.secondViewPanel.Height.ToString("0", inv)
+                    + ", панель=" + window.ghostPanel.ActualHeight.ToString("0", inv));
             }
 
             // кадр, равный track.Sample(0): за секунду до времени удержания из настроек —

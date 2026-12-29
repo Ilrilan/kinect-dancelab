@@ -83,6 +83,13 @@ namespace DanceLab.Player
                         "панель второго вида показана при --views 2", "панель=" + secondViewPanel.Visibility);
                     Assert(media2.Visibility == Visibility.Visible,
                         "носитель второго вида видим у записи с видео", "media2=" + media2.Visibility);
+                    Assert(secondGhost.Visibility == Visibility.Visible,
+                        "вторая сцена второго вида показана под видео (S1, T109ze-a)",
+                        "призрак=" + secondGhost.Visibility);
+                    Assert(secondViewPanel.Height > 0 && secondViewPanel.Height <= ghostPanel.ActualHeight * 0.9 + 0.5,
+                        "окно второго вида не выше 90 процентов высоты панели сцены (S5)",
+                        "окно=" + secondViewPanel.Height.ToString("0", inv)
+                        + ", панель=" + ghostPanel.ActualHeight.ToString("0", inv));
                     var opened2 = await WaitFor(() => carrierState.Media2Ok, TimeSpan.FromSeconds(15));
                     Say("шаг=второй-вид media2=" + (carrierState.CurrentVideoFile2 ?? "нет") + " media2Ok=" + carrierState.Media2Ok
                         + " второй=" + secondViewCorrections.ToString(inv));

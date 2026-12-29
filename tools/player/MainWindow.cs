@@ -98,19 +98,20 @@ namespace DanceLab.Player
         // когда фича попытки ещё не создана. Читатели обращаются к держателю напрямую (T111f8mw5). ---
         internal readonly RestartState restartState = new RestartState(); // internal: читатели держателя (T111f8mw5)
 
-        // --- Второй вид эталона (specs/player/reference-views.md, S131-S133, S135, S136, T109zb):
-        // окно поменьше в правом нижнем углу панели сцены — видео второй камеры (media2) или призрак
-        // эталона под углом второй камеры (secondGhost); ведение за основным носителем —
-        // UpdateSecondView на тике, часы трека остаются media.Position ---
+        // --- Второй вид эталона (specs/player/reference-views.md, S131-S133, S135, S136, T109zb,
+        // T109ze-a): окно поменьше в правом нижнем углу панели сцены из двух частей — видео второй
+        // камеры (media2) над второй сценой с призраком эталона и человеком (secondGhost); ведение
+        // за основным носителем — UpdateSecondView на тике, часы трека остаются media.Position ---
         internal int secondViewCorrections;        // счётчик исправлений позиции media2 (диагностика, S131) // internal: Regression/DuoPlayStartRegression (T111f8sr)
 
         /// <summary>Носитель второго вида: без звука всегда (IsMuted и Volume 0), Manual, Uniform —
         /// как основной, но никогда не источник времени и не звука.</summary>
         internal readonly MediaElement media2 = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true, IsMuted = true, Volume = 0 }; // internal: Regression/UiStartRegression (T111f8sr)
 
-        /// <summary>Призрак второго вида (S133): только эталон под углом второй камеры — без пола,
-        /// подписей, стрелки направления и человека.</summary>
-        internal readonly GhostCanvas secondGhost = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false }; // internal: Regression/UiStartGateRegression.cs, Regression/DuoNoVideoRegression (T111f8sr)
+        /// <summary>Вторая сцена второго вида (S133, S135, T109ze-a): призрак эталона и человек
+        /// под углом второй камеры — без пола и подписей; холст со своим углом, человек приходит
+        /// тем же каналом, что в основной сцене (SetGhostUser кормит оба холста).</summary>
+        internal readonly GhostCanvas secondGhost = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true }; // internal: Regression/UiStartGateRegression.cs, Regression/DuoNoVideoRegression (T111f8sr)
 
         /// <summary>Рамка окна второго вида: 2 пикселя PanelBorder, фон как у панели видео.</summary>
         internal readonly Border secondViewBorder = new Border // internal: WindowViewParts (T111f8mw2)
@@ -145,9 +146,9 @@ namespace DanceLab.Player
         internal readonly DuoScreenView duoScreen = null!; // internal: читатели напрямую (T111f8mw7)
 
         // Призраки для безоконных тестов (S123, T110g): переключатель UserAtReferenceRoot включён
-        // у призрака игрового экрана и у зон игры вдвоём (T110k): ось середины зоны — корень
-        // эталона, призрак игрока стоит у корня эталона и сдвинут только своим перемещением
-        // (S123, duel T107f); у призрака второго вида выключен.
+        // у призрака игрового экрана, у зон игры вдвоём (T110k) и у второй сцены второго вида
+        // (T109ze-a): во всех трёх призрак игрока стоит у корня эталона и сдвинут только своим
+        // перемещением (S123, duel T107f).
 
         /// <summary>Поправка пола эталона (S32, T107f2): считается в LoadRecord, опускает призрак
         /// эталона на пол (SetGroundShift) и вычитается из высоты корня демонстрационных кадров

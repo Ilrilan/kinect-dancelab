@@ -111,8 +111,8 @@ namespace DanceLab.View.Tests
     }
 
     /// <summary>Заглушка окна с настоящими лёгкими элементами (T111f8sl1): кольцо и второй вид
-    /// работают с сетками и холстом; носители не создаются — тестируемые части медиа-путей
-    /// не трогают. Создавать только на STA-потоке (StaRunner).</summary>
+    /// работают с сетками, холстом и носителями; файлы носители не открывают — тестируемые
+    /// части медиа-путей не трогают. Создавать только на STA-потоке (StaRunner).</summary>
     internal sealed class ViewsPaneHost : IViewsHost
     {
         public List<string> Calls { get; } = new List<string>();
@@ -129,8 +129,8 @@ namespace DanceLab.View.Tests
         public TextBlock SecondViewLabel { get; } = new TextBlock();
         public Canvas AngleRing { get; } = new Canvas();
         public List<Button> RingButtons { get; } = new List<Button>();
-        public MediaElement Media => null!;
-        public MediaElement Media2 => null!;
+        public MediaElement Media { get; } = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close }; // живые носители: ApplySecondViewSource ведёт видимость (T109ze-a); Manual — иначе Pause/Stop бросает NotSupportedException
+        public MediaElement Media2 { get; } = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
         public GhostCanvas Ghost { get; } = new GhostCanvas();
         public GhostCanvas SecondGhost { get; } = new GhostCanvas();
         public bool VideoOk { get; set; }

@@ -33,12 +33,18 @@ namespace DanceLab.Player
 
             window.ghostPanel.Children.Add(window.ghost);
 
-            // второй вид эталона (S131-S133, T109zb): окно в правом нижнем углу панели сцены —
-            // рамка с media2 и secondGhost друг на друге плюс подпись «Ракурс N»; до countdownText
-            // и finalCard, чтобы оверлеи отсчёта и итога остались поверх
+            // второй вид эталона (S131-S133, S1, T109zb, T109ze-a): окно в правом нижнем углу
+            // панели сцены — рамка из двух Auto-строк: сверху видео второй камеры (media2),
+            // под ним вторая сцена с призраком эталона и человеком (secondGhost), обе части
+            // во всю ширину; плюс подпись «Ракурс N». До countdownText и finalCard, чтобы
+            // оверлеи отсчёта и итога остались поверх. Высоту частей размеряет UpdateSecondView
             var secondViewHost = new Grid { ClipToBounds = true };
-            secondViewHost.Children.Add(window.secondGhost);
+            secondViewHost.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) });
+            secondViewHost.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) });
+            Grid.SetRow(window.media2, 0);
+            Grid.SetRow(window.secondGhost, 1);
             secondViewHost.Children.Add(window.media2);
+            secondViewHost.Children.Add(window.secondGhost);
             window.secondViewBorder.Child = secondViewHost;
             window.secondViewPanel.Children.Add(window.secondViewBorder);
             window.secondViewPanel.Children.Add(window.secondViewLabel);

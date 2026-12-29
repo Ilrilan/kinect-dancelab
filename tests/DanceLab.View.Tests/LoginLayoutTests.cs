@@ -173,8 +173,8 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Переключатель S123 (T110g, T110k): включён у сцены обучения, у призрака
-        /// игрового экрана и у призраков зон игры вдвоём (ось середины зоны — корень эталона,
-        /// призрак игрока стоит у корня эталона); выключен у призрака второго вида.</summary>
+        /// игрового экрана, у призраков зон игры вдвоём (ось середины зоны — корень эталона,
+        /// призрак игрока стоит у корня эталона) и у второй сцены второго вида (T109ze-a).</summary>
         [Fact]
         public void TutorialGameAndZoneGhosts_UserAtReferenceRootOnlyWhereSpecified()
         {
@@ -192,7 +192,7 @@ namespace DanceLab.View.Tests
 
             Assert.True(tutorial, "у сцены обучения выключен UserAtReferenceRoot");
             Assert.True(game, "у призрака игрового экрана выключен UserAtReferenceRoot");
-            Assert.False(second, "у призрака второго вида включён UserAtReferenceRoot");
+            Assert.True(second, "у второй сцены второго вида выключен UserAtReferenceRoot (T109ze-a)");
             Assert.True(zoneLeft, "у зоны слева выключен UserAtReferenceRoot");
             Assert.True(zoneRight, "у зоны справа выключен UserAtReferenceRoot");
         }

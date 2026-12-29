@@ -40,6 +40,7 @@ namespace DanceLab.Player
         private TextBlock[] attemptFinalDuoStats = null!;
         private TextBlock attemptFinalDuoDuration = null!;
         private GhostCanvas attemptGhost = null!;
+        private GhostCanvas? attemptSecondScene; // вторая сцена второго вида (S135, T109ze-a); не присоединена — поведение прежнее
         private Grid attemptVideoPanel = null!;
         private ScaleTransform attemptVideoZoom = null!;
         private TranslateTransform attemptVideoPan = null!;
@@ -177,10 +178,22 @@ namespace DanceLab.Player
                 curLeftPx, curRightPx, attemptGhost.ActualWidth, attemptGhost.ActualHeight, sliderZoom);
         }
 
-        /// <summary>Фигура пользователя у призрака (T14): прежнее обращение ghost.SetUser.</summary>
+        /// <summary>Вторая сцена второго вида (S135, T109ze-a): окно передаёт второй холст один
+        /// раз при сборке игрового экрана (CreateAttemptFeature); фича показывает человека в нём
+        /// тем же SetGhostUser, сама ничего про вторую сцену не решает. Если холст не передан,
+        /// поведение прежнее.</summary>
+        public void AttachSecondScene(GhostCanvas scene)
+        {
+            attemptSecondScene = scene;
+        }
+
+        /// <summary>Фигура пользователя у призрака (T14) и у второй сцены второго вида
+        /// (S135, T109ze-a): оба холста кормятся одними аргументами, включая null, — человек
+        /// появляется и исчезает во второй сцене вместе с основной. Прежнее обращение ghost.SetUser.</summary>
         public void SetGhostUser(CanonicalFrame? frame, double[]? deviationRad)
         {
             attemptGhost.SetUser(frame, deviationRad);
+            attemptSecondScene?.SetUser(frame, deviationRad); // не присоединена — только основной холст
         }
 
         /// <summary>Пропорции призрака (S123, T110g): прежнее обращение ghost.SetLengths.</summary>

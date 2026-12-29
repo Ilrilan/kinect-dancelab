@@ -1,8 +1,10 @@
 // SecondViewControllerTests.cs — второй вид и число ракурсов без окна (T111f8sl1): ранние
 // выходы UpdateSecondView, подпись окна второго вида в отладке, согласование раскладки при
-// неизменном числе ракурсов. Носители MediaElement не создаются (медиа-пути не трогаются,
-// как и в ViewsFeatureTests); WPF-элементы требуют STA, каждый факт идёт через StaRunner.
-// Окно не создаётся.
+// неизменном числе ракурсов, состав окна из двух частей и правило высоты (T109ze-a).
+// Носители MediaElement живые, но файлы не открывают; WPF-элементы требуют STA,
+// каждый факт идёт через StaRunner. Окно не создаётся.
+using System;
+using System.IO;
 using System.Windows;
 using DanceLab.Player;
 using Xunit;
@@ -85,6 +87,84 @@ namespace DanceLab.View.Tests
                 controller.UpdateSecondView(); // режим сцены: панели сцены скрыты, вести нечего
 
                 Assert.Equal(string.Empty, host.SecondViewLabel.Text);
+            });
+        }
+
+        [Fact]
+        public void ApplySecondViewSource_TwoViews_WithCameraFile_ShowsVideoOverSecondScene()
+        {
+            StaRunner.Run(() =>
+            {
+                var dir = Path.Combine(Path.GetTempPath(), "second-view-tests-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(dir);
+                try
+                {
+                    var main = Path.Combine(dir, "mXX1_c05_video.mp4");
+                    var camera2 = Path.Combine(dir, "mXX1_c03_video.mp4"); // второй ракурс по умолчанию c03
+                    File.WriteAllText(main, string.Empty);
+                    File.WriteAllText(camera2, string.Empty);
+                    var (host, controller, _) = Make();
+                    host.VideoOk = true;
+                    host.CurrentVideoFile = main;
+                    controller.ViewCount = 2;
+
+                    controller.ApplySecondViewSource();
+
+                    Assert.Equal(camera2, host.CurrentVideoFile2); // файл второй камеры найден по имени основного
+                    Assert.Equal(Visibility.Visible, host.Media2.Visibility); // сверху видео второй камеры (S1)
+                    Assert.Equal(Visibility.Visible, host.SecondGhost.Visibility); // под ним вторая сцена (S1)
+                }
+                finally
+                {
+                    try
+                    {
+                        Directory.Delete(dir, recursive: true);
+                    }
+                    catch (Exception)
+                    {
+                        // занятый носителем файл не роняет тесты: временный каталог останется
+                    }
+                }
+            });
+        }
+
+        [Fact]
+        public void ApplySecondViewSource_TwoViews_WithoutCameraFile_ShowsSecondSceneOnly()
+        {
+            StaRunner.Run(() =>
+            {
+                var (host, controller, _) = Make();
+                controller.ViewCount = 2;
+
+                controller.ApplySecondViewSource(); // запись без видео: файла второй камеры нет
+
+                Assert.Null(host.Media2.Source); // носитель закрыт
+                Assert.Equal(Visibility.Collapsed, host.Media2.Visibility); // и свёрнут (S1)
+                Assert.Equal(Visibility.Visible, host.SecondGhost.Visibility); // одна вторая сцена (S1)
+                Assert.Null(host.CurrentVideoFile2);
+            });
+        }
+
+        [Fact]
+        public void UpdateSecondView_TwoViews_NarrowScenePanel_LimitsHeightAndShrinksWidth()
+        {
+            StaRunner.Run(() =>
+            {
+                var (host, controller, _) = Make();
+                controller.ViewCount = 2;
+                host.SecondViewPanel.Visibility = Visibility.Visible;
+                host.Views.Visibility = Visibility.Visible;
+                host.DuoViews.Visibility = Visibility.Collapsed;
+                host.Media2.Visibility = Visibility.Collapsed; // запись без видео: одна часть
+                host.GhostPanel.Measure(new Size(400, 100));
+                host.GhostPanel.Arrange(new Rect(0, 0, 400, 100)); // узкая панель сцены: ActualWidth 400, ActualHeight 100
+
+                controller.UpdateSecondView();
+
+                // без ограничения ширина 180, высота части 101,25 выше границы 90 процентов
+                // панели сцены (90): ширина ужата до 160, высота части и окна равна границе (S5)
+                Assert.Equal(160.0, host.SecondViewPanel.Width, 3);
+                Assert.Equal(90.0, host.SecondViewPanel.Height, 3);
             });
         }
 
