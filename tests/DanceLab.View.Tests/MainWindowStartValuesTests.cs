@@ -1,6 +1,6 @@
 // T111f12d: стартовые значения скорости и кадра подаёт окно (WindowChromeSetup.ApplyStartValues)
 // после сборки частей и входа команд; отладочная панель стартовых значений не получает
-// (specs/player/values-owner-change.md, сценарии S2, S3, S5). Окно создаётся без показа,
+// (specs/player/values-owner-change.md, сценарии S2, S3, S4, S5). Окно создаётся без показа,
 // как в MainWindowModeViewTests.
 
 using System.Linq;

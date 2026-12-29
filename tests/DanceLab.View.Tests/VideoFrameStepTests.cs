@@ -1,8 +1,8 @@
 // T111f8sl15 (T111f8, specs/player/architecture.md): тесты шага кадра видео —
 // вынесенной сущности Features/VideoFrameStep.cs. Без окна: носитель и следящий кадр
 // создаются в STA-потоке StaRunner (владение WPF); путь готового видео (размеры носителя
-// после раскладки) без окна недостижим, поэтому проверяются неготовность и кламп зума
-// слайдера: сброс следящего кадра, нулевая панорама, невалидная рамка, зум слайдера.
+// после раскладки) без окна недостижим, поэтому проверяются неготовность и кламп значения
+// кадра: сброс следящего кадра, нулевая панорама, невалидная рамка, значение кадра.
 
 using System.Collections.Generic;
 using System.Windows.Controls;
@@ -13,8 +13,8 @@ using Xunit;
 namespace DanceLab.View.Tests
 {
     /// <summary>Шаг кадра видео без окна (T111f8sl15): неготовый носитель ведёт видом
-    /// (сброс следящего кадра, нулевая панорама, невалидная рамка) и возвращает зум слайдера,
-    /// зажатый в 1..3.</summary>
+    /// (сброс следящего кадра, нулевая панорама, невалидная рамка) и возвращает значение
+    /// кадра, зажатое в 1..3.</summary>
     public class VideoFrameStepTests
     {
         private static VideoFrameStep Build(StubAttemptView view, CarrierState carrier,
@@ -26,7 +26,7 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void NotReady_VideoOff_ReturnsSliderZoomAndClearsView()
+        public void NotReady_VideoOff_ReturnsFrameValueAndClearsView()
         {
             StaRunner.Run(() =>
             {
@@ -77,7 +77,7 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void SliderZoom_ClampedToThree()
+        public void FrameValue_ClampedToThree()
         {
             StaRunner.Run(() =>
             {
@@ -90,7 +90,7 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void SliderZoom_ClampedToOne()
+        public void FrameValue_ClampedToOne()
         {
             StaRunner.Run(() =>
             {
