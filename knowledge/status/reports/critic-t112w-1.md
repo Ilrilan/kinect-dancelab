@@ -1,0 +1,35 @@
+# T112w: второй контур, партия 1 (задачи a, a2, b, b2)
+
+Вердикт: есть расхождения
+
+Проверял код в C:/work/dancelab чтением, поисками grep и git diff (база 9336ac29). Сборку, тесты и окно не запускал: бриф запрещает, в основной папке идёт прогон ведущего.
+
+## Не подтверждено
+
+1. Пункт 7, вторая половина: утверждение «фиксированной паузы 300 миллисекунд на тик попытки в этих двух файлах не осталось» коду противоречит. tools/player/Regression/DuoPlayStartRegression.cs:140 и tools/player/Regression/DuoNoVideoRegression.cs:82: «await Task.Delay(300); // тик попытки кормит слои игроков второй сцены (S6, T109ze-b)». Поиск Sleep по обоим файлам даёт ноль вхождений, но Task.Delay(300) с комментарием о тике попытки и есть фиксированная пауза на тик. Первая половина пункта (ожидание факта не дольше 8 секунд) подтверждена.
+
+## Расхождения с брифом
+
+1. Чек-лист пункта 7 говорит, что пауза 300 мс на тик попытки не осталась, в коде обе паузы на месте (DuoPlayStartRegression.cs:140, DuoNoVideoRegression.cs:82). Сценарий SW4 спеки код исполняет: четыре проверки блока второго вида ждут факт опросом до 8 секунд, поэтому пауза избыточна, но сохранена; первый контур это прямо зафиксировал (knowledge/status/reports/review-t112wb.md, «Подтверждено», пункт 3: «Пауза 300 мс сохранена перед ожиданиями»). Расхождение чек-листа с кодом, а не кода со спекой: поведение проверок соответствует SW4.
+
+## Подтверждено
+
+1. Подтверждено. MediaPositionWait живёт в tools/player/Regression/RegressionChecks.cs:95-178. Опрос идёт через MainWindow.WaitFor, он переводит на PollWait.Until (tools/player/Regression/Drivers.cs:120), шаг 100 мс (tools/player/Regression/PollWait.cs:23, «await Task.Delay(100)»); предел равен переданному таймауту, все три вызова передают 8 секунд (UiCountdownRestartRegression.cs:119, 166; UiGameScreensRegression.cs:224); окно контроля начинается после возврата помощника, то есть в момент зафиксированного факта: Task.Delay(1500) в UiCountdownRestartRegression.cs:134, 181 и Task.Delay(1200) в UiGameScreensRegression.cs:231.
+2. Подтверждено. Три проверки зовут помощник: UiCountdownRestartRegression.cs:119 и 166, UiGameScreensRegression.cs:224. Второго цикла ожидания роста позиции нет: все while по tools/player/Regression: PollWait.cs:16 (общий помощник), CaptureRunRegression.cs:134 (конец записи реплея, опрос ReplaySec), ControlSearch.cs:135, CatalogUi.cs:83, CatalogRunsRegression.cs:127, MusicRegression.cs:144, VoiceFixtures.cs:18 (разбор байтов и поиск кнопок); ни один не опрашивает позицию носителя.
+3. Подтверждено. Рестарты: MediaPositionWait.Until с Threshold 0,5 и таймаутом 8 секунд (UiCountdownRestartRegression.cs:119, 166), окно Task.Delay(1500) (:134, :181), прохождение при росте не меньше 0,5 секунды (:136 «uiPosAfterStart - uiGrew.Position >= 0.5», :183).
+4. Подтверждено. «Видео прошло дальше»: Until с FirstGrowth и таймаутом 8 секунд (UiGameScreensRegression.cs:224), первый рост определён как позиция опроса строго больше предыдущей (RegressionChecks.cs:149), окно Task.Delay(1200) от зафиксированного роста (UiGameScreensRegression.cs:231), прирост от 0,5 до 5,0 секунды (:234 «delta0 >= 0.5 && delta0 <= 5.0»).
+5. Подтверждено. Ветка Threshold замечает откат (RegressionChecks.cs:138-144, максимум минус текущая больше 0,2) и повторную паузу (:130-136, ложь playing); часть окна контроля только при Achieved (UiCountdownRestartRegression.cs:132, 179); порог записан «now >= thresholdSec» (RegressionChecks.cs:124); при таймауте отказ заполняется максимумом за ожидание и последним чтением (RegressionChecks.cs:159-163; PollWait.cs:16-26 проверяет условие минимум один раз, до первой задержки и после цикла), NaN в строки отказа не попадает; строка отказа содержит позицию, признак паузы и время ожидания (UiCountdownRestartRegression.cs:125-131, 172-178), строка окна: обе позиции, признак паузы и время ожидания (:138-140, :185-187).
+6. Подтверждено. Все шесть имён из review-t112wa.md («Стоит поправить», пункт 2) совпадают дословно: UiCountdownRestartRegression.cs:121, :137, :168, :184; UiGameScreensRegression.cs:225, :234.
+7. Частично: ожидания 8 секунд подтверждены (DuoPlayStartRegression.cs:203, :218; DuoNoVideoRegression.cs:106, :121, везде PollWait.Until с FromSeconds(8)); утверждение об отсутствии паузы 300 мс не подтвердил, см. «Не подтверждено» пункт 1. Sleep в двух файлах ноль (grep Sleep).
+8. Подтверждено. Текст отказа кадров называет слой и оба факта: «левый слой/правый слой», «нет якоря/якорь есть», «нет кадра/кадр получен» (DuoPlayStartRegression.cs:223-226; DuoNoVideoRegression.cs:126-129). Комментарий о видимости называет оба пути с верным направлением (DuoPlayStartRegression.cs:199-202; DuoNoVideoRegression.cs:101-104), код совпадает: тик зовёт UpdateSecondSceneView (MainWindow.Startup.cs:114), внутри неё зовётся ShowSecondSceneLayers (MainWindow.Startup.cs:142-144), при отказе второго носителя его зовёт Media2Failed (Features/CarrierEvents.cs:149-157).
+9. Подтверждено. Комментарии восстановления соответствуют коду в обоих сегментах (DuoPlayStartRegression.cs:235-238; DuoNoVideoRegression.cs:152-155): окну возвращается прежнее число, SetViewsCount(1) только при duoViewsBefore == 1 (DuoPlayStartRegression.cs:239-243; DuoNoVideoRegression.cs:156-160) с проверкой возврата (:244-245; :161-162); файл настройки всегда пишется с одним ракурсом, AppearanceStore.Save с AppearanceSettings(1, ...) без условия (:246; :163).
+10. Подтверждено. Маркеры различаются полем сегмента: DuoPlayStartRegression.cs:227 «шаг=второй-вид-вдуо сегмент=play», DuoNoVideoRegression.cs:144 «шаг=второй-вид-вдуо сегмент=novideo».
+11. Подтверждено. Числа в коде равны заданным: 0,5 секунды (UiCountdownRestartRegression.cs:119, :136, :166, :183), 5,0 секунды (UiGameScreensRegression.cs:234), окна 1,5 секунды (UiCountdownRestartRegression.cs:134, :181) и 1,2 секунды (UiGameScreensRegression.cs:231). Файлы задач по спеке (specs/player/regression-waits-change.md:58-61) лежат только в tools/player/Regression. git diff --name-only 9336ac29 HEAD -- tools/player tests даёт 15 файлов; файлы задач a, a2, b, b2 среди них, остальные принадлежат задачам c, d, d2, p, p2 и вне этой партии.
+
+Полный прогон: dotnet build и dotnet test не запускались, бриф это запрещает; проверка выполнена чтением кода, поисками grep (Sleep, while, ShowSecondSceneLayers) и git diff 9336ac29 HEAD.
+
+## Заметки
+
+1. Паузы Task.Delay(300) (DuoPlayStartRegression.cs:140, DuoNoVideoRegression.cs:82) стоят перед новыми ожиданиями и для четырёх проверок блока второго вида больше не нужны: факт ждёт PollWait.Until до 8 секунд. Если ведущий хочет исполнения формулировки чек-листа «не осталось», строки можно снять отдельной маленькой задачей; на поведение проверок они не влияют.
+2. Предел 200 строк кода на файл в этой партии не проверял: запуск счётчика бриф не запрещает, но и не требует, а числа первого контура (DuoPlayStart 197, DuoNoVideo 183, review-t112wb.md пункт 6) в области чек-листа не значатся.
+3. Нарушений из «Не подтверждено», кроме пункта 7, нет; пункты 1-6, 8-11 подтверждены полностью.
