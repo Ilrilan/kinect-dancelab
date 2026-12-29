@@ -72,6 +72,9 @@ namespace DanceLab.View.Tests
                 window.viewsFeature.SetViewCount(2); // показ: сцена видна
                 window.viewsFeature.SetViewCount(1); // один ракурс: панель скрыта, показ сцены ещё прежний
                 Assert.Equal(Visibility.Visible, window.secondGhost.Visibility); // промежуточное состояние, на которое опирается следующий шаг: вторая сцена ещё показана
+                // перед сворачиванием: после показа второй сцены слои игроков видимы
+                Assert.Equal(Visibility.Visible, window.secondUserLeft.Visibility);
+                Assert.Equal(Visibility.Visible, window.secondUserRight.Visibility);
                 window.viewsFeature.ApplySecondViewSource(); // сворачивает вторую сцену (S136): контроллер сам зовёт правило окна
                 Assert.Equal(Visibility.Collapsed, window.secondGhost.Visibility);
                 Assert.Equal(Visibility.Collapsed, window.secondUserLeft.Visibility); // правило вызвано сменой показа, не фактом
