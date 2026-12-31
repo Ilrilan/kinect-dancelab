@@ -172,7 +172,9 @@ namespace DanceLab.Player
         {
             var noSensor = !ritualDemo && session == null; // без сенсора причину называет сам экран (как в одиночном входе)
             // подсказка про ответ головой (T110aa, S25): когда хоть одно место закончило счёт
-            preGame.SetRitualDuo(DuoLoginText.PanelHeading(noSensor), DuoLoginText.PanelNote(noSensor, duoRitualFinished[0] || duoRitualFinished[1]),
+            preGame.SetRitualDuo(noSensor ? DuoLoginText.NoSensorHeading
+                : DuoLoginText.DuoFinalHeading(duoRitualFinished[0], duoRitualState[0].Phase, duoRitualFinished[1], duoRitualState[1].Phase),
+                DuoLoginText.PanelNote(noSensor, duoRitualFinished[0] || duoRitualFinished[1]),
                 DuoLoginText.DuoLineText(0, duoRitualState[0], duoRitualFinished[0], duoSoloAsked[0],
                     duoSlotProfiles[0], duoRitualMatch[0], duoLogin.LastView(0), duoLogin.LastPoses),
                 duoRitualState[0].Progress01,

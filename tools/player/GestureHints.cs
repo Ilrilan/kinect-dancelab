@@ -36,9 +36,28 @@ namespace DanceLab.Player
         /// развилка контекста — главное меню (слов «и назад» нет — покачивание отвечает «нет»
         /// на вопрос «Это вы?», правка первого контура T110y2f), прочие экраны рамки — «нет
         /// и назад». Селектор подсказок и проверки зовут её.</summary>
+        /// <summary>Слово про голос в конце строки подсказки (ux-login 7, бриф T112z-e3-a):
+        /// на экранах рамки голос слушает (VoiceGate, S84: все экраны до игры, кроме главного
+        /// меню и обучения), и строка подсказки его называет. Формулировки нет в словаре
+        /// specs/player/labels.md: текст добавлен в код, строку словаря ведёт ведущий после
+        /// слияния.</summary>
+        internal const string GestureHintVoice = "Голос: назовите команду";
+
+        /// <summary>Дописывает слово про голос в собранную строку (ux-login 7, T112z-e3-a).</summary>
+        internal static string WithVoice(string hint, bool voice)
+        {
+            return voice ? hint + " · " + GestureHintVoice : hint;
+        }
+
+        /// <summary>Подсказка жестов для экрана по маске способов (S156, T156): единственная
+        /// развилка контекста — главное меню (слов «и назад» нет — покачивание отвечает «нет»
+        /// на вопрос «Это вы?», правка первого контура T110y2f), прочие экраны рамки — «нет
+        /// и назад». Голос называется там, где он слушает (S84): не главное меню и не обучение.
+        /// Селектор подсказок и проверки зовут её.</summary>
         internal static string HintTextFor(PreGameScreen screen, ConfirmMethods methods)
         {
-            return GestureHint(screen == PreGameScreen.Menu, methods.Nod, methods.Shake);
+            var voice = screen != PreGameScreen.Menu && screen != PreGameScreen.Tutorial;
+            return WithVoice(GestureHint(screen == PreGameScreen.Menu, methods.Nod, methods.Shake), voice);
         }
 
         // Подсказка жестов в рамке с полосой (словарь specs/player/labels.md,
@@ -46,11 +65,21 @@ namespace DanceLab.Player
         // подсказки на экранах с полосой, пока строку не заняло особое сообщение экрана;
         // на главном меню слов «и назад» нет, в меню паузы покачивание продолжает танец (S148).
         // Тексты собраны сборщиком GestureHint (S156, T156): база — одна строка про руку,
-        // при всех включённых способах это прежние строки словаря.
+        // при всех включённых способах это прежние строки словаря. На экранах рамки и на
+        // итоговой карточке голос слушает (S84, S151), и строка называет его (ux-login 7);
+        // меню и пауза делят одну строку, в главном меню голоса нет — слово не добавляется.
         internal const string GestureHintArmOnly = "Рука: наведите на кнопку";
-        internal static readonly string GestureHintBand = GestureHint(false, true, true);
+        internal static readonly string GestureHintBand = WithVoice(GestureHint(false, true, true), true);
         internal static readonly string GestureHintPause = GestureHint(true, true, true);
-        internal static readonly string GestureHintFinal = GestureHint(false, true, false);
+        internal static readonly string GestureHintFinal = WithVoice(GestureHint(false, true, false), true);
+
+        /// <summary>Подсказка экрана «Мерки» (ux-profiles 2, бриф T112z-e3-a, S147): кнопок
+        /// в поле нет, слова про кнопку и кивок не показываются, остаётся покачивание;
+        /// покачивание выключено — пустая строка.</summary>
+        internal static string GestureHintShakeOnly(bool shake)
+        {
+            return shake ? "Покачивание: нет и назад" : string.Empty;
+        }
 
         // Подсказка шага места полной настройки (S128, T110af3c, пункт 15 брифа): кивок и
         // покачивание на шаге места ничего не делают (S121, S128), кнопок-целей для головы

@@ -38,7 +38,9 @@ namespace DanceLab.Player
         /// <summary>Доля итога в целых процентах, как в карточке результата («72 %»).</summary>
         internal static string Pct(double total01)
         {
-            return (total01 * 100.0).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " %";
+            // пробел перед знаком процента неразрывный (U+00A0): перенос не отрывает «%»
+            // от числа в карточках истории (ux-profiles 4, бриф T112z-e3-a)
+            return (total01 * 100.0).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "\u00A0%";
         }
         /// <summary>Строка варианта (history, раздел 6, T103d2b, T103d2e): «Локинг · базовая
         /// связка 3: есть прогресс, стоит закрепить. Последняя оценка 64 %, попыток 5»; у варианта

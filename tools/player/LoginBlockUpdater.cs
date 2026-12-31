@@ -33,6 +33,14 @@ namespace DanceLab.Player
         /// состояния, иначе кнопка под мышью заменяется новой между нажатием и отпусканием и клик
         /// не завершается. Show сбрасывает ключ при показе экрана входа.</summary>
         public string? ButtonsKey { get; set; }
+        /// <summary>Пояснение ветки «профиль известен» (ux-login 3, бриф T112z-e3-a): вход
+        /// выполнится сам, кивок по кнопке «Это я» входит сразу (S60, S121). Формулировки нет
+        /// в словаре specs/player/labels.md: текст добавлен в код, строку словаря ведёт
+        /// ведущий после слияния.</summary>
+        internal const string KnownNote = "Вход выполнится сам. Кивок по «Это я»: да";
+        /// <summary>Пояснение перезаписи мерок при работающем сенсоре (ux-login 2, бриф
+        /// T112z-e3-a): та же инструкция ритуала, что у остальных веток (S59).</summary>
+        internal const string RemeasureNote = "Повторите движение за призраком";
         /// <summary>Обновляет блок состояния входа (S63, T72a): заголовок, пояснение, цифру счёта,
         /// полосу прогресса и кнопки по состоянию ритуала, совпадению и режиму перезаписи.</summary>
         internal void UpdateLoginState()
@@ -106,8 +114,10 @@ namespace DanceLab.Player
             // таймаута (final гарантирует Done или TimedOut)
             if (!final)
             {
+                // перезапись мерок: инструкция ритуала та же, что у остальных веток
+                // (ux-login 2, T112z-e3-a)
                 chrome.loginNote.Text = chrome.sensorRunning
-                    ? string.Empty
+                    ? (chrome.remeasureMode ? RemeasureNote : string.Empty)
                     : "Выберите профиль, чтобы смотреть треки без оценки. Для оценки подключите сенсор и запустите окно заново";
             }
             else if (phase == RitualPhase.TimedOut)
@@ -119,7 +129,9 @@ namespace DanceLab.Player
             }
             else if (known)
             {
-                chrome.loginNote.Text = string.Empty; // вход выполнится сам через две секунды (S60); кивок входит сразу (S121)
+                // вход выполнится сам через две секунды (S60); кивок входит сразу (S121) —
+                // пояснение по образцу соседних веток (ux-login 3, T112z-e3-a)
+                chrome.loginNote.Text = KnownNote;
             }
             else if (suggest)
             {

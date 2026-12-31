@@ -179,11 +179,30 @@ namespace DanceLab.Player
 
         public const string NoSensorHeading = "Сенсор не подключён";
         public const string NoSensorNote = "Выберите профиль, чтобы смотреть треки без оценки. Для оценки подключите сенсор и запустите окно заново";
-        public const string DuoHeading = "Вход вдвоём: повторяйте за призраком оба";
+        // пробел перед «оба» неразрывный (U+00A0): перенос не оставляет слово висеть (ux-login 5, T112z-e3-a)
+        public const string DuoHeading = "Вход вдвоём: повторяйте за призраком\u00A0оба";
+        public const string DuoDoneHeading = "Счёт окончен";
+        public const string DuoTimedOutHeading = "Не получилось, повторим";
         public const string AnswerHint = "Отвечайте головой за своё место. Кивок — да: это вы, новый профиль, играть вдвоём. Покачивание — нет: выбрать профиль, спросить „войти одному“";
 
         /// <summary>Заголовок блока входа вдвоём: без сенсора причину называет сам экран (как в одиночном входе).</summary>
         public static string PanelHeading(bool noSensor) => noSensor ? NoSensorHeading : DuoHeading;
+
+        /// <summary>Итоговый заголовок после счёта обоих мест (ux-login 5, бриф T112z-e3-a):
+        /// по фазе, как в сольо-ветке (LoginBlockUpdater): таймаут хоть одного места —
+        /// «Не получилось, повторим», иначе «Счёт окончен»; пока счёт идёт — заголовок
+        /// про повторение за призраком. Итоговых формулировок нет в словаре
+        /// specs/player/labels.md: тексты добавлены в код, строку словаря ведёт ведущий
+        /// после слияния.</summary>
+        public static string DuoFinalHeading(bool finished0, RitualPhase phase0, bool finished1, RitualPhase phase1)
+        {
+            if (!finished0 || !finished1)
+            {
+                return DuoHeading;
+            }
+
+            return phase0 == RitualPhase.TimedOut || phase1 == RitualPhase.TimedOut ? DuoTimedOutHeading : DuoDoneHeading;
+        }
 
         /// <summary>Пояснение блока входа вдвоём: подсказка про ответ головой (T110aa, S25) — когда хоть одно место закончило счёт.</summary>
         public static string PanelNote(bool noSensor, bool anyFinished) => noSensor ? NoSensorNote : (anyFinished ? AnswerHint : string.Empty);

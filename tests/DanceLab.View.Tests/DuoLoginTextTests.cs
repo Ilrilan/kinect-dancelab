@@ -203,7 +203,7 @@ namespace DanceLab.View.Tests
         public void PanelHeading_BothBranches()
         {
             Assert.Equal("Сенсор не подключён", DuoLoginText.PanelHeading(true));
-            Assert.Equal("Вход вдвоём: повторяйте за призраком оба", DuoLoginText.PanelHeading(false));
+            Assert.Equal("Вход вдвоём: повторяйте за призраком\u00A0оба", DuoLoginText.PanelHeading(false)); // пробел перед «оба» неразрывный (ux-login 5)
         }
 
         /// <summary>Пояснение блока: без сенсора — пояснение, с сенсором до конца счёта — пусто, после — подсказка (T110aa, S25).</summary>

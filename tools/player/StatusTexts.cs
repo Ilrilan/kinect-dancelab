@@ -37,6 +37,21 @@ namespace DanceLab.Player
                 return GestureHints.GestureHintArmOnly;
             }
 
+            // «Истории» и «Что потренировать» (ux-profiles 2, бриф T112z-e3-a): подпись экрана
+            // и подсказка ввода показываются вместе, в двух строках
+            if ((currentScreen == PreGameScreen.History || currentScreen == PreGameScreen.NextUp)
+                && !string.IsNullOrEmpty(text))
+            {
+                return text + "\n" + GestureHints.HintTextFor(currentScreen, confirmMethods);
+            }
+
+            // «Мерки» (ux-profiles 2, бриф T112z-e3-a, S147): кнопок в поле нет, слова про
+            // кнопку и кивок не показываются, остаётся покачивание
+            if (currentScreen == PreGameScreen.Measures && string.IsNullOrEmpty(text))
+            {
+                return GestureHints.GestureHintShakeOnly(confirmMethods.Shake);
+            }
+
             if (!bandFrame || !string.IsNullOrEmpty(text))
             {
                 return text;

@@ -19,8 +19,8 @@ namespace DanceLab.View.Tests
         [Fact]
         public void Pct_shows_whole_percent_with_sign()
         {
-            Assert.Equal("72 %", HistoryTexts.Pct(0.72));
-            Assert.Equal("50 %", HistoryTexts.Pct(0.5));
+            Assert.Equal("72\u00A0%", HistoryTexts.Pct(0.72)); // пробел перед «%» неразрывный (ux-profiles 4)
+            Assert.Equal("50\u00A0%", HistoryTexts.Pct(0.5));
         }
 
         [Fact]
@@ -40,7 +40,7 @@ namespace DanceLab.View.Tests
             var dance = AdvisorPrompts.RecommendationName(
                 RecordCatalog.GenreName("LO"), false, false, "14", "Связка 14");
             Assert.Equal(
-                "10.01 12:00 · " + dance + " · 72 % · грубых ошибок 2",
+                "10.01 12:00 · " + dance + " · 72\u00A0% · грубых ошибок 2",
                 HistoryTexts.HistoryRowText(attempt));
         }
 
@@ -67,7 +67,7 @@ namespace DanceLab.View.Tests
             var pick = new Recommendation("s14", RecommendationReason.Progress, 0.64, 5);
             var row = HistoryTexts.RecommendRowText(pick, dance);
             Assert.StartsWith(HistoryTexts.DanceRefTitle(dance) + ": ", row);
-            Assert.EndsWith("Последняя оценка 64 %, попыток 5", row);
+            Assert.EndsWith("Последняя оценка 64\u00A0%, попыток 5", row);
         }
 
         [Fact]

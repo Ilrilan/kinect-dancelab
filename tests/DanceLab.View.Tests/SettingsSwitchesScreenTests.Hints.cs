@@ -29,9 +29,9 @@ namespace DanceLab.View.Tests
                 Assert.Equal("Рука: наведите на кнопку", GestureHints.GestureHint(false, false, false));
                 Assert.Equal("Рука: наведите на кнопку · Покачивание: нет и назад", GestureHints.GestureHint(false, false, true));
                 Assert.Equal("Рука: наведите на кнопку · Кивок: да", GestureHints.GestureHint(false, true, false));
-                Assert.Equal(GestureHints.GestureHintBand, GestureHints.GestureHint(false, true, true));
+                Assert.Equal(GestureHints.WithVoice(GestureHints.GestureHint(false, true, true), true), GestureHints.GestureHintBand);
                 Assert.Equal(GestureHints.GestureHintPause, GestureHints.GestureHint(true, true, true));
-                Assert.Equal(GestureHints.GestureHintFinal, GestureHints.GestureHint(false, true, false));
+                Assert.Equal(GestureHints.WithVoice(GestureHints.GestureHint(false, true, false), true), GestureHints.GestureHintFinal);
                 Assert.Equal(GestureHints.GestureHintMenu, GestureHints.GestureHintPause);
 
                 var chrome = BuildChrome();
@@ -46,7 +46,7 @@ namespace DanceLab.View.Tests
                 chrome.SetConfirmMethods(nodOff);
                 Assert.Equal(GestureHints.GestureHint(true, false, true), chrome.StatusLineText); // пересборка без смены экрана (текущий экран — меню)
                 chrome.Show(PreGameScreen.Settings);
-                Assert.Equal(GestureHints.GestureHint(false, false, true), chrome.StatusLineText);
+                Assert.Equal(GestureHints.WithVoice(GestureHints.GestureHint(false, false, true), true), chrome.StatusLineText); // на «Настройках» голос слушает (ux-login 7)
                 chrome.Show(PreGameScreen.Menu);
                 Assert.Equal(GestureHints.GestureHint(true, false, true), chrome.StatusLineText); // в меню покачивание только «нет»
 
@@ -54,7 +54,7 @@ namespace DanceLab.View.Tests
                 var onlyArm = new ConfirmMethods { Nod = false, Shake = false, SideArm = true, Foot = true, CursorHold = true };
                 chrome.SetConfirmMethods(onlyArm);
                 chrome.Show(PreGameScreen.Settings);
-                Assert.Equal(GestureHints.GestureHintArmOnly, chrome.StatusLineText);
+                Assert.Equal(GestureHints.WithVoice(GestureHints.GestureHint(false, false, false), true), chrome.StatusLineText); // на «Настройках» голос слушает (ux-login 7)
                 chrome.Show(PreGameScreen.Menu);
                 Assert.Equal(GestureHints.GestureHintArmOnly, chrome.StatusLineText);
             });

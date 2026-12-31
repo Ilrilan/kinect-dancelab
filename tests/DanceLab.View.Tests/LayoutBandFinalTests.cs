@@ -108,7 +108,7 @@ namespace DanceLab.View.Tests
                         .FirstOrDefault(t => (t.Tag as string) == "no-gesture"
                             && t.Text == GestureHints.GestureHintFinal);
                     Assert.True(hint != null, "строка подсказки полосы итогов не найдена");
-                    Assert.Equal("Рука: наведите на кнопку · Кивок: да", GestureHints.GestureHintFinal);
+                    Assert.Equal("Рука: наведите на кнопку · Кивок: да · Голос: назовите команду", GestureHints.GestureHintFinal); // голос слушает и на итоговой карточке (S151, ux-login 7)
 
                     // нижняя полоса HUD на итогах скрыта, верхняя видна (S151, T110y1b)
                     Assert.Equal(Visibility.Collapsed, game.Bottom.Visibility);

@@ -70,7 +70,7 @@ namespace DanceLab.Player
                 "Methods.Nod=" + window.gestures.Methods.Nod
                 + ", файл.Nod=" + TuningStore.Load(window.settingsState.TuningPath).Nod
                 + ", holdSec=" + window.settingsState.Tuning.HoldSec.ToString("0.0", inv));
-            checks.Assert(window.preGame.StatusLineText == GestureHints.GestureHint(pause: false, nod: false, shake: true),
+            checks.Assert(window.preGame.StatusLineText == GestureHints.WithVoice(GestureHints.GestureHint(pause: false, nod: false, shake: true), true), // на «Настройках» голос слушает (ux-login 7)
                 "подсказка после выключения кивка без «Кивок: да»",
                 "подсказка=" + window.preGame.StatusLineText);
 
