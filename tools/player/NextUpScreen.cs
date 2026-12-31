@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
+using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
@@ -173,8 +174,8 @@ namespace DanceLab.Player
                 Foreground = GameStyle.Solid(GameStyle.TextColor),
                 TextWrapping = TextWrapping.Wrap,
                 TextTrimming = TextTrimming.CharacterEllipsis, // длиннее предела — многоточие в последней видимой строке (T112z-e3-c-b)
-                MaxHeight = 0.295 * height - 0.165 * height, // свободное место до ряда карточек (T112z-e3-c-b)
-                Margin = new Thickness(0.02 * height, 0.165 * height, 0.02 * height, 0),
+                MaxHeight = (StripMath.RowTopFrac - StripMath.ExplainTopFrac) * height, // свободное место до ряда карточек (T112z-e3-c-b)
+                Margin = new Thickness(0.02 * height, StripMath.ExplainTopFrac * height, 0.02 * height, 0),
                 VerticalAlignment = VerticalAlignment.Top,
                 HorizontalAlignment = HorizontalAlignment.Left,
             };

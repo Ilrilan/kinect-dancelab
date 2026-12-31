@@ -1,5 +1,5 @@
 // T112z-e3-c: пояснение «Что потренировать» в поле содержания над рядом карточек:
-// перенос строк, целиком, без многоточия при узком окне 1265 и обычном 1320; строка
+// перенос строк; целиком, если влезает в место над рядом, иначе обрезка с многоточием; строка
 // состояния остаётся подсказке жеста и голоса. Новый файл задачи (правило параллельных
 // задач). Окно строится без окна приложения (StaRunner, как LayoutFits*Tests).
 
@@ -17,8 +17,8 @@ using static DanceLab.View.Tests.LayoutFitsTargets;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Пояснение «Что потренировать» (ux-profiles 2, T112z-e3-c): длинный совет
-    /// модели с примечанием переносится строками и целиком помещается над рядом карточек.</summary>
+    /// <summary>Пояснение «Что потренировать» (ux-profiles 2, T112z-e3-c): показывается
+    /// целиком, если влезает в место над рядом карточек, иначе обрезка с многоточием.</summary>
     public class NextUpExplainFitsTests
     {
         /// <summary>Подсказка по общему правилу с голосом (S84): литерал строки состояния
@@ -134,13 +134,30 @@ namespace DanceLab.View.Tests
                     + blockHeight.ToString("0.0") + ", предел " + maxHeight.ToString("0.0"));
                 Assert.True(textHeight > blockHeight + 0.5, "текст не обрезан: блок "
                     + blockHeight.ToString("0.0") + ", полный текст " + textHeight.ToString("0.0"));
-                Assert.Equal(1, cards); // ряд карточек собран, не сдвинулся и не перекрыт
+                Assert.Equal(1, cards); // ряд карточек собран
+                // ряд не сдвинут и не перекрыт (T112z-e3-d): положение и размер ряда при
+                // длинном совете равны положению и размеру при коротком
+                Assert.Equal(ShortAdviceCardRect(width), cardRect);
             }
             else
             {
                 Assert.True(blockHeight >= textHeight - 0.5, "блок ниже полного текста: блок "
                     + blockHeight.ToString("0.0") + ", текст " + textHeight.ToString("0.0"));
             }
+        }
+
+        /// <summary>Границы ряда карточек при коротком совете (T112z-e3-d): эталон для
+        /// сравнения с длинным советом — ряд не сдвигается и не перекрывается.</summary>
+        private static Rect ShortAdviceCardRect(double width)
+        {
+            var rect = Rect.Empty;
+            BuildScreen(width, Feed, (chrome, root) =>
+            {
+                var card = chrome.profilesLibrary.NextUpRowButtons[0];
+                rect = card.TransformToAncestor(root).TransformBounds(new Rect(card.RenderSize));
+            });
+
+            return rect;
         }
 
         /// <summary>Обычное окно 1320 на 780 (T112z-e3-c).</summary>

@@ -6,7 +6,6 @@
 // (T112z-e3-b-c: предел 200 строк кода на файл). Без окна, как в LayoutFitsTests:
 // BuildScreen в потоке STA, тексты и видимости снимаются внутри него.
 
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -20,7 +19,7 @@ using static DanceLab.View.Tests.LayoutFitsProfilesData;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Строки подсказки и шаги экранов записей и «Ракурса» (ревью T112z-e3-b, п. 4).</summary>
+    /// <summary>Подсказки строк состояния «Записей», «Ракурсов эталона» и «Ракурса», услышанная фраза в шапке, стрелки исполнений в слотах: шесть тестов (ревью T112z-e3-b, п. 4).</summary>
     public class PreGameHintsTests
     {
         /// <summary>Строка подсказки «Записей» (ux-menu, замечание 2, T112z-e3-b): индикатор

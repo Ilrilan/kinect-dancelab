@@ -26,6 +26,10 @@ namespace DanceLab.Core.Gestures
         /// <summary>Верх ряда карточек, доля H (0,295 · 780 = 230 пикселей).</summary>
         public const double RowTopFrac = 0.295;
 
+        /// <summary>Верх поля содержания под шапкой рамки, доля H: с него стоит пояснение
+        /// «Что потренировать», предел высоты пояснения — до RowTopFrac (S147, T112z-e3-d).</summary>
+        public const double ExplainTopFrac = 0.165;
+
         /// <summary>Высота карточки ряда, доля H (0,308 · 780 = 240 пикселей).</summary>
         public const double RowHeightFrac = 0.308;
 

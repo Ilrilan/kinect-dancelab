@@ -5,10 +5,6 @@
 // Без окна, как в LayoutFitsTests: BuildScreen в потоке STA, тексты
 // и видимости снимаются внутри него.
 
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
