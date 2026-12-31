@@ -180,19 +180,18 @@ namespace DanceLab.View.Tests
             public void OpenNewProfileScreen() { }
         }
 
-        /// <summary>Заглушка окна (ILoginHost) и раковины событий (IPreGameFlow): общее состояние —
-        /// простые поля, счёт и руководитель — настоящие типы ядра, подаваемые события записываются.</summary>
-        private sealed class StubHost : ILoginHost, IPreGameFlow
+        /// <summary>Заглушка окна для четырёх потребителей Make (ILoginEntryStepHost,
+        /// ILoginSoloStepHost, ILoginDuoStepHost, ILoginDuoAnswersHost) и раковины событий
+        /// (IPreGameFlow): общее состояние — простые поля, подаваемые события записываются.</summary>
+        private sealed class StubHost : ILoginEntryStepHost, ILoginSoloStepHost, ILoginDuoStepHost, ILoginDuoAnswersHost, IPreGameFlow
         {
             public int KnownBuildsCount { get; private set; }
 
             public Stage Stage { get; set; } = Stage.Play;
             public RitualState LastRitualState { get; set; } = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
-            public Options Opts => null!;
             public PlayerSession? Session { get; set; }
             public UiMode UiMode { get; set; } = UiMode.Game;
             public ProfileStoreState Profiles { get; set; } = ProfileStoreState.Empty;
-            public DanceLab.Core.Canonical.CanonicalTrack? Track { get; set; }
             public bool Duo { get; set; }
             public int PlayersCount { get; set; }
             public PlayerSlots LoginSlots { get; set; } = new PlayerSlots();
@@ -220,7 +219,6 @@ namespace DanceLab.View.Tests
             public int? DuoSlotCreating { get; set; }
             public bool DuoConfirmDeclined { get; set; }
             public bool DuoLoginDemo { get; set; }
-            public int? DuoDemoRightBodyId { get; set; }
             public Action<string>? SaySink => null;
             public int LoginDemoPeople { get; set; } = -1;
             public System.Windows.Controls.DockPanel PlayRoot => null!;
@@ -230,9 +228,6 @@ namespace DanceLab.View.Tests
             public int? PlayerId { get; set; }
 
             public ProfileMatch DemoDuoMatch(int side) => new ProfileMatch(null, 0.0);
-            public void EnterDuo() { }
-            public string DuoHeaderText() => string.Empty;
-            public void FillDemoPlayer(int index, PlayerSide side, UserProfile? profile) { }
             public void ApplyKnownBuilds() => KnownBuildsCount++;
 
             public void Emit(CommandKind kind, string? targetId) { }

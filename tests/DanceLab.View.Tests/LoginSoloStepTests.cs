@@ -151,30 +151,21 @@ namespace DanceLab.View.Tests
             public void OpenNewProfileScreen() { }
         }
 
-        /// <summary>Заглушка окна (ILoginHost): общее состояние — простые поля, счёт и руководитель —
+        /// <summary>Заглушка окна (ILoginSoloStepHost): общее состояние — простые поля, счёт и руководитель —
         /// настоящие типы ядра (тик доходит до исхода, как в RitualDemoTests).</summary>
-        private sealed class StubHost : ILoginHost
+        private sealed class StubHost : ILoginSoloStepHost
         {
             internal readonly FlowRecorder Flow = new FlowRecorder();
             internal readonly StubProfiles ProfilesActions = new StubProfiles();
             internal readonly StubSceneCheck SceneCheckActions = new StubSceneCheck();
 
-            public Stage Stage { get; set; } = Stage.Play;
             public RitualState LastRitualState { get; set; } = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
-            public Options Opts => null!;
             public PlayerSession? Session => null;
-            public UiMode UiMode => UiMode.Debug;
             public ProfileStoreState Profiles { get; set; } = ProfileStoreState.Empty;
-            public DanceLab.Core.Canonical.CanonicalTrack? Track { get; set; }
-            public bool Duo { get; set; }
-            public int PlayersCount { get; set; }
-            public PlayerSlots LoginSlots { get; set; } = new PlayerSlots();
             public RitualTracker Ritual { get; set; } = new RitualTracker();
             public double RitualT { get; set; }
             public double LeaderT { get; set; }
             public bool RitualFinished { get; set; }
-            public bool RitualFrozen { get; set; }
-            public DateTime RitualLastTickUtc { get; set; }
             public ProfileMatch RitualMatch { get; set; } = new ProfileMatch(null, 0.0);
             public BodyMeasures? RitualMeasures { get; set; }
             public bool RitualDemo { get; set; }
@@ -183,30 +174,10 @@ namespace DanceLab.View.Tests
             public double FloorYm => 0.0;
             public double RitualFacingRad { get; set; } = double.NaN;
             public DanceLab.Core.Scene.Vec3? RitualRootPos { get; set; }
-            public RitualTracker[] DuoRitual { get; set; } = new[] { new RitualTracker(), new RitualTracker() };
-            public RitualState[] DuoRitualState { get; } = new[] { new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false), new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false) };
-            public ProfileMatch[] DuoRitualMatch { get; } = new[] { new ProfileMatch(null, 0.0), new ProfileMatch(null, 0.0) };
-            public bool[] DuoRitualFinished { get; } = new[] { false, false };
-            public UserProfile?[] DuoSlotProfiles { get; } = new UserProfile?[2];
-            public bool[] DuoSoloAsked { get; } = new[] { false, false };
-            public int? DuoSlotChoosing { get; set; }
-            public int? DuoSlotCreating { get; set; }
-            public bool DuoConfirmDeclined { get; set; }
-            public bool DuoLoginDemo { get; set; }
-            public int? DuoDemoRightBodyId { get; set; }
             public Action<string>? SaySink => null;
             public int LoginDemoPeople => -1;
-            public System.Windows.Controls.DockPanel PlayRoot => null!;
             public RitualLeader RitualLeader { get; } = new RitualLeader(TuningSettings.DefaultHoldSec);
-            public int DuoDemoLeftId => 9001;
-            public int DuoDemoRightId => 9002;
             public int? PlayerId { get; set; }
-
-            public ProfileMatch DemoDuoMatch(int side) => new ProfileMatch(null, 0.0);
-            public void EnterDuo() { }
-            public string DuoHeaderText() => string.Empty;
-            public void FillDemoPlayer(int index, PlayerSide side, UserProfile? profile) { }
-            public void ApplyKnownBuilds() { }
         }
 
         /// <summary>Записывающая раковина событий до игры: состав подаваемых исходов проверяют факты (T111f4).</summary>

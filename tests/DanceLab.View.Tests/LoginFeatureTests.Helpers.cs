@@ -173,11 +173,6 @@ namespace DanceLab.View.Tests
 
             public ProfileMatch DemoDuoMatch(int side) => new ProfileMatch(null, 0.0);
 
-            public void EnterDuo()
-            {
-                Calls.Add("EnterDuo");
-            }
-
             public string DuoHeaderText() => "Аня и Гость";
 
             public void FillDemoPlayer(int index, PlayerSide side, UserProfile? profile)
