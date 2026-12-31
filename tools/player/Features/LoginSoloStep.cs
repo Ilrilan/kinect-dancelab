@@ -4,7 +4,7 @@
 // RitualEnter, RitualRemeasured), MatchKind и статический LoginMatch. Вызовы оставшихся
 // у фичи закрытых методов (EnterAs, FinishRemeasure) приходят параметрами метода от фичи;
 // счётчик ритуала — через ILoginRitualCount, её фича реализует явно. Показ — через
-// ILoginView, общее состояние окна — через ILoginHost. Поведение игры не меняется.
+// ILoginView, общее состояние окна — через ILoginSoloStepHost. Поведение игры не меняется.
 using System;
 using DanceLab.Capture;
 using DanceLab.Core.Flow;
@@ -23,11 +23,11 @@ namespace DanceLab.Player
 
     /// <summary>Шаг счёта соло входа (T111f8lf1): тик счёта «три счёта», исходы события
     /// LoginOutcome без вдвоём и совпадение профиля после счёта. Показ — через ILoginView,
-    /// общее состояние окна — через ILoginHost, чужая фича — узкая поверхность из
+    /// общее состояние окна — через ILoginSoloStepHost, чужая фича — узкая поверхность из
     /// конструктора: ISceneCheckActions (T111f8lf2: фабрика профилей шагу не нужна).</summary>
     internal sealed class LoginSoloStep
     {
-        private readonly ILoginHost host;
+        private readonly ILoginSoloStepHost host;
         private readonly ILoginView preGame;
         private readonly IPreGameFlow flow; // раковина событий до игры: исходы счёта подают события (T111f4)
         private readonly SessionJournal? journal;
@@ -37,7 +37,7 @@ namespace DanceLab.Player
         private SceneInfo? ritualFrameScene; // кадр сцены шага-исхода: калибровку в перезаписи делает действие строки (T111f4)
         private string ritualHint = string.Empty; // подсказка текущего тика счёта, её показывает действие строки результата (T111f4m)
 
-        public LoginSoloStep(ILoginHost host, ILoginView preGame, IPreGameFlow flow,
+        public LoginSoloStep(ILoginSoloStepHost host, ILoginView preGame, IPreGameFlow flow,
             SessionJournal? journal, ISceneCheckActions sceneCheck, ILoginRitualCount state)
         {
             this.host = host;
@@ -48,7 +48,7 @@ namespace DanceLab.Player
             this.state = state;
         }
 
-        // --- Общее состояние окна: читается и пишется через ILoginHost (шаблон выноса, пункт 3) ---
+        // --- Общее состояние окна: читается и пишется через ILoginSoloStepHost (шаблон выноса, пункт 3) ---
         private RitualTracker ritual => host.Ritual;
         private RitualState lastRitualState { get => host.LastRitualState; set => host.LastRitualState = value; }
         private PlayerSession? session => host.Session;

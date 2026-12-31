@@ -2,7 +2,7 @@
 // перечень сущностей Features/LoginFeature.cs). Тела перенесены из Features/LoginFeature.cs
 // слово в слово: ответы мест ApplyDuoAnswer, AskSolo, DuoLost, DuoSlotProfilePinned,
 // StepDuoHead и вход сторон EnterSolo, AcceptDuoSlot, OpenDuoSlotProfiles,
-// OpenDuoSlotNewProfile. Тип получает ILoginHost целиком, ILoginView, IPreGameFlow,
+// OpenDuoSlotNewProfile. Тип получает ILoginDuoAnswersHost, ILoginView, IPreGameFlow,
 // журнал и объект DuoLogin (поле остаётся у фичи, объект передаётся конструктором);
 // методы, оставшиеся у фичи (панель вдвоём, сброс входа вдвоём, вход, ступени, смена
 // режима, открытие профилей), приходят одним параметром-поверхностью IDuoAnswersActions,
@@ -43,17 +43,17 @@ namespace DanceLab.Player
     /// «да» или «нет» на место входа вдвоём и когда стороны закрепляются. Решение принимает
     /// DuoLogin (DuoLoginAnswers.Decide), журнал и показ — здесь; методы, оставшиеся у фичи,
     /// зовутся через IDuoAnswersActions. Показ — через ILoginView, общее состояние окна —
-    /// через ILoginHost, счёт мест — переданный объект DuoLogin.</summary>
+    /// через ILoginDuoAnswersHost, счёт мест — переданный объект DuoLogin.</summary>
     internal sealed class LoginDuoAnswers
     {
-        private readonly ILoginHost host;
+        private readonly ILoginDuoAnswersHost host;
         private readonly ILoginView preGame;
         private readonly IPreGameFlow flow; // раковина событий до игры: исходы счёта подают события (T111f4)
         private readonly SessionJournal? journal;
         private readonly DuoLogin duoLogin; // вход вдвоём: места, счёт, ответы мест (T111f8k); поле фичи передаётся конструктором
         private readonly IDuoAnswersActions feature; // методы, оставшиеся у фичи: панель, сброс, вход, ступени, режим, профили (T111f8lf3)
 
-        public LoginDuoAnswers(ILoginHost host, ILoginView preGame, IPreGameFlow flow,
+        public LoginDuoAnswers(ILoginDuoAnswersHost host, ILoginView preGame, IPreGameFlow flow,
             SessionJournal? journal, DuoLogin duoLogin, IDuoAnswersActions feature)
         {
             this.host = host;
@@ -64,7 +64,7 @@ namespace DanceLab.Player
             this.feature = feature;
         }
 
-        // --- Общее состояние окна: читается и пишется через ILoginHost (шаблон выноса, пункт 3) ---
+        // --- Общее состояние окна: читается и пишется через ILoginDuoAnswersHost (шаблон выноса, пункт 3) ---
         private bool duo { get => host.Duo; set => host.Duo = value; }
         private int playersCount { get => host.PlayersCount; set => host.PlayersCount = value; }
         private string? remeasureProfileId { get => host.RemeasureProfileId; set => host.RemeasureProfileId = value; }

@@ -3,7 +3,7 @@
 // слово в слово: ступень окна ShowPreGame и ApplyStage, экран входа ShowLogin, сброс входа
 // вдвоём ResetDuoLogin, тик UpdateRitual, признак активного входа вдвоём DuoLoginEngaged,
 // ведение вопроса по числу людей UpdateLoginMode и ApplyLoginPeople, смена режима входа
-// SwitchLoginMode. Тип получает ILoginHost целиком, экран, журнал, счётчик ритуала
+// SwitchLoginMode. Тип получает ILoginEntryStepHost, экран, журнал, счётчик ритуала
 // LoginRitual (поле остаётся у фичи, общее данное с LoginSoloStep) и объект DuoLogin
 // конструктором; шаги счёта приходят соседними типами (LoginSoloStep, LoginDuoStep,
 // LoginDuoAnswers): фича при этом добавляет одну строку конструктора вместо поверхности
@@ -19,11 +19,11 @@ namespace DanceLab.Player
     /// <summary>Вход и смена режима с тиком входа (T111f8lf4): ступень окна и видимость
     /// ступеней, экран входа и его сбросы, тик счёта с выбором режима (соло или вдвоём) и
     /// вопрос «Играем вдвоём?» по числу людей. Показ — через ILoginView, общее состояние
-    /// окна — через ILoginHost; счётчики ритуала — переданный LoginRitual, вход вдвоём —
+    /// окна — через ILoginEntryStepHost; счётчики ритуала — переданный LoginRitual, вход вдвоём —
     /// переданный DuoLogin, шаги счёта — соседние типы из конструктора.</summary>
     internal sealed class LoginEntryStep
     {
-        private readonly ILoginHost host;
+        private readonly ILoginEntryStepHost host;
         private readonly ILoginView preGame;
         private readonly SessionJournal? journal;
         private readonly LoginRitual ritualCount; // счёт «три счёта» (T111f8k): поле фичи передаётся конструктором, общее данное с LoginSoloStep
@@ -32,7 +32,7 @@ namespace DanceLab.Player
         private readonly LoginDuoStep duoStep; // шаг счёта и панель вдвоём: тик и пересчёт панели (T111f8lf2)
         private readonly LoginDuoAnswers answers; // ответы мест и вход сторон: тик зовёт ApplyDuoAnswer (T111f8lf3)
 
-        public LoginEntryStep(ILoginHost host, ILoginView preGame, SessionJournal? journal,
+        public LoginEntryStep(ILoginEntryStepHost host, ILoginView preGame, SessionJournal? journal,
             LoginRitual ritualCount, DuoLogin duoLogin, LoginSoloStep solo, LoginDuoStep duoStep, LoginDuoAnswers answers)
         {
             this.host = host;
@@ -45,7 +45,7 @@ namespace DanceLab.Player
             this.answers = answers;
         }
 
-        // --- Общее состояние окна: читается и пишется через ILoginHost (шаблон выноса, пункт 3) ---
+        // --- Общее состояние окна: читается и пишется через ILoginEntryStepHost (шаблон выноса, пункт 3) ---
         private Stage stage { get => host.Stage; set => host.Stage = value; }
         private RitualState lastRitualState { get => host.LastRitualState; set => host.LastRitualState = value; }
         private PlayerSession? session => host.Session;

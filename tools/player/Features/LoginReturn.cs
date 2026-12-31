@@ -16,14 +16,14 @@ namespace DanceLab.Player
     /// «возврат в начало: …» (T111f6b), показы экранов внутри строк не пишут.</summary>
     internal sealed class LoginReturn
     {
-        private readonly ILoginHost host;
+        private readonly ILoginReturnHost host;
         private readonly SessionJournal? journal;
         private readonly Func<IProfilesActions> profilesFactory;
         private readonly Action backToLibrary;
         private readonly Action showLogin;
         private readonly FlowCoordinator coordinator;
 
-        internal LoginReturn(ILoginHost host, SessionJournal? journal, Func<IProfilesActions> profilesFactory,
+        internal LoginReturn(ILoginReturnHost host, SessionJournal? journal, Func<IProfilesActions> profilesFactory,
             Action backToLibrary, Action showLogin, FlowCoordinator coordinator)
         {
             this.host = host;

@@ -4,7 +4,7 @@
 // (ApplyDuoAnswer) остаются у фичи до шага 3 цепочки: тик зовёт их параметром-делегатом,
 // как LoginSoloStep зовёт вход (RitualEnter, T111f8lf1). Объект DuoLogin остаётся полем
 // фичи — его читают сбросы и ответы мест — и передаётся конструктором. Показ — через
-// ILoginView, общее состояние окна — через ILoginHost. Поведение игры не меняется.
+// ILoginView, общее состояние окна — через ILoginDuoStepHost. Поведение игры не меняется.
 using System;
 using System.Collections.Generic;
 using DanceLab.Core.Flow;
@@ -17,17 +17,17 @@ namespace DanceLab.Player
     /// <summary>Шаг счёта и панель входа вдвоём (T111f8lf2): тик StepRitualDuo — раскладка тел
     /// по местам (PlayerSlots), счёт мест ведёт DuoLogin, показ сцены вдвоём и записи в состояние
     /// окна — здесь; UpdateDuoLoginPanel — пересчёт блока состояния входа вдвоём вне тика.
-    /// Показ — через ILoginView, общее состояние окна — через ILoginHost, счёт мест —
+    /// Показ — через ILoginView, общее состояние окна — через ILoginDuoStepHost, счёт мест —
     /// переданный объект DuoLogin, ответы мест — параметр-делегат от фичи.</summary>
     internal sealed class LoginDuoStep
     {
-        private readonly ILoginHost host;
+        private readonly ILoginDuoStepHost host;
         private readonly ILoginView preGame;
         private readonly IPreGameFlow flow; // раковина событий до игры: исходы счёта подают события (T111f4)
         private readonly SessionJournal? journal;
         private readonly DuoLogin duoLogin; // вход вдвоём: места, счёт, ответы мест (T111f8k); поле фичи передаётся конструктором
 
-        public LoginDuoStep(ILoginHost host, ILoginView preGame, IPreGameFlow flow,
+        public LoginDuoStep(ILoginDuoStepHost host, ILoginView preGame, IPreGameFlow flow,
             SessionJournal? journal, DuoLogin duoLogin)
         {
             this.host = host;
@@ -37,7 +37,7 @@ namespace DanceLab.Player
             this.duoLogin = duoLogin;
         }
 
-        // --- Общее состояние окна: читается и пишется через ILoginHost (шаблон выноса, пункт 3) ---
+        // --- Общее состояние окна: читается и пишется через ILoginDuoStepHost (шаблон выноса, пункт 3) ---
         private double ritualT { get => host.RitualT; set => host.RitualT = value; }
         private double leaderT { get => host.LeaderT; set => host.LeaderT = value; }
         private bool ritualDemo => host.RitualDemo;
@@ -57,7 +57,7 @@ namespace DanceLab.Player
         private int DuoDemoLeftId => host.DuoDemoLeftId;
         private int DuoDemoRightId => host.DuoDemoRightId;
 
-        // --- Член окна, оставшийся в окне: доступен через ILoginHost ---
+        // --- Член окна, оставшийся в окне: доступен через ILoginDuoStepHost ---
         private ProfileMatch DemoDuoMatch(int side) => host.DemoDuoMatch(side);
 
         /// <summary>

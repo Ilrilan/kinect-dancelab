@@ -40,54 +40,101 @@ namespace DanceLab.Player
         private LoginFeature? _login;
         private LoginFeature login => _login ??= new LoginFeature(this, preGame, journal, () => Profiles, sceneCheckFeature, preGameFlow); // раковина событий передана фиче (T111f4)
 
-        // --- ILoginHost: явная реализация окна (шаблон выноса, пункт 3; члены окна остаются на месте) ---
-        Stage ILoginHost.Stage { get => stage; set => stage = value; }
-        RitualState ILoginHost.LastRitualState { get => ritualState.LastRitualState; set => ritualState.LastRitualState = value; }
+        // --- ILoginHost и пять поверхностей входа: явная реализация окна (шаблон выноса,
+        // пункт 3; T112a5-c, T112a5-c3). Тело члена одно, несёт его носитель: поверхность,
+        // объявившая член и пишущая его; остальные поверхности, объявившие тот же член,
+        // переходят к носителю приведением. ILoginHost повторно объявляет пять членов
+        // (Session, RitualFinished и RitualMeasures объявлены в нескольких поверхностях,
+        // Profiles и RemeasureProfileId нужны с сеттером); Duo, PlayersCount и DuoDemoLeftId
+        // сняты с повтора, их несёт узкая поверхность. ---
         Options ILoginHost.Opts => opts;
         PlayerSession? ILoginHost.Session => session;
-        UiMode ILoginHost.UiMode => settingsState.UiMode;
-        ProfileStoreState ILoginHost.Profiles { get => profiles; set => profiles = value; }
         CanonicalTrack? ILoginHost.Track => track;
-        bool ILoginHost.Duo { get => duo; set => duo = value; }
-        int ILoginHost.PlayersCount { get => playersCount; set => playersCount = value; }
-        PlayerSlots ILoginHost.LoginSlots { get => windowLoginState.LoginSlots; set => windowLoginState.LoginSlots = value; }
-        RitualTracker ILoginHost.Ritual => ritualState.Ritual;
-        double ILoginHost.RitualT { get => ritualState.RitualT; set => ritualState.RitualT = value; }
-        double ILoginHost.LeaderT { get => ritualState.LeaderT; set => ritualState.LeaderT = value; }
+        ProfileStoreState ILoginHost.Profiles { get => profiles; set => profiles = value; }
         bool ILoginHost.RitualFinished { get => ritualState.RitualFinished; set => ritualState.RitualFinished = value; }
-        bool ILoginHost.RitualFrozen { get => ritualFrozen; set => ritualFrozen = value; }
-        DateTime ILoginHost.RitualLastTickUtc { get => ritualState.RitualLastTickUtc; set => ritualState.RitualLastTickUtc = value; }
-        ProfileMatch ILoginHost.RitualMatch { get => ritualState.RitualMatch; set => ritualState.RitualMatch = value; }
         BodyMeasures? ILoginHost.RitualMeasures { get => ritualState.RitualMeasures; set => ritualState.RitualMeasures = value; }
-        bool ILoginHost.RitualDemo => ritualState.RitualDemo;
-        bool ILoginHost.RitualDemoStand => ritualState.RitualDemoStand;
         string? ILoginHost.RemeasureProfileId { get => Profiles.remeasureProfileId; set => Profiles.remeasureProfileId = value; }
-        double ILoginHost.FloorYm => sceneFeature.FloorYm;
-        double ILoginHost.RitualFacingRad { get => ritualState.RitualFacingRad; set => ritualState.RitualFacingRad = value; }
-        DanceLab.Core.Scene.Vec3? ILoginHost.RitualRootPos { get => ritualState.RitualRootPos; set => ritualState.RitualRootPos = value; }
-        RitualTracker[] ILoginHost.DuoRitual => windowLoginState.DuoRitual;
-        RitualState[] ILoginHost.DuoRitualState => windowLoginState.DuoRitualState;
-        ProfileMatch[] ILoginHost.DuoRitualMatch => windowLoginState.DuoRitualMatch;
-        bool[] ILoginHost.DuoRitualFinished => windowLoginState.DuoRitualFinished;
-        UserProfile?[] ILoginHost.DuoSlotProfiles => duoSlotProfiles;
-        bool[] ILoginHost.DuoSoloAsked => Profiles.duoSoloAsked;
-        int? ILoginHost.DuoSlotChoosing { get => duoSlotChoosing; set => duoSlotChoosing = value; }
-        int? ILoginHost.DuoSlotCreating { get => duoSlotCreating; set => duoSlotCreating = value; }
-        bool ILoginHost.DuoConfirmDeclined { get => windowLoginState.DuoConfirmDeclined; set => windowLoginState.DuoConfirmDeclined = value; }
-        bool ILoginHost.DuoLoginDemo => duoLoginDemo;
         int? ILoginHost.DuoDemoRightBodyId { get => windowLoginState.DuoDemoRightBodyId; set => windowLoginState.DuoDemoRightBodyId = value; }
-        Action<string>? ILoginHost.SaySink => windowLoginState.SaySink;
-        int ILoginHost.LoginDemoPeople => windowLoginState.LoginDemoPeople;
-        System.Windows.Controls.DockPanel ILoginHost.PlayRoot => hudShell.PlayRoot;
-        RitualLeader ILoginHost.RitualLeader => ritualState.RitualLeader;
-        int ILoginHost.DuoDemoLeftId => WindowLoginState.DuoDemoLeftId;
-        int ILoginHost.DuoDemoRightId => WindowLoginState.DuoDemoRightId;
-        ProfileMatch ILoginHost.DemoDuoMatch(int side) => DemoDuoMatch(side);
-        void ILoginHost.EnterDuo() => EnterDuo();
         string ILoginHost.DuoHeaderText() => DuoHeaderText();
         void ILoginHost.FillDemoPlayer(int index, PlayerSide side, UserProfile? profile) => FillDemoPlayer(index, side, profile);
-        void ILoginHost.ApplyKnownBuilds() => ApplyKnownBuilds();
-        int? ILoginHost.PlayerId => playerPicker.PlayerId;
+        Stage ILoginReturnHost.Stage => ((ILoginEntryStepHost)this).Stage;
+        ProfileStoreState ILoginReturnHost.Profiles { get => ((ILoginHost)this).Profiles; set => ((ILoginHost)this).Profiles = value; }
+        PlayerSession? ILoginSoloStepHost.Session => ((ILoginHost)this).Session;
+        ProfileStoreState ILoginSoloStepHost.Profiles => ((ILoginHost)this).Profiles;
+        RitualTracker ILoginSoloStepHost.Ritual => ritualState.Ritual;
+        RitualState ILoginSoloStepHost.LastRitualState { get => ritualState.LastRitualState; set => ritualState.LastRitualState = value; }
+        double ILoginSoloStepHost.RitualT { get => ritualState.RitualT; set => ritualState.RitualT = value; }
+        double ILoginSoloStepHost.LeaderT { get => ritualState.LeaderT; set => ritualState.LeaderT = value; }
+        bool ILoginSoloStepHost.RitualFinished { get => ((ILoginHost)this).RitualFinished; set => ((ILoginHost)this).RitualFinished = value; }
+        ProfileMatch ILoginSoloStepHost.RitualMatch { get => ritualState.RitualMatch; set => ritualState.RitualMatch = value; }
+        BodyMeasures? ILoginSoloStepHost.RitualMeasures { get => ((ILoginHost)this).RitualMeasures; set => ((ILoginHost)this).RitualMeasures = value; }
+        bool ILoginSoloStepHost.RitualDemo => ritualState.RitualDemo;
+        bool ILoginSoloStepHost.RitualDemoStand => ritualState.RitualDemoStand;
+        string? ILoginSoloStepHost.RemeasureProfileId => ((ILoginHost)this).RemeasureProfileId;
+        double ILoginSoloStepHost.FloorYm => sceneFeature.FloorYm;
+        double ILoginSoloStepHost.RitualFacingRad { get => ritualState.RitualFacingRad; set => ritualState.RitualFacingRad = value; }
+        DanceLab.Core.Scene.Vec3? ILoginSoloStepHost.RitualRootPos { get => ritualState.RitualRootPos; set => ritualState.RitualRootPos = value; }
+        Action<string>? ILoginSoloStepHost.SaySink => windowLoginState.SaySink;
+        int ILoginSoloStepHost.LoginDemoPeople => windowLoginState.LoginDemoPeople;
+        RitualLeader ILoginSoloStepHost.RitualLeader => ritualState.RitualLeader;
+        int? ILoginSoloStepHost.PlayerId => playerPicker.PlayerId;
+        bool ILoginDuoAnswersHost.Duo { get => duo; set => duo = value; }
+        int ILoginDuoAnswersHost.PlayersCount { get => playersCount; set => playersCount = value; }
+        string? ILoginDuoAnswersHost.RemeasureProfileId { get => ((ILoginHost)this).RemeasureProfileId; set => ((ILoginHost)this).RemeasureProfileId = value; }
+        ProfileMatch[] ILoginDuoAnswersHost.DuoRitualMatch => windowLoginState.DuoRitualMatch;
+        UserProfile?[] ILoginDuoAnswersHost.DuoSlotProfiles => duoSlotProfiles;
+        bool[] ILoginDuoAnswersHost.DuoSoloAsked => Profiles.duoSoloAsked;
+        bool[] ILoginDuoAnswersHost.DuoRitualFinished => windowLoginState.DuoRitualFinished;
+        int? ILoginDuoAnswersHost.DuoSlotChoosing { get => duoSlotChoosing; set => duoSlotChoosing = value; }
+        int? ILoginDuoAnswersHost.DuoSlotCreating { get => duoSlotCreating; set => duoSlotCreating = value; }
+        Stage ILoginEntryStepHost.Stage { get => stage; set => stage = value; }
+        PlayerSession? ILoginEntryStepHost.Session => ((ILoginHost)this).Session;
+        UiMode ILoginEntryStepHost.UiMode => settingsState.UiMode;
+        PlayerSlots ILoginEntryStepHost.LoginSlots { get => windowLoginState.LoginSlots; set => windowLoginState.LoginSlots = value; }
+        RitualTracker ILoginEntryStepHost.Ritual => ((ILoginSoloStepHost)this).Ritual;
+        RitualState ILoginEntryStepHost.LastRitualState { get => ((ILoginSoloStepHost)this).LastRitualState; set => ((ILoginSoloStepHost)this).LastRitualState = value; }
+        double ILoginEntryStepHost.RitualT { get => ((ILoginSoloStepHost)this).RitualT; set => ((ILoginSoloStepHost)this).RitualT = value; }
+        double ILoginEntryStepHost.LeaderT { get => ((ILoginSoloStepHost)this).LeaderT; set => ((ILoginSoloStepHost)this).LeaderT = value; }
+        bool ILoginEntryStepHost.RitualFinished { get => ((ILoginHost)this).RitualFinished; set => ((ILoginHost)this).RitualFinished = value; }
+        bool ILoginEntryStepHost.RitualFrozen { get => ritualFrozen; set => ritualFrozen = value; }
+        DateTime ILoginEntryStepHost.RitualLastTickUtc { get => ritualState.RitualLastTickUtc; set => ritualState.RitualLastTickUtc = value; }
+        ProfileMatch ILoginEntryStepHost.RitualMatch { get => ((ILoginSoloStepHost)this).RitualMatch; set => ((ILoginSoloStepHost)this).RitualMatch = value; }
+        BodyMeasures? ILoginEntryStepHost.RitualMeasures { get => ((ILoginHost)this).RitualMeasures; set => ((ILoginHost)this).RitualMeasures = value; }
+        bool ILoginEntryStepHost.RitualDemo => ((ILoginSoloStepHost)this).RitualDemo;
+        string? ILoginEntryStepHost.RemeasureProfileId => ((ILoginHost)this).RemeasureProfileId;
+        RitualTracker[] ILoginEntryStepHost.DuoRitual => windowLoginState.DuoRitual;
+        RitualState[] ILoginEntryStepHost.DuoRitualState => windowLoginState.DuoRitualState;
+        ProfileMatch[] ILoginEntryStepHost.DuoRitualMatch => ((ILoginDuoAnswersHost)this).DuoRitualMatch;
+        bool[] ILoginEntryStepHost.DuoRitualFinished => ((ILoginDuoAnswersHost)this).DuoRitualFinished;
+        UserProfile?[] ILoginEntryStepHost.DuoSlotProfiles => ((ILoginDuoAnswersHost)this).DuoSlotProfiles;
+        bool[] ILoginEntryStepHost.DuoSoloAsked => ((ILoginDuoAnswersHost)this).DuoSoloAsked;
+        int? ILoginEntryStepHost.DuoSlotChoosing { get => ((ILoginDuoAnswersHost)this).DuoSlotChoosing; set => ((ILoginDuoAnswersHost)this).DuoSlotChoosing = value; }
+        int? ILoginEntryStepHost.DuoSlotCreating { get => ((ILoginDuoAnswersHost)this).DuoSlotCreating; set => ((ILoginDuoAnswersHost)this).DuoSlotCreating = value; }
+        bool ILoginEntryStepHost.DuoConfirmDeclined { get => windowLoginState.DuoConfirmDeclined; set => windowLoginState.DuoConfirmDeclined = value; }
+        bool ILoginEntryStepHost.DuoLoginDemo => duoLoginDemo;
+        int ILoginEntryStepHost.LoginDemoPeople => ((ILoginSoloStepHost)this).LoginDemoPeople;
+        System.Windows.Controls.DockPanel ILoginEntryStepHost.PlayRoot => hudShell.PlayRoot;
+        RitualLeader ILoginEntryStepHost.RitualLeader => ((ILoginSoloStepHost)this).RitualLeader;
+        void ILoginEntryStepHost.ApplyKnownBuilds() => ApplyKnownBuilds();
+        PlayerSession? ILoginDuoStepHost.Session => ((ILoginHost)this).Session;
+        ProfileStoreState ILoginDuoStepHost.Profiles => ((ILoginHost)this).Profiles;
+        PlayerSlots ILoginDuoStepHost.LoginSlots => ((ILoginEntryStepHost)this).LoginSlots;
+        double ILoginDuoStepHost.RitualT { get => ((ILoginSoloStepHost)this).RitualT; set => ((ILoginSoloStepHost)this).RitualT = value; }
+        double ILoginDuoStepHost.LeaderT { get => ((ILoginSoloStepHost)this).LeaderT; set => ((ILoginSoloStepHost)this).LeaderT = value; }
+        bool ILoginDuoStepHost.RitualDemo => ((ILoginSoloStepHost)this).RitualDemo;
+        bool ILoginDuoStepHost.RitualDemoStand => ((ILoginSoloStepHost)this).RitualDemoStand;
+        double ILoginDuoStepHost.FloorYm => ((ILoginSoloStepHost)this).FloorYm;
+        RitualTracker[] ILoginDuoStepHost.DuoRitual => ((ILoginEntryStepHost)this).DuoRitual;
+        RitualState[] ILoginDuoStepHost.DuoRitualState => ((ILoginEntryStepHost)this).DuoRitualState;
+        ProfileMatch[] ILoginDuoStepHost.DuoRitualMatch => ((ILoginDuoAnswersHost)this).DuoRitualMatch;
+        bool[] ILoginDuoStepHost.DuoRitualFinished => ((ILoginDuoAnswersHost)this).DuoRitualFinished;
+        UserProfile?[] ILoginDuoStepHost.DuoSlotProfiles => ((ILoginDuoAnswersHost)this).DuoSlotProfiles;
+        bool[] ILoginDuoStepHost.DuoSoloAsked => ((ILoginDuoAnswersHost)this).DuoSoloAsked;
+        Action<string>? ILoginDuoStepHost.SaySink => ((ILoginSoloStepHost)this).SaySink;
+        RitualLeader ILoginDuoStepHost.RitualLeader => ((ILoginSoloStepHost)this).RitualLeader;
+        int ILoginDuoStepHost.DuoDemoLeftId => WindowLoginState.DuoDemoLeftId;
+        int ILoginDuoStepHost.DuoDemoRightId => WindowLoginState.DuoDemoRightId;
+        ProfileMatch ILoginDuoStepHost.DemoDuoMatch(int side) => DemoDuoMatch(side);
 
         // --- Пересылки (шаблон выноса, пункт 5): методы зовутся из других областей окна и из проверок ---
         internal void ShowPreGame(bool on) // internal: Regression/UiStartGateRegression.cs, Regression/DuoPlayStartRegression, (T111f8sr)

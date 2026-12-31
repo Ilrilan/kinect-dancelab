@@ -1,5 +1,10 @@
 // T111f8ai (T111f8, шаг Л-1, specs/player/architecture.md): контракт ILoginHost —
 // перенесено слово в слово из Features/LoginFeature.cs (разбор arch-facts-login-scene-setup-split.md, Л-1).
+// T112a5-c (specs/player/arch-critic-t109-change.md, секция T112a5): остаётся объединением
+// пяти поверхностей входа по потребителям; повторно объявляет те члены LoginFeature, имя
+// которых объявлено в нескольких поверхностях (доступ через ILoginHost без повтора
+// неоднозначен, CS0229) или которым нужен доступ шире, чем даёт каждая поверхность
+// (сеттер); Duo, PlayersCount и DuoDemoLeftId сняты с повтора (T112a5-c3).
 
 using System;
 using DanceLab.Core.Canonical;
@@ -9,57 +14,24 @@ using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
-    /// <summary>Поверхность окна на время переноса (шаблон выноса, T111f5b, пункт 3): общее
-    /// состояние приложения и члены окна вне области, которые перенесённый код входа зовёт.
-    /// Реализуется окном явной реализацией интерфейса; сужается с каждым шагом.</summary>
-    internal interface ILoginHost
+    /// <summary>Объединение поверхностей входа (T112a5-c, T112a5-c3): наследует пять
+    /// поверхностей по потребителям (ILoginReturnHost, ILoginSoloStepHost, ILoginDuoAnswersHost,
+    /// ILoginEntryStepHost, ILoginDuoStepHost) и повторно объявляет пять членов: Session,
+    /// RitualFinished и RitualMeasures объявлены в нескольких поверхностях (доступ через
+    /// ILoginHost без повтора неоднозначен), Profiles и RemeasureProfileId нужны с сеттером;
+    /// остальные члены LoginFeature наследуются от поверхностей; его принимает LoginFeature
+    /// и передаёт хост под-шагам. Реализуется окном явной реализацией интерфейса.</summary>
+    internal interface ILoginHost : ILoginReturnHost, ILoginSoloStepHost, ILoginDuoAnswersHost, ILoginEntryStepHost, ILoginDuoStepHost
     {
-        Stage Stage { get; set; }
-        RitualState LastRitualState { get; set; }
         Options Opts { get; }
-        PlayerSession? Session { get; }
-        UiMode UiMode { get; }
-        ProfileStoreState Profiles { get; set; }
+        new PlayerSession? Session { get; }
         CanonicalTrack? Track { get; }
-        bool Duo { get; set; }
-        int PlayersCount { get; set; }
-        PlayerSlots LoginSlots { get; set; }
-        RitualTracker Ritual { get; }
-        double RitualT { get; set; }
-        double LeaderT { get; set; }
-        bool RitualFinished { get; set; }
-        bool RitualFrozen { get; set; }
-        DateTime RitualLastTickUtc { get; set; }
-        ProfileMatch RitualMatch { get; set; }
-        BodyMeasures? RitualMeasures { get; set; }
-        bool RitualDemo { get; }
-        bool RitualDemoStand { get; }
-        string? RemeasureProfileId { get; set; }
-        double FloorYm { get; }
-        double RitualFacingRad { get; set; }
-        DanceLab.Core.Scene.Vec3? RitualRootPos { get; set; }
-        RitualTracker[] DuoRitual { get; }
-        RitualState[] DuoRitualState { get; }
-        ProfileMatch[] DuoRitualMatch { get; }
-        bool[] DuoRitualFinished { get; }
-        UserProfile?[] DuoSlotProfiles { get; }
-        bool[] DuoSoloAsked { get; }
-        int? DuoSlotChoosing { get; set; }
-        int? DuoSlotCreating { get; set; }
-        bool DuoConfirmDeclined { get; set; }
-        bool DuoLoginDemo { get; }
+        new ProfileStoreState Profiles { get; set; }
+        new bool RitualFinished { get; set; }
+        new BodyMeasures? RitualMeasures { get; set; }
+        new string? RemeasureProfileId { get; set; }
         int? DuoDemoRightBodyId { get; set; }
-        Action<string>? SaySink { get; }
-        int LoginDemoPeople { get; }
-        System.Windows.Controls.DockPanel PlayRoot { get; }
-        RitualLeader RitualLeader { get; }
-        int DuoDemoLeftId { get; }
-        int DuoDemoRightId { get; }
-        ProfileMatch DemoDuoMatch(int side);
-        void EnterDuo();
         string DuoHeaderText();
         void FillDemoPlayer(int index, PlayerSide side, UserProfile? profile);
-        void ApplyKnownBuilds();
-        int? PlayerId { get; }
     }
 }

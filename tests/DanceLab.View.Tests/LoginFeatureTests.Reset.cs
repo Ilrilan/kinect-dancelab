@@ -50,8 +50,8 @@ namespace DanceLab.View.Tests
         {
             // Поверхность фичи: тело игрока приходит от пикера (PlayerId); «ближайший к сенсору»
             // из поверхности убран (живую ветку ритуала без сессии не проверить — прогон pregame).
-            Assert.Null(typeof(ILoginHost).GetMethod("NearestUserId"));
-            Assert.NotNull(typeof(ILoginHost).GetProperty("PlayerId"));
+            Assert.Null(typeof(ILoginSoloStepHost).GetMethod("NearestUserId"));
+            Assert.NotNull(typeof(ILoginSoloStepHost).GetProperty("PlayerId"));
         }
     }
 }
