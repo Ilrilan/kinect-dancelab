@@ -87,25 +87,77 @@ namespace DanceLab.Player
             return after == before ? null : after;
         }
 
-        /// <summary>Вкладка записей голосом (T112z-b1-e, пункт Г): вкладку класса с нулевым
-        /// счётчиком продукт не строит (RecordTabsBuilder.cs), вкладки нет на «Записях» —
-        /// SKIP «нет данных нужного рода», не FAIL; вкладка есть, а команда не сработала —
-        /// FAIL (кандидат в дефект продукта, покажет следующий прогон). Экран не «Записи» —
-        /// обычный FAIL по факту, род SKIP не подменяет.</summary>
+        /// <summary>Вкладка записей голосом (T112z-b1-e, пункт Г; замечание 3 review-t112zb1e):
+        /// вкладку класса с нулевым счётом продукт не строит (RecordTabsBuilder.cs:23-35), SKIP
+        /// «нет данных нужного рода» выводится по счёту карточек класса, а не по отсутствию
+        /// кнопки: счёт считает сам продукт тем же путём, каким строит полосу вкладок —
+        /// SetClass, ShowLastPage, RecordsPageCount и CardTitles (публичный вход к тому же
+        /// BuildCards; правило набором не дублируется, выбранный класс восстанавливается).
+        /// Счёт больше нуля, а вкладки нет — команда подаётся и даёт FAIL по факту
+        /// (дефект продукта); вкладка есть, а команда не сработала — FAIL. Экран не
+        /// «Записи» — обычный FAIL по факту, род SKIP не подменяет.</summary>
         internal async Task VoiceTab(CatalogUi ui, string word, string tab, string label)
         {
             window.shell.UpdateLayout();
             var onRecords = window.preGame.CurrentScreen == PreGameScreen.Records;
             var button = onRecords ? ui.FindButtonStartingWith(window.preGame.Root, tab) : null;
-            if (onRecords && button == null)
+            var count = onRecords && button == null ? ClassCardCount(ui, tab) : -1;
+            if (count == 0)
             {
                 SkipFact(PreGameScreen.Records, "голос",
-                    "вкладки «" + tab + "» для жанра нет (нет данных нужного рода)", label);
+                    "карточек класса «" + tab + "» нет (нет данных нужного рода)", label);
                 return;
             }
 
+            var note = count < 0 ? null : "счёт класса " + count.ToString(inv) + ", вкладки нет";
             await Voice(word, PreGameScreen.Records, label,
-                () => ui.IsSelected(ui.FindButtonStartingWith(window.preGame.Root, tab)));
+                () => ui.IsSelected(ui.FindButtonStartingWith(window.preGame.Root, tab)), note);
+        }
+
+        /// <summary>Счёт карточек класса вкладки публичным входом продукта: SetClass
+        /// перестраивает тот же список карточек, из которого полоса вкладок берёт счёт
+        /// (тот же BuildCards), страницы и заголовки карточек дают счёт (пять на страницу,
+        /// S144); выбранный класс восстанавливается по выделенной вкладке. Класс вкладки
+        /// не распознан или у жанра нет ни одной вкладки — 0.</summary>
+        private int ClassCardCount(CatalogUi ui, string tab)
+        {
+            var names = new[] { "Базовые", "Продвинутые", "Полные" };
+            var classes = new[] { (false, false), (true, false), (false, true) };
+            var target = -1;
+            var current = -1;
+            for (var i = 0; i < names.Length; i++)
+            {
+                if (tab.StartsWith(names[i], StringComparison.Ordinal))
+                {
+                    target = i;
+                }
+
+                var b = ui.FindButtonStartingWith(window.preGame.Root, names[i]);
+                if (b != null && ui.IsSelected(b))
+                {
+                    current = i;
+                }
+            }
+
+            if (target < 0 || current < 0)
+            {
+                return 0; // класс вкладки не распознан или вкладок нет вовсе
+            }
+
+            window.preGame.SetClass(classes[target].Item1, classes[target].Item2);
+            var pages = window.preGame.RecordsPageCount;
+            var count = 0;
+            if (pages > 1)
+            {
+                window.preGame.ShowLastPage();
+                count += 5 * (pages - 1); // пять карточек на страницу (S144)
+                window.shell.UpdateLayout();
+            }
+
+            count += window.preGame.CardTitles.Count;
+            window.preGame.SetClass(classes[current].Item1, classes[current].Item2); // класс как был
+            window.shell.UpdateLayout();
+            return count;
         }
     }
 }

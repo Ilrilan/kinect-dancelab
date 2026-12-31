@@ -148,16 +148,19 @@ namespace DanceLab.Player
             window.shell.UpdateLayout();
         }
 
-        /// <summary>Число тиков тишины (T112z-b1-e, пункт А): тики без демо-позы по 1/30 с
-        /// (WindowGestureTick.cs:55) суммарно не меньше GraceSec + CooldownSec из констант
-        /// продукта (GestureTracker.cs:180-183): отсутствие дольше GraceSec даёт полный
-        /// сброс слоя, кулдаун кивка CooldownSec остывает; значение считано, не задано числом.</summary>
-        internal int SilenceTicks => (int)Math.Ceiling(
-            (GestureTracker.GraceSec + GestureTracker.CooldownSec) * 30.0);
+        /// <summary>Число тиков тишины (T112z-b1-e, пункт А; замечание 2 review-t112zb1e и
+        /// пункт 5 брифа b1-e-b): тики без демо-позы по 1/30 с (общая ветка тика, 1/30 с,
+        /// WindowGestureTick.cs:96) суммарно не меньше GraceSec (GestureTracker.cs:183):
+        /// отсутствие дольше GraceSec даёт полный сброс слоя, Reset чистит и кулдаун
+        /// (GestureTracker.cs:254), отдельного ожидания CooldownSec не нужно; значение
+        /// считано, не задано числом.</summary>
+        internal int SilenceTicks => (int)Math.Ceiling(GestureTracker.GraceSec * 30.0);
 
-        /// <summary>Тишина жестового слоя (T112z-b1-e, пункт А): тики без демо-позы имитируют
-        /// возврат головы в нейтраль и чистят взвод и кулдаун; ввод остаётся реальным —
-        /// те же тики, что идут окном между кадрами демо-позы.</summary>
+        /// <summary>Тишина жестового слоя (T112z-b1-e, пункт А): тики без демо-позы — кадры
+        /// «человека нет» (WindowGestureTick.cs:96, GesturePosePicker.cs:85), не возврат
+        /// головы в нейтраль; отсутствие дольше GraceSec даёт Reset слоя (GestureTracker.cs:365),
+        /// Reset чистит взвод и кулдаун; ввод остаётся реальным — те же тики, что идут окном
+        /// между кадрами демо-позы.</summary>
         internal void DriveSilence()
         {
             window.DriveGestures(null, SilenceTicks);
@@ -214,13 +217,19 @@ namespace DanceLab.Player
             return null;
         }
 
-        /// <summary>Возврат в главное меню реальным вводом (T112z-b1-e, пункт Б): по шапке
-        /// уровень за уровнем, не больше шести нажатий (прогон 236: одно нажатие ведёт на
-        /// уровень вверх), между нажатиями тишина из пункта А; каждое нажатие — строкой
-        /// шага «возврат в меню: экран → экран». Шапки нет — вход без жестового корня
-        /// (PreGameChrome.cs:249), поддерево профилей вдвоём: возврат покачиванием (Cancel),
-        /// как на шагах входа вдвоём (E2ePreGameDuoLogin.cs:58), с той же паузой. Не в меню:
-        /// SKIP «нет пути в меню: экран X». Уже в меню: true без ввода и строк.</summary>
+        /// <summary>Возврат в главное меню реальным вводом (T112z-b1-e, пункт Б; замечания
+        /// 1-2 review-t112zb1e): по шапке уровень за уровнем, не больше шести нажатий
+        /// (прогон 236: одно нажатие ведёт на уровень вверх), между нажатиями тишина из
+        /// пункта А; нажатие, сменившее экран, — строкой шага «возврат в меню: экран → экран».
+        /// Успех — достижением меню. Нажатие, не сменившее экран, кончает цикл сразу: на
+        /// причину один FAIL («нажатие по «X» не меняет экран» или «покачивание не меняет
+        /// экран») и SKIP сегмента, а не шесть FAIL; с экрана без жестового корня (вход,
+        /// PreGameChrome.cs:249) покачивание делается один раз — первое же не меняет экран.
+        /// Шесть нажатий без меню и без повтора (шапка ведёт мимо меню) — FAIL «возврат
+        /// в меню: не достигнуто, экран X» и SKIP сегмента. Шапки нет на входе — поддерево
+        /// профилей вдвоём: возврат покачиванием (Cancel), как на шагах входа вдвоём
+        /// (E2ePreGameDuoLogin.cs:58), без паузы — экран читается синхронно. Уже в меню:
+        /// true без ввода и строк.</summary>
         internal bool EnsureMenu()
         {
             window.shell.UpdateLayout();
@@ -229,8 +238,7 @@ namespace DanceLab.Player
                 return true;
             }
 
-            var ok = false;
-            for (var press = 0; press < 6 && !ok && window.stage == Stage.PreGame; press++)
+            for (var press = 0; press < 6 && window.stage == Stage.PreGame; press++)
             {
                 window.shell.UpdateLayout();
                 var from = window.preGame.CurrentScreen;
@@ -252,26 +260,32 @@ namespace DanceLab.Player
                 window.shell.UpdateLayout();
                 DriveSilence(); // после нажатия: следующее начинается с чистого состояния
                 var to = window.preGame.CurrentScreen;
-                ok = to == PreGameScreen.Menu;
-                var stuck = to == from;
-                var cause = !stuck ? null : back != null
-                    ? "нажатие по «" + MainWindow.ButtonContentText(back) + "» не меняет экран"
-                    : "покачивание не меняет экран";
-                StepFact(from, "жест", !stuck, string.Empty, cause,
-                    "возврат в меню: " + from + " → " + to);
+                if (to == from)
+                {
+                    var cause = back == null ? "покачивание не меняет экран"
+                        : "нажатие по «" + MainWindow.ButtonContentText(back) + "» не меняет экран";
+                    StepFact(from, "жест", false, string.Empty, cause, "возврат в меню");
+                    SkipNoMenu(); // SKIP сегмента: молчаливого обрыва нет (пункт Б)
+                    return false;
+                }
+
+                StepFact(from, "жест", true, string.Empty, null, "возврат в меню: " + from + " → " + to);
+                if (to == PreGameScreen.Menu)
+                {
+                    return true; // успех — достижением меню (замечание 2 review-t112zb1e)
+                }
             }
 
-            if (!ok)
-            {
-                SkipNoMenu(); // «нет пути в меню: экран X» (пункт Б): молчаливого обрыва нет
-            }
-
-            return ok;
+            // шесть нажатий не привели в меню и повтора экрана не было (замечание 1-2 review-t112zb1e)
+            StepFact(PreGameScreen.Menu, "жест", false, string.Empty, null,
+                "возврат в меню: не достигнуто, экран " + window.preGame.CurrentScreen);
+            SkipNoMenu(); // SKIP сегмента: «нет пути в меню: экран X» (пункт Б)
+            return false;
         }
 
         /// <summary>Строка шага SKIP «нет пути в меню: экран X» (T112z-b1-d, прогон 235):
         /// возврат не удался, сегмент не начинается.</summary>
-        internal void SkipNoMenu()
+        private void SkipNoMenu()
         {
             SkipFact(PreGameScreen.Menu, "жест", "нет пути в меню: экран " + window.preGame.CurrentScreen);
         }

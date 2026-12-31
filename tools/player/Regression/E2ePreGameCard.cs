@@ -57,7 +57,14 @@ namespace DanceLab.Player
         private async Task<bool> OpenCard()
         {
             var dance = walk.Button("Танцевать");
-            if (dance == null || !await walk.GesturePress(dance, PreGameScreen.Styles, "«Танцевать» главного меню"))
+            if (dance == null)
+            {
+                // замечание 4 review-t112zb1e: обрыв был молчаливым — SKIP с причиной
+                walk.SkipFact(PreGameScreen.Menu, "жест", "кнопки «Танцевать» нет");
+                return false;
+            }
+
+            if (!await walk.GesturePress(dance, PreGameScreen.Styles, "«Танцевать» главного меню"))
             {
                 return false;
             }
@@ -86,10 +93,18 @@ namespace DanceLab.Player
 
             if (card == null)
             {
-                // пункт В (T112z-b1-e, прогон 236): после «лок» обрыв был молчаливым — SKIP
-                // вместо тихого возврата; жанр без карточек — данных нужного рода нет
-                walk.SkipFact(PreGameScreen.Record, "жест",
-                    "карточки записи на «Записях» нет (нет данных нужного рода)");
+                // замечание 3 review-t112zb1e: SKIP по счёту карточек списка (CardTitles —
+                // тот же путь BuildCards, что у полосы вкладок), а не по отсутствию кнопки:
+                // карточки есть, а целевой нет — отказ, кандидат в дефекты продукта
+                if (window.preGame.CardTitles.Count == 0)
+                {
+                    walk.SkipFact(PreGameScreen.Record, "жест",
+                        "карточек класса на «Записях» нет (нет данных нужного рода)");
+                    return false;
+                }
+
+                walk.StepFact(PreGameScreen.Record, "жест", false,
+                    "карточек в списке " + window.preGame.CardTitles.Count, "карточки записи нет");
                 return false;
             }
 
