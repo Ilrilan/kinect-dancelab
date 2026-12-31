@@ -30,35 +30,43 @@ namespace DanceLab.Player
 
         /// <summary>Вызов вопроса и ответ на него: answerDuo=true — жест «Да, вдвоём» (путь
         /// вдвоём), false — голос «нет» (путь соло, возврат к одиночному входу). Возвращает,
-        /// показан ли вопрос и принят ли ответ.</summary>
+        /// показан ли вопрос и принят ли ответ. Вопрос не показан, ответ не подаётся
+        /// (замечание 2 review-t112zb1b), строка отказа уже напечатана.</summary>
         internal async Task<bool> Run(bool answerDuo)
         {
             window.windowLoginState.LoginDemoPeople = 2; // зацепка проверок: двое в кадре (T110z1)
             var shown = AwaitOfferByTicks();
-            if (shown)
-            {
-                walk.SkipFact(PreGameScreen.Login, "жест", Note); // вызов — имитация сенсора, не утверждение
-            }
-            else
+            if (!shown)
             {
                 walk.StepFact(PreGameScreen.Login, "жест", false, "вопрос «Играем вдвоём?»",
                     "вопрос не показан за 5 с", Note);
+                window.windowLoginState.LoginDemoPeople = -1; // зацепка снята: счёт ведут демо-позы (T107c2)
+                return false;
             }
 
+            walk.SkipFact(PreGameScreen.Login, "жест", Note); // вызов — имитация сенсора, не утверждение
             var answered = answerDuo
                 ? await AnswerYes()
                 : await walk.Voice("нет", PreGameScreen.Login, "«нет» закрывает вопрос, вход остаётся одиночным",
                     () => !window.preGame.LoginDuoConfirmOffer && !window.preGame.LoginDuoMode, Note);
             window.windowLoginState.LoginDemoPeople = -1; // зацепка снята: счёт ведут демо-позы (T107c2)
-            return shown && answered;
+            return answered;
         }
 
         /// <summary>Жест «да»: наведение и кивок по кнопке «Да, вдвоём» вопроса (цель
-        /// Duo.Confirm) — вход вдвоём начат, вопрос скрыт.</summary>
+        /// Duo.Confirm) — вход вдвоём начат, вопрос скрыт. Кнопки нет: строка отказа
+        /// «кнопки нет», как в GesturePressButton (замечание 2 review-t112zb1b).</summary>
         private async Task<bool> AnswerYes()
         {
             var yes = window.preGame.LoginDuoConfirmButton;
-            return yes != null && await walk.GesturePress(yes, PreGameScreen.Login, "«Да, вдвоём» на вопросе",
+            if (yes == null)
+            {
+                walk.StepFact(PreGameScreen.Login, "жест", false, "«Да, вдвоём» на вопросе",
+                    "кнопки «Да, вдвоём» нет", Note);
+                return false;
+            }
+
+            return await walk.GesturePress(yes, PreGameScreen.Login, "«Да, вдвоём» на вопросе",
                 () => window.preGame.LoginDuoMode && !window.preGame.LoginDuoConfirmOffer, Note);
         }
 

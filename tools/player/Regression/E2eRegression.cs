@@ -1,10 +1,11 @@
 // Regression/E2eRegression.cs — корень набора e2e (--regress e2e, T112z-b1,
 // specs/player/arch-critic-t109-change.md, секция T112z): один запуск окна без сенсора,
 // часть «до игры» — от входа (демо-ритуал соло или вдвоём по --players) до каждого экрана
-// PreGameScreen, кроме Stub, только жестами и голосом; часть «игра» добавит задача T112z-b2
-// отдельным файлом. Итог набора — «e2e до игры: шагов N, отказов K, пропусков S»; лог
-// data/preview/trial-regress-e2e.log. Ввод: DriveGestures и FeedFixture, клавиши и
-// внутренние нажатия запрещены (бриф T112z-b1, пункт 2).
+// PreGameScreen, кроме Stub, только жестами и голосом; часть «игра» (T112z-b2, E2eGame.cs)
+// идёт следом: от карточки записи через попытку и паузу до показа, итогов и возврата.
+// Итог набора «e2e всего: шагов N, отказов K, пропусков S», часть «игра» печатает свой
+// итог «e2e игра: ...» (E2eGame.cs); лог data/preview/trial-regress-e2e.log. Ввод:
+// DriveGestures и FeedFixture, клавиши и внутренние нажатия запрещены (бриф T112z-b1, пункт 2).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -44,7 +45,7 @@ namespace DanceLab.Player
                 failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
             }
 
-            Say("e2e до игры: шагов " + walk.Steps.ToString(inv) + ", отказов " + walk.Fails.ToString(inv)
+            Say("e2e всего: шагов " + walk.Steps.ToString(inv) + ", отказов " + walk.Fails.ToString(inv)
                 + ", пропусков " + walk.Skips.ToString(inv));
             CheckE2eFlowJournal(checks, inv);
             ApplyTuning(TuningSettings.Default);
@@ -89,6 +90,11 @@ namespace DanceLab.Player
             if (!await new E2ePreGameCard(this, walk, CultureInfo.InvariantCulture).Run())
             {
                 say("e2e: карточка и показ остановлены");
+            }
+
+            if (!await new E2eGame(this, walk, CultureInfo.InvariantCulture).Run())
+            {
+                say("e2e: игра остановлена");
             }
         }
 

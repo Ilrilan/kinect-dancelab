@@ -45,7 +45,8 @@ namespace DanceLab.Player
             DuoCount(DuoDemoMatchKind.RightSuggest); // правое место с предложением профиля
             window.shell.UpdateLayout();
             walk.StepFact(PreGameScreen.Login, "жест",
-                window.windowLoginState.DuoRitualFinished[0] && window.windowLoginState.DuoRitualFinished[1],
+                window.preGame.CurrentScreen == PreGameScreen.Login
+                    && window.windowLoginState.DuoRitualFinished[0] && window.windowLoginState.DuoRitualFinished[1],
                 "вход вдвоём, счёт окончен");
 
             DuoShake(1); // покачивание места с предложением открывает выбор профиля (T110aa-3)
@@ -88,7 +89,10 @@ namespace DanceLab.Player
                 window.preGame.CurrentScreen == PreGameScreen.Profiles && window.duoSlotChoosing == 1,
                 "снова выбор профиля места");
 
-            var card = walk.TargetByFlow(Targets.ProfileCard(window.profiles.Profiles.First().Id));
+            var profile = window.profiles.Profiles.FirstOrDefault(p =>
+                    p.Id != window.duoSlotProfiles[0]?.Id && p.Id != window.duoSlotProfiles[1]?.Id)
+                ?? window.profiles.Profiles.First(); // замечание 6 review-t112zb1b: профиль, свободный для места, как в DuoLoginProfilesRegression.cs:223
+            var card = walk.TargetByFlow(Targets.ProfileCard(profile.Id));
             if (card == null || !await walk.GesturePress(card, PreGameScreen.Profile, "карточка профиля места"))
             {
                 return false;

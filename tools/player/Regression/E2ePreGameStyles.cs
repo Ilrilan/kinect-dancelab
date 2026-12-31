@@ -222,7 +222,9 @@ namespace DanceLab.Player
 
         /// <summary>«связка N» (бриф T112z-b1-b, пункт 2): фикстура подаётся всегда; тип есть
         /// на вкладке базовых — карточка открывается и закрывается покачиванием; типа нет —
-        /// шаг SKIP «тип N на вкладке нет», а не OK (клетка-выбор Record.OpenType, T111f11a).</summary>
+        /// шаг SKIP «тип N на вкладке нет», а не OK (клетка-выбор Record.OpenType, T111f11a);
+        /// команда всё же сменила экран — возврат покачиванием, следующие связки не с чужого места
+        /// (заметка 4 review-t112zb1b).</summary>
         private async Task VoiceLink(int n)
         {
             var hasType = window.catalog.Any(e => !e.Full && !e.Advanced
@@ -239,8 +241,12 @@ namespace DanceLab.Player
                 return;
             }
 
-            await walk.VoiceSkip("связка " + LinkWords[n], PreGameScreen.Records,
+            var movedTo = await walk.VoiceSkip("связка " + LinkWords[n], PreGameScreen.Records,
                 "тип " + n.ToString(inv) + " на вкладке нет");
+            if (movedTo != null && movedTo != PreGameScreen.Records)
+            {
+                await walk.GestureShake(PreGameScreen.Records, "возврат с неожиданной карточки после SKIP");
+            }
         }
 
         private static readonly string[] LinkWords = { "ноль", "один", "два", "три", "четыре", "пять" };

@@ -51,22 +51,25 @@ namespace DanceLab.Player
         }
 
         /// <summary>Подача фикстуры без утверждения перехода (связка N, бриф T112z-b1-b,
-        /// пункт 2): команда подана всегда; исход не утверждается, шаг SKIP с причиной.</summary>
-        internal async Task VoiceSkip(string phrase, PreGameScreen expected, string reason)
+        /// пункт 2): команда подана всегда; исход не утверждается, шаг SKIP с причиной.
+        /// Заметка 4 review-t112zb1b: возвращает экран, на который ушла команда, если она
+        /// сменила экран (следующий шаг знает, что путь ушёл с места подачи), иначе null.</summary>
+        internal async Task<PreGameScreen?> VoiceSkip(string phrase, PreGameScreen expected, string reason)
         {
             var path = MainWindow.VoiceFixturePath(phrase);
             if (!window.voice.ModelPresent)
             {
                 StepFact(expected, "голос", false, "голос «" + phrase + "»", "нет модели голоса");
-                return;
+                return null;
             }
 
             if (path == null || !File.Exists(path))
             {
                 SkipFact(expected, "голос", "нет фикстуры");
-                return;
+                return null;
             }
 
+            var before = window.preGame.CurrentScreen;
             try
             {
                 var pcm = MainWindow.ReadWavPcm16(path);
@@ -76,10 +79,12 @@ namespace DanceLab.Player
             catch (Exception ex)
             {
                 StepFact(expected, "голос", false, "голос «" + phrase + "»", "фикстура не прочитана (" + ex.GetType().Name + ")");
-                return;
+                return null;
             }
 
             SkipFact(expected, "голос", reason);
+            var after = window.preGame.CurrentScreen;
+            return after == before ? null : after;
         }
     }
 }

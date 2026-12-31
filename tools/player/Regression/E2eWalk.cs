@@ -54,7 +54,10 @@ namespace DanceLab.Player
             }
 
             var actual = window.preGame.CurrentScreen.ToString();
-            var cause = reason ?? "ожидалось " + expected.ToString() + ", фактически " + actual;
+            // заметка 2 review-t112zb1b: заданная причина не съедает фактический экран
+            var cause = reason == null
+                ? "ожидалось " + expected.ToString() + ", фактически " + actual
+                : reason + ", фактически " + actual;
             Say("e2e: шаг " + Steps.ToString(inv) + " " + expected.ToString() + " " + kind
                 + (ok ? " OK" : " FAIL: " + cause) + NoteSuffix(note));
             checks.Assert(ok, "шаг " + Steps.ToString(inv) + " " + expected.ToString() + " " + kind,
@@ -153,8 +156,7 @@ namespace DanceLab.Player
             var button = Button(text);
             if (button == null)
             {
-                StepFact(expected, "жест", false, label,
-                    "кнопки «" + text + "» нет на экране " + window.preGame.CurrentScreen);
+                StepFact(expected, "жест", false, label, "кнопки «" + text + "» нет");
                 return false;
             }
 
@@ -167,8 +169,7 @@ namespace DanceLab.Player
             var element = TargetByFlow(target);
             if (element == null)
             {
-                StepFact(expected, "жест", false, label,
-                    "цели " + target + " нет на экране " + window.preGame.CurrentScreen);
+                StepFact(expected, "жест", false, label, "цели " + target + " нет");
                 return false;
             }
 
@@ -192,7 +193,7 @@ namespace DanceLab.Player
         }
 
         /// <summary>Возврат в главное меню покачиваниями (продолжение пути после отказа
-        /// шага, бrief пункт 5): до пяти попыток, ни одна ничего не меняет — false.</summary>
+        /// шага, бриф пункт 5): до пяти попыток, ни одна ничего не меняет, false.</summary>
         internal bool EnsureMenu()
         {
             window.shell.UpdateLayout();
