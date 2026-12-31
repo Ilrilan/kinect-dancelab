@@ -225,13 +225,7 @@ namespace DanceLab.Player
         /// через HoldSec после старта удержания.</summary>
         private void StopPoseForShot()
         {
-            if (window.carrierState.MediaOk && window.paused)
-            {
-                window.Checks.StagePlay(PlaySteps.Playing);
-                window.media.Play();
-            }
-
-            window.UpdatePlayButton();
+            window.UpdatePlayButton(); // паузу к снимку сняло ожидание WaitCarrierRunningForShot (GameScreenShotsCarrier.cs)
         }
 
 

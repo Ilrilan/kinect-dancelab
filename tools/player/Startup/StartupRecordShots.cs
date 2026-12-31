@@ -1,6 +1,7 @@
 // StartupRecordShots (T111f8st2, вынесен из MainWindow.Startup.cs): ветки лестницы ApplyStartup
 // для снимков записей и ракурсов — record, record-card, camera-view*, record-card-duo, views,
-// preview-offer, preview-done, record-duo, game-duo, game-duo-lost, two-views-duo.
+// preview-offer, preview-done, record-duo; duo-лестница: game-duo, game-duo-lost, two-views-duo,
+// pause-duo, final-duo.
 // Тела веток перенесены слово в слово, обращения к членам окна — через window.
 using System;
 using System.Linq;

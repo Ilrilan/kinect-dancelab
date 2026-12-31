@@ -45,7 +45,7 @@ namespace DanceLab.Player
             // истории — DemoHistory.Build(); в снимках модель советов не запускается (T103d2b)
             var demoHistoryWanted = preGameState == "history" || preGameState == "history-page2" || preGameState == "next-up"
                 || preGameState == "game-duo" || preGameState == "game-duo-lost"
-                || preGameState == "two-views-duo"
+                || preGameState == "two-views-duo" || preGameState == "pause-duo" || preGameState == "final-duo"
                 || preGameState == "preview-offer" || preGameState == "preview-done"; // снимки показа: демо-история, файлы не читаются (T109o2)
             return new StartupPlan(scenePath, preGameState, playDirectly, demoHistoryWanted);
         }

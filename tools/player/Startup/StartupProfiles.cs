@@ -22,6 +22,7 @@ namespace DanceLab.Player
                 || preGameState == "login-duo-confirm" // вопрос «Играем вдвоём?»: на входе ещё никто не вошёл (T110z1)
                 || preGameState == "login-duo-result" || preGameState == "game-duo"
                 || preGameState == "game-duo-lost" || preGameState == "two-views-duo"
+                || preGameState == "pause-duo" || preGameState == "final-duo"
                 ? DemoProfiles.Build(withDemo: false, demoCurrent: false)
                 : preGameState == "login-known" || preGameState == "login-timeout" || preGameState == "ritual-timeout"
                 || preGameState == "login-remeasure" || preGameState == "login-suggest"
