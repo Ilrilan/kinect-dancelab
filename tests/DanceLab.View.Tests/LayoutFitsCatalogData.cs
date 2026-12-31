@@ -182,6 +182,36 @@ namespace DanceLab.View.Tests
             yield return ("Обучение: кивок", chrome => TutorialInto(chrome, TutorialStep.Nod), null);
         }
 
+        /// <summary>Экран предложения показа (S106, T109o2): путь окна — карточка записи,
+        /// строка «Старта» с предложением показа уводит на PreviewOffer
+        /// (tools/player/Features/RecordCardStart.cs:91). Повторно используют
+        /// HeaderVoiceHalosTests и HintAboveBandZoneTests.</summary>
+        internal static void PreviewOfferInto(PreGameChrome chrome)
+        {
+            RecordCardInto(chrome, false, false);
+            chrome.Show(PreGameScreen.PreviewOffer);
+        }
+
+        /// <summary>Экран «Показ закончен» (S106, T109o2): после показа окно вызывает
+        /// ShowPreviewDoneScreen → Show(PreviewDone) (tools/player/MainWindow.Media.cs:50).
+        /// Повторно используют HeaderVoiceHalosTests и HintAboveBandZoneTests.</summary>
+        internal static void PreviewDoneInto(PreGameChrome chrome)
+        {
+            RecordCardInto(chrome, false, false);
+            chrome.Show(PreGameScreen.PreviewDone);
+        }
+
+        /// <summary>Экраны голоса вне каталога NarrowScreens (T112z-e4-c-b): «Ракурсы
+        /// эталона», предложение показа, «Показ закончен», обучение (шаг наведения).
+        /// Повторно используют HeaderVoiceHalosTests.</summary>
+        internal static IEnumerable<(string Label, Action<PreGameChrome> Feed, Action<PreGameChrome, Grid>? Interact)> VoiceScreensExtra()
+        {
+            yield return ("Ракурсы эталона: два ракурса", chrome => ViewsScreenInto(chrome, 2), null);
+            yield return ("Показ: предложение", PreviewOfferInto, null);
+            yield return ("Показ: закончен", PreviewDoneInto, null);
+            yield return ("Обучение: наведение", chrome => TutorialInto(chrome, TutorialStep.Point), null);
+        }
+
         /// <summary>Каталог игры по specs/player (RecordCatalog.LoadGame, как у снимков и обычного
         /// запуска), открыт стиль LO; корень данных — временный каталог без data (каталог не
         /// создаётся): эталоны и видео не читаются, записи без Stats и без видео.</summary>

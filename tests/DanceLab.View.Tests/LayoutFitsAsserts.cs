@@ -133,7 +133,13 @@ namespace DanceLab.View.Tests
         internal static void AppendPlateRuleProblems(LayoutFitsLayout layout, List<string> problems)
         {
             var minSide = GestureTargetsMath.MinZoneFrac * layout.Height;
-            var gap = GestureTargetsMath.GapFrac * layout.Height;
+            // порог зазора — литерал спеки S141: зазор зон плашек и ряда 1 не меньше 0,10 H
+            // (specs/player/layout-gesture.md, S141); в продукте то же число — GestureTargetsMath.GapFrac
+            // (src/DanceLab.Core/Gestures/GestureTargetsMath.cs:20)
+            var gap = 0.10 * layout.Height;
+            // высота полосы шапки 0-0,17 H — литерал спеки (S141; источник HaloLayout.HeaderZoneFrac),
+            // считается один раз на все плашки
+            var headerHeight = 0.17 * layout.Height;
             var plates = layout.Targets.Where(t => t.Row == 0).ToList();
             var row1 = layout.Targets.Where(t => t.Row == 2).ToList();
             if (plates.Count == 0)
@@ -156,7 +162,6 @@ namespace DanceLab.View.Tests
                         + ", кнопка " + Format(plate.Bound) + ", требуется ширина " + FormatNumber(requiredWidth));
                 }
 
-                var headerHeight = 0.17 * layout.Height; // полоса шапки 0-0,17 H (S141; источник HaloLayout.HeaderZoneFrac)
                 if (Math.Abs(plate.Zone.Height - headerHeight) > Eps)
                 {
                     problems.Add("плашка " + name + " вне полосы шапки 0,17 H: зона " + Format(plate.Zone)

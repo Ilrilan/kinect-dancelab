@@ -3,8 +3,10 @@
 // цель и не вложен в другой ореол, подпись микрофона не пересекает ореолы. Экран строится
 // без окна (как LayoutFitsScreen), зоны — тот же источник HaloLayout.Build, что у слоя
 // жестов и оверлея. Голос подаётся SetVoice: подпись «нет микрофона» видна на экранах
-// до игры, кроме входа и главного меню (S156). Перечень экранов и узкое окно 990 на 780 —
-// общий помощник регрессии раскладки NarrowScreens, без главного меню (T112z-e4-c).
+// до игры, кроме входа и главного меню (S86, S88, T111f11c; источник продукта —
+// tools/player/PreGameChrome.Navigation.cs:237). Перечень экранов и узкое окно 990 на
+// 780 — общий помощник регрессии раскладки NarrowScreens плюс VoiceScreensExtra для
+// экранов вне каталога (T112z-e4-c, T112z-e4-c-b).
 
 using System;
 using System.Collections.Generic;
@@ -22,12 +24,16 @@ namespace DanceLab.View.Tests
 {
     public class HeaderVoiceHalosTests
     {
-        /// <summary>Экраны голоса (T112z-e4-c): перечень общего помощника NarrowScreens
-        /// регрессии раскладки, кроме главного меню (вход и меню без блока голоса, S156);
-        /// две ширины окна — обычная 1320 и узкая 990 на 780 (T109lf).</summary>
+        /// <summary>Экраны голоса (T112z-e4-c, T112z-e4-c-b): перечень общего помощника
+        /// NarrowScreens регрессии раскладки, кроме главного меню, плюс VoiceScreensExtra —
+        /// четыре экрана вне каталога: «Ракурсы эталона», предложение показа, «Показ
+        /// закончен», обучение (вход и меню без блока голоса — S86, S88, T111f11c,
+        /// tools/player/PreGameChrome.Navigation.cs:237); две ширины окна — обычная 1320
+        /// и узкая 990 на 780 (T109lf).</summary>
         public static IEnumerable<object[]> VoiceScreens()
         {
-            foreach (var (label, _, _) in LayoutFitsCatalogData.NarrowScreens())
+            foreach (var (label, _, _) in LayoutFitsCatalogData.NarrowScreens()
+                .Concat(LayoutFitsCatalogData.VoiceScreensExtra()))
             {
                 if (label == "Главное меню")
                 {
@@ -60,7 +66,8 @@ namespace DanceLab.View.Tests
         public void VoiceScreen_MicAndCaption_OutsideHeaderHalos(string label, bool narrow)
         {
             var width = narrow ? NarrowRootWidth : RootWidth;
-            var source = LayoutFitsCatalogData.NarrowScreens().First(s => s.Label == label);
+            var source = LayoutFitsCatalogData.NarrowScreens().Concat(LayoutFitsCatalogData.VoiceScreensExtra())
+                .First(s => s.Label == label);
             var capture = new VoiceCapture();
             StaRunner.Run(() =>
             {
