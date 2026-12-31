@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Windows.Controls;
 using DanceLab.Player;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsScreen;
@@ -14,7 +15,7 @@ namespace DanceLab.View.Tests
     /// с полосой строки рамки 0,690 / 0,033 / 0,051 / 0,164 / 0,062 H, низ строки подсказки
     /// 0,723 H, верх полной жестовой зоны кнопок полосы 0,731 H (0,774 − (0,25 − 0,164)/2),
     /// зазор 0,008 H. Ожидания — числа решения T112z-e4-b, не константы продукта. Экраны —
-    /// каталог NarrowScreens (LayoutFitsCatalogData, без копирования перечня), окна: по
+    /// каталоги NarrowScreens и BandScreensExtra (LayoutFitsCatalogData, без копирования перечня), окна: по
     /// умолчанию 1320 на 780 и узкое 990 на 780, как в регрессии раскладки LayoutFits*.
     /// </summary>
     public class HintAboveBandZoneTests
@@ -25,21 +26,36 @@ namespace DanceLab.View.Tests
         [Fact]
         public void HintRow_AboveBandZones_DefaultWindow1320()
         {
-            Check(RootWidth);
+            Check(RootWidth, NarrowScreens().Concat(BandScreensExtra()));
         }
 
         [Fact]
         public void HintRow_AboveBandZones_NarrowWindow990()
         {
-            Check(NarrowRootWidth);
+            Check(NarrowRootWidth, NarrowScreens().Concat(BandScreensExtra()));
+        }
+
+        /// <summary>Экраны вне каталога NarrowScreens: «Ракурсы эталона», ряд второго
+        /// ракурса, обучение (T112z-e4-b, S146).</summary>
+        [Fact]
+        public void HintRow_AboveBandZones_ExtraScreens_DefaultWindow1320()
+        {
+            Check(RootWidth, BandScreensExtra());
+        }
+
+        [Fact]
+        public void HintRow_AboveBandZones_ExtraScreens_NarrowWindow990()
+        {
+            Check(NarrowRootWidth, BandScreensExtra());
         }
 
         /// <summary>На каждом экране каталога с полосой низ строки подсказки (0,690 + 0,033 H)
         /// не ниже верха полной зоны полосы и стоит над ней с зазором 0,008 H.</summary>
-        private static void Check(double width)
+        private static void Check(double width,
+            IEnumerable<(string Label, Action<PreGameChrome> Feed, Action<PreGameChrome, Grid>? Interact)> screens)
         {
             var lines = new List<string>();
-            foreach (var (label, feed, interact) in NarrowScreens())
+            foreach (var (label, feed, interact) in screens)
             {
                 var layout = BuildScreen(width, feed, interact);
                 if (layout.Chrome.BandCount == 0)

@@ -59,7 +59,7 @@ namespace DanceLab.View.Tests
                 "правый блок не от левого края четвёртого слота: x=" + rightFirstName.Left.ToString(CultureInfo.InvariantCulture)
                 + ", ожидалось " + slots[3].X.ToString(CultureInfo.InvariantCulture));
 
-            // вся таблица внутри поля содержания (0,154-0,733 H)
+            // вся таблица внутри поля содержания (0,154-0,690 H)
             var fieldTop = 0.154 * height;
             var fieldBottom = 0.690 * height;
             Assert.True(firstName.Top >= fieldTop - 1.0 && firstName.Bottom <= fieldBottom + 2.0,

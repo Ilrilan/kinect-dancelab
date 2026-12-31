@@ -122,7 +122,7 @@ namespace DanceLab.View.Tests
                 "зазор между макетом и колонкой текста меньше 0,02 ширины: "
                 + (text.Left - mock.Right).ToString("0", CultureInfo.InvariantCulture));
 
-            // пара «макет + колонка» по центру поля содержания (0,154-0,733 H) по горизонтали
+            // пара «макет + колонка» по центру поля содержания (0,154-0,690 H) по горизонтали
             // и по вертикали (рамка T110y3b)
             var pairLeft = Math.Min(mock.Left, text.Left);
             var pairRight = Math.Max(mock.Right, text.Right);

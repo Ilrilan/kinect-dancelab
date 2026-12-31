@@ -338,14 +338,14 @@ namespace DanceLab.Player
             // в тысячных H 690/33/51/164/62; звёздные как запас до первого измерения,
             // точные пиксели от площади ставит ApplyBandFrameMetrics. Прежняя сетка
             // 17/10/25/10/25/13 удалена (T110y3c)
-            foreach (var weight in new[] { 733, 33, 8, 164, 62 })
+            foreach (var weight in new[] { 690, 33, 51, 164, 62 })
             {
                 root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(weight, GridUnitType.Star) });
             }
 
             header.Height = double.NaN; // точную высоту 0,154 H ставит ApplyBandFrameMetrics
             // шапка прижата к верхнему краю строки 0 (правка первого контура T110y1b: при
-            // явной высоте Stretch центрирует шапку в строке 0,733 H площади — плашки вставали
+            // явной высоте Stretch центрирует шапку в строке 0,690 H площади — плашки вставали
             // на высоте около 0,35 H площади, снимки main-menu/styles)
             header.VerticalAlignment = VerticalAlignment.Top;
             Grid.SetRow(statusHint, 1);

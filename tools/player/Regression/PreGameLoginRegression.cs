@@ -184,22 +184,23 @@ namespace DanceLab.Player
                 + " на " + (StripMath.BandTopFrac * window.shell.ActualHeight).ToString("0", inv));
             demos.CheckMock = window.preGame.SceneCheckViewRect();
             // левые три слота поля содержания (T110y3f): слоты StripMath.Row(5, W, H, false),
-            // ширина области slots[2].Right − slots[0].X, поле по вертикали 0,154-0,733 H
+            // ширина области slots[2].Right − slots[0].X, поле по вертикали 0,154-0,690 H
             var checkSlots = StripMath.Row(5, window.shell.ActualWidth, window.shell.ActualHeight, false);
             var checkRegionWidth = checkSlots[2].Right - checkSlots[0].X;
             // холст внутри акцентной рамки 2 px с каждой стороны (как в безоконном тесте
             // SceneCheckScreen_InGestureGrid): прямоугольник макета на 4 px меньше расчётного 16:9
-            var checkMockHeight = Math.Min((0.733 - 0.154) * window.shell.ActualHeight, checkRegionWidth * 9.0 / 16.0) - 4.0;
+            var fieldBottom = 1.0 - (0.033 + StripMath.BandGapFrac + StripMath.BandHeightFrac + 0.062); // главное поле с полосой, как в BandFrame.ApplyBandFrameMetrics: 0,690 H
+            var checkMockHeight = Math.Min((fieldBottom - 0.154) * window.shell.ActualHeight, checkRegionWidth * 9.0 / 16.0) - 4.0;
             checks.Assert(!demos.CheckMock.IsEmpty
                     && Math.Abs(demos.CheckMock.Height - checkMockHeight) < 1.0
                     && Math.Abs(demos.CheckMock.Width / demos.CheckMock.Height - (16.0 / 9.0)) < 0.01
                     && demos.CheckMock.Left >= checkSlots[0].X - 1.0 && demos.CheckMock.Right <= checkSlots[2].Right + 1.0
                     && Math.Abs((demos.CheckMock.Left + demos.CheckMock.Right) / 2.0 - (checkSlots[0].X + (checkRegionWidth / 2.0))) < 1.0
-                    && Math.Abs((demos.CheckMock.Top + demos.CheckMock.Bottom) / 2.0 - ((0.154 + 0.733) / 2.0 * window.shell.ActualHeight)) < 1.0,
+                    && Math.Abs((demos.CheckMock.Top + demos.CheckMock.Bottom) / 2.0 - ((0.154 + fieldBottom) / 2.0 * window.shell.ActualHeight)) < 1.0,
                 "макет проверки — 16:9 левых трёх слотов поля содержания",
                 "макет=" + demos.CheckMock.Left.ToString("0", inv) + "," + demos.CheckMock.Top.ToString("0", inv)
                 + " " + demos.CheckMock.Width.ToString("0", inv) + "x" + demos.CheckMock.Height.ToString("0", inv)
-                + ", область=" + checkRegionWidth.ToString("0", inv) + "x" + ((0.733 - 0.154) * window.shell.ActualHeight).ToString("0", inv)
+                + ", область=" + checkRegionWidth.ToString("0", inv) + "x" + ((fieldBottom - 0.154) * window.shell.ActualHeight).ToString("0", inv)
                 + " (левый край " + checkSlots[0].X.ToString("0", inv) + ")");
         }
 

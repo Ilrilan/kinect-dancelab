@@ -58,7 +58,7 @@ namespace DanceLab.View.Tests
             Assert.True(layout.StripFits, "полоса проверки сцены не проходит Fits по BuildStrip");
 
             // макет — наибольший прямоугольник 16:9 левых трёх слотов поля содержания,
-            // по центру блока слотов и поля (0,154-0,733 H)
+            // по центру блока слотов и поля (0,154-0,690 H)
             var slots = StripMath.Row(5, layout.Width, layout.Height, false);
             var regionWidth = slots[2].Right - slots[0].X;
             var mock = layout.SceneCheckMock;

@@ -51,7 +51,7 @@ namespace DanceLab.View.Tests
             Assert.True(text.Left - mock.Right >= (0.02 * width) - Px,
                 "зазор между макетом и колонкой меньше 0,02 ширины");
 
-            // пара по центру поля содержания (0,154-0,733 H), не площади (T110y3b)
+            // пара по центру поля содержания (0,154-0,690 H), не площади (T110y3b)
             var pairTop = Math.Min(mock.Top, text.Top);
             var pairBottom = Math.Max(mock.Bottom, text.Bottom);
             Assert.True(Math.Abs((pairTop + pairBottom) / 2.0 - ((0.154 + 0.690) / 2.0 * height)) <= 2.0,

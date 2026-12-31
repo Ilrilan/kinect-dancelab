@@ -15,7 +15,7 @@ namespace DanceLab.View.Tests
     {
         /// <summary>Карточка записи под рядом целей (S145, правка первого контура T110y3f):
         /// верх карточки 0,518 H в координатах окна — от 0,518 H до 0,525 H, низ не выходит за
-        /// низ поля содержания (0,733 H). Сценарии брифа: ряд с «Один»/«Вдвоём» (три
+        /// низ поля содержания (0,690 H). Сценарии брифа: ряд с «Один»/«Вдвоём» (три
         /// исполнения, парный режим) и ряд без них (два исполнения, вне парного режима).
         /// Проверка на двух размерах окна — 1320 на 780 и 1264 на 713 (снимки record-card):
         /// прежде отступ 0,364 H ставился при построении от запасной высоты 780, и на окне
@@ -73,7 +73,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Границы карточки против поля содержания (T110y3f): верх 0,518-0,525 H,
-        /// низ не ниже 0,733 H.</summary>
+        /// низ не ниже 0,690 H.</summary>
         private static void AssertCardInField(string label, FrameworkElement card, Grid window, double width, double height)
         {
             var rect = card.TransformToAncestor(window).TransformBounds(new Rect(card.RenderSize));

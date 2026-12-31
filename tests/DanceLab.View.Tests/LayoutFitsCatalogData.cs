@@ -151,6 +151,37 @@ namespace DanceLab.View.Tests
             yield return ("3D сцена", chrome => { DemoProfilesInto(chrome); chrome.SetScene(DemoScene()); chrome.Show(PreGameScreen.Scene3d); }, null);
         }
 
+        /// <summary>Экран обучения (T109ze, S82): как окно — «Показ» с наставником, шаг
+        /// шагом регрессии раскладки (ShowTutorialStep). Повторно используют
+        /// HintAboveBandZoneTests и T112z-e4-c-b.</summary>
+        internal static void TutorialInto(PreGameChrome chrome, TutorialStep step)
+        {
+            DemoProfilesInto(chrome);
+            chrome.Show(PreGameScreen.Tutorial);
+            chrome.SetTutorialSpeaker(true);
+            LayoutFitsAsserts.ShowTutorialStep(chrome, step);
+        }
+
+        /// <summary>Ряд второго ракурса экрана «Ракурс» (S146): «Второй ›» из «Ракурсов
+        /// эталона» возвращает на «Ракурс» с «Основной ›». Повторно используют
+        /// HintAboveBandZoneTests и T112z-e4-c-b.</summary>
+        internal static void SecondCameraRowInto(PreGameChrome chrome)
+        {
+            CameraScreenInto(chrome, AllNinePositions());
+            chrome.OpenSecondRow();
+        }
+
+        /// <summary>Экраны с полосой вне каталога NarrowScreens (T112z-e4-b): «Ракурсы
+        /// эталона», ряд второго ракурса, обучение (шаги наведения и кивка). Повторно
+        /// использует T112z-e4-c-b.</summary>
+        internal static IEnumerable<(string Label, Action<PreGameChrome> Feed, Action<PreGameChrome, Grid>? Interact)> BandScreensExtra()
+        {
+            yield return ("Ракурсы эталона: два ракурса", chrome => ViewsScreenInto(chrome, 2), null);
+            yield return ("Ракурс: ряд второго ракурса", SecondCameraRowInto, null);
+            yield return ("Обучение: наведение", chrome => TutorialInto(chrome, TutorialStep.Point), null);
+            yield return ("Обучение: кивок", chrome => TutorialInto(chrome, TutorialStep.Nod), null);
+        }
+
         /// <summary>Каталог игры по specs/player (RecordCatalog.LoadGame, как у снимков и обычного
         /// запуска), открыт стиль LO; корень данных — временный каталог без data (каталог не
         /// создаётся): эталоны и видео не читаются, записи без Stats и без видео.</summary>
