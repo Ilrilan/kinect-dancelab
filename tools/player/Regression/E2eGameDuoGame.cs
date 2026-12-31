@@ -19,20 +19,20 @@ namespace DanceLab.Player
     {
         /// <summary>Карточка записи вдвоём (record-card-duo) жестом: «Танцевать» меню,
         /// «лок» голосом, карточка записи сочетания по --seq с целями «Один»/«Вдвоём»;
-        /// жест не прошёл: строку отказа печатает шагомер, прямой загрузки нет; карточки
-        /// нет и записи в каталоге нет: загрузка по идентификатору остаётся единственным
-        /// исключением (как в E2eGame.OpenCard).</summary>
-        private async Task<bool> OpenCardDuo()
+        /// жест не прошёл: строку отказа печатает шагомер, прямой загрузки нет; карточек
+        /// нет — загрузка по идентификатору остаётся единственным исключением (как в
+        /// E2eGame.OpenCard). Возвращает признак прямой загрузки (T112z-b1-e-f, пункт 3).</summary>
+        private async Task<E2eCardPath> OpenCardDuo()
         {
             var dance = walk.RequireButton("Танцевать", PreGameScreen.Menu, "«Танцевать» главного меню");
             if (dance == null || !await walk.GesturePress(dance, PreGameScreen.Styles, "«Танцевать» главного меню"))
             {
-                return false;
+                return E2eCardPath.Failed;
             }
 
             if (!await walk.Voice("лок", PreGameScreen.Records, "голос «лок» открывает записи"))
             {
-                return false;
+                return E2eCardPath.Failed;
             }
 
             // карточка записи сочетания по --seq, не первая из списка (замечание 2 review-t112zb2b)
@@ -44,7 +44,7 @@ namespace DanceLab.Player
                 {
                     walk.StepFact(PreGameScreen.Record, "жест", false, "карточка записи вдвоём (record-card-duo)",
                         "запись в каталоге есть, карточки жестом нет");
-                    return false; // запись в каталоге есть, карточки нет: отказ без прямой загрузки
+                    return E2eCardPath.Failed; // запись в каталоге есть, карточки нет: отказ без прямой загрузки
                 }
             }
             else
@@ -52,15 +52,19 @@ namespace DanceLab.Player
                 if (!await walk.GesturePress(card, PreGameScreen.Record,
                         "карточка записи вдвоём (record-card-duo)", () => window.preGame.PlayersTwoButton != null))
                 {
-                    return false; // жест не прошёл: строку отказа печатает шагомер, прямой загрузки нет
+                    return E2eCardPath.Failed; // жест не прошёл: строку отказа печатает шагомер, прямой загрузки нет
                 }
 
-                return true;
+                return E2eCardPath.Card;
             }
 
-            // карточки нет и записи в каталоге нет: запись без видео, единственное исключение набора
+            // карточек нет (прямая ветка каталог не наполняет, WindowStartupDirect.cs:16-41)
+            // и записи в каталоге нет: загрузка по идентификатору — единственное исключение
+            // набора; признак видео — от записи тем же источником, что у продукта
+            // (track.Video, RecordCardLoader.cs:124), не константа (T112z-b1-e-f, пункт 2)
             window.LoadRecord(window.opts.Seq);
-            return walk.StepDirectLoad("запись без видео по идентификатору, карточка вдвоём", duo: true);
+            return walk.StepDirectLoad("загрузка записи по идентификатору, карточка вдвоём", duo: true,
+                window.track?.Video != null) ? E2eCardPath.Direct : E2eCardPath.Failed;
         }
 
         /// <summary>Игра вдвоём (game-duo): раскладка тремя зонами с именами игроков вместо

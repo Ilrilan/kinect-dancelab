@@ -114,6 +114,7 @@ namespace DanceLab.Player
                     new FloorInfo(1.2, 0.0, 0.0), 0.0,
                     new DanceLab.Core.Scene.Vec3(0.0, 0.95, 0.0), double.NaN, null, null);
                 window.preGame.SetScene(window.scene); // как в PreGameAssumedSceneCheckRegression.cs:135
+                walk.SceneSubstituted = true; // подмена была: шаг «среда» различит «подмена не снята» (T112z-b1-e-f, пункт 1)
                 walk.Say("e2e: подмена среды: сцена выставлена: сегмент «сцена настроена: остаётся SceneParams» голосом");
                 try
                 {

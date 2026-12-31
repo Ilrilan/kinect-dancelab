@@ -39,11 +39,20 @@ namespace DanceLab.Player
 
         public async Task<bool> Run()
         {
-            // первый шаг сегмента: подмена среды сегмента сцены снята (T112z-b1-e-d, пункт 1);
-            // член тот же, что читает продукт (HasScene => SceneKnown, PreGameChrome.SceneParams.cs:158)
+            // первый шаг сегмента: сцена в среде соответствует режиму входа (T112z-b1-e-f,
+            // пункт 1): соло демо-ритуал входа ведёт сцену (LoginSoloStep.cs:146-149,
+            // SceneCheckFeature.cs:100-115, S111) — HasScene истинно законно; вдвоём ритуал
+            // сцену не ведёт, после снятия подмены сегмента сцены её нет. Отказ различает
+            // «подмена не снята» и «состояние среды не соответствует режиму», строка шага
+            // печатает фактическое значение; член тот же, что читает продукт (HasScene =>
+            // SceneKnown, PreGameChrome.SceneParams.cs:158)
             var sceneSet = window.preGame.HasScene;
-            walk.StepFact(PreGameScreen.Menu, "среда", !sceneSet, "сцены в среде нет",
-                sceneSet ? "сцена осталась от подмены сегмента сцены" : null);
+            var solo = window.opts.Players != 2;
+            var sceneMatches = sceneSet == solo;
+            walk.StepFact(PreGameScreen.Menu, "среда", sceneMatches,
+                "сцена в среде: " + (sceneSet ? "есть" : "нет") + ", режим " + (solo ? "соло" : "вдвоём"),
+                sceneMatches ? null
+                    : sceneSet && walk.SceneSubstituted ? "подмена не снята" : "состояние среды не соответствует режиму");
             if (!walk.EnsureMenu())
             {
                 return false; // SKIP «нет пути в меню» печатает EnsureMenu (T112z-b1-e, пункт Б)
@@ -121,10 +130,14 @@ namespace DanceLab.Player
                 return true;
             }
 
-            // сочетание с записью без видео: записи нет в каталоге, загрузка по идентификатору —
-            // единственное исключение из запрета внутренних вызовов (бриф T112z-b1, пункт 2)
+            // каталог прямой веткой старта не наполняется (WindowStartupDirect.cs:16-41):
+            // карточек нет, загрузка по идентификатору — единственное исключение из запрета
+            // внутренних вызовов (бриф T112z-b1, пункт 2); признак видео — от записи тем же
+            // источником, что у продукта (track.Video, RecordCardLoader.cs:124), не константа
+            // (T112z-b1-e-f, пункт 2)
             window.LoadRecord(window.opts.Seq);
-            return walk.StepDirectLoad("запись без видео по идентификатору", duo: false);
+            return walk.StepDirectLoad("загрузка записи по идентификатору", duo: false,
+                window.track?.Video != null);
         }
 
         /// <summary>Голос на карточке: скорость («медленнее», «быстрее», «обычная скорость»),

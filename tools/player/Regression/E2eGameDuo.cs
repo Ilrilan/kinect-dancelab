@@ -48,9 +48,24 @@ namespace DanceLab.Player
         /// открыта (строки отказов напечатаны шагомером).</summary>
         private async Task<bool> RunPlayPhase()
         {
-            if (!walk.EnsureMenu() || !await OpenCardDuo())
+            if (!walk.EnsureMenu())
             {
                 return false;
+            }
+
+            var path = await OpenCardDuo();
+            if (path == E2eCardPath.Failed)
+            {
+                return false;
+            }
+
+            if (path == E2eCardPath.Direct)
+            {
+                // прямой путь: продуктового пути старта нет, SKIP печатает SkipDirectLoadStart,
+                // сегмент закрывается — последующие шаги недостижимое не ждут
+                // (T112z-b1-e-f, пункт 3)
+                walk.SkipDirectLoadStart("голос");
+                return true;
             }
 
             var countdown = false;

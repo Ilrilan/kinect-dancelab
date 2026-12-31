@@ -58,7 +58,7 @@ namespace DanceLab.Player
                 }
             }
 
-            if (!await OpenCard())
+            if (await OpenCard() == E2eCardPath.Failed)
             {
                 return false;
             }

@@ -57,9 +57,19 @@ namespace DanceLab.Player
                 return false; // SKIP «нет пути в меню» печатает EnsureMenu (T112z-b1-e, пункт Б)
             }
 
-            if (!await OpenCard())
+            var path = await OpenCard();
+            if (path == E2eCardPath.Failed)
             {
                 return false;
+            }
+
+            if (path == E2eCardPath.Direct)
+            {
+                // прямой путь: продуктового пути старта нет, SKIP печатает SkipDirectLoadStart,
+                // сегмент закрывается — последующие шаги недостижимое не ждут
+                // (T112z-b1-e-f, пункт 3)
+                walk.SkipDirectLoadStart("жест");
+                return true;
             }
 
             var countdown = false;
@@ -156,19 +166,20 @@ namespace DanceLab.Player
 
         /// <summary>Карточка записи жестом (как в E2ePreGameCard.OpenCard): «Танцевать» меню,
         /// «лок» голосом, карточка записи сочетания по --seq; жест не прошёл: строку отказа
-        /// печатает шагомер, прямой загрузки нет; карточки нет и записи в каталоге нет:
-        /// загрузка по идентификатору остаётся единственным исключением (бриф T112z-b1, пункт 2).</summary>
-        private async Task<bool> OpenCard()
+        /// печатает шагомер, прямой загрузки нет; карточек нет — загрузка по идентификатору
+        /// остаётся единственным исключением (бриф T112z-b1, пункт 2). Возвращает признак
+        /// прямой загрузки (T112z-b1-e-f, пункт 3): прямой путь ведёт шаг старта в SKIP.</summary>
+        private async Task<E2eCardPath> OpenCard()
         {
             var dance = walk.RequireButton("Танцевать", PreGameScreen.Menu, "«Танцевать» главного меню");
             if (dance == null || !await walk.GesturePress(dance, PreGameScreen.Styles, "«Танцевать» главного меню"))
             {
-                return false;
+                return E2eCardPath.Failed;
             }
 
             if (!await walk.Voice("лок", PreGameScreen.Records, "голос «лок» открывает записи"))
             {
-                return false;
+                return E2eCardPath.Failed;
             }
 
             // карточка записи сочетания по --seq, не первая из списка (замечание 2 review-t112zb2b)
@@ -180,22 +191,26 @@ namespace DanceLab.Player
                 {
                     walk.StepFact(PreGameScreen.Record, "жест", false, "карточка записи жестом",
                         "запись в каталоге есть, карточки жестом нет");
-                    return false; // запись в каталоге есть, карточки нет: отказ без прямой загрузки
+                    return E2eCardPath.Failed; // запись в каталоге есть, карточки нет: отказ без прямой загрузки
                 }
             }
             else
             {
                 if (!await walk.GesturePress(card, PreGameScreen.Record, "карточка записи жестом"))
                 {
-                    return false; // жест не прошёл: строку отказа печатает шагомер, прямой загрузки нет
+                    return E2eCardPath.Failed; // жест не прошёл: строку отказа печатает шагомер, прямой загрузки нет
                 }
 
-                return true;
+                return E2eCardPath.Card;
             }
 
-            // карточки нет и записи в каталоге нет: запись без видео, единственное исключение набора
+            // карточек нет (прямая ветка каталог не наполняет, WindowStartupDirect.cs:16-41)
+            // и записи в каталоге нет: загрузка по идентификатору — единственное исключение
+            // набора; признак видео — от записи тем же источником, что у продукта
+            // (track.Video, RecordCardLoader.cs:124), не константа (T112z-b1-e-f, пункт 2)
             window.LoadRecord(window.opts.Seq);
-            return walk.StepDirectLoad("запись без видео по идентификатору", duo: false);
+            return walk.StepDirectLoad("загрузка записи по идентификатору", duo: false,
+                window.track?.Video != null) ? E2eCardPath.Direct : E2eCardPath.Failed;
         }
 
         /// <summary>Число секунд для строк пределов: одна десятичная, без хвостового нуля.</summary>
