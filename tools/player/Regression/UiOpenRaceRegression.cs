@@ -22,12 +22,13 @@ namespace DanceLab.Player
 {
     internal sealed partial class MainWindow : Window
     {
-        /// <summary>Регрессионный сценарий stress (T112y-a): три сегмента-стресса открытий
-        /// носителя по 10 повторов каждый: Р1 две быстрые смены ракурса, Р2 отмотка на ноль,
-        /// Р3 число видов два-один-два. Каждый повтор печатает «проход N из 10» с PASS/FAIL
-        /// и числами, отказ повтор (в том числе отказ возвращения в идущее состояние) не
-        /// прерывает цикл; повтор считается отказавшим один раз при отказе любой его
-        /// проверки (ревью T112y-a-b, замечание 2); в конце сегмента итог
+        /// <summary>Регрессионный сценарий stress (T112y-a, T112y-b1): пять сегментов-стрессов
+        /// открытий носителя по 10 повторов каждый: Р1 две быстрые смены ракурса, Р2 отмотка
+        /// на ноль, Р3 число видов два-один-два, «одна смена на открытом носителе (контроль)»,
+        /// Р4 две смены во время незавершённого открытия. Каждый повтор печатает «проход N из
+        /// 10» с PASS/FAIL и числами, отказ повтор (в том числе отказ возвращения в идущее
+        /// состояние) не прерывает цикл; повтор считается отказавшим один раз при отказе любой
+        /// его проверки (ревью T112y-a-b, замечание 2); в конце сегмента итог
         /// «сегмент …: повторов 10, отказавших повторов K». Окно закрывается, вердикт в логе и статусе.</summary>
         internal async Task RunStressRegression()
         {
@@ -71,44 +72,14 @@ namespace DanceLab.Player
                 return rewound;
             }
 
-            // диагностика продукта включена на время сегмента, корень снимает (SW8, T112w-d2;
-            // образец UiRegression.cs:125-133)
-            async Task RunForcedAsync(Func<Task> run)
-            {
-                restartState.DiagForced = true;
-                try
-                {
-                    await run();
-                }
-                finally
-                {
-                    restartState.DiagForced = false;
-                }
-            }
-
             try
             {
                 checks.Assert(carrierState.VideoOk, "запись с видео открыта",
                     "videoOk=" + carrierState.VideoOk + ", seq=" + opts.Seq);
 
-                // Р1: две быстрые смены ракурса (T112y-a)
-                var angle = new UiOpenRaceAngleRegression(this, checks, inv);
-                await RunForcedAsync(() => angle.Run(EnsurePlayingAsync, StopPoseRunwayAsync));
-
-                // Р2: отмотка на ноль (T112y-a)
-                var rewind = new UiOpenRaceRewindRegression(this, checks, inv);
-                await RunForcedAsync(() => rewind.Run(EnsurePlayingAsync));
-
-                // Р3: число видов два-один-два (T112y-a)
-                var views = new UiOpenRaceViewsRegression(this, checks, inv);
-                await RunForcedAsync(() => views.Run(EnsurePlayingAsync, StopPoseRunwayAsync));
-
-                // одна смена во время незавершённого открытия и Р4 «две смены во время
-                // незавершённого открытия» (T112y-b1, решение ведущего по T112y-b, пункт 1):
-                // порядок набора Р1, Р2, Р3, «одна смена во время открытия», Р4
-                var opening = new UiOpenRaceOpeningRegression(this, checks, inv);
-                await RunForcedAsync(() => opening.RunOne(EnsurePlayingAsync, StopPoseRunwayAsync));
-                await RunForcedAsync(() => opening.RunTwice(EnsurePlayingAsync, StopPoseRunwayAsync));
+                // пять сегментов набора (T112y-b1-b): запуск вынесен в отдельный метод —
+                // предел 80 строк кода на RunStressRegression
+                await RunOpeningSegmentsAsync(checks, inv, EnsurePlayingAsync, StopPoseRunwayAsync);
             }
             catch (Exception ex)
             {
@@ -134,6 +105,45 @@ namespace DanceLab.Player
                 ? "Регресс stress: PASS."
                 : "Регресс stress: FAIL — " + failures[0]);
             Close();
+        }
+
+        // запуск пяти сегментов набора (T112y-b1-b, предел 80 строк кода на RunStressRegression):
+        // порядок Р1, Р2, Р3, «одна смена на открытом носителе (контроль)», Р4; диагностика
+        // продукта включена на время каждого сегмента, корень снимает (SW8, T112w-d2; образец
+        // UiRegression.cs:125-133)
+        private async Task RunOpeningSegmentsAsync(RegressionChecks checks, CultureInfo inv,
+            Func<string, Task<bool>> EnsurePlayingAsync, Func<string, double, Task<bool>> StopPoseRunwayAsync)
+        {
+            async Task RunForcedAsync(Func<Task> run)
+            {
+                restartState.DiagForced = true;
+                try
+                {
+                    await run();
+                }
+                finally
+                {
+                    restartState.DiagForced = false;
+                }
+            }
+
+            // Р1: две быстрые смены ракурса (T112y-a)
+            var angle = new UiOpenRaceAngleRegression(this, checks, inv);
+            await RunForcedAsync(() => angle.Run(EnsurePlayingAsync, StopPoseRunwayAsync));
+
+            // Р2: отмотка на ноль (T112y-a)
+            var rewind = new UiOpenRaceRewindRegression(this, checks, inv);
+            await RunForcedAsync(() => rewind.Run(EnsurePlayingAsync));
+
+            // Р3: число видов два-один-два (T112y-a)
+            var views = new UiOpenRaceViewsRegression(this, checks, inv);
+            await RunForcedAsync(() => views.Run(EnsurePlayingAsync, StopPoseRunwayAsync));
+
+            // одна смена на открытом носителе (контроль) и Р4 «две смены во время
+            // незавершённого открытия» (T112y-b1, T112y-b1-b)
+            var opening = new UiOpenRaceOpeningRegression(this, checks, inv);
+            await RunForcedAsync(() => opening.RunOne(EnsurePlayingAsync, StopPoseRunwayAsync));
+            await RunForcedAsync(() => opening.RunTwice(EnsurePlayingAsync, StopPoseRunwayAsync));
         }
     }
 
