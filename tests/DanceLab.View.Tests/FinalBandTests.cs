@@ -7,6 +7,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 using DanceLab.Player;
@@ -64,6 +65,24 @@ namespace DanceLab.View.Tests
             {
                 Assert.Equal(GestureHints.GestureHintFinal, band.HintText.Text);
                 Assert.Equal("no-gesture", band.HintText.Tag);
+            });
+        }
+
+        /// <summary>(в2) Строка подсказки всегда на подложке цвета панели с непрозрачностью
+        /// 0,9 (S151, T110y3f; T112z-e5, ux-game-duo замечание 2): родитель строки — плашка
+        /// #16181F с альфой 0xE6, при любом фоне — видео, призрак без видео, второй ракурс;
+        /// итоги вдвоём показываются той же полосой (ShowFinalDuo, T107d).</summary>
+        [Fact]
+        public void Hint_StandsOnPanelPlateWithOpacity09()
+        {
+            Run((band) =>
+            {
+                var plate = Assert.IsType<Border>(band.HintText.Parent);
+                var background = Assert.IsType<SolidColorBrush>(plate.Background);
+                Assert.Equal(0x16, background.Color.R);
+                Assert.Equal(0x18, background.Color.G);
+                Assert.Equal(0x1F, background.Color.B);
+                Assert.Equal(0xE6, background.Color.A); // непрозрачность около 0,9 (S151)
             });
         }
 

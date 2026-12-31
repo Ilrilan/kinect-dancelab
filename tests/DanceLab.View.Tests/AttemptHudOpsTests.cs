@@ -25,6 +25,7 @@ namespace DanceLab.View.Tests
         public Options OptsValue = new Options();
         public CanonicalTrack? TrackValue = null;
         public bool MediaOkValue = false;
+        public bool CarrierHaltedValue = true;
         public double SpeedFactorValue = 1.0;
 
         public UiMode UiMode => UiModeValue;
@@ -32,6 +33,7 @@ namespace DanceLab.View.Tests
         public Options Opts => OptsValue;
         public CanonicalTrack? Track => TrackValue;
         public bool MediaOk => MediaOkValue;
+        public bool CarrierHalted => CarrierHaltedValue;
         public double SpeedFactor => SpeedFactorValue;
     }
 
@@ -127,6 +129,42 @@ namespace DanceLab.View.Tests
                 ops.UpdateGameChrome(7.0);
 
                 Assert.Empty(view.Calls);
+            });
+        }
+
+        /// <summary>UpdateGameChrome на идущем носителе прячет цифру отсчёта (S102, T112z-e5,
+        /// ux-game-solo замечание 5): носитель пошёл — остатка отсчёта на экране нет ни в одном
+        /// кадре, в том числе после принудительного показа поверх идущего трека.</summary>
+        [Fact]
+        public void UpdateGameChrome_CarrierRunning_HidesCountdownDigit()
+        {
+            Run((ops, host, view, _, _, _) =>
+            {
+                host.UiModeValue = UiMode.Game;
+                host.MediaOkValue = true;
+                host.CarrierHaltedValue = false; // носитель идёт
+                view.ShowCountdown(3); // цифра осталась от отсчёта (снимок поймал переход)
+
+                ops.UpdateGameChrome(2.0);
+
+                Assert.Contains("ShowCountdown null", view.Calls);
+            });
+        }
+
+        /// <summary>UpdateGameChrome на стоящем носителе цифру отсчёта не трогает (S102,
+        /// T112z-e5): отсчёт попытки и «Приготовиться» идут при стоящем носителе.</summary>
+        [Fact]
+        public void UpdateGameChrome_CarrierHalted_CountdownDigitUntouched()
+        {
+            Run((ops, host, view, _, _, _) =>
+            {
+                host.UiModeValue = UiMode.Game;
+                host.MediaOkValue = true;
+                host.CarrierHaltedValue = true; // носитель стоит: идёт отсчёт
+
+                ops.UpdateGameChrome(0.0);
+
+                Assert.DoesNotContain("ShowCountdown null", view.Calls);
             });
         }
 

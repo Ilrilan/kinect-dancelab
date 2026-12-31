@@ -165,6 +165,7 @@ namespace DanceLab.Player
         CanonicalTrack? IAttemptStopPoseHost.Track => track;
         bool IAttemptStopPoseHost.Paused => flags.Paused;
         bool IAttemptStopPoseHost.FinalShown => flags.FinalShown;
+        bool IAttemptHudHost.CarrierHalted => carrierState.Halted; // «стоит или идёт» (T112z-e5)
         int IAttemptStopPoseHost.CountdownRemaining => countdownRemaining;
         double IAttemptStopPoseHost.SpeedFactor => speedFactor;
         double IAttemptStopPoseHost.ClockSeconds() => ClockSeconds();

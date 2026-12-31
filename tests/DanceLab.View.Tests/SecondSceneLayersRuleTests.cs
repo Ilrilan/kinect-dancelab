@@ -7,6 +7,7 @@
 // Media2Failed_Solo_EmptyLayersHidden_SecondSceneKeepsReference); окно без Show.
 // WPF-элементы требуют STA, факт идёт через StaRunner.
 using System.Windows;
+using DanceLab.Core.Canonical;
 using DanceLab.Player;
 using Xunit;
 
@@ -14,6 +15,11 @@ namespace DanceLab.View.Tests
 {
     public class SecondSceneLayersRuleTests
     {
+        /// <summary>Канонический кадр-пустышка в момент tSec: кости без валидных значений (T112z-e5).</summary>
+        private static CanonicalFrame Frame(double tSec) => new CanonicalFrame(tSec,
+            new double[CanonicalFrame.BoneCount * 3], new bool[CanonicalFrame.BoneCount],
+            0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+
         /// <summary>Показанная вторая сцена, одиночная игра (S7, T112a8-a): правило окна
         /// держит оба слоя игроков свёрнутыми, даже если они остались видимыми с прошлой
         /// парной игры — пустой слой закрашивает призрак эталона.</summary>
@@ -38,9 +44,11 @@ namespace DanceLab.View.Tests
 
         /// <summary>Показанная вторая сцена, парная игра (S6, T112a8-a): контроллер второго
         /// вида сам зовёт правило окна при смене показа, без ручного вызова слои игроков
-        /// видимы.</summary>
+        /// видимы. T112z-e5: правило уточнено — слой игрока видим при кадре его тела
+        /// (пустой слой закрашивал вторую сцену), поэтому факт подаёт кадры обоих игроков;
+        /// ожидания прежние.</summary>
         [Fact]
-        public void ShownSecondScene_Duo_LayersVisible()
+        public void ShownSecondScene_Duo_PlayersWithBodies_LayersVisible()
         {
             StaRunner.Run(() =>
             {
@@ -48,6 +56,8 @@ namespace DanceLab.View.Tests
                 window.timer.Stop(); // конструктор запустил таймер тика: тик не должен менять входы правила (ревью T112a8-a)
                 window.duo = true; // игра вдвоём (MainWindow.Startup.cs:231)
                 window.playersCount = 2; // выбраны два игрока (MainWindow.Duo.cs:147)
+                window.duoPlayers[0].LastFrame = Frame(1.0); // оба тела в кадре: слои кормятся (S6, T112z-e5)
+                window.duoPlayers[1].LastFrame = Frame(1.0);
                 Assert.Equal(Visibility.Collapsed, window.secondUserLeft.Visibility); // исходное состояние, на которое опирается факт (правило зовётся сменой показа, а не самим фактом)
                 Assert.Equal(Visibility.Collapsed, window.secondUserRight.Visibility);
                 window.viewsFeature.SetViewCount(2); // вторая сцена показана (S1): контроллер сам зовёт правило окна
@@ -69,6 +79,8 @@ namespace DanceLab.View.Tests
                 window.timer.Stop(); // конструктор запустил таймер тика: тик не должен менять входы правила (ревью T112a8-a)
                 window.duo = true; // игра вдвоём (MainWindow.Startup.cs:231)
                 window.playersCount = 2; // выбраны два игрока (MainWindow.Duo.cs:147)
+                window.duoPlayers[0].LastFrame = Frame(1.0); // тела в кадре: слои видимы после показа (T112z-e5)
+                window.duoPlayers[1].LastFrame = Frame(1.0);
                 window.viewsFeature.SetViewCount(2); // показ: сцена видна
                 window.viewsFeature.SetViewCount(1); // один ракурс: панель скрыта, показ сцены ещё прежний
                 Assert.Equal(Visibility.Visible, window.secondGhost.Visibility); // промежуточное состояние, на которое опирается следующий шаг: вторая сцена ещё показана

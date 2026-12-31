@@ -166,8 +166,13 @@ namespace DanceLab.Player
             var visibility = SecondViewLayout.UserLayersVisible(
                 secondGhost.Visibility == Visibility.Visible, DuoAttemptOn())
                 ? Visibility.Visible : Visibility.Collapsed;
-            secondUserLeft.Visibility = visibility;
-            secondUserRight.Visibility = visibility;
+            // слой игрока без тела пустой GhostCanvas закрашивает непрозрачным фоном вторую
+            // сцену целиком (T112z-e5, ux-game-duo замечание 3): у игрока без кадра слой скрыт,
+            // обе части окна второго вида рисуются и после потери игрока (game-duo-lost, S8)
+            secondUserLeft.Visibility = visibility == Visibility.Visible && duoPlayers[0].LastFrame != null
+                ? Visibility.Visible : Visibility.Collapsed;
+            secondUserRight.Visibility = visibility == Visibility.Visible && duoPlayers[1].LastFrame != null
+                ? Visibility.Visible : Visibility.Collapsed;
         }
 
 

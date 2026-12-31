@@ -28,6 +28,8 @@ namespace DanceLab.Player
         CanonicalTrack? Track { get; }
         /// <summary>Носитель открыт: длительность видео из NaturalDuration.</summary>
         bool MediaOk { get; }
+        /// <summary>Носитель стоит («стоит или идёт», T112z-e5): идёт — цифра отсчёта не рисуется.</summary>
+        bool CarrierHalted { get; }
         /// <summary>Скорость носителя: показывается на игровом экране.</summary>
         double SpeedFactor { get; }
     }
@@ -106,6 +108,13 @@ namespace DanceLab.Player
             }
 
             var score = lastScore;
+            if (!host.CarrierHalted)
+            {
+                // цифра отсчёта на идущем треке не рисуется (S102, T112z-e5, ux-game-solo
+                // замечание 5): носитель пошёл — остатка отсчёта на экране нет ни в одном кадре
+                game.ShowCountdown(null);
+            }
+
             HudTexts.ShowChrome(game, t, duration, score, !opts.NoSensor && session != null && score != null,
                 flags.Paused, speedFactor);
         }

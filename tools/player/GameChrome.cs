@@ -412,6 +412,11 @@ namespace DanceLab.Player
         public void SetPauseMenu(bool open)
         {
             pauseMenu.SetOpen(open, () => UpdateBottomVisibility(bottomBand.GameUiShown));
+            if (open)
+            {
+                SetStopPoseHold(false, 0); // меню паузы открыто — индикатор позы скрыт сразу (S107, T112z-e5)
+            }
+
             UpdatePausePill();
         }
 
@@ -493,6 +498,9 @@ namespace DanceLab.Player
         /// вида, текст и видимость ведёт подвид (T111f8sl24).</summary>
         public void SetStopPoseHold(bool visible, int secondsLeft)
         {
+            // меню паузы открыто — индикатор позы остановки не показывается (S107, T112z-e5,
+            // ux-game-solo замечание 6): пока меню открыто, тик позы с удержанием таблетку не возвращает
+            visible = visible && !pauseMenu.MenuRequested;
             StopPoseHoldVisible = visible;
             StopPoseHoldSeconds = secondsLeft;
             stopPose.SetVisible(visible, secondsLeft);
