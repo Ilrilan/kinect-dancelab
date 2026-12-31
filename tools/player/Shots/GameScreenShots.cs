@@ -15,7 +15,7 @@ namespace DanceLab.Player
 {
         /// <summary>Прогон снимка --shot и состояния игрового экрана --game-state (S57, T111f8sl35):
         /// пауза, отсчёт, карточка результатов, меню ракурса и прочие состояния на снимке.</summary>
-    internal sealed class GameScreenShots
+    internal sealed partial class GameScreenShots
     {
         // запись и ракурс без второго видео для снимка two-views-no-video (T109ze-a2):
         // gMH_sBM_cAll_d22_mMH2_ch01 — единственная последовательность, у которой нет
@@ -42,7 +42,9 @@ namespace DanceLab.Player
 
             await Task.Delay(TimeSpan.FromSeconds(window.opts.ShotAfterSec));
             var full = Path.IsPathRooted(shot) ? shot : Path.Combine(MainWindow.RepoRoot(), shot);
+            await WaitCarrierRunningForShot(); // носитель открыт и идёт перед состояниями паузы (T112z-e2)
             ApplyGameStateForShot();
+            ShowLoginTimeoutForShot(); // таймауты входа: блок ставится в фазу TimedOut явно (T112z-e2)
             // слой должен успеть разложиться и доиграть анимацию, иначе на снимке его нет (S57)
             await Task.Delay(TimeSpan.FromMilliseconds(600));
             window.SavePng(full);
@@ -71,6 +73,12 @@ namespace DanceLab.Player
                     break;
                 case "two-views-duo":
                     TwoViewsDuoForShot();
+                    break;
+                case "pause-duo":
+                    PauseForShot(); // пауза вдвоём: duo-игра идёт с лестницы, меню ставится к снимку (T112z-e2)
+                    break;
+                case "final-duo":
+                    FinalForShot(); // итог вдвоём: раскладку двух колонок ведёт DuoAttemptOn (T112z-e2)
                     break;
                 case "countdown":
                     CountdownForShot();

@@ -28,7 +28,7 @@ namespace DanceLab.Player
             "scene-params", "scene-params-empty", "scene-setup", "scene-setup-place", "scene-setup-low", "scene-setup-done", "scene-3d",
             "settings", // экран настроек (specs/player/settings.md, S7, T110ae3)
             "voice-heard", "record-duo", "login-duo", "login-duo-confirm", "login-duo-result",
-            "game-duo", "game-duo-lost", "two-views-duo",
+            "game-duo", "game-duo-lost", "two-views-duo", "pause-duo", "final-duo",
             "tutorial-point", "tutorial-nod", "tutorial-sidearm", "tutorial-foot", "tutorial-hold", "tutorial-shake", "tutorial-stop",
             "settings-methods", // страница «Способы подтверждения» настроек (S156, S157, T157)
             "preview-offer", "preview-done",
@@ -71,6 +71,8 @@ namespace DanceLab.Player
         // login-duo|record-duo (duel S12, T107c), login-duo-result (duel раздел 5, T107c2),
         // game-duo — игровой экран вдвоём (duel S12, T107e), game-duo-lost — то же с убранным
         // правым демонстрационным телом, подсказка «игрока не видно» (duel S8, T107f),
+        // pause-duo|final-duo — пауза и итог вдвоём: duo-игра идёт с лестницы, как в game-duo,
+        // паузу и итог ставит ApplyGameStateForShot к снимку (T112z-e2),
         // two-views — игра с двумя ракурсами эталона и пауза, two-views-duo — то же вдвоём,
         // two-views-no-video — два ракурса у записи без видео (reference-views S131-S133, T109zb),
         // start-gate — ожидание начальной позы с подсказкой (dance-flow S104-S105, T109n),

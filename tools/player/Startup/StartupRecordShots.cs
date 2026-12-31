@@ -84,14 +84,18 @@ namespace DanceLab.Player
                 window.OpenRecord(entry.Seq);
                 return true;
             }
-            else if ((preGameState == "game-duo" || preGameState == "game-duo-lost" || preGameState == "two-views-duo") && entry != null)
+            else if ((preGameState == "game-duo" || preGameState == "game-duo-lost" || preGameState == "two-views-duo"
+                || preGameState == "pause-duo" || preGameState == "final-duo") && entry != null)
             {
                 // снимок игрового экрана вдвоём (duel, S12, T107e): duo включён, игроки
                 // «Аня» и «Гость»; попытка стартует теми же шагами, что шаг 11 регрессии duo —
                 // карточка записи, LoadRecord, ShowPreGame(false), клавиша R; снимок делает
                 // ShotIfRequested через --shot-after. two-views-duo (S131, T109zb): то же с
                 // панелью второго вида в средней колонке — число ракурсов задаётся до загрузки
-                // записи, чтобы источник второго вида выбрался в LoadRecord
+                // записи, чтобы источник второго вида выбрался в LoadRecord.
+                // pause-duo и final-duo (T112z-e2): та же лестница — duo-игра идёт к паузе и
+                // итогам, как в game-duo; паузу и итог ставит ApplyGameStateForShot перед снимком
+                // (Shots/GameScreenShots.cs), раскладку двух колонок ведёт DuoAttemptOn
                 if (preGameState == "two-views-duo")
                 {
                     window.SetViewCount(2);

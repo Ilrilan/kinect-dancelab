@@ -87,14 +87,18 @@ namespace DanceLab.Player
                     break;
                 case "library-full":
                 case "library-full-last":
-                    // снимок: открыта вкладка «Полные» (T98, раздел 12), у last — последняя страница
+                    // снимок: открыта вкладка «Полные» (T98, раздел 12), у last — последняя страница.
+                    // ShowLastPage перестраивает страницу, только если «Записи» уже открыты
+                    // (PreGameChrome.Navigation.cs:86-89), а Show возвращает первую страницу
+                    // (Navigation.cs:126) — порядок как у records-page2 (StartupProfileShots.cs:219-222):
+                    // сначала Show, потом последняя страница (T112z-e2)
                     window.preGame.SetClass(false, true);
+                    window.preGame.Show(PreGameScreen.Records);
                     if (preGameState == "library-full-last")
                     {
                         window.preGame.ShowLastPage();
                     }
 
-                    window.preGame.Show(PreGameScreen.Records);
                     break;
                 case "main-menu":
                     window.preGame.Show(PreGameScreen.Menu);

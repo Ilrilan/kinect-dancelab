@@ -12,9 +12,10 @@ namespace DanceLab.Player
         internal static void Apply(MainWindow window, string? preGameState)
         {
             // game-duo и game-duo-lost уже в игре: попытка стартовала по R (T107e); карточку
-            // записи поверх игры не показываем — game-duo-lost тоже игровой экран (T107f2)
+            // записи поверх игры не показываем — game-duo-lost тоже игровой экран (T107f2);
+            // pause-duo и final-duo — то же: пауза и итог ставятся к снимку поверх игры (T112z-e2)
             window.ShowPreGame(preGameState != "game-duo" && preGameState != "game-duo-lost"
-                && preGameState != "two-views-duo");
+                && preGameState != "two-views-duo" && preGameState != "pause-duo" && preGameState != "final-duo");
             if (preGameState == "gesture-point")
             {
                 // снимок жеста (S83, редакция 2): демо-человек ведёт руку на кнопку, потом часы жестов стоят
