@@ -62,7 +62,7 @@ namespace DanceLab.Player
         /// учитывается при загрузке записи: wanted = viewCamera ?? opts.Camera.</summary>
         internal string? viewCamera; // internal: Regression/PreGameVoiceSpeedAngleRegression (К16-j)
 
-        internal readonly DispatcherTimer countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; // internal: WindowChromeSetup (T111f8mw3)
+        internal readonly DispatcherTimer countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; // internal: WindowChromeSetup (T111f8mw3); таймер отсчёта у лестницы снимков (Shots/GameScreenShots.cs, T112z-e2-d)
 
         // финальный экран итогов трека (T20, аудит P1.9) — подвид FinalScreenView (T111f8vw1):
         // карточка по центру сцены призраков; «Старт» = попытка, «К трекам» уводит в библиотеку

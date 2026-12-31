@@ -81,10 +81,10 @@ namespace DanceLab.Player
                     FinalForShot(); // итог вдвоём: раскладку двух колонок ведёт DuoAttemptOn (T112z-e2)
                     break;
                 case "game-duo-lost":
-                    GameDuoLostForShot(); // потеря игрока: носитель идёт, цифры нет, подсказки зон остаются (T112z-e2-c)
+                    GameDuoLostForShot(ShotGameStatePlan.Plan("game-duo-lost")!); // потеря игрока: план (T112z-e2-d)
                     break;
                 case "countdown":
-                    CountdownForShot();
+                    CountdownForShot(ShotGameStatePlan.Plan("countdown")!); // цифра 3 на стоящем носителе: план (T112z-e2-d)
                     break;
                 case "final":
                     FinalForShot();
@@ -93,7 +93,7 @@ namespace DanceLab.Player
                     GesturePauseForShot();
                     break;
                 case "stop-pose":
-                    StopPoseForShot();
+                    StopPoseForShot(ShotGameStatePlan.Plan("stop-pose")!); // выдержка на идущем танце: план (T112z-e2-d)
                     break;
                 case "start-gate":
                     StartGateForShot();
@@ -175,40 +175,34 @@ namespace DanceLab.Player
         }
 
 
-        /// <summary>Отсчёт попытки на снимке (S57; T112z-e2-c): цифра на стоящем носителе.
-        /// Старт попытки останавливает носитель безусловно (C1c-2), поэтому правило
-        /// «цифра отсчёта на идущем треке не рисуется» (Features/AttemptHudOps.cs:111-116,
-        /// T112z-e5) цифру не прячет; тики отсчёта остановлены — остаток задан явно и не
-        /// зависит от скорости машины и момента снимка.</summary>
-        private void CountdownForShot()
+        /// <summary>Отсчёт попытки на снимке (S57; T112z-e2-c): цифра на стоящем носителе —
+        /// план Plan("countdown") (Shots/ShotGameStatePlan.cs). Старт попытки останавливает
+        /// носитель безусловно (C1c-2), поэтому правило «цифра отсчёта на идущем треке не
+        /// рисуется» (Features/AttemptHudOps.cs:111-116, T112z-e5) цифру не прячет; тики
+        /// отсчёта остановлены — остаток задан явно и не зависит от скорости машины.</summary>
+        private void CountdownForShot(ShotGameStatePlan plan)
         {
-            window.StartAttempt();
-            window.Checks.StagePlay(PlaySteps.Countdown);
-            window.countdownTimer.Stop(); // тики отсчёта остановлены: цифра не уползёт к снимку (T112z-e2-c)
-            window.debugPanel.CountdownText.Text = "3";
-            window.game.ShowCountdown(3);
+            window.StartAttempt(); // носитель стоит на отсчёте: безусловная остановка (C1c-2)
+            ApplyPlan(plan);
         }
 
 
         /// <summary>Потеря игрока вдвоём на снимке (duel S8, T107f; T112z-e2-c): носитель
-        /// идёт — носитель при потере игрок продукт не останавливает (Features/DuoAttemptRunner.cs:214
-        /// ведёт только LostSinceSec), поэтому правило «цифра отсчёта на идущем треке не
-        /// рисуется» (Features/AttemptHudOps.cs:111-116, T112z-e5) прячет цифру во всех
-        /// сочетаниях; тики отсчёта остановлены и цифра убрана явно тем же входом
-        /// ShowCountdown(null), «Приготовиться» не начнётся; подсказки зон «игрока не видно»
-        /// ведёт рендерер зон (Features/DuoZoneRenderer.cs:157), их не трогаем. Состояние
-        /// задано явно, одинаково во всех четырёх сочетаниях вдвоём.</summary>
-        private void GameDuoLostForShot()
+        /// идёт — его подводит то же ожидание, что у stop-pose (WaitCarrierRunningForShot,
+        /// GameScreenShotsCarrier.cs), носитель при потере игрок продукт не останавливает
+        /// (Features/DuoAttemptRunner.cs:214 ведёт только LostSinceSec). Дальше план
+        /// Plan("game-duo-lost") (Shots/ShotGameStatePlan.cs): шаг Playing, тики отсчёта
+        /// остановлены, цифра убрана, выдержка сброшена и индикатор скрыт — тик выдержки
+        /// не вернёт его к снимку (проверка по коду, T112z-e2-d: после плана тик активен,
+        /// AttemptStopPoseOps.cs:101, но трекеры свежие, а демо-тела танцуют — до порога
+        /// удержания 600 мс не хватает; на отрезках эталона тик вовсе выходит рано
+        /// (AttemptStopPoseOps.cs:106) и индикатор не трогает — явное скрытие тем же
+        /// входом, что у продукта (GameChrome.cs:172), закрывает и этот путь). Подсказки
+        /// зон «игрока не видно» ведёт рендерер зон (Features/DuoZoneRenderer.cs:157), их
+        /// не трогаем. Состояние одинаково во всех четырёх сочетаниях вдвоём.</summary>
+        private void GameDuoLostForShot(ShotGameStatePlan plan)
         {
-            var pausedByStep = window.paused; // признак паузы до смены шага: пауза выводится из шага (C1c-1)
-            window.Checks.StagePlay(PlaySteps.Playing); // шаг идущего танца: носитель идёт, меню закрыто (C1c-1)
-            if (window.carrierState.MediaOk && pausedByStep)
-            {
-                window.media.Play(); // отсчёт доигрывает со стоящим носителем: к снимку носитель идёт
-            }
-
-            window.countdownTimer.Stop(); // тики отсчёта остановлены: «Приготовиться» не начнётся (T112z-e2-c)
-            window.game.ShowCountdown(null); // цифра убрана тем же входом, что у AttemptHudOps (T112z-e5)
+            ApplyPlan(plan);
             window.UpdatePlayButton();
         }
 
@@ -252,16 +246,18 @@ namespace DanceLab.Player
 
         /// <summary>Поза остановки на снимке (S107, T109le; T112z-e2-c): выдержка на идущем
         /// танце — носитель идёт (паузу сняло ожидание WaitCarrierRunningForShot,
-        /// GameScreenShotsCarrier.cs), шаг Playing снимает признак паузы и открытого меню
-        /// (оба выводятся из шага, C1c-1), меню паузы закрыто, индикатор показан. Состояние
-        /// задаётся явно, не гонкой с HoldSec: сброс трекеров начинает удержание заново,
-        /// сработавшая к снимку поза не ставит паузу повторно (S101); закрытое меню снимает
-        /// подавление индикатора (GameChrome.SetStopPoseHold, S107, T112z-e5).</summary>
-        private void StopPoseForShot()
+        /// GameScreenShotsCarrier.cs), шаг Playing снимает признаки паузы и открытого меню
+        /// (оба выводятся из шага, C1c-1), меню паузы закрыто, индикатор показан. Факт
+        /// пересъёмки 243 (T112z-e2-d): во всех восьми сочетаниях одинаково — индикатор
+        /// позы с числом 2 на идущем носителе, меню закрыто. Цифра отсчёта задаётся явно —
+        /// ShowCountdown(null) из плана, не остатком тикающего отсчёта: тики отсчёта в этом
+        /// состоянии остановлены. Состояние задаётся явно, не гонкой с HoldSec: сброс
+        /// трекеров начинает удержание заново, сработавшая к снимку поза не ставит паузу
+        /// повторно (S101); закрытое меню снимает подавление индикатора
+        /// (GameChrome.SetStopPoseHold, S107, T112z-e5).</summary>
+        private void StopPoseForShot(ShotGameStatePlan plan)
         {
-            window.ResetStopPoseTrackers(); // удержание заново: пауза по позе к снимку не приходит (S101)
-            window.SetPauseMenu(false); // меню паузы закрыто: индикатор не подавлен (S107, T112z-e5)
-            window.Checks.StagePlay(PlaySteps.Playing); // шаг идущего танца: признаки паузы и меню выводятся из шага (C1c-1)
+            ApplyPlan(plan);
             window.UpdatePlayButton();
         }
 

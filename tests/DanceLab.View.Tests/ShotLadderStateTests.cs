@@ -1,6 +1,9 @@
 // Определения состояний лестницы снимков после T112z-e5 (T112z-e2-c): шаг-предикат
 // «носитель стоит» и «слой меню» для stop-pose и countdown, число секунд выдержки,
-// валидность duo-состояний ветки StartupRecordShots. Чистая логика, без окна.
+// валидность duo-состояний ветки StartupRecordShots. С T112z-e2-d — планы состояний
+// ShotGameStatePlan (Shots/ShotGameStatePlan.cs): план каждого состояния проверен
+// буквально и через предикаты продукта PlaySteps — неверный шаг в плане роняет тест.
+// Чистая логика, без окна.
 using DanceLab.Core.Flow;
 using DanceLab.Player;
 using Xunit;
@@ -80,6 +83,77 @@ namespace DanceLab.View.Tests
             Assert.False(PlaySteps.CarrierHalted(PlaySteps.Playing)); // носитель идёт
             Assert.False(PlaySteps.IsMenuLayer(PlaySteps.Playing)); // слой меню закрыт
             Assert.False(PlaySteps.IsPrepare(PlaySteps.Playing)); // отсчёта «Приготовиться» нет
+        }
+
+        // План состояния stop-pose (T112z-e2-d): буквально — шаг Playing, носитель идёт,
+        // меню закрыто, тиков и цифры нет, выдержка заново; через предикаты продукта —
+        // Playing не «стоящий» шаг и не слой меню (C1c-2, C1c-1).
+        [Fact]
+        public void Plan_StopPose_IsPlayingStepRunningCarrierNoDigit()
+        {
+            var plan = ShotGameStatePlan.Plan("stop-pose");
+            Assert.NotNull(plan);
+            Assert.Equal("stop-pose", plan!.GameState);
+            Assert.Equal(PlaySteps.Playing, plan.PlayStep); // буквально: шаг идущего танца
+            Assert.False(PlaySteps.CarrierHalted(plan.PlayStep)); // предикат: носитель идёт
+            Assert.False(PlaySteps.IsMenuLayer(plan.PlayStep)); // предикат: меню паузы закрыто
+            Assert.True(plan.CarrierRunning);
+            Assert.False(plan.PauseMenuOpen);
+            Assert.False(plan.CountdownTicks); // тики отсчёта остановлены
+            Assert.Null(plan.CountdownDigit); // цифра задаётся явно ShowCountdown(null)
+            Assert.Equal(ShotStopPoseHold.Restart, plan.StopPoseHold); // выдержка заново (S101)
+        }
+
+        // План состояния countdown (T112z-e2-d): буквально — шаг Countdown, носитель стоит,
+        // цифра 3, тики остановлены; через предикат — Countdown «стоящий» шаг (цифра на
+        // стоящем носителе, T112z-e5).
+        [Fact]
+        public void Plan_Countdown_IsCountdownStepHaltedCarrierWithDigitThree()
+        {
+            var plan = ShotGameStatePlan.Plan("countdown");
+            Assert.NotNull(plan);
+            Assert.Equal("countdown", plan!.GameState);
+            Assert.Equal(PlaySteps.Countdown, plan.PlayStep); // буквально: шаг отсчёта
+            Assert.True(PlaySteps.CarrierHalted(plan.PlayStep)); // предикат: носитель стоит
+            Assert.False(plan.CarrierRunning);
+            Assert.False(plan.PauseMenuOpen);
+            Assert.False(plan.CountdownTicks); // тики остановлены: остаток не зависит от машины
+            Assert.Equal(3, plan.CountdownDigit); // цифра задана явно
+            Assert.Equal(ShotStopPoseHold.Idle, plan.StopPoseHold); // выдержка стоит (S101)
+        }
+
+        // План состояния game-duo-lost (T112z-e2-d): буквально — шаг Playing, носитель идёт,
+        // меню закрыто, тиков и цифры нет, индикатор выдержки скрыт; через предикаты —
+        // Playing не «стоящий» шаг, не слой меню, не «Приготовиться».
+        [Fact]
+        public void Plan_GameDuoLost_IsPlayingStepRunningCarrierNoDigitHoldHidden()
+        {
+            var plan = ShotGameStatePlan.Plan("game-duo-lost");
+            Assert.NotNull(plan);
+            Assert.Equal("game-duo-lost", plan!.GameState);
+            Assert.Equal(PlaySteps.Playing, plan.PlayStep); // буквально: шаг идущего танца
+            Assert.False(PlaySteps.CarrierHalted(plan.PlayStep)); // предикат: носитель идёт
+            Assert.False(PlaySteps.IsMenuLayer(plan.PlayStep)); // предикат: слой меню закрыт
+            Assert.False(PlaySteps.IsPrepare(plan.PlayStep)); // предикат: «Приготовиться» нет
+            Assert.True(plan.CarrierRunning);
+            Assert.False(plan.PauseMenuOpen);
+            Assert.False(plan.CountdownTicks);
+            Assert.Null(plan.CountdownDigit);
+            Assert.Equal(ShotStopPoseHold.Hidden, plan.StopPoseHold); // индикатор скрыт явно
+        }
+
+        // Согласованность планов с шагом (T112z-e2-d): «идёт или стоит» и слой меню в плане
+        // совпадают с предикатами продукта по шагу плана — план и предикат не расходятся.
+        [Theory]
+        [InlineData("stop-pose")]
+        [InlineData("countdown")]
+        [InlineData("game-duo-lost")]
+        public void Plan_AgreesWithPlayStepPredicates(string gameState)
+        {
+            var plan = ShotGameStatePlan.Plan(gameState);
+            Assert.NotNull(plan);
+            Assert.Equal(!PlaySteps.CarrierHalted(plan!.PlayStep), plan.CarrierRunning); // C1c-2
+            Assert.Equal(PlaySteps.IsMenuLayer(plan.PlayStep), plan.PauseMenuOpen); // C1c-1
         }
     }
 }
