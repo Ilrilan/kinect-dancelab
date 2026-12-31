@@ -1,6 +1,6 @@
 # T112z-b1-e-f: набор e2e после прогона 246 (ожидание сцены по режиму, шаг прямой загрузки, старт игры после прямой загрузки)
 
-Статус: в работе
+Статус: сделано
 
 ## План
 1. Ожидание сцены по режиму входа (E2ePreGameCard.cs).
@@ -15,3 +15,12 @@
 - Запущен copy_test (окно может ждать до 20 минут).
 - Первый прогон упал на сборке: CS1988 (async-метод не может иметь out-параметр) в E2eGame.OpenCard и E2eGameDuoGame.OpenCardDuo. Признак прямой загрузки передан перечислением E2eCardPath (Failed/Card/Direct) в E2eWalkChecks.cs вместо out. Повторный прогон запущен.
 - Второй прогон упал на сборке: пропущенный вызов OpenCard в E2eGamePreview.cs:61 (частичный класс E2eGame). Исправлен на сравнение с E2eCardPath.Failed (поведение прежнее: Card и Direct идут дальше). Третий прогон запущен.
+- Третий прогон: build exit 0, test exit 0, DanceLab.View.Tests: Passed 2656, Failed 0, Skipped 0, Total 2656 (не меньше 2656) — COPY TEST RESULT: OK.
+
+## Итог
+- Файлы: tools/player/Regression/E2eWalkChecks.cs (StepDirectLoad с expectedVideo, DirectLoadFailReason по членам, SKIP члена «вдвоём», SkipDirectLoadStart, флаг SceneSubstituted, enum E2eCardPath), E2ePreGameScene.cs (установка флага подмены), E2ePreGameCard.cs (шаг «среда» по режиму входа, вызов StepDirectLoad), E2eGame.cs (OpenCard -> E2eCardPath, прямой путь — SKIP и конец сегмента), E2eGameDuo.cs (аналог вдвоём), E2eGameDuoGame.cs (OpenCardDuo -> E2eCardPath), E2eGamePreview.cs (сравнение с E2eCardPath.Failed). Код продукта не менялся, спеки не тронуты, внутренний ввод не добавлялся.
+- Тесты: copy_test t112zb1ef t112zb1ef view Tests — 2656/2656, FAILED нет. Коммит 78351065 (8 файлов, +172/-45).
+- Не подтверждено:
+  - Продуктовый путь старта попытки в состоянии «трек загружен напрямую, экран Records» не найден — по коду продукта его нет (строки старта живут на карточке записи, PlayerFlow.PreGame.Record.cs:74-87; карточку строит только SetRecord, PreGameChrome.Card.cs:58; на «Записях» строк старта нет, список записей прямая ветка не наполняет, WindowStartupDirect.cs:16-41). Поэтому пункт 3 реализован веткой «путь отсутствует»: явный SKIP с причиной, последующие шаги сегмента не запускаются. Проверить обратное может только прогон e2e ведущего (по брифу его не запускаю).
+  - Реальное поведение набора на всех восьми сочетаниях (зелёные прогоны 246-стиля) не проверялось — прогон e2e по брифу гоняет ведущий в основной папке после слияния.
+  - Ожидание видео передаётся вызывающим «из самой записи» (track.Video), а не «по типу сочетания»: тип сочетания (video/novideo) в наборе нигде не представлен явно, только записью --seq.
