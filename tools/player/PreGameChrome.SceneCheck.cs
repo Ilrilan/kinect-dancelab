@@ -47,6 +47,12 @@ namespace DanceLab.Player
         /// <summary>Прямоугольник макета проверки в координатах корня (T109t4): доли точек
         /// проверки и цели окна меряются от него; макет ещё не размечен — Rect.Empty.</summary>
         public Rect SceneCheckViewRect() => SceneCheckViewRects.Of(sceneCheckView, root);
+        /// <summary>Видимость точки показа макета (ux-scene, замечание 4, T112z-e3-b):
+        /// на вопросе без сцены скрыта — проверяет тест (T112z-e3-b-b).</summary>
+        internal Visibility SceneCheckPointVisibility => sceneCheckMockView.Point.Visibility;
+        /// <summary>Видимость контура кольца макета (ux-scene, замечание 4, T112z-e3-b):
+        /// на вопросе без сцены скрыт — проверяет тест (T112z-e3-b-b).</summary>
+        internal Visibility SceneCheckRingTrackVisibility => sceneCheckMockView.RingTrack.Visibility;
         /// <summary>Ход быстрой проверки (specs/player/scene.md, S114, T109s): показанная точка
         /// с единицы (итог — 0, счётчик пуст), всего точек и строка результата.</summary>
         public void SetSceneCheck(int shown, int total, string result)

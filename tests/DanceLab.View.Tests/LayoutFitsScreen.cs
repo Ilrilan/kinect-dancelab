@@ -181,6 +181,10 @@ namespace DanceLab.View.Tests
             result.SceneParamsRightFirstName = RectOfText(chromeRoot, area, "Наклон сенсора");
             result.SceneParamsValueSample = RectOfText(chromeRoot, area, "65″");
             result.SceneParamsValueFontSize = FontSizeOfText(chromeRoot, "65″");
+            result.SceneParamsBaseFontSize = chrome.sceneParamsFontPx; // константа окна до подбора (ux-scene 2, T112z-e3-b-b)
+            var valueText = Descendants(chromeRoot).OfType<TextBlock>().FirstOrDefault(t => t.Text == "65″");
+            result.SceneParamsValueColor = valueText != null && valueText.Foreground is SolidColorBrush fill
+                ? fill.Color : default; // внутри STA: цвет чужого потока читать нельзя
             result.SceneParamsMarkSample = RectOfText(chromeRoot, area, "внесено");
             // тексты блоков таблицы: желаемая ширина без ограничения против фактической
             // (S140, T109t5b); DesiredSize у WPF включает поля, поэтому поля исключаются

@@ -112,6 +112,14 @@ namespace DanceLab.View.Tests
         /// <summary>Шрифт значения-образца таблицы параметров (0,023 H); текста нет — −1.</summary>
         public double SceneParamsValueFontSize;
 
+        /// <summary>Базовый шрифт таблицы параметров из константы окна (0,028 H,
+        /// ux-scene 2, T112z-e3-b-b) до подбора по ширине.</summary>
+        public double SceneParamsBaseFontSize;
+
+        /// <summary>Цвет значения-образца таблицы параметров (ux-scene 2, T112z-e3-b-b):
+        /// яркое значение — GameStyle.TextColor, не тусклое DimColor.</summary>
+        public Color SceneParamsValueColor;
+
         /// <summary>Прямоугольник пометки-образца («внесено») — правее значения.</summary>
         public Rect SceneParamsMarkSample;
 

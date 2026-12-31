@@ -135,12 +135,30 @@ namespace DanceLab.View.Tests
                 state.SetViewsState(2, "c07");
                 Assert.Equal(2, host.ShownViewCount);
                 Assert.True(host.SecondRowOpen);
-                Assert.Equal("1 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад", state.RecordStatusText);
-                Assert.Equal("1 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад", host.StatusHint.Text);
+                Assert.Equal("1 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад · Голос: назовите команду", state.RecordStatusText);
+                Assert.Equal("1 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад · Голос: назовите команду", host.StatusHint.Text);
                 state.SetViewsState(3, "c09"); // чужое число сжимается к одному
                 Assert.Equal(1, host.ShownViewCount);
                 Assert.False(host.SecondRowOpen);
                 Assert.Equal(new[] { "BuildCameraPositionRows", "BuildCameraPositionRows" }, host.Calls);
+            });
+        }
+
+        /// <summary>(6c) Основной ракурс назван в строке состояния карточки (ux-scene,
+        /// замечание 8, T112z-e3-b): вместо прежней строки экрана «Положений: 9 · основной:
+        /// Ракурс c01» строка карточки содержит «Ракурс c01» (ревью T112z-e3-b, п. 3).</summary>
+        [Fact]
+        public void StatusLine_NamesMainCamera()
+        {
+            StaRunner.Run(() =>
+            {
+                var host = new StubHost { Screen = PreGameScreen.Record };
+                var state = new RecordCardState(host);
+                state.SetViewsState(1, "c09"); // один ракурс: ряда второго вида нет
+                state.SetRecord(Entry("gLO_sBM_cAll_d14", "14"));
+                state.SetViewCamera("c01", 9, gameForm: false); // подпись актёра: «Ракурс c01»
+                Assert.True(state.RecordStatusText.Contains("Ракурс c01"),
+                    "строка состояния не называет основной ракурс: " + state.RecordStatusText);
             });
         }
 
@@ -154,10 +172,10 @@ namespace DanceLab.View.Tests
                 var host = new StubHost { Screen = PreGameScreen.Camera, CameraPageText = string.Empty };
                 var state = new RecordCardState(host);
                 state.SetViewCamera("c03", 9, gameForm: true);
-                Assert.Equal("Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад", state.RecordStatusText);
+                Assert.Equal("Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад · Голос: назовите команду", state.RecordStatusText);
                 host.CameraPageText = "2 из 2";
                 state.SetViewCamera("c03", 9, gameForm: true);
-                Assert.Equal("2 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад", state.RecordStatusText);
+                Assert.Equal("2 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад · Голос: назовите команду", state.RecordStatusText);
             });
         }
 

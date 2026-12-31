@@ -13,6 +13,48 @@ namespace DanceLab.View.Tests
 {
     public partial class LoginPanelFitsTests
     {
+        /// <summary>Подписи трёх кнопок входа влезают в свои ширины (ux-login, замечание 4,
+        /// T112z-e3-b; ревью T112z-e3-b, п. 6): ширина текста по FormattedText с тем же
+        /// шрифтом, что в GameButtons (18 px, полужирный), не больше ширины кнопки с запасом
+        /// на рамку — на окнах 1265 на 715 и 1320 на 780.</summary>
+        [Fact]
+        public void SuggestLogin_ButtonLabelsFitWidths()
+        {
+            var measured = new System.Collections.Generic.List<(string Label, double TextWidth, double ButtonWidth)>();
+            foreach (var (width, height) in new[] { (1265.0, 715.0), (1320.0, 780.0) })
+            {
+                LoginBuild.Build(width, height, FeedSuggest, (chrome, root) =>
+                {
+                    foreach (var label in new[] { "Это я", "Выбрать профиль", "Новый профиль" })
+                    {
+                        var button = LoginScreenProbe.ButtonByText(chrome, label);
+                        if (button == null)
+                        {
+                            measured.Add((label, -1.0, 0.0));
+                            continue;
+                        }
+
+                        var text = Assert.IsType<TextBlock>(button.Content);
+                        var typeface = new System.Windows.Media.Typeface(
+                            text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch);
+                        var formatted = new System.Windows.Media.FormattedText(text.Text,
+                            System.Globalization.CultureInfo.InvariantCulture, text.FlowDirection,
+                            typeface, text.FontSize, text.Foreground, null,
+                            System.Windows.Media.TextFormattingMode.Ideal, 1.0);
+                        measured.Add((label, formatted.Width, button.Width));
+                    }
+                });
+            }
+
+            foreach (var (label, textWidth, buttonWidth) in measured)
+            {
+                Assert.True(textWidth >= 0.0, "кнопка «" + label + "» не найдена в ряду входа");
+                Assert.True(textWidth <= buttonWidth - 4.0,
+                    "подпись «" + label + "» не влезает в кнопку: текст " + textWidth.ToString("0.0")
+                    + ", кнопка " + buttonWidth.ToString("0.0"));
+            }
+        }
+
         /// <summary>Состояние «Это вы?» (T110g3): ритуал Done, совпадение с «Демо» между
         /// порогами узнавания и предложения — в ряду три кнопки («Это я», «Выбрать профиль»,
         /// «Новый профиль»), как в StateChange_RebuildsRow (LoginRowStabilityTests).</summary>

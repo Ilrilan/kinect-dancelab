@@ -25,5 +25,22 @@ namespace DanceLab.Player
             (element.Parent as Panel)?.Children.Remove(element);
             target.Children.Add(element);
         }
+
+        /// <summary>Ставит элемент в конец целевой панели (T112z-e3-b-b): чужой — обычный
+        /// перенос Move, «свой» переукладывает снятием и добавлением — порядок детей StackPanel
+        /// иначе не меняется, Move «своего» не двигает. Порядок «результат над инструкцией»
+        /// (ux-scene, замечание 1, T112z-e3-b) держит он: инструкция возвращается в конец
+        /// колонки текстов даже когда уже стоит в ней.</summary>
+        internal static void MoveToEnd(FrameworkElement element, Panel target)
+        {
+            if (!ReferenceEquals(element.Parent, target))
+            {
+                Move(element, target);
+                return;
+            }
+
+            target.Children.Remove(element);
+            target.Children.Add(element);
+        }
     }
 }

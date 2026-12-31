@@ -150,12 +150,12 @@ namespace DanceLab.Player
                 // профильные экраны ведут строку состояния сами (S147), прочим она пуста;
                 // «Параметры сцены» без сцены зовут ответить кивком (S121, T110b);
                 // «Записи»: индикатор страницы у ряда (ux-menu, замечание 2, T112z-e3-b);
-                // «Ракурсы эталона»: подсказка голоса (ux-scene, замечание 10, T112z-e3-b)
+                // «Ракурсы эталона»: слово про голос добавляет общее правило (HintTextFor,
+                // шлюз голоса S84) — безусловной сборки больше нет (ревью T112z-e3-b, п. 7)
                 recordStatusText = string.Empty;
                 SetStatusLine(screen == PreGameScreen.SceneParams && !SceneKnown
                     ? SceneParamsEmptyHint
                     : screen == PreGameScreen.Records ? RecordsPageHint()
-                    : screen == PreGameScreen.Views ? ViewsVoiceHint()
                     : string.Empty); // пустая строка на экране рамки — подсказка жестов (T110y1b)
             }
 

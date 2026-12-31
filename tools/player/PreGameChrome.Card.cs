@@ -55,7 +55,7 @@ namespace DanceLab.Player
         /// <summary>Число кнопок положений на экране «Ракурс» (S146, T109lc): с видео — положения
         /// с файлом, без видео — все девять.</summary>
         /// <summary>Число доступных положений «Ракурса» (S146, T110y2): все положения списка,
-        /// не только страницы — «Положений: N» и регрессия считают весь список.</summary>
+        /// не только страницы — регрессия и проверки считают весь список.</summary>
         public int CameraButtonCount => cameraPositions.Count;
         /// <summary>Готовит карточку записи (S145, T109lc): два ряда целей строит RebuildRecord
         /// при показе, сведения читает строка состояния. T111f8pgc1: тело в RecordCardState.</summary>
@@ -244,5 +244,9 @@ namespace DanceLab.Player
         void IPreGameCardHost.BuildRecordCard(RecordEntry entry, string title, string difficulty, string cameraText, string takeText) => BuildRecordCard(entry, title, difficulty, cameraText, takeText);
         void IPreGameCardHost.SetBreadcrumbs() => SetBreadcrumbs();
         void IPreGameCardHost.SetStatusLine(string text) => SetStatusLine(text);
+        /// <summary>Подвид полной настройки (S112): порядок текстов колонки после смены шага
+        /// проверяет тест (результат над инструкцией, ux-scene 1, T112z-e3-b-b). Здесь, потому
+        /// что SceneSetup.cs у границы правила размеров.</summary>
+        internal SceneSetupView SceneSetupScreenView => sceneSetupScreenView;
     }
 }

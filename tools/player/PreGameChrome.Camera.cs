@@ -34,12 +34,11 @@ namespace DanceLab.Player
         /// для снимка camera-view-second и кнопка «Второй ›» экрана «Ракурсы эталона».</summary>
         public void OpenSecondRow()
         {
-            secondRowOpen = true;
+            secondRowOpen = true; // титул обновляет сеттер secondRowOpen одним местом (T112z-e3-b-b)
             if (CurrentScreen == PreGameScreen.Camera)
             {
                 BuildCameraPositionRows();
                 UpdateRecordStatusLine();
-                SetBreadcrumbs(); // ряд второго ракурса подписан в титуле (ux-scene, замечание 9, T112z-e3-b)
             }
         }
         /// <summary>Признак открытого ряда второго ракурса (T111f4c): открытая поверхность
@@ -51,10 +50,9 @@ namespace DanceLab.Player
         {
             if (secondRowOpen)
             {
-                secondRowOpen = false; // возврат в основной ряд, число ракурсов не меняется
+                secondRowOpen = false; // возврат в основной ряд, число ракурсов не меняется; титул ведёт сеттер
                 BuildCameraPositionRows();
                 UpdateRecordStatusLine();
-                SetBreadcrumbs(); // титул «Ракурс» возвращается (ux-scene, замечание 9, T112z-e3-b)
                 return;
             }
 
@@ -186,10 +184,9 @@ namespace DanceLab.Player
         /// <summary>«Основной ›» (S146, T109zc2): возврат в основной ряд, число ракурсов не меняется.</summary>
         private void BackToCameraMainRow()
         {
-            secondRowOpen = false;
+            secondRowOpen = false; // титул ведёт сеттер secondRowOpen (T112z-e3-b-b)
             BuildCameraPositionRows();
             UpdateRecordStatusLine();
-            SetBreadcrumbs(); // титул «Ракурс» возвращается (ux-scene, замечание 9, T112z-e3-b)
         }
         /// <summary>Выбор положения основного ряда и закрытие экрана на карточку записи (S146,
         /// T111f5d2d): прежнее тело кнопки, порядок прежний. Зовёт действие регистрации
@@ -206,8 +203,24 @@ namespace DanceLab.Player
         private readonly Dictionary<int, Button> cameraButtons = new Dictionary<int, Button>();
         /// <summary>Показан ряд второго ракурса на экране «Ракурс» (S146, T109zc2): положения
         /// второго вида и кнопка «Основной ›»; открывают «Второй ›» экрана «Ракурсы эталона»,
-        /// закрывают «Основной ›» и «‹ Назад» (ведёт в основной ряд).</summary>
-        private bool secondRowOpen;
+        /// закрывают «Основной ›» и «‹ Назад» (ведёт в основной ряд). Запись обновляет титул
+        /// шапки одним местом (ревью T112z-e3-b, замечание 1): голос «один ракурс» закрывает
+        /// ряд через сеттер (RecordCardState.SetViewsState), RebuildCamera титул не ведёт.</summary>
+        private bool secondRowOpen
+        {
+            get => secondRowOpenField;
+            set
+            {
+                if (secondRowOpenField == value)
+                {
+                    return;
+                }
+
+                secondRowOpenField = value;
+                SetBreadcrumbs(); // титул «Второй ракурс»/«Ракурс» следует за рядом (ux-scene, замечание 9, T112z-e3-b)
+            }
+        }
+        private bool secondRowOpenField;
         /// <summary>Страница экрана «Ракурс» (редакция 3, S146, T110y2): положения страницами
         /// по пять в полосе; первая при входе (Show).</summary>
         private int cameraPage;

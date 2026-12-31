@@ -235,9 +235,12 @@ namespace DanceLab.Player
             {
                 // строка подсказки экрана «Ракурс» (ux-scene, замечание 8, T112z-e3-b):
                 // индикатор страницы «1 из 2» и стандартная подсказка жестов (labels.md:244);
-                // выбранные положения подсвечены плитками и названы на карточке записи
+                // слово про голос дописывает WithVoice по общему правилу (S84, T112z-e3-b-b) —
+                // микрофон на «Ракурсе» слушает; выбранные положения подсвечены плитками
+                // и названы на карточке записи
                 var page = host.CameraPageText;
-                recordStatusText = (page.Length > 0 ? page + " · " : string.Empty) + host.CameraHintText;
+                recordStatusText = (page.Length > 0 ? page + " · " : string.Empty)
+                    + GestureHints.WithVoice(host.CameraHintText, true);
                 host.StatusHint.Text = recordStatusText;
                 return;
             }

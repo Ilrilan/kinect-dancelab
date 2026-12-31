@@ -205,8 +205,9 @@ namespace DanceLab.Player
         }
         /// <summary>Строка подсказки «Записей» с индикатором страницы (ux-menu, замечание 2,
         /// T112z-e3-b): «2 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и
-        /// назад»; способов подтверждения нет при выключенных (S156). Одна страница — пусто,
-        /// строку занимает стандартная подсказка жестов (T110y1b).</summary>
+        /// назад»; способов подтверждения нет при выключенных (S156); слово про голос
+        /// дописывает WithVoice по общему правилу (S84, T112z-e3-b-b) — микрофон на «Записях»
+        /// слушает. Одна страница — пусто, строку занимает стандартная подсказка (T110y1b).</summary>
         private string RecordsPageHint()
         {
             var pages = RecordsPageCount;
@@ -215,15 +216,9 @@ namespace DanceLab.Player
                     + " из " + pages.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : string.Empty;
             return indicator.Length > 0
-                ? indicator + " · " + GestureHints.GestureHint(false, confirmMethods.Nod, confirmMethods.Shake)
+                ? indicator + " · " + GestureHints.WithVoice(
+                    GestureHints.GestureHint(false, confirmMethods.Nod, confirmMethods.Shake), true)
                 : string.Empty;
-        }
-        /// <summary>Строка подсказки «Ракурсов эталона» с голосом (ux-scene, замечание 10,
-        /// T112z-e3-b): подсказка жестов и «Голос: один ракурс, два ракурса».</summary>
-        private string ViewsVoiceHint()
-        {
-            return GestureHints.GestureHint(false, confirmMethods.Nod, confirmMethods.Shake)
-                + " · Голос: один ракурс, два ракурса";
         }
         /// <summary>Карточка записи на «Записях» (S144; T110y3a): оформление строит
         /// RecordsCardFactory (T111f8sl9); здесь первая запись связки приватной карточки.</summary>

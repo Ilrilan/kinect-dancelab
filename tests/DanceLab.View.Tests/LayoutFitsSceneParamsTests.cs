@@ -67,13 +67,18 @@ namespace DanceLab.View.Tests
             Assert.True(rightFirstName.Bottom <= fieldBottom + 2.0,
                 "правый блок выходит из поля содержания: " + rightFirstName.ToString());
 
-            // базовый шрифт 0,028 H; подбор по ширине блока может уменьшить, но не ниже 0,02 H
-            // (S140, T109t5b; ux-scene 2, T112z-e3-b); значение по правому краю колонки значений,
-            // пометка правее значения
-            Assert.True(layout.SceneParamsValueFontSize >= (0.02 * height) - 0.1
+            // базовый шрифт значений по константе окна 0,028 H (S140, T109t5b; ux-scene 2,
+            // T112z-e3-b; T112z-e3-b-b); подбор по ширине блока может уменьшить, но не ниже
+            // прежних 0,023 H; значение по правому краю колонки значений, пометка правее;
+            // значения ярче серого — цвет GameStyle.TextColor
+            Assert.True(Math.Abs(layout.SceneParamsBaseFontSize - (0.028 * height)) < 0.1,
+                "базовый шрифт таблицы не 0,028 H: "
+                + layout.SceneParamsBaseFontSize.ToString(CultureInfo.InvariantCulture));
+            Assert.True(layout.SceneParamsValueFontSize >= (0.023 * height) - 0.1
                 && layout.SceneParamsValueFontSize <= (0.028 * height) + 0.1,
-                "шрифт таблицы вне полосы 0,02-0,028 высоты площади: "
+                "шрифт значений вне полосы 0,023-0,028 высоты площади: "
                 + layout.SceneParamsValueFontSize.ToString(CultureInfo.InvariantCulture));
+            Assert.Equal(GameStyle.TextColor, layout.SceneParamsValueColor);
             var value = layout.SceneParamsValueSample;
             var mark = layout.SceneParamsMarkSample;
             Assert.True(!value.IsEmpty && !mark.IsEmpty
@@ -83,9 +88,32 @@ namespace DanceLab.View.Tests
                 + ", пометка " + mark.ToString());
         }
 
+        /// <summary>Параметры сцены со сценой (S140, T109t5b; ux-scene 2, T112z-e3-b-b):
+        /// подобранный по ширине шрифт значений на окнах 1265 и 1320 не ниже прежних
+        /// 0,023 высоты площади — таблица не стала мельче прежней.</summary>
+        [Fact]
+        public void SceneParamsScreen_FittedFont_NotBelowOldSize()
+        {
+            foreach (var width in new[] { 1265.0, RootWidth })
+            {
+                var layout = BuildScreen(width, chrome =>
+                {
+                    DemoProfilesInto(chrome);
+                    chrome.SetScene(DemoScene());
+                    chrome.Show(PreGameScreen.SceneParams);
+                }, null);
+
+                Assert.True(layout.SceneParamsValueFontSize >= (0.023 * layout.Height) - 0.1
+                    && layout.SceneParamsValueFontSize <= (0.028 * layout.Height) + 0.1,
+                    "подобранный шрифт значений при ширине " + width.ToString("0", CultureInfo.InvariantCulture)
+                    + " вне полосы 0,023-0,028 высоты площади: "
+                    + layout.SceneParamsValueFontSize.ToString("0.0", CultureInfo.InvariantCulture));
+            }
+        }
+
         /// <summary>Параметры сцены со сценой (S140, T109t5b): каждый текст таблицы помещается
         /// целиком, желаемая ширина не больше фактической с допуском 0,5 пикселя, на корне
-        /// 1320 на 780 и на узком окне 990 на 780; шрифт таблицы между 0,02 и 0,023 высоты
+        /// 1320 на 780 и на узком окне 990 на 780; шрифт таблицы между 0,02 и 0,028 высоты
         /// площади; имена строк по словарю (14 строк).</summary>
         [Fact]
         public void SceneParamsScreen_TableTextsFitColumns()
@@ -150,7 +178,7 @@ namespace DanceLab.View.Tests
             var height = layout.Height;
             var width = layout.Width;
             Assert.True(Math.Abs(layout.SceneParamsEmptyFontSize - (0.032 * height)) < 0.1,
-                "«Сцена не настроена» не 0,028 H: " + layout.SceneParamsEmptyFontSize.ToString(CultureInfo.InvariantCulture));
+                "«Сцена не настроена» не 0,032 H: " + layout.SceneParamsEmptyFontSize.ToString(CultureInfo.InvariantCulture));
             var empty = layout.SceneParamsEmptyRect;
             Assert.True(!empty.IsEmpty
                 && Math.Abs((empty.Left + empty.Right) / 2.0 - (width / 2.0)) < 1.0
