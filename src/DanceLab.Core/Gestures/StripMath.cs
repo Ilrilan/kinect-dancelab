@@ -17,9 +17,8 @@ namespace DanceLab.Core.Gestures
         /// <summary>Высота кнопки полосы, доля H (0,164 · 780 = 128 пикселей).</summary>
         public const double BandHeightFrac = 0.164;
 
-        /// <summary>Зазор над полосой, доля H (S148, ревью T112z-e5-c): единственное место
-        /// для всех полос — меню паузы, полоса итогов, экраны ракурсов паузы и рамка экранов
-        /// до трека. Ореол кнопки полосы выше кнопки на (MinZoneFrac − BandHeightFrac)/2 H
+        /// <summary>Зазор над полосой, доля H (S148, ревью T112z-e5-c): меню паузы,
+        /// полоса итогов и экраны ракурсов паузы. Ореол кнопки полосы выше кнопки на (MinZoneFrac − BandHeightFrac)/2 H
         /// (S96, S100), плюс запас 0,008 H: строка подсказки целиком выше ореолов полосы
         /// (снимок gesture-pause, T112z-e5-b).</summary>
         public static double BandGapFrac => (GestureTargetsMath.MinZoneFrac - BandHeightFrac) / 2.0 + 0.008;

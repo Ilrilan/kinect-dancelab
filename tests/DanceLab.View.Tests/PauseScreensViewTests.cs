@@ -8,7 +8,6 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using DanceLab.Core.Gestures;
 using DanceLab.Player;
 using Xunit;
 
@@ -85,16 +84,16 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(г) Размеры подложек: высота по долям (0,05 + зазор StripMath.BandGapFrac
-        /// + полоса + 0,062) H, четыре строки с высотами долей (S148, T110y2; ревью
-        /// T112z-e5-c — заголовок целиком выше ореолов полосы).</summary>
+        /// <summary>(г) Размеры подложек: высота по долям (0,05 + 0,051 + 0,164 + 0,062) H,
+        /// четыре строки с высотами долей (S148, T110y2; ревью T112z-e5-c — заголовок
+        /// целиком выше ореолов полосы; буквы T112z-e5-d).</summary>
         [Fact]
         public void SizeHosts_AppliesHostHeightAndRows()
         {
             Run((view, counters) =>
             {
                 view.SizeHosts(RootHeight);
-                var rows = new[] { 0.05, StripMath.BandGapFrac, StripMath.BandHeightFrac, 0.062 };
+                var rows = new[] { 0.05, 0.051, 0.164, 0.062 }; // заголовок, зазор, полоса, низ
                 var hostHeight = (rows[0] + rows[1] + rows[2] + rows[3]) * RootHeight;
                 foreach (var host in new[] { view.CameraHost, view.ViewsHost })
                 {

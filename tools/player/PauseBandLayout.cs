@@ -23,7 +23,7 @@ namespace DanceLab.Player
     internal static class PauseBandLayout
     {
         /// <summary>Подложка экрана ракурсов паузы в рамке снизу (S148, T110y2): строка
-        /// заголовка, зазор, полоса кнопок и нижнее поле (0,05/0,008/0,164/0,062 H);
+        /// заголовка, зазор StripMath.BandGapFrac, полоса кнопок и нижнее поле (0,05/зазор/0,164/0,062 H);
         /// над полосой — Canvas индикатора листания (стрелки и кольца в боковых полях).</summary>
         internal static Grid BuildPauseScreenHost(string title, out Grid band)
         {

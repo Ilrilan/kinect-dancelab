@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using DanceLab.Core.Gestures;
 using DanceLab.Player;
 using DanceLab.Core.Flow;
 using Xunit;
@@ -63,12 +62,12 @@ namespace DanceLab.View.Tests
                         + ", ожидалось " + expectedDiameter.ToString("0.00", CultureInfo.InvariantCulture));
                     Assert.True(Math.Abs((rect.Left + rect.Right) / 2.0 - (RootWidth - margin / 2.0)) <= Px,
                         "центр кольца не в середине бокового поля справа");
-                    // центр полосы внутри подложки экрана (0,05 заголовка + зазор
-                    // StripMath.BandGapFrac + полполосы) плюс верх подложки в окне — без окна
+                    // центр полосы внутри подложки экрана (0,05 заголовка + зазор 0,051 +
+                    // полполосы 0,082; буквы T112z-e5-d) плюс верх подложки в окне — без окна
                     // выравнивание видит холст
                     var canvas = (Canvas)ring.Parent;
                     var canvasRect = canvas.TransformToAncestor(host).TransformBounds(new Rect(canvas.RenderSize));
-                    var centerY = canvasRect.Top + (0.05 + StripMath.BandGapFrac + StripMath.BandHeightFrac / 2.0) * RootHeight;
+                    var centerY = canvasRect.Top + (0.05 + 0.051 + 0.082) * RootHeight;
                     Assert.True(Math.Abs((rect.Top + rect.Bottom) / 2.0 - centerY) <= Px,
                         "центр кольца не в центре полосы по вертикали");
 

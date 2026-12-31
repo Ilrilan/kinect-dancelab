@@ -139,7 +139,9 @@ namespace DanceLab.Player
             }
 
             // зона та же, что у ореола цели (ревью T112z-e5-c): HaloLayout.Build по всем
-            // целям экрана — у кнопок полосы границы кнопки (S100), у прочих раздвижка пар
+            // целям экрана — у кнопок полосы границы кнопки (S100), у прочих раздвижка пар.
+            // Построение на каждом тике дёшево — несколько аллокаций по числу целей экрана,
+            // без измерений и раскладки WPF, поэтому кэш по размеру окна не нужен (T112z-e5-d)
             var built = HaloLayout.Build(targets, width, height);
             var zone = built[index];
             holdFill.Height = Math.Max(0.0, Math.Min(1.0, progress)) * zone.Height;

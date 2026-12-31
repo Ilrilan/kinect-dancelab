@@ -182,6 +182,7 @@ namespace DanceLab.Player
                 return; // окно ещё не разметлено: остаются звёздные строки
             }
 
+            // строки рамки до трека закреплены S148; зазор над полосой здесь свой (0,008), не StripMath.BandGapFrac
             var heights = new[] { 0.733, 0.033, 0.008, hasBand ? 0.164 : 0.0, 0.062 }; // прежний локал rows (T111f8l: поле rows — ряды содержания)
             for (var i = 0; i < heights.Length && i < root.RowDefinitions.Count; i++)
             {

@@ -98,10 +98,11 @@ namespace DanceLab.Player
             PlaceScenePlate(window.ActualWidth, window.ActualHeight);
         }
 
-        /// <summary>Отступ плашки сцены (T112z-e5-b, ревью T112z-e5-c): правый край ореола
-        /// «Нет» из HaloLayout.Build (зона 0,25 H на центре кнопки, S96) плюс зазор 8 px,
-        /// минус колонка «Нет» перед плашкой. Границы «Нет» — из раскладки шапки (поле
-        /// TopBand, кнопка GameButtons), не со снимка; минимум 12 px.</summary>
+        /// <summary>Отступ плашки сцены (T112z-e5-b, ревью T112z-e5-c и T112z-e5-d): правый
+        /// край ореола «Нет» из HaloLayout.Build (зона 0,25 H на центре кнопки, S96) плюс
+        /// зазор 8 px, минус колонка «Нет» перед плашкой — всё в одной системе координат.
+        /// Границы «Нет» — из раскладки шапки (поле TopBand, кнопка GameButtons), не со
+        /// снимка; минимум 12 px.</summary>
         private void PlaceScenePlate(double width, double height)
         {
             var plate = _scenePlate;
@@ -116,23 +117,28 @@ namespace DanceLab.Player
                 _noButton.Width,
                 _noButton.Height);
             var column = _noButton.Width + _noButton.Margin.Right; // колонка «Нет» перед плашкой
-            plate.Margin = ScenePlateMargin(width, height, bounds, column, _noButton.Visibility == Visibility.Visible);
+            plate.Margin = ScenePlateMargin(
+                width, height, bounds, _noButton, column, header.Margin.Left,
+                _noButton.Visibility == Visibility.Visible);
         }
 
         /// <summary>Поле плашки сцены (S96, ревью T112z-e5-c): край ореола «Нет» из
-        /// HaloLayout.Build плюс 8 px минус колонка «Нет». Кнопка «Нет» скрыта — поле
+        /// HaloLayout.Build плюс 8 px минус колонка «Нет» — в координатах шапки (правка
+        /// T112z-e5-d): ореол строится в координатах окна, поле плашки отсчитывается от
+        /// края шапки, поэтому поле шапки вычитается. Кнопка «Нет» скрыта — поле
         /// прежнее (умолчание): на ходу танца плашка не двигается (S155).</summary>
         internal static Thickness ScenePlateMargin(
-            double windowWidth, double height, Rect noButtonBounds, double plateColumnWidth, bool noButtonVisible)
+            double windowWidth, double height, Rect noButtonBounds, FrameworkElement noButtonElement,
+            double plateColumnWidth, double headerLeft, bool noButtonVisible)
         {
             if (!noButtonVisible)
             {
                 return default;
             }
 
-            var targets = new List<GestureTarget> { new GestureTarget(new Button(), noButtonBounds) };
+            var targets = new List<GestureTarget> { new GestureTarget(noButtonElement, noButtonBounds) };
             var haloRight = HaloLayout.Build(targets, windowWidth, height)[0].Right;
-            return new Thickness(Math.Max(12.0, haloRight + 8.0 - plateColumnWidth), 0, 0, 0);
+            return new Thickness(Math.Max(12.0, haloRight - headerLeft + 8.0 - plateColumnWidth), 0, 0, 0);
         }
 
         /// <summary>Видимость «Нет» (S155, T155b): пауза без отсчёта — включая открытые с

@@ -4,7 +4,6 @@
 
 using System.Collections.Generic;
 using System.Windows;
-using System.Windows.Controls;
 using DanceLab.Core.Gestures;
 using DanceLab.Player;
 using Xunit;
@@ -16,8 +15,8 @@ namespace DanceLab.View.Tests
     {
         /// <summary>Границы «Нет» из раскладки шапки (ревью T112z-e5-c), не со снимка:
         /// размеры — та же фабрика, что в AttachNoButton (GameButtons), место — поле шапки
-        /// TopBand, кнопка по центру высоты шапки; окно 1265×713, как на снимке.</summary>
-        private static (Rect Bounds, double Column) NoButtonFromLayout()
+        /// TopBand (16, 12, 16, 6), кнопка по центру высоты шапки; окно 1265×713, как на снимке.</summary>
+        private static (Rect Bounds, double Column, FrameworkElement Element, double HeaderLeft) NoButtonFromLayout()
         {
             var header = new TopBand().Build();
             var noButton = GameButtons.MakeSecondaryButton("Нет", 96);
@@ -26,22 +25,25 @@ namespace DanceLab.View.Tests
                 header.Margin.Top + (header.Height - noButton.Height) / 2.0,
                 noButton.Width,
                 noButton.Height);
-            return (bounds, noButton.Width + noButton.Margin.Right); // колонка «Нет» перед плашкой
+            return (bounds, noButton.Width + noButton.Margin.Right, noButton, header.Margin.Left); // колонка «Нет» перед плашкой
         }
 
-        /// <summary>Отступ плашки: край ореола «Нет» (153,125) плюс зазор 8 px минус
-        /// колонка 108 — левый край плашки 161,125 за краем ореола с зазором (Б2).</summary>
+        /// <summary>Зазор между правым краем ореола «Нет» и левым краем плашки — ровно
+        /// 8 px при окне 1265×713 (правка T112z-e5-d, одна система координат): край ореола
+        /// берётся из раскладки, левый край плашки в окне — поле шапки плюс колонка «Нет»
+        /// плюс поле (Б2).</summary>
         [Fact]
         public void ScenePlateMargin_ClearsNoButtonHalo()
         {
             StaRunner.Run(() =>
             {
-                var (bounds, column) = NoButtonFromLayout();
+                var (bounds, column, element, headerLeft) = NoButtonFromLayout();
                 var haloRight = HaloLayout.Build(
-                    new List<GestureTarget> { new GestureTarget(new Button(), bounds) }, 1265, 713)[0].Right;
-                var margin = GameChrome.ScenePlateMargin(1265, 713, bounds, column, noButtonVisible: true);
-                Assert.Equal(haloRight + 8.0 - column, margin.Left, 5);
-                Assert.True(column + margin.Left >= haloRight + 8.0 - 0.5, "плашка сцены накрыта ореолом «Нет»");
+                    new List<GestureTarget> { new GestureTarget(element, bounds) }, 1265, 713)[0].Right;
+                var margin = GameChrome.ScenePlateMargin(
+                    1265, 713, bounds, element, column, headerLeft, noButtonVisible: true);
+                var plateLeft = headerLeft + column + margin.Left; // левый край плашки в координатах окна
+                Assert.Equal(8.0, plateLeft - haloRight, 5);
             });
         }
 
@@ -51,8 +53,9 @@ namespace DanceLab.View.Tests
         {
             StaRunner.Run(() =>
             {
-                var (bounds, column) = NoButtonFromLayout();
-                var margin = GameChrome.ScenePlateMargin(1265, 713, bounds, column, noButtonVisible: false);
+                var (bounds, column, element, headerLeft) = NoButtonFromLayout();
+                var margin = GameChrome.ScenePlateMargin(
+                    1265, 713, bounds, element, column, headerLeft, noButtonVisible: false);
                 Assert.Equal(default(Thickness), margin);
             });
         }
