@@ -263,6 +263,10 @@ namespace DanceLab.Player
         private bool classFull => recordsLibrary.ClassFull;
         /// <summary>Число карточек записей на странице (S144): пять в ряду 2.</summary>
         private const int CardsPerPage = 5;
+
+        /// <summary>Размер страницы записей как вход набора e2e (T112z-b1-e-c, пункт 6):
+        /// тот же const, поведения не меняет.</summary>
+        internal int RecordsCardsPerPage => CardsPerPage;
         /// <summary>Стилей на странице экрана «Стиль» (S143, редакция 3): пять в полосе,
         /// четыре страницы (5, 5, 5, 4).</summary>
         private const int StylesPerPage = 5;

@@ -183,7 +183,7 @@ namespace DanceLab.Player
                 return false;
             }
 
-            var dance = walk.Button("Танцевать");
+            var dance = walk.RequireButton("Танцевать", PreGameScreen.Menu, "«Танцевать» главного меню");
             return dance != null && await walk.GesturePress(dance, PreGameScreen.Styles, "«Танцевать» главного меню");
         }
 

@@ -35,7 +35,7 @@ namespace DanceLab.Player
                 return false; // SKIP «нет пути в меню» печатает EnsureMenu (T112z-b1-e, пункт Б)
             }
 
-            var dance = walk.Button("Танцевать");
+            var dance = walk.RequireButton("Танцевать", PreGameScreen.Menu, "«Танцевать» для «выбрать профиль»");
             if (dance == null || !await walk.GesturePress(dance, PreGameScreen.Styles, "«Танцевать» для «выбрать профиль»"))
             {
                 return walk.EnsureMenu(); // отказ шага: продолжение с меню, «Кто играет» недостижимо (бриф b1-b, пункт 3)

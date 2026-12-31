@@ -129,10 +129,14 @@ namespace DanceLab.Player
             return ok;
         }
 
-        /// <summary>Покачивание («нет», «‹ Назад»): стойка остужает кулдаун, покачивание
-        /// в стороны (образец PreGameMenuRegression.cs:96-98).</summary>
+        /// <summary>Покачивание («нет», «‹ Назад»): тишина перед жестом — то же взведение,
+        /// что у пресса: покачивание сразу после покачивания не распознаётся — кулдаун 0,8 с
+        /// и база ровной головы 1,5 с от предыдущего жеста (GestureTracker.cs:174, :180;
+        /// прогон 240, шаг 85), стойка остужает кулдаун, покачивание в стороны (образец
+        /// PreGameMenuRegression.cs:96-98).</summary>
         internal async Task<bool> GestureShake(PreGameScreen expected, string label)
         {
+            DriveSilence(); // тишина перед жестом: взвод с чистого состояния (T112z-b1-e-c, пункт 1)
             DriveShake();
             var ok = await Await(expected, null, 5.0);
             StepFact(expected, "жест", ok, label);
@@ -148,13 +152,14 @@ namespace DanceLab.Player
             window.shell.UpdateLayout();
         }
 
-        /// <summary>Число тиков тишины (T112z-b1-e, пункт А; замечание 2 review-t112zb1e и
-        /// пункт 5 брифа b1-e-b): тики без демо-позы по 1/30 с (общая ветка тика, 1/30 с,
-        /// WindowGestureTick.cs:96) суммарно не меньше GraceSec (GestureTracker.cs:183):
-        /// отсутствие дольше GraceSec даёт полный сброс слоя, Reset чистит и кулдаун
-        /// (GestureTracker.cs:254), отдельного ожидания CooldownSec не нужно; значение
-        /// считано, не задано числом.</summary>
-        internal int SilenceTicks => (int)Math.Ceiling(GestureTracker.GraceSec * 30.0);
+        /// <summary>Число тиков тишины (T112z-b1-e, пункт А; пункт 5 брифа b1-e-c): тики без
+        /// демо-позы по 1/30 с (общая ветка тика, WindowGestureTick.cs:96); сброс слоя
+        /// наступает, когда отсутствие строго больше GraceSec (GestureTracker.cs:365, отсчёт
+        /// от последнего кадра с человеком, :362), значит ровно GraceSec тиков не достаёт —
+        /// раньше набор работал за счёт двух тишин подряд; SilenceTicks = ceil(GraceSec × 30) + 1,
+        /// одной тишины достаточно. Reset чистит и кулдаун (GestureTracker.cs:254), отдельного
+        /// ожидания CooldownSec не нужно; значение считано, не задано числом.</summary>
+        internal int SilenceTicks => (int)Math.Ceiling(GestureTracker.GraceSec * 30.0) + 1;
 
         /// <summary>Тишина жестового слоя (T112z-b1-e, пункт А): тики без демо-позы — кадры
         /// «человека нет» (WindowGestureTick.cs:96, GesturePosePicker.cs:85), не возврат
@@ -174,18 +179,12 @@ namespace DanceLab.Player
             return MainWindow.FindButtonByText(window.preGame.GestureRoot!, text);
         }
 
-        /// <summary>Нажатие кнопки по подписи: кнопки нет — строка отказа с причиной,
-        /// тихого пропуска шага нет (бриф T112z-b1, пункт 4).</summary>
+        /// <summary>Нажатие кнопки по подписи: кнопки нет — строка отказа с именем кнопки
+        /// и экраном (общая проверка RequireButton, T112z-b1-e-c пункт 4), тихого пропуска нет.</summary>
         internal async Task<bool> GesturePressButton(string text, PreGameScreen expected, string label, Func<bool>? fact = null)
         {
-            var button = Button(text);
-            if (button == null)
-            {
-                StepFact(expected, "жест", false, label, "кнопки «" + text + "» нет");
-                return false;
-            }
-
-            return await GesturePress(button, expected, label, fact);
+            var button = RequireButton(text, expected, label);
+            return button != null && await GesturePress(button, expected, label, fact);
         }
 
         /// <summary>Нажатие цели из Targets: цели нет — строка отказа с причиной.</summary>

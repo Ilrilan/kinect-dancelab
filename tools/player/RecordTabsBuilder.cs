@@ -14,6 +14,10 @@ namespace DanceLab.Player
     /// </summary>
     internal static class RecordTabsBuilder
     {
+        /// <summary>Имена вкладок класса без счёта — префиксы кнопок полосы (S144): один
+        /// источник строк для Build и набора e2e (T112z-b1-e-c, пункт 6), поведение не меняет.</summary>
+        internal static readonly string[] ClassTabNames = { "Базовые", "Продвинутые", "Полные" };
+
         /// <summary>Элементы полосы вкладок класса (S144): по одной вкладке на класс с числом
         /// карточек больше нуля; выбранная вкладка подсвечена.</summary>
         public static List<BandItem> Build(int basicCount, int advancedCount, int fullCount,
@@ -22,17 +26,17 @@ namespace DanceLab.Player
             var tabs = new List<BandItem>();
             if (basicCount > 0)
             {
-                tabs.Add(new BandItem("Базовые " + basicCount, CommandKind.Press, Targets.RecordClassBasic, !classAdvanced && !classFull));
+                tabs.Add(new BandItem(ClassTabNames[0] + " " + basicCount, CommandKind.Press, Targets.RecordClassBasic, !classAdvanced && !classFull));
             }
 
             if (advancedCount > 0)
             {
-                tabs.Add(new BandItem("Продвинутые " + advancedCount, CommandKind.Press, Targets.RecordClassAdvanced, classAdvanced && !classFull));
+                tabs.Add(new BandItem(ClassTabNames[1] + " " + advancedCount, CommandKind.Press, Targets.RecordClassAdvanced, classAdvanced && !classFull));
             }
 
             if (fullCount > 0)
             {
-                tabs.Add(new BandItem("Полные " + fullCount, CommandKind.Press, Targets.RecordClassFull, classFull));
+                tabs.Add(new BandItem(ClassTabNames[2] + " " + fullCount, CommandKind.Press, Targets.RecordClassFull, classFull));
             }
 
             return tabs;

@@ -1,18 +1,24 @@
 // Regression/E2ePreGameScene.cs — часть «до игры» набора e2e: настройки и сцена (T112z-b1,
-// довесок b1-b): обе страницы «Настроек» (вторая открывается наведением и кивком на кнопку
-// «›»), «Параметры сцены» с голосом «готово» и «да» в полную настройку, «Настройка сцена»
-// меню, «3D сцена»; после отказа страницы настроек сцена продолжается с меню (бриф b1-b,
-// пункт 3). Быстрая проверка сцены в прогоне без сенсора недостижима — шаг SKIP «нет
-// сессии сенсора», не отказ (пункт 10). Кнопки страниц «›» и «‹» — цели Settings.MethodsPage
+// довесок b1-b, правки b1-e-c): обе страницы «Настроек» (вторая открывается наведением и
+// кивком на кнопку «›»), «Параметры сцены» голосом «готово» и «да» по состоянию сцены:
+// сцены нет — Confirm ведёт полную настройку (шаг NoScene, T111f4c), сцена есть — обе
+// команды остаются на «Параметрах сцены» (шаг Diagonal), затем «Настройка сцена» меню
+// ведёт в SceneSetup (T112z-b1-e-c, пункт 2); сцены в среде нет (вход вдвоём ритуал сцены
+// не ведёт) — тот же сегмент голосом добавляется подменой среды. «Настройка сцена» меню,
+// «3D сцена»; после отказа страницы настроек сцена продолжается с меню (бриф b1-b, пункт 3).
+// Быстрая проверка сцены в прогоне без сенсора недостижима — шаг SKIP «нет сессии
+// сенсора», не отказ (пункт 10). Кнопки страниц «›» и «‹» — цели Settings.MethodsPage
 // и Settings.HoldPage (T111f4c).
 using System;
 using System.Threading.Tasks;
 using DanceLab.Core.Flow;
+using DanceLab.Core.Scene;
 
 namespace DanceLab.Player
 {
     /// <summary>Сегмент «настройки и сцена» набора e2e: Settings обе страницы,
-    /// SceneParams, SceneSetup, Scene3d; шаг SceneCheck — SKIP без сессии сенсора.</summary>
+    /// SceneParams по состоянию сцены, SceneSetup, Scene3d; шаг SceneCheck — SKIP без
+    /// сессии сенсора.</summary>
     internal sealed class E2ePreGameScene
     {
         private readonly MainWindow window;
@@ -69,8 +75,10 @@ namespace DanceLab.Player
             return window.preGame.CurrentScreen == PreGameScreen.Menu;
         }
 
-        /// <summary>Параметры сцены и голос «готово»/«да» в полную настройку, «Настройка
-        /// сцена» меню, «3D сцена»; шаг быстрой проверки — SKIP без сенсорной сессии.</summary>
+        /// <summary>«Параметры сцены» голосом «готово» и «да» по состоянию сцены, «3D сцена»,
+        /// «Настройка сцена» меню; шаг быстрой проверки — SKIP без сенсорной сессии. После
+        /// основного прохода: сцены в среде нет — тот же сегмент голосом добавляется
+        /// подменой среды (T112z-b1-e-c, пункт 2).</summary>
         private async Task<bool> RunScene()
         {
             if (!walk.EnsureMenu())
@@ -78,27 +86,9 @@ namespace DanceLab.Player
                 return false;
             }
 
-            for (var round = 0; round < 2; round++)
+            if (!await RunSceneVoice())
             {
-                if (!await walk.GesturePressButton("Параметры сцены", PreGameScreen.SceneParams, "«Параметры сцены» главного меню"))
-                {
-                    return false;
-                }
-
-                // сцены нет: шаг NoScreen, «да» (Confirm) ведёт полную настройку (T111f4c)
-                var opened = await walk.Voice(round == 0 ? "готово" : "да", PreGameScreen.SceneSetup,
-                    "голос «" + (round == 0 ? "готово" : "да") + "» открывает настройку сцены");
-                if (opened)
-                {
-                    if (!await walk.GesturePressButton("‹ Главное", PreGameScreen.Menu, "«‹ Главное» с настройки"))
-                    {
-                        walk.EnsureMenu();
-                    }
-                }
-                else if (!walk.EnsureMenu())
-                {
-                    return false;
-                }
+                return false;
             }
 
             await walk.GesturePressButton("3D сцена", PreGameScreen.Scene3d, "«3D сцена» главного меню");
@@ -113,11 +103,84 @@ namespace DanceLab.Player
                 await walk.GesturePressButton("‹ Главное", PreGameScreen.Menu, "«‹ Главное» с полной настройки");
             }
 
+            // сцены в среде нет (вход вдвоём ритуал сцены не ведёт; прогон 240 вдвоём: шаги
+            // сцены прошли без сцены, ветка Diagonal не покрыта): тот же сегмент голосом
+            // с сцены — подмена среды, печатается строкой «e2e: подмена среды: ...»
+            if (!window.preGame.HasScene)
+            {
+                window.scene = new SceneSettings(SceneSettings.DefaultDiagonalIn, null,
+                    new FloorInfo(1.2, 0.0, 0.0), 0.0,
+                    new DanceLab.Core.Scene.Vec3(0.0, 0.95, 0.0), double.NaN, null, null);
+                window.preGame.SetScene(window.scene); // как в PreGameAssumedSceneCheckRegression.cs:135
+                walk.Say("e2e: подмена среды: сцена выставлена: сегмент «сцена настроена: остаётся SceneParams» голосом");
+                if (!await RunSceneVoice())
+                {
+                    return false;
+                }
+            }
+
             // быстрая проверка сцены (SceneCheck): путь жестом и голосом есть только после
             // входа с сенсорной сессией (PreGameGuards.SceneCheckWanted, MainWindow.Flow.Misc.cs:140);
             // без сессии сенсора шаг SKIP «нет сессии сенсора», в отказы не считается
             // (бриф T112z-b1-b, пункт 10)
             walk.SkipFact(PreGameScreen.SceneCheck, "жест", "нет сессии сенсора");
+            return true;
+        }
+
+        /// <summary>«Параметры сцены» голосом «готово» и «да» по состоянию сцены — HasScene,
+        /// тот же источник, каким его берёт продукт (читатель шага, MainWindow.Flow.Scene.cs:126;
+        /// правило набором не дублируется; T112z-b1-e-c, пункт 2). Сцены нет — шаг NoScene:
+        /// Confirm ведёт полную настройку (PreGameChrome.SceneParams.cs:100-124), как прежде.
+        /// Сцена есть — шаг Diagonal: Confirm настройку не открывает (PreGameGuards.SceneParamsNoScene),
+        /// обе команды остаются на «Параметрах сцены» — строка шага «сцена настроена: остаётся
+        /// SceneParams»; затем «Настройка сцена» главного меню ведёт в SceneSetup — кнопки
+        /// полосы «Настроить сцену» при наличии сцены нет: её несёт только ветка без сцены
+        /// (PreGameChrome.SceneParams.cs:116), полоса с сценой — ступени и «Сохранить»
+        /// (SceneParamsBandItems.cs).</summary>
+        private async Task<bool> RunSceneVoice()
+        {
+            var words = new[] { "готово", "да" };
+            for (var i = 0; i < words.Length; i++)
+            {
+                if (!await walk.GesturePressButton("Параметры сцены", PreGameScreen.SceneParams, "«Параметры сцены» главного меню"))
+                {
+                    return false;
+                }
+
+                if (window.preGame.HasScene)
+                {
+                    await walk.Voice(words[i], PreGameScreen.SceneParams, "голос Confirm",
+                        null, "сцена настроена: остаётся SceneParams");
+                    if (!walk.EnsureMenu())
+                    {
+                        return false;
+                    }
+                }
+                else if (!await walk.Voice(words[i], PreGameScreen.SceneSetup,
+                        "голос «" + words[i] + "» открывает настройку сцены"))
+                {
+                    if (!walk.EnsureMenu())
+                    {
+                        return false;
+                    }
+                }
+                else if (!await walk.GesturePressButton("‹ Главное", PreGameScreen.Menu, "«‹ Главное» с настройки"))
+                {
+                    walk.EnsureMenu();
+                }
+            }
+
+            if (window.preGame.HasScene)
+            {
+                if (!await walk.GesturePressButton("Настройка сцены", PreGameScreen.SceneSetup,
+                        "«Настройка сцена» главного меню после «сцена настроена»"))
+                {
+                    return false;
+                }
+
+                await walk.GesturePressButton("‹ Главное", PreGameScreen.Menu, "«‹ Главное» с настройки");
+            }
+
             return true;
         }
     }

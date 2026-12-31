@@ -56,12 +56,10 @@ namespace DanceLab.Player
         /// <summary>«Танцевать», «лок» голосом, карточка первой карточки списка жестом.</summary>
         private async Task<bool> OpenCard()
         {
-            var dance = walk.Button("Танцевать");
+            var dance = walk.RequireButton("Танцевать", PreGameScreen.Menu, "«Танцевать» главного меню");
             if (dance == null)
             {
-                // замечание 4 review-t112zb1e: обрыв был молчаливым — SKIP с причиной
-                walk.SkipFact(PreGameScreen.Menu, "жест", "кнопки «Танцевать» нет");
-                return false;
+                return false; // FAIL с именем кнопки и экраном печатает RequireButton (пункт 4)
             }
 
             if (!await walk.GesturePress(dance, PreGameScreen.Styles, "«Танцевать» главного меню"))
@@ -121,12 +119,7 @@ namespace DanceLab.Player
             // сочетание с записью без видео: записи нет в каталоге, загрузка по идентификатору —
             // единственное исключение из запрета внутренних вызовов (бриф T112z-b1, пункт 2)
             window.LoadRecord(window.opts.Seq);
-            window.shell.UpdateLayout();
-            walk.Say("e2e: запись загружена напрямую");
-            var loaded = window.preGame.CurrentScreen == PreGameScreen.Record && window.track != null
-                && !window.carrierState.VideoOk;
-            walk.StepFact(PreGameScreen.Record, "загрузка", loaded, "запись без видео по идентификатору");
-            return loaded;
+            return walk.StepDirectLoad("запись без видео по идентификатору", duo: false);
         }
 
         /// <summary>Голос на карточке: скорость («медленнее», «быстрее», «обычная скорость»),

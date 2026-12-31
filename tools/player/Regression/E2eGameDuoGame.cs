@@ -24,7 +24,7 @@ namespace DanceLab.Player
         /// исключением (как в E2eGame.OpenCard).</summary>
         private async Task<bool> OpenCardDuo()
         {
-            var dance = walk.Button("Танцевать");
+            var dance = walk.RequireButton("Танцевать", PreGameScreen.Menu, "«Танцевать» главного меню");
             if (dance == null || !await walk.GesturePress(dance, PreGameScreen.Styles, "«Танцевать» главного меню"))
             {
                 return false;
@@ -60,12 +60,7 @@ namespace DanceLab.Player
 
             // карточки нет и записи в каталоге нет: запись без видео, единственное исключение набора
             window.LoadRecord(window.opts.Seq);
-            window.shell.UpdateLayout();
-            walk.Say("e2e: запись загружена напрямую");
-            var loaded = window.preGame.CurrentScreen == PreGameScreen.Record && window.track != null
-                && !window.carrierState.VideoOk && window.preGame.PlayersTwoButton != null;
-            walk.StepFact(PreGameScreen.Record, "загрузка", loaded, "запись без видео по идентификатору, карточка вдвоём");
-            return loaded;
+            return walk.StepDirectLoad("запись без видео по идентификатору, карточка вдвоём", duo: true);
         }
 
         /// <summary>Игра вдвоём (game-duo): раскладка тремя зонами с именами игроков вместо

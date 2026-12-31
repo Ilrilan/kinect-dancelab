@@ -87,21 +87,30 @@ namespace DanceLab.Player
             return after == before ? null : after;
         }
 
-        /// <summary>Вкладка записей голосом (T112z-b1-e, пункт Г; замечание 3 review-t112zb1e):
-        /// вкладку класса с нулевым счётом продукт не строит (RecordTabsBuilder.cs:23-35), SKIP
-        /// «нет данных нужного рода» выводится по счёту карточек класса, а не по отсутствию
-        /// кнопки: счёт считает сам продукт тем же путём, каким строит полосу вкладок —
-        /// SetClass, ShowLastPage, RecordsPageCount и CardTitles (публичный вход к тому же
-        /// BuildCards; правило набором не дублируется, выбранный класс восстанавливается).
-        /// Счёт больше нуля, а вкладки нет — команда подаётся и даёт FAIL по факту
-        /// (дефект продукта); вкладка есть, а команда не сработала — FAIL. Экран не
-        /// «Записи» — обычный FAIL по факту, род SKIP не подменяет.</summary>
+        /// <summary>Вкладка записей голосом (T112z-b1-e, пункт Г; замечание 3 review-t112zb1e;
+        /// T112z-b1-e-c, пункт 7): вкладку класса с нулевым счётом продукт не строит
+        /// (RecordTabsBuilder.cs:23-35); SKIP «нет данных нужного рода» — только по счёту
+        /// карточек класса; счёт считает сам продукт тем же путём, каким строит полосу вкладок —
+        /// SetClass, ShowLastPage, RecordsPageCount и CardTitles (вход к тому же BuildCards;
+        /// правило набором не дублируется, выбранный класс восстанавливается). Класс вкладки
+        /// не распознан — дефект набора: FAIL «класс вкладки не распознан», не SKIP; отказ по
+        /// факту и по ожидаемому экрану различимы в строке шага (причина задана, фактический
+        /// экран печатается). Счёт больше нуля, а вкладки нет — FAIL по факту (дефект
+        /// продукта); вкладка есть, а команда не сработала — FAIL. Экран не «Записи» —
+        /// обычный FAIL по факту, род SKIP не подменяет.</summary>
         internal async Task VoiceTab(CatalogUi ui, string word, string tab, string label)
         {
             window.shell.UpdateLayout();
             var onRecords = window.preGame.CurrentScreen == PreGameScreen.Records;
             var button = onRecords ? ui.FindButtonStartingWith(window.preGame.Root, tab) : null;
-            var count = onRecords && button == null ? ClassCardCount(ui, tab) : -1;
+            int? count = onRecords && button == null ? ClassCardCount(ui, tab) : null;
+            if (count < 0)
+            {
+                StepFact(PreGameScreen.Records, "голос", false, label,
+                    "класс вкладки «" + tab + "» не распознан");
+                return;
+            }
+
             if (count == 0)
             {
                 SkipFact(PreGameScreen.Records, "голос",
@@ -109,19 +118,25 @@ namespace DanceLab.Player
                 return;
             }
 
-            var note = count < 0 ? null : "счёт класса " + count.ToString(inv) + ", вкладки нет";
+            var note = count == null ? null : "счёт класса " + count.Value.ToString(inv) + ", вкладки нет";
             await Voice(word, PreGameScreen.Records, label,
                 () => ui.IsSelected(ui.FindButtonStartingWith(window.preGame.Root, tab)), note);
         }
 
         /// <summary>Счёт карточек класса вкладки публичным входом продукта: SetClass
         /// перестраивает тот же список карточек, из которого полоса вкладок берёт счёт
-        /// (тот же BuildCards), страницы и заголовки карточек дают счёт (пять на страницу,
-        /// S144); выбранный класс восстанавливается по выделенной вкладке. Класс вкладки
-        /// не распознан или у жанра нет ни одной вкладки — 0.</summary>
-        private int ClassCardCount(CatalogUi ui, string tab)
+        /// (тот же BuildCards), страницы и заголовки карточек дают счёт; выбранный класс
+        /// восстанавливается по выделенной вкладке. SetClass открывает первую страницу
+        /// (RecordsLibrary.cs:124) — в месте вызова безвредно: страницы и счёт читаются
+        /// после SetClass, от первой страницы (замечание 8 review-t112zb1eb). Имена классов —
+        /// RecordTabsBuilder.ClassTabNames, тот же источник строк, что строит полосу вкладок
+        /// (T112z-b1-e-c, пункт 6); размер страницы — вход продукта RecordsCardsPerPage.
+        /// Возвращает: null — проверка неприменима (кнопка есть или экран не «Записи»);
+        /// −1 — класс вкладки не распознан (дефект набора, пункт 7); 0 и больше — счёт
+        /// карточек класса.</summary>
+        private int? ClassCardCount(CatalogUi ui, string tab)
         {
-            var names = new[] { "Базовые", "Продвинутые", "Полные" };
+            var names = RecordTabsBuilder.ClassTabNames;
             var classes = new[] { (false, false), (true, false), (false, true) };
             var target = -1;
             var current = -1;
@@ -139,9 +154,14 @@ namespace DanceLab.Player
                 }
             }
 
-            if (target < 0 || current < 0)
+            if (target < 0)
             {
-                return 0; // класс вкладки не распознан или вкладок нет вовсе
+                return -1; // класс вкладки не распознан — дефект набора (пункт 7), не SKIP
+            }
+
+            if (current < 0)
+            {
+                return 0; // вкладок на полосе нет вовсе: нет данных нужного рода
             }
 
             window.preGame.SetClass(classes[target].Item1, classes[target].Item2);
@@ -150,7 +170,7 @@ namespace DanceLab.Player
             if (pages > 1)
             {
                 window.preGame.ShowLastPage();
-                count += 5 * (pages - 1); // пять карточек на страницу (S144)
+                count += window.preGame.RecordsCardsPerPage * (pages - 1);
                 window.shell.UpdateLayout();
             }
 
