@@ -151,7 +151,7 @@ namespace DanceLab.Player
                     await Task.Delay(1200); // окно контроля от момента зафиксированного роста
                     var previewDelta = window.media.Position.TotalSeconds - previewGrew.Position;
                     checks.Say("шаг=показ-1.2с delta=" + previewDelta.ToString("0.000", inv) + "s");
-                    checks.Assert(previewDelta >= 0.5 && previewDelta <= 5.0, "показ идёт с нуля и уходит с нуля: за окно контроля 1,2 с от первого роста прирост от 0,5 до 5,0 с",
+                    checks.Assert(!window.paused && previewDelta >= 0.5 && previewDelta <= 5.0, "показ идёт с нуля и уходит с нуля: за окно контроля 1,2 с от первого роста прирост от 0,5 до 5,0 с",
                         "рост=" + previewGrew.Position.ToString("0.000", inv)
                         + "s, конец=" + window.media.Position.TotalSeconds.ToString("0.000", inv)
                         + "s, прирост=" + previewDelta.ToString("0.000", inv)
