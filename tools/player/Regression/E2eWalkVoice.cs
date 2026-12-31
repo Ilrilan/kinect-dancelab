@@ -86,5 +86,26 @@ namespace DanceLab.Player
             var after = window.preGame.CurrentScreen;
             return after == before ? null : after;
         }
+
+        /// <summary>Вкладка записей голосом (T112z-b1-e, пункт Г): вкладку класса с нулевым
+        /// счётчиком продукт не строит (RecordTabsBuilder.cs), вкладки нет на «Записях» —
+        /// SKIP «нет данных нужного рода», не FAIL; вкладка есть, а команда не сработала —
+        /// FAIL (кандидат в дефект продукта, покажет следующий прогон). Экран не «Записи» —
+        /// обычный FAIL по факту, род SKIP не подменяет.</summary>
+        internal async Task VoiceTab(CatalogUi ui, string word, string tab, string label)
+        {
+            window.shell.UpdateLayout();
+            var onRecords = window.preGame.CurrentScreen == PreGameScreen.Records;
+            var button = onRecords ? ui.FindButtonStartingWith(window.preGame.Root, tab) : null;
+            if (onRecords && button == null)
+            {
+                SkipFact(PreGameScreen.Records, "голос",
+                    "вкладки «" + tab + "» для жанра нет (нет данных нужного рода)", label);
+                return;
+            }
+
+            await Voice(word, PreGameScreen.Records, label,
+                () => ui.IsSelected(ui.FindButtonStartingWith(window.preGame.Root, tab)));
+        }
     }
 }

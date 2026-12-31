@@ -43,8 +43,7 @@ namespace DanceLab.Player
         {
             if (!walk.EnsureMenu())
             {
-                walk.SkipNoMenu();
-                return false;
+                return false; // SKIP «нет пути в меню» печатает EnsureMenu (T112z-b1-e, пункт Б)
             }
 
             await RunTutorial(); // отказ шага обучения: продолжение с меню (бриф T112z-b1-b, пункт 3)
@@ -189,7 +188,10 @@ namespace DanceLab.Player
         }
 
         /// <summary>Записи «Локинга»: фильтры голосом, «связка N» по наличию типа на вкладке,
-        /// «нет» голосом на «Стиль» (у «Локинга» все три вкладки, образец CatalogVoiceTabsRegression).</summary>
+        /// «нет» голосом на «Стиль». Вкладку класса продукт строит только с числом карточек
+        /// больше нуля (RecordTabsBuilder.cs): вкладки нет — SKIP «нет данных нужного рода»
+        /// (T112z-b1-e, пункт Г; у «Локинга» прогон 236 базовая вкладка пуста), вкладка есть,
+        /// а команда не сработала — FAIL (кандидат в дефект продукта).</summary>
         private async Task<bool> RunRecordsVoice()
         {
             var ui = new CatalogUi(window);
@@ -210,10 +212,10 @@ namespace DanceLab.Player
                 return false;
             }
 
-            await walk.Voice("базовые", PreGameScreen.Records, "вкладка базовых", () => ui.IsSelected(ui.FindButtonStartingWith(window.preGame.Root, "Базовые")));
-            await walk.Voice("продвинутые", PreGameScreen.Records, "вкладка продвинутых", () => ui.IsSelected(ui.FindButtonStartingWith(window.preGame.Root, "Продвинутые")));
-            await walk.Voice("полные", PreGameScreen.Records, "вкладка полных", () => ui.IsSelected(ui.FindButtonStartingWith(window.preGame.Root, "Полные")));
-            await walk.Voice("базовые", PreGameScreen.Records, "возврат на базовые", () => ui.IsSelected(ui.FindButtonStartingWith(window.preGame.Root, "Базовые")));
+            await walk.VoiceTab(ui, "базовые", "Базовые", "вкладка базовых");
+            await walk.VoiceTab(ui, "продвинутые", "Продвинутые", "вкладка продвинутых");
+            await walk.VoiceTab(ui, "полные", "Полные", "вкладка полных");
+            await walk.VoiceTab(ui, "базовые", "Базовые", "возврат на базовые");
 
             for (var n = 0; n <= 5; n++)
             {

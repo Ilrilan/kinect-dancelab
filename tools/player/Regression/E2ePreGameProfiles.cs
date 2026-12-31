@@ -32,8 +32,7 @@ namespace DanceLab.Player
         {
             if (!walk.EnsureMenu())
             {
-                walk.SkipNoMenu();
-                return false;
+                return false; // SKIP «нет пути в меню» печатает EnsureMenu (T112z-b1-e, пункт Б)
             }
 
             var dance = walk.Button("Танцевать");

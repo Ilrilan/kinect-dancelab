@@ -12,6 +12,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
+using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
 using DanceLab.Core.Scene;
 using DanceLab.Core.Settings;
@@ -81,6 +82,7 @@ namespace DanceLab.Player
             if (!entered)
             {
                 say("e2e: вход не выполнен, часть до игры остановлена");
+                SkipE2eSegmentsAfterEntry(walk); // SKIP на каждый сегмент: обрыв не молчаливый (пункт В)
                 return;
             }
 
@@ -96,6 +98,19 @@ namespace DanceLab.Player
             await (opts.Players == 2
                 ? new E2eGameDuo(this, walk, CultureInfo.InvariantCulture).Run()
                 : new E2eGame(this, walk, CultureInfo.InvariantCulture).Run());
+        }
+
+        /// <summary>SKIP «вход не выполнен» для каждого сегмента, который вход обрывает
+        /// (T112z-b1-e, пункт В, прогон 236: обрыв молча, шагов без SKIP и FAIL): сумма
+        /// шагов, отказов и пропусков полная; отдельный род «вход не выполнен».</summary>
+        private void SkipE2eSegmentsAfterEntry(E2eWalk walk)
+        {
+            walk.SkipFact(PreGameScreen.Menu, "жест", "вход не выполнен", "сегмент «обучение, стиль и записи»");
+            walk.SkipFact(PreGameScreen.Menu, "жест", "вход не выполнен", "сегмент «профили»");
+            walk.SkipFact(PreGameScreen.Menu, "жест", "вход не выполнен", "сегмент «сцена»");
+            walk.SkipFact(PreGameScreen.Menu, "жест", "вход не выполнен", "сегмент «карточка и показ»");
+            walk.SkipFact(PreGameScreen.Menu, "жест", "вход не выполнен",
+                "сегмент «игра» (" + (opts.Players == 2 ? "вдвоём" : "соло") + ")");
         }
 
         /// <summary>Среда набора: тюнинг по умолчанию (страховка от грязного демо-файла

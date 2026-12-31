@@ -28,8 +28,7 @@ namespace DanceLab.Player
         {
             if (!walk.EnsureMenu())
             {
-                walk.SkipNoMenu(); // нет пути в меню: SKIP вместо «остановлен» (T112z-b1-d, прогон 235)
-                return false;
+                return false; // SKIP «нет пути в меню» печатает EnsureMenu (T112z-b1-e, пункт Б)
             }
 
             await RunSettings(); // отказ страницы настроек: сцена продолжается с меню (бриф b1-b, пункт 3)

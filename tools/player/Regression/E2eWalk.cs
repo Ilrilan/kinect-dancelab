@@ -1,11 +1,13 @@
-// Regression/E2eWalk.cs — шагомер набора e2e (T112z-b1, довесок b1-b, specs/player/
+// Regression/E2eWalk.cs — шагомер набора e2e (T112z-b1, довески b1-b и b1-e, specs/player/
 // arch-critic-t109-change.md, секция T112z): журнальная строка шага с причиной —
 // «e2e: шаг N <экран> <жест|голос|загрузка> OK», «... FAIL: причина» или
 // «... SKIP: причина», счёт шагов, отказов и пропусков, пресс жестом (наведение и кивок),
 // покачивание и поиск цели по FlowDecl; голос фикстурой — в E2eWalkVoice.cs. Клавиши,
 // внутренние Press, PressTarget и RaiseEvent шагомер не содержит: единственный ввод —
 // жесты демо-позой (Regression/Drivers.cs) и голос фикстурой. Предел ожидания шага —
-// 5 секунд, циклы ожидания ограничены (бриф T112z-b1, пункт 5).
+// 5 секунд, циклы ожидания ограничены (бриф T112z-b1, пункт 5). Тишина жестового слоя
+// перед и после кивка (T112z-b1-e, пункт А): кивок сразу после предыдущего не доходит
+// (прогон 236, отказы шагов 67, 69, 71, 74 соло и 9, 10 вдвоём).
 using System;
 using System.Globalization;
 using System.Threading.Tasks;
@@ -106,19 +108,23 @@ namespace DanceLab.Player
             return window.preGame.CurrentScreen == expected && (fact == null || fact());
         }
 
-        /// <summary>Нажатие цели жестом: наведение 30 тиками ставит курсор и цель и остужает
-        /// кулдаун покачивания, кивок сдвигом головы тремя кадрами нажимает (S75, T110b;
-        /// образец UiRegression.cs:184-187). Экран и факт ждутся с пределом 5 с.</summary>
+        /// <summary>Нажатие цели жестом: тишина перед кивком (взвод с чистого состояния,
+        /// T112z-b1-e пункт А), наведение 30 тиками ставит курсор и цель, кивок сдвигом
+        /// головы тремя кадрами нажимает (S75, T110b; образец UiRegression.cs:184-187),
+        /// после ожидания — та же тишина: следующее нажатие начинается с чистого состояния.
+        /// Экран и факт ждутся с пределом 5 с.</summary>
         internal async Task<bool> GesturePress(FrameworkElement element, PreGameScreen expected, string label,
             Func<bool>? fact = null, string? note = null)
         {
+            DriveSilence();
             window.shell.UpdateLayout();
             var aim = window.GestureAimAt(element);
             var pose = window.GesturePointAt(aim.X, aim.Y);
-            window.DriveGestures(pose, 30); // курсор на цели: кулдаун покачивания остыл (24 тика)
+            window.DriveGestures(pose, 30); // курсор на цели
             window.DriveGestures(MainWindow.WithHeadShift(pose, 0.0, -0.10), 3); // кивок тремя кадрами
             window.shell.UpdateLayout();
             var ok = await Await(expected, fact, 5.0);
+            DriveSilence();
             StepFact(expected, "жест", ok, label, null, note);
             return ok;
         }
@@ -139,6 +145,22 @@ namespace DanceLab.Player
             window.DriveGestures(GestureDemo.Stance(), 30);
             window.DriveGestures(GestureDemo.Shake(0.10), 9);
             window.DriveGestures(GestureDemo.Shake(-0.10), 9);
+            window.shell.UpdateLayout();
+        }
+
+        /// <summary>Число тиков тишины (T112z-b1-e, пункт А): тики без демо-позы по 1/30 с
+        /// (WindowGestureTick.cs:55) суммарно не меньше GraceSec + CooldownSec из констант
+        /// продукта (GestureTracker.cs:180-183): отсутствие дольше GraceSec даёт полный
+        /// сброс слоя, кулдаун кивка CooldownSec остывает; значение считано, не задано числом.</summary>
+        internal int SilenceTicks => (int)Math.Ceiling(
+            (GestureTracker.GraceSec + GestureTracker.CooldownSec) * 30.0);
+
+        /// <summary>Тишина жестового слоя (T112z-b1-e, пункт А): тики без демо-позы имитируют
+        /// возврат головы в нейтраль и чистят взвод и кулдаун; ввод остаётся реальным —
+        /// те же тики, что идут окном между кадрами демо-позы.</summary>
+        internal void DriveSilence()
+        {
+            window.DriveGestures(null, SilenceTicks);
             window.shell.UpdateLayout();
         }
 
@@ -192,11 +214,13 @@ namespace DanceLab.Player
             return null;
         }
 
-        /// <summary>Возврат в главное меню реальным вводом (T112z-b1-d, прогон 235): жест
-        /// по кнопке шапки «‹ ...» (подпись по экрану ведёт BackButtonLabels.cs; префикс
-        /// «‹ » с пробелом отличает шапку от кнопок страниц «‹» и «›»), не покачиванием:
-        /// на обучении и прочих экранах покачивание в меню не ведёт. До трёх попыток,
-        /// строка шага «возврат в меню» с исходом; уже в меню: true без ввода и строки.</summary>
+        /// <summary>Возврат в главное меню реальным вводом (T112z-b1-e, пункт Б): по шапке
+        /// уровень за уровнем, не больше шести нажатий (прогон 236: одно нажатие ведёт на
+        /// уровень вверх), между нажатиями тишина из пункта А; каждое нажатие — строкой
+        /// шага «возврат в меню: экран → экран». Шапки нет — вход без жестового корня
+        /// (PreGameChrome.cs:249), поддерево профилей вдвоём: возврат покачиванием (Cancel),
+        /// как на шагах входа вдвоём (E2ePreGameDuoLogin.cs:58), с той же паузой. Не в меню:
+        /// SKIP «нет пути в меню: экран X». Уже в меню: true без ввода и строк.</summary>
         internal bool EnsureMenu()
         {
             window.shell.UpdateLayout();
@@ -206,29 +230,42 @@ namespace DanceLab.Player
             }
 
             var ok = false;
-            var reason = "корня жестов нет (экран " + window.preGame.CurrentScreen + ")";
-            for (var attempt = 0; attempt < 3 && !ok && window.stage == Stage.PreGame; attempt++)
+            for (var press = 0; press < 6 && !ok && window.stage == Stage.PreGame; press++)
             {
                 window.shell.UpdateLayout();
+                var from = window.preGame.CurrentScreen;
                 var root = window.preGame.GestureRoot;
                 var back = root == null ? null : new CatalogUi(window).FindButtonStartingWith(root, "‹ ");
-                if (back == null)
+                DriveSilence(); // тишина перед кивком: взвод с чистого состояния (пункт А)
+                if (back != null)
                 {
-                    reason = "кнопки шапки «‹ ...» нет";
-                    continue;
+                    var aim = window.GestureAimAt(back);
+                    var pose = window.GesturePointAt(aim.X, aim.Y);
+                    window.DriveGestures(pose, 30); // курсор на кнопке шапки
+                    window.DriveGestures(MainWindow.WithHeadShift(pose, 0.0, -0.10), 3); // кивок
+                }
+                else
+                {
+                    DriveShake(); // шапки нет: покачивание (Cancel), как на входе вдвоём
                 }
 
-                var aim = window.GestureAimAt(back);
-                var pose = window.GesturePointAt(aim.X, aim.Y);
-                window.DriveGestures(pose, 30); // курсор на кнопке: кулдаун покачивания остывает
-                window.DriveGestures(MainWindow.WithHeadShift(pose, 0.0, -0.10), 3); // кивок
                 window.shell.UpdateLayout();
-                ok = window.preGame.CurrentScreen == PreGameScreen.Menu;
-                reason = "жест по «" + MainWindow.ButtonContentText(back) + "» не ведёт в меню";
+                DriveSilence(); // после нажатия: следующее начинается с чистого состояния
+                var to = window.preGame.CurrentScreen;
+                ok = to == PreGameScreen.Menu;
+                var stuck = to == from;
+                var cause = !stuck ? null : back != null
+                    ? "нажатие по «" + MainWindow.ButtonContentText(back) + "» не меняет экран"
+                    : "покачивание не меняет экран";
+                StepFact(from, "жест", !stuck, string.Empty, cause,
+                    "возврат в меню: " + from + " → " + to);
             }
 
-            StepFact(PreGameScreen.Menu, "жест", ok, string.Empty,
-                ok ? null : reason + ", фактически " + window.preGame.CurrentScreen, "возврат в меню");
+            if (!ok)
+            {
+                SkipNoMenu(); // «нет пути в меню: экран X» (пункт Б): молчаливого обрыва нет
+            }
+
             return ok;
         }
 

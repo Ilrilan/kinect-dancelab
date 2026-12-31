@@ -41,8 +41,7 @@ namespace DanceLab.Player
         {
             if (!walk.EnsureMenu())
             {
-                walk.SkipNoMenu(); // нет пути в меню: SKIP вместо «остановлен» (T112z-b1-d, прогон 235)
-                return false;
+                return false; // SKIP «нет пути в меню» печатает EnsureMenu (T112z-b1-e, пункт Б)
             }
 
             if (!await OpenCard())
@@ -85,7 +84,16 @@ namespace DanceLab.Player
                 }
             }
 
-            if (card == null || !await walk.GesturePress(card, PreGameScreen.Record, "карточка записи жестом"))
+            if (card == null)
+            {
+                // пункт В (T112z-b1-e, прогон 236): после «лок» обрыв был молчаливым — SKIP
+                // вместо тихого возврата; жанр без карточек — данных нужного рода нет
+                walk.SkipFact(PreGameScreen.Record, "жест",
+                    "карточки записи на «Записях» нет (нет данных нужного рода)");
+                return false;
+            }
+
+            if (!await walk.GesturePress(card, PreGameScreen.Record, "карточка записи жестом"))
             {
                 return false;
             }
