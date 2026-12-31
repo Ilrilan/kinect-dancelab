@@ -77,12 +77,38 @@ namespace DanceLab.View.Tests
             host.DuoRitualMatch[0] = Match(profile, ProfileMatcher.KnownAt);
             step.UpdateDuoLoginPanel();
             var panel = view.LastPanel!.Value;
-            Assert.Equal(DuoLoginText.PanelHeading(noSensor: true), panel.Heading); // без сенсора причину называет сам экран
+            Assert.Equal(DuoLoginText.NoSensorHeading, panel.Heading); // без сенсора причину называет сам экран (S63)
             Assert.Equal(DuoLoginText.PanelNote(noSensor: true, anyFinished: true), panel.Note); // подсказка про ответ головой (S25)
             Assert.Equal("Слева: Аня", panel.LeftLine);
             Assert.Equal(DuoSlotButtons.Solo, panel.LeftButtons);
             Assert.Equal(DuoSlotButtons.None, panel.RightButtons); // правое место счёт не закончило
             Assert.False(panel.PlayVisible); // «Играть вдвоём» — только за обоими местами профили (T107c2)
+        }
+
+        /// <summary>(3а) Итоговый заголовок входа вдвоём по итогам мест (ux-login 5, T112z-e3-a-b):
+        /// таймаут хотя бы одного места — «Не получилось, повторим», оба закончили — «Счёт
+        /// окончен», пока счёт идёт — прежний заголовок. Проверка через публичный вход,
+        /// которым заголовок ставит продукт (UpdateDuoLoginPanel).</summary>
+        [Fact]
+        public void UpdateDuoLoginPanel_FinalHeadingByPlacesOutcome()
+        {
+            var (step, view, host, _, _) = Make();
+            var source = new PushSource();
+            using var session = new PlayerSession("kinect-sdk-2", source, () => null, () => "test");
+            host.Session = session; // с сенсором заголовок ведёт DuoFinalHeading (без сенсора — тест (3))
+            host.DuoRitualFinished[0] = true;
+            host.DuoRitualFinished[1] = true;
+            host.DuoRitualState[0] = new RitualState(RitualPhase.Done, 3, 1.0, null, null, true);
+            host.DuoRitualState[1] = new RitualState(RitualPhase.Done, 3, 1.0, null, null, true);
+            step.UpdateDuoLoginPanel();
+            Assert.Equal("Счёт окончен", view.LastPanel!.Value.Heading); // оба места закончили без таймаута
+            host.DuoRitualState[1] = new RitualState(RitualPhase.TimedOut, 3, 0.0, null, null, true);
+            step.UpdateDuoLoginPanel();
+            Assert.Equal("Не получилось, повторим", view.LastPanel!.Value.Heading); // таймаут одного места
+            host.DuoRitualFinished[1] = false;
+            host.DuoRitualState[1] = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
+            step.UpdateDuoLoginPanel();
+            Assert.Equal(DuoLoginText.DuoHeading, view.LastPanel!.Value.Heading); // счёт второго места ещё идёт
         }
 
         /// <summary>(4) После сброса мест панель показывает строки без данных мест и без

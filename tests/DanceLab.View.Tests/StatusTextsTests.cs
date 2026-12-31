@@ -17,7 +17,7 @@ namespace DanceLab.View.Tests
     {
         /// <summary>Непустое сообщение проходит как есть; пустое на экране рамки — подсказка
         /// жестов; вне рамки пусто значит пусто; шаг показов — пустое остаётся пустым
-        /// (T110y3f); шаг места — слова про руку (S128, T110af3c).</summary>
+        /// (T110y3f); шаг места — слова про руку со словом про голос (S128, S84, T112z-e3-a-b).</summary>
         [Fact]
         public void Resolve_BandHintAndPassThrough()
         {
@@ -30,7 +30,7 @@ namespace DanceLab.View.Tests
                 StatusTexts.Resolve(string.Empty, PreGameScreen.Menu, SceneSetupStep.Diagonal, false, ConfirmMethods.All));
             Assert.Equal(string.Empty,
                 StatusTexts.Resolve(string.Empty, PreGameScreen.SceneSetup, SceneSetupStep.Points, true, ConfirmMethods.All));
-            Assert.Equal(GestureHints.GestureHintArmOnly,
+            Assert.Equal("Рука: наведите на кнопку · Голос: назовите команду",
                 StatusTexts.Resolve(string.Empty, PreGameScreen.SceneSetup, SceneSetupStep.Place, true, ConfirmMethods.All));
         }
     }

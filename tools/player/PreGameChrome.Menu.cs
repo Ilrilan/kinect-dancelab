@@ -37,8 +37,10 @@ namespace DanceLab.Player
         /// <summary>Текст строки подсказки меню паузы (S148): MainWindow передаёт его в
         /// GameChrome.SetPauseMenuHint при открытии меню. Как подсказка полосы, но без
         /// «и назад»: на паузе покачивание продолжает танец (словарь
-        /// specs/player/labels.md, правка первого контура T110y1b).</summary>
-        public string MenuHintText => GestureHints.GestureHintPause;
+        /// specs/player/labels.md, правка первого контура T110y1b); на паузе голос слушает
+        /// (S84), и строка его называет, в главном меню строки слова про голос нет
+        /// (T112z-e3-a-b).</summary>
+        public string MenuHintText => GestureHints.WithVoice(GestureHints.GestureHintPause, true);
         /// <summary>Главное меню (S140, T109lb; рамка редакции 3, T110y1): полоса из шести кнопок
         /// (полоса заполнена до предела шести полосных целей, specs/player/gesture-targets.md),
         /// поле содержания пустое.</summary>

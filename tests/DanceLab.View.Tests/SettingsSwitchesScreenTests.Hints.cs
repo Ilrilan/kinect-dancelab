@@ -29,9 +29,11 @@ namespace DanceLab.View.Tests
                 Assert.Equal("Рука: наведите на кнопку", GestureHints.GestureHint(false, false, false));
                 Assert.Equal("Рука: наведите на кнопку · Покачивание: нет и назад", GestureHints.GestureHint(false, false, true));
                 Assert.Equal("Рука: наведите на кнопку · Кивок: да", GestureHints.GestureHint(false, true, false));
-                Assert.Equal(GestureHints.WithVoice(GestureHints.GestureHint(false, true, true), true), GestureHints.GestureHintBand);
+                Assert.Equal("Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад · Голос: назовите команду",
+                    GestureHints.GestureHintBand); // точный литерал строки полосы (T112z-e3-a-b)
                 Assert.Equal(GestureHints.GestureHintPause, GestureHints.GestureHint(true, true, true));
-                Assert.Equal(GestureHints.WithVoice(GestureHints.GestureHint(false, true, false), true), GestureHints.GestureHintFinal);
+                Assert.Equal("Рука: наведите на кнопку · Кивок: да · Голос: назовите команду",
+                    GestureHints.GestureHintFinal); // точный литерал строки итогов (T112z-e3-a-b)
                 Assert.Equal(GestureHints.GestureHintMenu, GestureHints.GestureHintPause);
 
                 var chrome = BuildChrome();
@@ -57,6 +59,21 @@ namespace DanceLab.View.Tests
                 Assert.Equal(GestureHints.WithVoice(GestureHints.GestureHint(false, false, false), true), chrome.StatusLineText); // на «Настройках» голос слушает (ux-login 7)
                 chrome.Show(PreGameScreen.Menu);
                 Assert.Equal(GestureHints.GestureHintArmOnly, chrome.StatusLineText);
+            });
+        }
+
+        /// <summary>Слово про голос по S84 (T112z-e3-a-b): на паузе микрофон слушает, и строка
+        /// паузы его называет; в главном меню голоса нет — слово в строке меню отсутствует.</summary>
+        [Fact]
+        public void MenuHintText_PauseNamesVoice_MenuDoesNot()
+        {
+            StaRunner.Run(() =>
+            {
+                var chrome = BuildChrome();
+                Assert.Equal("Рука: наведите на кнопку · Кивок: да · Покачивание: нет · Голос: назовите команду",
+                    chrome.MenuHintText); // строка паузы: жесты и голос (S84)
+                Assert.Equal("Рука: наведите на кнопку · Кивок: да · Покачивание: нет",
+                    GestureHints.GestureHintMenu); // строка главного меню — без слова про голос
             });
         }
     }

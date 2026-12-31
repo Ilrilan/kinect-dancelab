@@ -1,7 +1,8 @@
 // T112z-e3-a: новые тексты экранов до игры по замечаниям критиков (ux-profiles 2 и 4,
-// ux-login 2, 3, 5 и 7): неразрывный пробел перед «%», подсказка на «Историях» и
-// «Что потренировать» в две строки, подсказка «Мерок» без слова про кнопку, пояснение
-// известного профиля и перезаписи мерок, слово про голос, заголовок входа вдвоём.
+// ux-login 2, 3, 5 и 7): неразрывный пробел перед «%», строка состояния на «Историях» и
+// «Что потренировать» одной строкой (довесок T112z-e3-a-b: двух строк не помещается),
+// подсказка «Мерок» без слова про кнопку, пояснение известного профиля и перезаписи
+// мерок, слово про голос, заголовок входа вдвоём.
 // Новый файл задачи (правило параллельных задач). Без окна и без STA — чистые функции.
 
 using DanceLab.Core.Flow;
@@ -22,14 +23,27 @@ namespace DanceLab.View.Tests
             Assert.Equal("100\u00A0%", HistoryTexts.Pct(1.0));
         }
 
-        /// <summary>«Истории» и «Что потренировать»: подпись и подсказка ввода в двух строках (ux-profiles 2).</summary>
+        /// <summary>«Истории» и «Что потренировать»: сообщение строки возвращается как есть,
+        /// подсказка жестов показывается только при пустой строке (T112z-e3-a-b: двух строк
+        /// в строке состояния нет — строка рамки рассчитана на одну строку текста).</summary>
         [Fact]
-        public void HistoryAndNextUp_CaptionAndHintOnTwoLines()
+        public void HistoryAndNextUp_MessageStaysSingleLine()
         {
-            Assert.Equal("Попыток 22\n" + GestureHints.HintTextFor(PreGameScreen.History, ConfirmMethods.All),
+            Assert.Equal("Попыток 22",
                 StatusTexts.Resolve("Попыток 22", PreGameScreen.History, SceneSetupStep.Diagonal, true, ConfirmMethods.All));
-            Assert.Equal("совет модели\n" + GestureHints.HintTextFor(PreGameScreen.NextUp, ConfirmMethods.All),
+            Assert.Equal("совет модели",
                 StatusTexts.Resolve("совет модели", PreGameScreen.NextUp, SceneSetupStep.Diagonal, true, ConfirmMethods.All));
+            Assert.Equal(GestureHints.HintTextFor(PreGameScreen.History, ConfirmMethods.All),
+                StatusTexts.Resolve(string.Empty, PreGameScreen.History, SceneSetupStep.Diagonal, true, ConfirmMethods.All));
+        }
+
+        /// <summary>Шаг места полной настройки: слова про руку со словом про голос —
+        /// микрофон на шаге места слушает (S84, T112z-e3-a-b).</summary>
+        [Fact]
+        public void SceneSetupPlace_HintNamesVoice()
+        {
+            Assert.Equal("Рука: наведите на кнопку · Голос: назовите команду",
+                StatusTexts.Resolve(string.Empty, PreGameScreen.SceneSetup, SceneSetupStep.Place, true, ConfirmMethods.All));
         }
 
         /// <summary>«Мерки»: слова про кнопку и кивок нет, остаётся покачивание (ux-profiles 2, S147).</summary>

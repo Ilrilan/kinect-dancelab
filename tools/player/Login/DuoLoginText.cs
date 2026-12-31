@@ -185,9 +185,6 @@ namespace DanceLab.Player
         public const string DuoTimedOutHeading = "Не получилось, повторим";
         public const string AnswerHint = "Отвечайте головой за своё место. Кивок — да: это вы, новый профиль, играть вдвоём. Покачивание — нет: выбрать профиль, спросить „войти одному“";
 
-        /// <summary>Заголовок блока входа вдвоём: без сенсора причину называет сам экран (как в одиночном входе).</summary>
-        public static string PanelHeading(bool noSensor) => noSensor ? NoSensorHeading : DuoHeading;
-
         /// <summary>Итоговый заголовок после счёта обоих мест (ux-login 5, бриф T112z-e3-a):
         /// по фазе, как в сольо-ветке (LoginBlockUpdater): таймаут хоть одного места —
         /// «Не получилось, повторим», иначе «Счёт окончен»; пока счёт идёт — заголовок

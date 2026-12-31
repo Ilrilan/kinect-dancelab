@@ -151,7 +151,7 @@ namespace DanceLab.View.Tests
                 chrome.SetSceneSetupStatus(string.Empty); // строку состояния ставит BeginSceneSetupPlace
                 placeStatus = chrome.StatusLineText; // WPF-свойство читается внутри STA-потока
             });
-            Assert.Equal("Рука: наведите на кнопку", placeStatus);
+            Assert.Equal("Рука: наведите на кнопку · Голос: назовите команду", placeStatus); // шаг места: рука и голос (S84, T112z-e3-a-b)
 
             string? pointsStatus = null;
             BuildScreen(RootWidth, chrome =>

@@ -77,5 +77,46 @@ namespace DanceLab.View.Tests
                 Assert.NotNull(LoginScreenProbe.ButtonByText(chrome, "Отмена"));
             });
         }
+
+        /// <summary>(4) Пояснение до финала при работающем сенсоре (ux-login 2, T112z-e3-a-b):
+        /// в перезаписи мерок — «Повторите движение за призраком», вне перезаписи — пусто.
+        /// Проверка фактического текста через публичный вход UpdateLoginState.</summary>
+        [Fact]
+        public void UpdateLoginState_BeforeFinal_NoteByRemeasureMode()
+        {
+            BuildLogin(chrome =>
+            {
+                chrome.sensorRunning = true;
+                chrome.SetRitual(new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false),
+                    new ProfileMatch(null, 0.0), string.Empty);
+            }, chrome =>
+            {
+                chrome.remeasureMode = true;
+                chrome.UpdateLoginState();
+                Assert.Equal("Повторите движение за призраком", chrome.loginNote.Text); // перезапись мерок
+                chrome.remeasureMode = false;
+                chrome.UpdateLoginState();
+                Assert.Equal(string.Empty, chrome.loginNote.Text); // вне перезаписи пояснения нет
+            });
+        }
+
+        /// <summary>(5) Известный профиль после финала счёта (ux-login 3, T112z-e3-a-b):
+        /// пояснение «Вход выполнится сам. Кивок по «Это я»: да» фактическим текстом.</summary>
+        [Fact]
+        public void UpdateLoginState_KnownAfterFinal_ShowsSelfLoginNote()
+        {
+            var profile = UserProfile.Create("Аня", "#224488", new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc));
+            BuildLogin(chrome =>
+            {
+                chrome.sensorRunning = true;
+                chrome.SetRitual(new RitualState(RitualPhase.Done, 3, 1.0, null, null, true),
+                    new ProfileMatch(profile, ProfileMatcher.KnownAt), string.Empty);
+            }, chrome =>
+            {
+                chrome.UpdateLoginState();
+                Assert.Equal("Привет, Аня", chrome.loginHeading.Text); // ветка известного профиля достигнута
+                Assert.Equal("Вход выполнится сам. Кивок по «Это я»: да", chrome.loginNote.Text);
+            });
+        }
     }
 }

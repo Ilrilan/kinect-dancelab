@@ -97,12 +97,14 @@ namespace DanceLab.View.Tests
                     Assert.Equal(Visibility.Visible, game.Bottom.Visibility);
 
                     // строка подсказки меню паузы получает текст из словаря (S148, T110y1b):
-                    // как подсказка полосы, но без «и назад» — на паузе покачивание продолжает танец
+                    // как подсказка полосы, но без «и назад» — на паузе покачивание продолжает танец;
+                    // на паузе голос слушает (S84), и строка его называет (T112z-e3-a-b)
                     Assert.Equal("Рука: наведите на кнопку · Кивок: да · Покачивание: нет", GestureHints.GestureHintPause);
-                    // главное меню — та же строка словаря без «и назад» (правка T110y2f, labels.md)
+                    // главное меню — та же строка словаря без «и назад» и без слова про голос (T110y2f, labels.md)
                     Assert.Equal("Рука: наведите на кнопку · Кивок: да · Покачивание: нет", GestureHints.GestureHintMenu);
                     var chrome = new PreGameChrome();
-                    Assert.Equal(GestureHints.GestureHintPause, chrome.MenuHintText);
+                    Assert.Equal("Рука: наведите на кнопку · Кивок: да · Покачивание: нет · Голос: назовите команду",
+                        chrome.MenuHintText);
                     result = ("pause-bottom", Rect.Empty);
                 }
                 catch (Exception ex)
