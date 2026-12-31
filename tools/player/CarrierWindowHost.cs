@@ -10,7 +10,7 @@ namespace DanceLab.Player
 {
     /// <summary>Переходник поверхности окна для обработчиков событий носителей (T111f8ce1,
     /// выделен из MainWindow в T111f8mw4): хранит окно и отдаёт его члены интерфейсу
-    /// ICarrierEventsHost; имена — прежние члены окна.</summary>
+    /// ICarrierEventsHost; имена — PascalCase варианты прежних членов окна (T112a5-a).</summary>
     internal sealed class CarrierWindowHost : ICarrierEventsHost
     {
         private readonly MainWindow window;
@@ -21,43 +21,44 @@ namespace DanceLab.Player
         }
 
         // --- ICarrierEventsHost: явная реализация переходника (T111f8ce1): обработчики событий
-        // носителей уехали в Features/CarrierEvents.cs, одноимённые члены окна остаются на месте ---
+        // носителей уехали в Features/CarrierEvents.cs, члены окна остаются на месте,
+        // имена интерфейса в PascalCase (T112a5-a) ---
 
-        MediaElement ICarrierEventsHost.media => window.media;
-        MediaElement ICarrierEventsHost.media2 => window.media2;
-        MediaElement ICarrierEventsHost.speedMedia => window.speedMedia;
-        GhostCanvas ICarrierEventsHost.secondGhost => window.secondGhost;
+        MediaElement ICarrierEventsHost.Media => window.media;
+        MediaElement ICarrierEventsHost.Media2 => window.media2;
+        MediaElement ICarrierEventsHost.SpeedMedia => window.speedMedia;
+        GhostCanvas ICarrierEventsHost.SecondGhost => window.secondGhost;
         void ICarrierEventsHost.ShowSecondSceneLayers() => window.ShowSecondSceneLayers(); // правило слоёв одно, на окне (S6, S7, T109ze-a5)
-        bool ICarrierEventsHost.mediaOk { set => window.carrierState.MediaOk = value; }
-        bool ICarrierEventsHost.media2Ok { get => window.carrierState.Media2Ok; set => window.carrierState.Media2Ok = value; }
-        bool ICarrierEventsHost.videoOk => window.carrierState.VideoOk;
-        double ICarrierEventsHost.speedFactor => window.speedFactor;
-        UiMode ICarrierEventsHost.uiMode => window.settingsState.UiMode;
-        string? ICarrierEventsHost.currentVideoFile => window.carrierState.CurrentVideoFile;
-        string? ICarrierEventsHost.currentVideoFile2 => window.carrierState.CurrentVideoFile2;
-        TimeSpan? ICarrierEventsHost.pendingRestore { get => window.carrierState.PendingRestore; set => window.carrierState.PendingRestore = value; }
-        bool ICarrierEventsHost.pendingResume { get => window.carrierState.PendingResume; set => window.carrierState.PendingResume = value; }
-        bool ICarrierEventsHost.switchingCamera { set => window.carrierState.SwitchingCamera = value; }
-        Stage ICarrierEventsHost.stage => window.stage;
+        bool ICarrierEventsHost.MediaOk { set => window.carrierState.MediaOk = value; }
+        bool ICarrierEventsHost.Media2Ok { get => window.carrierState.Media2Ok; set => window.carrierState.Media2Ok = value; }
+        bool ICarrierEventsHost.VideoOk => window.carrierState.VideoOk;
+        double ICarrierEventsHost.SpeedFactor => window.speedFactor;
+        UiMode ICarrierEventsHost.UiMode => window.settingsState.UiMode;
+        string? ICarrierEventsHost.CurrentVideoFile => window.carrierState.CurrentVideoFile;
+        string? ICarrierEventsHost.CurrentVideoFile2 => window.carrierState.CurrentVideoFile2;
+        TimeSpan? ICarrierEventsHost.PendingRestore { get => window.carrierState.PendingRestore; set => window.carrierState.PendingRestore = value; }
+        bool ICarrierEventsHost.PendingResume { get => window.carrierState.PendingResume; set => window.carrierState.PendingResume = value; }
+        bool ICarrierEventsHost.SwitchingCamera { set => window.carrierState.SwitchingCamera = value; }
+        Stage ICarrierEventsHost.Stage => window.stage;
         PreGameScreen ICarrierEventsHost.CurrentScreen => window.preGame.CurrentScreen;
-        bool ICarrierEventsHost.paused => window.paused;
-        int ICarrierEventsHost.viewCount => window.viewsFeature.ViewCount;
-        SessionJournal? ICarrierEventsHost.journal => window.journal;
+        bool ICarrierEventsHost.Paused => window.paused;
+        int ICarrierEventsHost.ViewCount => window.viewsFeature.ViewCount;
+        SessionJournal? ICarrierEventsHost.Journal => window.journal;
         bool ICarrierEventsHost.PauseCameraOpen => window.game.PauseCameraOpen;
         bool ICarrierEventsHost.PauseViewsOpen => window.game.PauseViewsOpen;
-        int ICarrierEventsHost.mediaEndedCount { get => window.carrierState.MediaEndedCount; set => window.carrierState.MediaEndedCount = value; }
-        double ICarrierEventsHost.musicEndSeconds { set => window.carrierState.MusicEndSeconds = value; }
-        StopwatchLike ICarrierEventsHost.musicTailClock => window.carrierState.MusicTailClock;
-        bool ICarrierEventsHost.musicEnded { set => window.carrierState.MusicEnded = value; }
-        bool ICarrierEventsHost.speedSoundOpened { set => window.carrierState.SpeedSoundOpened = value; }
-        int ICarrierEventsHost.speedSoundRetries { set => window.carrierState.SpeedSoundRetries = value; }
-        int ICarrierEventsHost.speedMediaOpenedCount { get => window.carrierState.SpeedMediaOpenedCount; set => window.carrierState.SpeedMediaOpenedCount = value; }
-        int ICarrierEventsHost.speedMediaFailedCount { get => window.carrierState.SpeedMediaFailedCount; set => window.carrierState.SpeedMediaFailedCount = value; }
-        string? ICarrierEventsHost.speedSoundFailMessage { set => window.carrierState.SpeedSoundFailMessage = value; }
-        string? ICarrierEventsHost.speedSoundFailedFile { get => window.carrierState.SpeedSoundFailedFile; set => window.carrierState.SpeedSoundFailedFile = value; }
-        double ICarrierEventsHost.speedSoundFailedStep { set => window.carrierState.SpeedSoundFailedStep = value; }
-        string? ICarrierEventsHost.speedSoundFile => window.carrierState.SpeedSoundFile;
-        double ICarrierEventsHost.speedSoundStep => window.carrierState.SpeedSoundStep;
+        int ICarrierEventsHost.MediaEndedCount { get => window.carrierState.MediaEndedCount; set => window.carrierState.MediaEndedCount = value; }
+        double ICarrierEventsHost.MusicEndSeconds { set => window.carrierState.MusicEndSeconds = value; }
+        StopwatchLike ICarrierEventsHost.MusicTailClock => window.carrierState.MusicTailClock;
+        bool ICarrierEventsHost.MusicEnded { set => window.carrierState.MusicEnded = value; }
+        bool ICarrierEventsHost.SpeedSoundOpened { set => window.carrierState.SpeedSoundOpened = value; }
+        int ICarrierEventsHost.SpeedSoundRetries { set => window.carrierState.SpeedSoundRetries = value; }
+        int ICarrierEventsHost.SpeedMediaOpenedCount { get => window.carrierState.SpeedMediaOpenedCount; set => window.carrierState.SpeedMediaOpenedCount = value; }
+        int ICarrierEventsHost.SpeedMediaFailedCount { get => window.carrierState.SpeedMediaFailedCount; set => window.carrierState.SpeedMediaFailedCount = value; }
+        string? ICarrierEventsHost.SpeedSoundFailMessage { set => window.carrierState.SpeedSoundFailMessage = value; }
+        string? ICarrierEventsHost.SpeedSoundFailedFile { get => window.carrierState.SpeedSoundFailedFile; set => window.carrierState.SpeedSoundFailedFile = value; }
+        double ICarrierEventsHost.SpeedSoundFailedStep { set => window.carrierState.SpeedSoundFailedStep = value; }
+        string? ICarrierEventsHost.SpeedSoundFile => window.carrierState.SpeedSoundFile;
+        double ICarrierEventsHost.SpeedSoundStep => window.carrierState.SpeedSoundStep;
         void ICarrierEventsHost.SetStatus(string text) => window.SetStatus(text);
         void ICarrierEventsHost.RestartDiag(string who, string extra) => window.RestartDiag(who, extra);
         void ICarrierEventsHost.UpdatePlayButton() => window.UpdatePlayButton();

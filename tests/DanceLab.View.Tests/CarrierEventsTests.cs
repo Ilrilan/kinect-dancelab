@@ -82,42 +82,42 @@ namespace DanceLab.View.Tests
         public void ApplySpeedSound() => Calls.Add("ApplySpeedSound");
 
         // элементы окна: созданы в STA
-        public MediaElement media => MediaValue;
-        public MediaElement media2 => Media2Value;
-        public MediaElement speedMedia => SpeedMediaValue;
-        public GhostCanvas secondGhost => SecondGhostValue;
+        public MediaElement Media => MediaValue;
+        public MediaElement Media2 => Media2Value;
+        public MediaElement SpeedMedia => SpeedMediaValue;
+        public GhostCanvas SecondGhost => SecondGhostValue;
 
         // флаги и счётчики окна
-        public bool mediaOk { set => MediaOkValue = value; }
-        public bool media2Ok { get => Media2OkValue; set => Media2OkValue = value; }
-        public bool videoOk => VideoOkValue;
-        public double speedFactor => SpeedFactorValue;
-        public UiMode uiMode => UiModeValue;
-        public string? currentVideoFile => CurrentVideoFileValue;
-        public string? currentVideoFile2 => CurrentVideoFile2Value;
-        public TimeSpan? pendingRestore { get => PendingRestoreValue; set => PendingRestoreValue = value; }
-        public bool pendingResume { get => PendingResumeValue; set => PendingResumeValue = value; }
-        public bool switchingCamera { set => SwitchingCameraValue = value; }
-        public Stage stage => StageValue;
+        public bool MediaOk { set => MediaOkValue = value; }
+        public bool Media2Ok { get => Media2OkValue; set => Media2OkValue = value; }
+        public bool VideoOk => VideoOkValue;
+        public double SpeedFactor => SpeedFactorValue;
+        public UiMode UiMode => UiModeValue;
+        public string? CurrentVideoFile => CurrentVideoFileValue;
+        public string? CurrentVideoFile2 => CurrentVideoFile2Value;
+        public TimeSpan? PendingRestore { get => PendingRestoreValue; set => PendingRestoreValue = value; }
+        public bool PendingResume { get => PendingResumeValue; set => PendingResumeValue = value; }
+        public bool SwitchingCamera { set => SwitchingCameraValue = value; }
+        public Stage Stage => StageValue;
         public PreGameScreen CurrentScreen => CurrentScreenValue;
-        public bool paused => PausedValue;
-        public int viewCount => ViewCountValue;
-        public SessionJournal? journal => null;
+        public bool Paused => PausedValue;
+        public int ViewCount => ViewCountValue;
+        public SessionJournal? Journal => null;
         public bool PauseCameraOpen => PauseCameraOpenValue;
         public bool PauseViewsOpen => PauseViewsOpenValue;
-        public int mediaEndedCount { get => MediaEndedCountValue; set => MediaEndedCountValue = value; }
-        public double musicEndSeconds { set => MusicEndSecondsValue = value; }
-        public StopwatchLike musicTailClock { get; } = new StopwatchLike();
-        public bool musicEnded { set => MusicEndedValue = value; }
-        public bool speedSoundOpened { set => SpeedSoundOpenedValue = value; }
-        public int speedSoundRetries { set => SpeedSoundRetriesValue = value; }
-        public int speedMediaOpenedCount { get => SpeedMediaOpenedCountValue; set => SpeedMediaOpenedCountValue = value; }
-        public int speedMediaFailedCount { get => SpeedMediaFailedCountValue; set => SpeedMediaFailedCountValue = value; }
-        public string? speedSoundFailMessage { set => SpeedSoundFailMessageValue = value; }
-        public string? speedSoundFailedFile { get => SpeedSoundFailedFileValue; set => SpeedSoundFailedFileValue = value; }
-        public double speedSoundFailedStep { set => SpeedSoundFailedStepValue = value; }
-        public string? speedSoundFile => SpeedSoundFileValue;
-        public double speedSoundStep => SpeedSoundStepValue;
+        public int MediaEndedCount { get => MediaEndedCountValue; set => MediaEndedCountValue = value; }
+        public double MusicEndSeconds { set => MusicEndSecondsValue = value; }
+        public StopwatchLike MusicTailClock { get; } = new StopwatchLike();
+        public bool MusicEnded { set => MusicEndedValue = value; }
+        public bool SpeedSoundOpened { set => SpeedSoundOpenedValue = value; }
+        public int SpeedSoundRetries { set => SpeedSoundRetriesValue = value; }
+        public int SpeedMediaOpenedCount { get => SpeedMediaOpenedCountValue; set => SpeedMediaOpenedCountValue = value; }
+        public int SpeedMediaFailedCount { get => SpeedMediaFailedCountValue; set => SpeedMediaFailedCountValue = value; }
+        public string? SpeedSoundFailMessage { set => SpeedSoundFailMessageValue = value; }
+        public string? SpeedSoundFailedFile { get => SpeedSoundFailedFileValue; set => SpeedSoundFailedFileValue = value; }
+        public double SpeedSoundFailedStep { set => SpeedSoundFailedStepValue = value; }
+        public string? SpeedSoundFile => SpeedSoundFileValue;
+        public double SpeedSoundStep => SpeedSoundStepValue;
     }
 
     public class CarrierEventsTests
@@ -215,9 +215,9 @@ namespace DanceLab.View.Tests
 
                 events.Media2Failed("нет файла второй камеры");
 
-                Assert.Equal(Visibility.Visible, host.secondGhost.Visibility);
+                Assert.Equal(Visibility.Visible, host.SecondGhost.Visibility);
                 Assert.Contains("ShowSecondSceneLayers", host.Calls);
-                Assert.Equal(Visibility.Collapsed, host.media2.Visibility);
+                Assert.Equal(Visibility.Collapsed, host.Media2.Visibility);
             });
         }
     }

@@ -8,51 +8,52 @@ using DanceLab.Core.Flow;
 namespace DanceLab.Player
 {
     /// <summary>Поверхность окна для обработчиков событий носителей (T111f8ce1): всё, что тела
-    /// читают и пишут у окна; имена — прежние члены окна. Интерфейс реализует переходник
+    /// читают и пишут у окна; имена — PascalCase варианты прежних членов окна (T112a5-a).
+    /// Интерфейс реализует переходник
     /// CarrierWindowHost (T111f8mw4).</summary>
     internal interface ICarrierEventsHost
     {
         // сами элементы воспроизведения и призрак второго вида
-        MediaElement media { get; } MediaElement media2 { get; }
-        MediaElement speedMedia { get; }
-        GhostCanvas secondGhost { get; } void ShowSecondSceneLayers(); // слои игроков второй сцены (S6, T109ze-b2); видимость слоёв решает окно: только вдвоём (S6, S7, T109ze-a5)
+        MediaElement Media { get; } MediaElement Media2 { get; }
+        MediaElement SpeedMedia { get; }
+        GhostCanvas SecondGhost { get; } void ShowSecondSceneLayers(); // слои игроков второй сцены (S6, T109ze-b2); видимость слоёв решает окно: только вдвоём (S6, S7, T109ze-a5)
 
         // флаги открытия носителей, скорость, флаги видео и режима экрана, имена файлов носителей
-        bool mediaOk { set; }
-        bool media2Ok { get; set; }
-        bool videoOk { get; }
-        double speedFactor { get; }
-        UiMode uiMode { get; }
-        string? currentVideoFile { get; } string? currentVideoFile2 { get; }
+        bool MediaOk { set; }
+        bool Media2Ok { get; set; }
+        bool VideoOk { get; }
+        double SpeedFactor { get; }
+        UiMode UiMode { get; }
+        string? CurrentVideoFile { get; } string? CurrentVideoFile2 { get; }
 
         // восстановление позиции после смены ракурса, ступень, текущий экран до игры, пауза, число видов
-        TimeSpan? pendingRestore { get; set; }
-        bool pendingResume { get; set; }
-        bool switchingCamera { set; }
-        Stage stage { get; }
+        TimeSpan? PendingRestore { get; set; }
+        bool PendingResume { get; set; }
+        bool SwitchingCamera { set; }
+        Stage Stage { get; }
         PreGameScreen CurrentScreen { get; }
-        bool paused { get; }
-        int viewCount { get; }
+        bool Paused { get; }
+        int ViewCount { get; }
 
         // журнал и игровой экран (экраны ракурсов на паузе)
-        SessionJournal? journal { get; }
+        SessionJournal? Journal { get; }
         bool PauseCameraOpen { get; } bool PauseViewsOpen { get; }
 
         // конец музыки и конец носителя
-        int mediaEndedCount { get; set; }
-        double musicEndSeconds { set; } bool musicEnded { set; }
-        StopwatchLike musicTailClock { get; }
+        int MediaEndedCount { get; set; }
+        double MusicEndSeconds { set; } bool MusicEnded { set; }
+        StopwatchLike MusicTailClock { get; }
 
         // подготовленный звук игровых ступеней скорости
-        bool speedSoundOpened { set; }
-        int speedSoundRetries { set; }
-        int speedMediaOpenedCount { get; set; }
-        int speedMediaFailedCount { get; set; }
-        string? speedSoundFailMessage { set; }
-        string? speedSoundFailedFile { get; set; }
-        double speedSoundFailedStep { set; }
-        string? speedSoundFile { get; }
-        double speedSoundStep { get; }
+        bool SpeedSoundOpened { set; }
+        int SpeedSoundRetries { set; }
+        int SpeedMediaOpenedCount { get; set; }
+        int SpeedMediaFailedCount { get; set; }
+        string? SpeedSoundFailMessage { set; }
+        string? SpeedSoundFailedFile { get; set; }
+        double SpeedSoundFailedStep { set; }
+        string? SpeedSoundFile { get; }
+        double SpeedSoundStep { get; }
 
         // операции окна: строка состояния, диагностика рестарта, часы окна, кнопка пуска,
         // закрытие экранов ракурсов, конец носителя, подготовленный звук

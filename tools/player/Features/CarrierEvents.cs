@@ -30,34 +30,34 @@ namespace DanceLab.Player
 
         internal void MediaOpened()
         {
-            host.mediaOk = true; // носитель открыт: видео или музыка (specs/player/sound.md, раздел 2)
-            host.media.SpeedRatio = host.speedFactor;
+            host.MediaOk = true; // носитель открыт: видео или музыка (specs/player/sound.md, раздел 2)
+            host.Media.SpeedRatio = host.SpeedFactor;
             // видео без звуковой дорожки (specs/player/sound.md, раздел 5): строка состояния
             // называет причину; в игре без имени файла, в отладке с именем
-            if (host.videoOk && !host.media.HasAudio)
+            if (host.VideoOk && !host.Media.HasAudio)
             {
-                host.SetStatus(host.uiMode == UiMode.Game
+                host.SetStatus(host.UiMode == UiMode.Game
                     ? "У видео нет звуковой дорожки."
-                    : "У видео нет звуковой дорожки. " + Path.GetFileName(host.currentVideoFile ?? string.Empty));
+                    : "У видео нет звуковой дорожки. " + Path.GetFileName(host.CurrentVideoFile ?? string.Empty));
             }
 
             // строка диагностики общего выхода (SW8): ветка и запрошенная позиция запоминаются
-            // до ветвления — ветка restore обнуляет pendingRestore (T112w-d)
-            var requestedRestore = host.pendingRestore;
+            // до ветвления — ветка restore обнуляет PendingRestore (T112w-d)
+            var requestedRestore = host.PendingRestore;
             var branch = "open";
-            if (host.pendingRestore.HasValue)
+            if (host.PendingRestore.HasValue)
             {
                 branch = "restore";
                 // переключение ракурса (S13): восстановить позицию; носитель — по шагу автомата на
                 // ступени Play (операция «применить шаг к носителю», C1c-2) или по прежнему состоянию
                 // носителя вне её — не автоплей с нуля
-                host.media.Position = host.pendingRestore.Value;
-                host.pendingRestore = null;
-                host.switchingCamera = false; // часы призраков снова идут по позиции видео (S19)
-                var resume = host.pendingResume;
-                host.pendingResume = false;
+                host.Media.Position = host.PendingRestore.Value;
+                host.PendingRestore = null;
+                host.SwitchingCamera = false; // часы призраков снова идут по позиции видео (S19)
+                var resume = host.PendingResume;
+                host.PendingResume = false;
                 bool haltedAfterSwitch;
-                if (host.stage == Stage.Play)
+                if (host.Stage == Stage.Play)
                 {
                     haltedAfterSwitch = Attempt.ApplyStepToCarrier(); // на ступени Play носитель следует шагу автомата; причина журнала не нужна: паузу ведёт шаг
                 }
@@ -69,11 +69,11 @@ namespace DanceLab.Player
 
                 if (haltedAfterSwitch)
                 {
-                    host.media.Pause();
+                    host.Media.Pause();
                 }
                 else
                 {
-                    host.media.Play();
+                    host.Media.Play();
                 }
             }
             else
@@ -85,31 +85,31 @@ namespace DanceLab.Player
                 // На ступени Play носитель следует шагу автомата (C1c-2): на шаге, где носитель стоит,
                 // он стоит и после открытия. Вне ступени экран показа считает окно и передаёт
                 // команде одним значением (T111f3-lite)
-                var holdAtZero = host.stage == Stage.Play
+                var holdAtZero = host.Stage == Stage.Play
                     ? Attempt.ApplyStepToCarrier()
-                    : Attempt.HoldAtZero(host.stage == Stage.PreGame
+                    : Attempt.HoldAtZero(host.Stage == Stage.PreGame
                         && (host.CurrentScreen == PreGameScreen.PreviewOffer
                             || host.CurrentScreen == PreGameScreen.PreviewDone));
                 if (holdAtZero)
                 {
                     branch = "hold";
-                    host.media.Pause();
-                    host.media.Position = TimeSpan.Zero;
+                    host.Media.Pause();
+                    host.Media.Position = TimeSpan.Zero;
                 }
             }
 
-            if (host.viewCount == 2 && host.media2Ok && host.videoOk)
+            if (host.ViewCount == 2 && host.Media2Ok && host.VideoOk)
             {
                 // второй вид — на время трека (S131): главный носитель мог восстановить
-                // позицию после смены ракурса (pendingRestore выше); состояние пуска и паузы общее
-                host.media2.Position = host.media.Position;
-                if (host.paused)
+                // позицию после смены ракурса (PendingRestore выше); состояние пуска и паузы общее
+                host.Media2.Position = host.Media.Position;
+                if (host.Paused)
                 {
-                    host.media2.Pause();
+                    host.Media2.Pause();
                 }
                 else
                 {
-                    host.media2.Play();
+                    host.Media2.Play();
                 }
             }
 
@@ -117,14 +117,14 @@ namespace DanceLab.Player
                 + " pendingRestore=" + (requestedRestore.HasValue
                     ? requestedRestore.Value.TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture)
                     : "нет")
-                + " pos=" + host.media.Position.TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture));
+                + " pos=" + host.Media.Position.TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture));
             host.UpdatePlayButton();
         }
 
         internal void MediaFailed(string message)
         {
-            host.switchingCamera = false;
-            host.journal?.Note("event", "видео не открылось: " + message); // причина закрытия экранов ракурсов: строка хода называет только факт (B7c)
+            host.SwitchingCamera = false;
+            host.Journal?.Note("event", "видео не открылось: " + message); // причина закрытия экранов ракурсов: строка хода называет только факт (B7c)
             var pauseScreensWereOpen = host.PauseCameraOpen || host.PauseViewsOpen;
             host.ClosePauseCameraScreens(); // отказ носителя: экраны ракурсов не остаются поверх (S103, T109le3)
             if (pauseScreensWereOpen)
@@ -137,46 +137,46 @@ namespace DanceLab.Player
 
         internal void Media2Opened()
         {
-            host.media2Ok = true;
-            host.media2.SpeedRatio = host.speedFactor;
+            host.Media2Ok = true;
+            host.Media2.SpeedRatio = host.SpeedFactor;
             // позиция на время трека (S131): главный носитель мог уже уйти или стоять
             // на восстановленной после смены ракурса позиции
-            host.media2.Position = host.media.Position;
+            host.Media2.Position = host.Media.Position;
             host.RestartDiag("второй-вид-открыт", "clock=" + host.ClockSeconds().ToString("0.000", CultureInfo.InvariantCulture)
-                + " файл=" + Path.GetFileName(host.currentVideoFile2 ?? string.Empty));
-            if (host.paused)
+                + " файл=" + Path.GetFileName(host.CurrentVideoFile2 ?? string.Empty));
+            if (host.Paused)
             {
-                host.media2.Pause();
+                host.Media2.Pause();
             }
             else
             {
-                host.media2.Play();
+                host.Media2.Play();
             }
         }
 
         internal void Media2Failed(string message)
         {
-            host.media2Ok = false;
+            host.Media2Ok = false;
             host.SetStatus("Видео второго ракурса не открылось: " + message);
             // S133: без нужной камеры второй вид показывает призрак эталона под углом второй камеры;
             // слои игроков показывает правило окна, видны только в парной игре (S6, S7, T109ze-a5)
-            host.media2.Visibility = Visibility.Collapsed;
-            host.secondGhost.Visibility = Visibility.Visible;
+            host.Media2.Visibility = Visibility.Collapsed;
+            host.SecondGhost.Visibility = Visibility.Visible;
             host.ShowSecondSceneLayers(); // слои игроков показываются только вдвоём (S6, S7, T109ze-a5)
         }
 
         internal void MediaEnded()
         {
-            host.mediaEndedCount++; // счётчик для регрессии музыки (T98c)
-            if (!host.videoOk)
+            host.MediaEndedCount++; // счётчик для регрессии музыки (T98c)
+            if (!host.VideoOk)
             {
                 // конец файла музыки попытку не завершает (S4, T98c, specs/player/sound.md,
                 // раздел 3): часы трека идут дальше резервными часами от точки конца файла с текущей
                 // скоростью; итог показывает только конец движения (тик окна)
-                host.musicEndSeconds = host.media.Position.TotalSeconds;
-                host.musicTailClock.Restart();
-                host.musicTailClock.SetRate(host.speedFactor);
-                host.musicEnded = true;
+                host.MusicEndSeconds = host.Media.Position.TotalSeconds;
+                host.MusicTailClock.Restart();
+                host.MusicTailClock.SetRate(host.SpeedFactor);
+                host.MusicEnded = true;
                 return;
             }
 
@@ -188,34 +188,34 @@ namespace DanceLab.Player
         // снимает подготовленный звук тем же методом ApplySpeedSound — носитель снова звучит
         internal void SpeedMediaOpened()
         {
-            host.speedSoundOpened = true;
-            host.speedSoundRetries = 0;
-            host.speedMediaOpenedCount++;
-            host.speedSoundFailMessage = null;
-            var openedPath = host.speedMedia.Source?.LocalPath ?? host.speedMedia.Source?.ToString();
-            if (host.speedSoundFailedFile != null && openedPath != null && host.speedSoundFailedFile == openedPath)
+            host.SpeedSoundOpened = true;
+            host.SpeedSoundRetries = 0;
+            host.SpeedMediaOpenedCount++;
+            host.SpeedSoundFailMessage = null;
+            var openedPath = host.SpeedMedia.Source?.LocalPath ?? host.SpeedMedia.Source?.ToString();
+            if (host.SpeedSoundFailedFile != null && openedPath != null && host.SpeedSoundFailedFile == openedPath)
             {
-                host.speedSoundFailedFile = null; // открылось после отметки неудачи: цель реабилитирована
+                host.SpeedSoundFailedFile = null; // открылось после отметки неудачи: цель реабилитирована
             }
 
-            if (host.speedSoundFile != null)
+            if (host.SpeedSoundFile != null)
             {
-                var expectedOpen = host.ClockSeconds() / host.speedSoundStep;
-                host.speedMedia.Position = TimeSpan.FromSeconds(Math.Max(0.0, expectedOpen));
+                var expectedOpen = host.ClockSeconds() / host.SpeedSoundStep;
+                host.SpeedMedia.Position = TimeSpan.FromSeconds(Math.Max(0.0, expectedOpen));
                 host.RestartDiag("второй-открыт", "clock=" + host.ClockSeconds().ToString("0.000", CultureInfo.InvariantCulture)
                     + " ожидаемая=" + expectedOpen.ToString("0.000", CultureInfo.InvariantCulture)
-                    + " speedStep=" + host.speedSoundStep.ToString("0.0", CultureInfo.InvariantCulture));
+                    + " speedStep=" + host.SpeedSoundStep.ToString("0.0", CultureInfo.InvariantCulture));
             }
         }
 
         internal void SpeedMediaFailed(string message)
         {
-            host.speedMediaFailedCount++;
+            host.SpeedMediaFailedCount++;
             // файл вариантов не открылся (S10): цель помечается неудачей, тот же метод
             // ApplySpeedSound снимает подготовленный звук — носитель снова звучит
-            host.speedSoundFailedFile = host.speedSoundFile;
-            host.speedSoundFailedStep = host.speedSoundStep;
-            host.speedSoundFailMessage = message;
+            host.SpeedSoundFailedFile = host.SpeedSoundFile;
+            host.SpeedSoundFailedStep = host.SpeedSoundStep;
+            host.SpeedSoundFailMessage = message;
             host.SetStatus("Файл вариантов не открылся: " + message);
             host.ApplySpeedSound();
         }
