@@ -30,6 +30,10 @@ namespace DanceLab.Player
 
         internal void MediaOpened()
         {
+            // Повторное открытие отличаем от первого до записи флага (T112y-b2): ложь — настоящее
+            // первое открытие загрузки (загрузчик записи и сторож музыки сбрасывают MediaOk перед
+            // назначением источника), истина — переоткрытие уже открытого носителя
+            var reopened = host.MediaOk;
             host.MediaOk = true; // носитель открыт: видео или музыка (specs/player/sound.md, раздел 2)
             host.Media.SpeedRatio = host.SpeedFactor;
             // видео без звуковой дорожки (specs/player/sound.md, раздел 5): строка состояния
@@ -75,6 +79,15 @@ namespace DanceLab.Player
                 {
                     host.Media.Play();
                 }
+            }
+            else if (reopened && host.RestartClockGuardUtc == DateTime.MinValue)
+            {
+                // Повторное или устаревшее событие переоткрытия (T112y-b2): слот восстановления
+                // уже израсходован, а защита часов рестарта не ставилась (смена ракурса пишет
+                // MinValue, переоткрытие музыки при «Сначала» — текущее время, RestartMedia).
+                // Состояние носителя не меняется: позиция не откатывается, пауза и ноль
+                // не ставятся на идущем треке
+                branch = "dup";
             }
             else
             {

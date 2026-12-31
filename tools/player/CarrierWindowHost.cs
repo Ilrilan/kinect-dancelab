@@ -29,7 +29,8 @@ namespace DanceLab.Player
         MediaElement ICarrierEventsHost.SpeedMedia => window.speedMedia;
         GhostCanvas ICarrierEventsHost.SecondGhost => window.secondGhost;
         void ICarrierEventsHost.ShowSecondSceneLayers() => window.ShowSecondSceneLayers(); // правило слоёв одно, на окне (S6, S7, T109ze-a5)
-        bool ICarrierEventsHost.MediaOk { set => window.carrierState.MediaOk = value; }
+        bool ICarrierEventsHost.MediaOk { get => window.carrierState.MediaOk; set => window.carrierState.MediaOk = value; }
+        DateTime ICarrierEventsHost.RestartClockGuardUtc => window.restartState.ClockGuardUtc; // T112y-b2: отличает повтор открытия цепочки смены ракурса от переоткрытия «Сначала»
         bool ICarrierEventsHost.Media2Ok { get => window.carrierState.Media2Ok; set => window.carrierState.Media2Ok = value; }
         bool ICarrierEventsHost.VideoOk => window.carrierState.VideoOk;
         double ICarrierEventsHost.SpeedFactor => window.speedFactor;

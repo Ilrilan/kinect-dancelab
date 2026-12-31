@@ -19,7 +19,10 @@ namespace DanceLab.Player
         GhostCanvas SecondGhost { get; } void ShowSecondSceneLayers(); // слои игроков второй сцены (S6, T109ze-b2); видимость слоёв решает окно: только вдвоём (S6, S7, T109ze-a5)
 
         // флаги открытия носителей, скорость, флаги видео и режима экрана, имена файлов носителей
-        bool MediaOk { set; }
+        // чтение MediaOk и защита часов добавлены T112y-b2: обработчик отличает первое открытие
+        // загрузки от повторного (слот пуст, носитель уже открыт, защиты рестарта нет)
+        bool MediaOk { get; set; }
+        DateTime RestartClockGuardUtc { get; }
         bool Media2Ok { get; set; }
         bool VideoOk { get; }
         double SpeedFactor { get; }

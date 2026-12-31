@@ -223,8 +223,16 @@ namespace DanceLab.Player
                 return;
             }
 
-            pendingRestore = mediaOk ? media.Position : TimeSpan.Zero;
-            pendingResume = !paused;
+            // Позицию и намерение «играть или пауза» сохраняет первая смена цепочки (T112y-b2):
+            // пока предыдущая смена не доведена до восстановления (слот занят), повторная смена
+            // меняет источник, но не перезаписывает слот чтением уже переоткрывающегося носителя
+            // (его позиция сброшена); позиция читается только у открытого носителя
+            if (!pendingRestore.HasValue)
+            {
+                pendingRestore = mediaOk ? media.Position : TimeSpan.Zero;
+                pendingResume = !paused;
+            }
+
             switchingCamera = true;
             restartClockGuardUtc = DateTime.MinValue; // смена ракурса после «Сначала» (T106h): её восстановление позиции — не скачок переоткрытия
             currentVideoFile = newPath;

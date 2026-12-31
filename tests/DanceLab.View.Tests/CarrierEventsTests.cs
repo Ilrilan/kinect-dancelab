@@ -36,6 +36,7 @@ namespace DanceLab.View.Tests
         public PreGameScreen CurrentScreenValue = PreGameScreen.Menu;
         public bool PausedValue = false;
         public int ViewCountValue = 1;
+        public DateTime RestartClockGuardUtcValue = DateTime.MinValue; // default состояния окна: защиты нет (T112y-b2)
         public bool PauseCameraOpenValue;
         public bool PauseViewsOpenValue = false;
         public int MediaEndedCountValue;
@@ -88,7 +89,7 @@ namespace DanceLab.View.Tests
         public GhostCanvas SecondGhost => SecondGhostValue;
 
         // флаги и счётчики окна
-        public bool MediaOk { set => MediaOkValue = value; }
+        public bool MediaOk { get => MediaOkValue; set => MediaOkValue = value; } // чтение добавлено T112y-b2
         public bool Media2Ok { get => Media2OkValue; set => Media2OkValue = value; }
         public bool VideoOk => VideoOkValue;
         public double SpeedFactor => SpeedFactorValue;
@@ -102,6 +103,7 @@ namespace DanceLab.View.Tests
         public PreGameScreen CurrentScreen => CurrentScreenValue;
         public bool Paused => PausedValue;
         public int ViewCount => ViewCountValue;
+        public DateTime RestartClockGuardUtc => RestartClockGuardUtcValue; // T112y-b2
         public SessionJournal? Journal => null;
         public bool PauseCameraOpen => PauseCameraOpenValue;
         public bool PauseViewsOpen => PauseViewsOpenValue;
