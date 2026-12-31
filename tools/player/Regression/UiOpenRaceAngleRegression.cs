@@ -145,7 +145,7 @@ namespace DanceLab.Player
             // (ViewsFeature.cs:241), и от содержимого слота не зависит (ревью T112y-b1, блокирует 1)
             var posCalls = window.media.Position.TotalSeconds;
             // факт первого роста: до открытия носителя позиция расти не может (ревью
-            // T112y-b1, блокирует 1; форма Р4, UiOpenRaceOpeningRegression.cs:123-124), предел 5 с
+            // T112y-b1, блокирует 1; форма Р4, UiOpenRaceOpeningRegression.cs:137-138), предел 5 с
             var grew = await MediaPositionWait.Until(window, MediaPositionFactKind.FirstGrowth, 0.0, TimeSpan.FromSeconds(5));
             var posGrew = window.media.Position.TotalSeconds; // позиция после факта роста, её судит откат
             // позиция после восстановления не меньше posBefore минус 0,3 с (T112y-b1-b, форма Р4);
