@@ -93,7 +93,7 @@ namespace DanceLab.Player
             setBand(false, Array.Empty<BandItem>()); // полосы нет: поле содержания растянуто (T110y3a)
             nextUpRowButtons.Clear();
             recommendRowTexts.Clear();
-            PlaceExplanation(); // пояснение над рядом, целиком (ux-profiles 2, T112z-e3-c)
+            PlaceExplanation(); // пояснение над рядом, в пределах места до ряда (ux-profiles 2, T112z-e3-c-b)
             var pageCount = (recommendations.Count + rowsPerPage - 1) / rowsPerPage;
             if (page >= pageCount)
             {
@@ -141,10 +141,11 @@ namespace DanceLab.Player
         /// <summary>Пояснение «Что потренировать» и строка состояния (ux-profiles 2,
         /// T112z-e3-c): пояснение — совет модели с примечанием или, без вариантов,
         /// «Пока нечего посоветовать: станцуйте любой танец» — стоит в поле содержания
-        /// над рядом карточек, целиком, с переносом строк (строка состояния однострочная,
-        /// T112z-e3-a-b); строка состояния показывает подсказку жеста и голоса по общему
-        /// правилу (GestureHints.HintTextFor, шлюз голоса S84). Проверку экрана ведёт
-        /// PreGameChrome (T111f8sl25).</summary>
+        /// над рядом карточек, с переносом строк, в пределах свободного места над рядом
+        /// (строка состояния однострочная, T112z-e3-a-b); длиннее — обрезка с многоточием
+        /// в последней видимой строке (довесок T112z-e3-c-b); строка состояния показывает
+        /// подсказку жеста и голоса по общему правилу (GestureHints.HintTextFor, шлюз
+        /// голоса S84). Проверку экрана ведёт PreGameChrome (T111f8sl25).</summary>
         public void UpdateStatusLine(IReadOnlyList<Recommendation> recommendations, string adviceMain, string? adviceNote)
         {
             if (explanation != null)
@@ -158,9 +159,11 @@ namespace DanceLab.Player
         }
 
         /// <summary>Пояснение в поле содержания над рядом карточек (T112z-e3-c): текст
-        /// с переносом строк, целиком, без многоточия; верх — под шапкой рамки (0,165 H),
-        /// ряд карточек начинается с 0,295 H («Считалка», ContentRows.PlaceCardsRow).
-        /// Ответ модели обновляет текст на месте, без перестройки панели.</summary>
+        /// с переносом строк; верх — под шапкой рамки (0,165 H), ряд карточек начинается
+        /// с 0,295 H («Считалка», ContentRows.PlaceCardsRow) — свободное место между ними
+        /// и есть предел высоты (довесок T112z-e3-c-b): длиннее — многоточие в последней
+        /// видимой строке, ряд карточек не сдвигается и не перекрывается. Ответ модели
+        /// обновляет текст на месте, без перестройки панели.</summary>
         private void PlaceExplanation()
         {
             var height = layoutHeight();
@@ -169,7 +172,8 @@ namespace DanceLab.Player
                 FontSize = 0.026 * height,
                 Foreground = GameStyle.Solid(GameStyle.TextColor),
                 TextWrapping = TextWrapping.Wrap,
-                TextTrimming = TextTrimming.None,
+                TextTrimming = TextTrimming.CharacterEllipsis, // длиннее предела — многоточие в последней видимой строке (T112z-e3-c-b)
+                MaxHeight = 0.295 * height - 0.165 * height, // свободное место до ряда карточек (T112z-e3-c-b)
                 Margin = new Thickness(0.02 * height, 0.165 * height, 0.02 * height, 0),
                 VerticalAlignment = VerticalAlignment.Top,
                 HorizontalAlignment = HorizontalAlignment.Left,

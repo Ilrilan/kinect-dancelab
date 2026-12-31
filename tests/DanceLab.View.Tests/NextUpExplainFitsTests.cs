@@ -30,11 +30,16 @@ namespace DanceLab.View.Tests
             "Затем повтори «Локинг · продвинутая связка 3» и вернись к базовой: повторение через день держит процент точности.";
         private const string Note = "Модель загружается…";
 
-        /// <summary>Экран «Что потренировать» с тремя вариантами и длинным советом:
-        /// путь окна Show → SetRecommendations → SetAdvice (T103d2b).</summary>
-        private static void Feed(PreGameChrome chrome)
+        /// <summary>Совет длиннее тестового, около 400 знаков (довесок T112z-e3-c-b):
+        /// не помещается в свободное место над рядом — обрезка с многоточием.</summary>
+        private const string LongAdvice = "Танцуй «Локинг · базовая связка 3»: последняя попытка была вчера, и связка ещё не закрепилась. " +
+            "Затем повтори «Локинг · продвинутая связка 3» и вернись к базовой: повторение через день держит процент точности. " +
+            "После связки потанцуй полный танец в среднем темпе: он показывает, что из связки уже живёт в танце целиком. " +
+            "Заверши круг повторением первой связки на следующий день, чтобы закрепить её в мышечной памяти тела.";
+
+        /// <summary>Варианты и совет в chrome без показа экрана (T103d2b): общий корм двух путей.</summary>
+        private static void FeedContent(PreGameChrome chrome, string advice)
         {
-            chrome.Show(PreGameScreen.NextUp);
             var catalog = new List<DanceRef>
             {
                 new DanceRef("seq-a", "lock", "Локинг", advanced: false, full: false, "3", 95.0, "Локинг · базовая связка 3"),
@@ -44,26 +49,56 @@ namespace DanceLab.View.Tests
                 new Recommendation("seq-a", RecommendationReason.NextStep, 0.5, 3),
             };
             chrome.SetRecommendations(picks, catalog);
-            chrome.SetAdvice(Advice, Note);
+            chrome.SetAdvice(advice, Note);
+        }
+
+        /// <summary>Экран «Что потренировать» с длинным советом: путь окна
+        /// Show → SetRecommendations → SetAdvice (T103d2b).</summary>
+        private static void Feed(PreGameChrome chrome)
+        {
+            chrome.Show(PreGameScreen.NextUp);
+            FeedContent(chrome, Advice);
+        }
+
+        /// <summary>Экран с длинным советом (довесок T112z-e3-c-b): тот же путь окна.</summary>
+        private static void FeedLong(PreGameChrome chrome)
+        {
+            chrome.Show(PreGameScreen.NextUp);
+            FeedContent(chrome, LongAdvice);
+        }
+
+        /// <summary>Вход с уже сохранённым советом (довесок T112z-e3-c-b): совет и варианты
+        /// заданы до Show, затем Show — путь RebuildNextUp, текст ставит сборка экрана.</summary>
+        private static void FeedBeforeShow(PreGameChrome chrome)
+        {
+            FeedContent(chrome, Advice);
+            chrome.Show(PreGameScreen.NextUp);
         }
 
         /// <summary>«Что потренировать» при ширине окна (T112z-e3-c): пояснение с переносом
         /// строк целиком (высота блока не меньше высоты полного текста), над рядом карточек,
-        /// внутри площади; строка состояния — подсказка жеста и голоса.</summary>
-        private static void ExplainFits(double width)
+        /// внутри площади; строка состояния — подсказка жеста и голоса. Длинный совет
+        /// (довесок T112z-e3-c-b): блок ограничен свободным местом над рядом, текст обрезан
+        /// с многоточием в последней видимой строке, ряд карточек не сдвигается.</summary>
+        private static void ExplainFits(double width, string advice, Action<PreGameChrome> feed, bool trimmed)
         {
             var status = string.Empty;
-            var wrapsAndNotTrimmed = false; // перенос строк есть, многоточия нет
+            var wraps = false; // перенос строк есть
+            var trimming = TextTrimming.None;
+            var maxHeight = 0.0;
             var blockHeight = 0.0;
             var textHeight = 0.0;
+            var cards = 0;
             var blockRect = Rect.Empty;
             var cardRect = Rect.Empty;
             var rootSize = Size.Empty;
-            var layout = BuildScreen(width, Feed, (chrome, root) =>
+            BuildScreen(width, feed, (chrome, root) =>
             {
-                var block = Descendants(root).OfType<TextBlock>().First(b => b.Text == Advice + " · " + Note);
+                var block = Descendants(root).OfType<TextBlock>().First(b => b.Text == advice + " · " + Note);
                 status = chrome.StatusLineText; // внутри STA: свойства WPF
-                wrapsAndNotTrimmed = block.TextWrapping == TextWrapping.Wrap && block.TextTrimming == TextTrimming.None;
+                wraps = block.TextWrapping == TextWrapping.Wrap;
+                trimming = block.TextTrimming;
+                maxHeight = block.MaxHeight;
                 rootSize = new Size(root.ActualWidth, root.ActualHeight);
                 // высота полного текста при той же ширине и шрифте: отдельное измерение
                 var measure = new TextBlock
@@ -81,25 +116,38 @@ namespace DanceLab.View.Tests
                 blockRect = block.TransformToAncestor(root).TransformBounds(new Rect(block.RenderSize));
                 var card = chrome.profilesLibrary.NextUpRowButtons[0];
                 cardRect = card.TransformToAncestor(root).TransformBounds(new Rect(card.RenderSize));
+                cards = chrome.profilesLibrary.NextUpRowButtons.Count;
             });
 
             Assert.NotEmpty(status);
             Assert.Equal(Hint, status);
-            Assert.True(wrapsAndNotTrimmed, "пояснение без переноса строк или с многоточием"); // T112z-e3-c
-            Assert.True(blockHeight >= textHeight - 0.5, "блок ниже полного текста: блок "
-                + blockHeight.ToString("0.0") + ", текст " + textHeight.ToString("0.0"));
+            Assert.True(wraps, "пояснение без переноса строк"); // T112z-e3-c
             Assert.False(blockRect.IsEmpty, "пояснение не размечено");
             Assert.True(blockRect.Left >= -0.5 && blockRect.Right <= rootSize.Width + 0.5,
                 "пояснение шире площади: " + blockRect.ToString() + " при " + rootSize.Width.ToString("0"));
             Assert.True(blockRect.Bottom <= cardRect.Top + 0.5, "пояснение налегает на ряд карточек: блок "
                 + blockRect.ToString() + ", карточка " + cardRect.ToString());
+            if (trimmed) // довесок T112z-e3-c-b: длинный совет обрезан, ряд на месте
+            {
+                Assert.Equal(TextTrimming.CharacterEllipsis, trimming);
+                Assert.True(maxHeight > 0 && blockHeight <= maxHeight + 0.5, "блок выше свободного места над рядом: блок "
+                    + blockHeight.ToString("0.0") + ", предел " + maxHeight.ToString("0.0"));
+                Assert.True(textHeight > blockHeight + 0.5, "текст не обрезан: блок "
+                    + blockHeight.ToString("0.0") + ", полный текст " + textHeight.ToString("0.0"));
+                Assert.Equal(1, cards); // ряд карточек собран, не сдвинулся и не перекрыт
+            }
+            else
+            {
+                Assert.True(blockHeight >= textHeight - 0.5, "блок ниже полного текста: блок "
+                    + blockHeight.ToString("0.0") + ", текст " + textHeight.ToString("0.0"));
+            }
         }
 
         /// <summary>Обычное окно 1320 на 780 (T112z-e3-c).</summary>
         [Fact]
         public void ExplainFits_Window1320()
         {
-            ExplainFits(1320.0);
+            ExplainFits(1320.0, Advice, Feed, trimmed: false);
         }
 
         /// <summary>Узкое окно 1265 на 780 (T112z-e3-c): пояснение переносится строками
@@ -107,7 +155,32 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ExplainFits_Window1265()
         {
-            ExplainFits(1265.0);
+            ExplainFits(1265.0, Advice, Feed, trimmed: false);
+        }
+
+        /// <summary>Вход с уже сохранённым советом (довесок T112z-e3-c-b): совет задан до
+        /// Show, затем Show — пояснение стоит над рядом карточек и видно целиком.</summary>
+        [Fact]
+        public void ExplainFits_AdviceSavedBeforeShow_Window1320()
+        {
+            ExplainFits(1320.0, Advice, FeedBeforeShow, trimmed: false);
+        }
+
+        /// <summary>Длинный совет (около 400 знаков) при обычном окне 1320 на 780
+        /// (довесок T112z-e3-c-b): блок ограничен свободным местом над рядом, текст
+        /// обрезан с многоточием в последней видимой строке, ряд карточек на месте.</summary>
+        [Fact]
+        public void ExplainTrims_LongAdvice_Window1320()
+        {
+            ExplainFits(1320.0, LongAdvice, FeedLong, trimmed: true);
+        }
+
+        /// <summary>Длинный совет (около 400 знаков) при узком окне 1265 на 780
+        /// (довесок T112z-e3-c-b): то же.</summary>
+        [Fact]
+        public void ExplainTrims_LongAdvice_Window1265()
+        {
+            ExplainFits(1265.0, LongAdvice, FeedLong, trimmed: true);
         }
     }
 }

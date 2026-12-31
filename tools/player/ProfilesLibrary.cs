@@ -96,7 +96,7 @@ namespace DanceLab.Player
         /// раздел 6, T103d2b) и каталог танцев для названий строк.</summary>
         internal IReadOnlyList<Recommendation> recommendations = Array.Empty<Recommendation>();
         internal readonly List<DanceRef> recommendCatalog = new List<DanceRef>();
-        /// <summary>Пояснение под вариантами (history, разделы 5-6, T103d2b): шаблонная фраза или
+        /// <summary>Пояснение над рядом карточек (history, разделы 5-6, T103d2b): шаблонная фраза или
         /// текст модели и строка-примечание («Модель загружается…»); держится между сборками экрана,
         /// чтобы ответ модели пережил перестройку; читает строка состояния «Что потренировать».</summary>
         private string adviceMain = string.Empty;
@@ -207,7 +207,7 @@ namespace DanceLab.Player
                 rebuildNextUp();
             }
         }
-        /// <summary>Пояснение под вариантами (history, разделы 5-6, T103d2b): main — шаблонная
+        /// <summary>Пояснение над рядом карточек (history, разделы 5-6, T103d2b): main — шаблонная
         /// фраза или текст модели, note — строка под ним («Модель загружается…», «Модель не
         /// установлена…») или null. Текст обновляется на месте: ответ модели приходит позже сборки
         /// раздела и заменяет шаблонную фразу без перестройки панели.</summary>

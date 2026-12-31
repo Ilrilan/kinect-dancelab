@@ -79,6 +79,36 @@ namespace DanceLab.View.Tests
             AssertPlates(layout, "История: 22 попытки, страница 1");
         }
 
+        /// <summary>Смена истории на открытом экране «История» (довесок T112z-e3-c-b):
+        /// экран показан с короткой историей (одна страница), затем окно присылает
+        /// демо-историю — SetHistory перестраивает экран (RebuildHistory): заголовок
+        /// «История: попыток N» пересчитан и индикатор листания появился.</summary>
+        [Fact]
+        public void SetHistory_OnOpenScreen_UpdatesHeadingAndIndicator()
+        {
+            string headerBefore = string.Empty, headerAfter = string.Empty;
+            var indicatorBefore = true;
+            var indicatorAfter = false;
+            BuildScreen(chrome =>
+            {
+                DemoProfilesInto(chrome);
+                chrome.SetHistory(ShortHistory());
+                chrome.Show(PreGameScreen.History);
+            }, (chrome, _) =>
+            {
+                headerBefore = chrome.HeaderText; // внутри STA: свойства WPF
+                indicatorBefore = chrome.PageIndicatorVisible;
+                chrome.SetHistory(DemoHistory.Build()); // 22 попытки — пять страниц (S68)
+                headerAfter = chrome.HeaderText;
+                indicatorAfter = chrome.PageIndicatorVisible;
+            });
+
+            Assert.Equal("История: попыток 3", headerBefore);
+            Assert.False(indicatorBefore, "одна страница — индикатора нет");
+            Assert.Equal("История: попыток 22", headerAfter);
+            Assert.True(indicatorAfter, "индикатор листания показан после смены истории");
+        }
+
         /// <summary>«История», третья страница (22 попытки — пять страниц по пять): пять
         /// карточек, обе стрелки индикатора (листание у края, T110y3a); индикатор строки
         /// состояния сменился на «3 из 5» (T112z-e3-c).</summary>
