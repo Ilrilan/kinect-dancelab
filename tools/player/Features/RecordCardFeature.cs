@@ -1,14 +1,16 @@
 // RecordCardFeature.cs — фича «карточка записи и каталог» (T111f5b, specs/player/architecture.md,
 // раздел «Фичи», шаблон выноса): методы и поля области переехали из MainWindow.Card.cs и MainWindow.cs
 // слово в слово, поведение не меняется (принцип 11). Зависимости — две узкие поверхности
-// (IRecordCardView — PreGameChrome, IRecordCardGameView — GameChrome) и поверхность окна
-// IRecordCardHost на время переноса; устройства и ядро фича получает напрямую.
+// (IRecordCardView — PreGameChrome, IRecordCardGameView — GameChrome) и поверхности окна
+// IRecordCardFeatureHost, IRecordCardLoaderHost, IRecordCardSpeedHost, IRecordCardStartHost
+// (объединение IRecordCardHost, T112a4-b, без приведений T112a4-b2); устройства и ядро
+// фича получает напрямую.
 // T111f8sl3 (правило размеров файлов): изолированные части вынесены в свои типы —
 // RecordCardTakes (ряд исполнений), RecordCardStart (старт попытки и предложение показа),
 // RecordCardLoader (чтение записи), RecordCardTitles (заголовок трека); здесь прежние имена
 // и сигнатуры — обёртки над сущностями, поведение не меняется.
 // T111f8sl23 (правило размеров файлов): интерфейсы фичи переехали в свои файлы
-// (IRecordCardView, IRecordCardGameView, IRecordCardActions, IRecordCardHost,
+// (IRecordCardView, IRecordCardGameView, IRecordCardActions, IRecordCardFeatureHost,
 // IRecordCardClock, IRecordCardDuoRun), смену скорости ведёт RecordCardSpeed, запись для
 // заголовка трека — RecordCardTitleLookup; здесь прежние имена и сигнатуры — обёртки.
 using System;
@@ -44,7 +46,7 @@ namespace DanceLab.Player
 
     /// <summary>Фича карточки записи и каталога: стили, записи, скорость (specs/player/pre-game.md,
     /// S65–S66; specs/player/catalog.md). Владеет состоянием области; окно и вид общаются
-    /// с ней через поверхности IRecordCardHost и IRecordCardView / IRecordCardGameView.</summary>
+    /// с ней через поверхности IRecordCardFeatureHost и IRecordCardView / IRecordCardGameView.</summary>
     internal sealed class RecordCardFeature : IRecordCardActions
     {
         private readonly IRecordCardFeatureHost host;
@@ -74,7 +76,8 @@ namespace DanceLab.Player
         /// <summary>Конструктор только запоминает переданное (шаблон выноса фичи).</summary>
         public RecordCardFeature(IRecordCardFeatureHost host, IRecordCardView preGame, IRecordCardGameView game,
             Func<IAttemptActions> attempt, Func<IMediaActions> media, Func<IHistoryActions> history,
-            Func<IViewsActions> views, Func<ILoginActions> login)
+            Func<IViewsActions> views, Func<ILoginActions> login,
+            IRecordCardLoaderHost loaderHost, IRecordCardSpeedHost speedHost, IRecordCardStartHost startHost)
         {
             this.host = host;
             this.preGame = preGame;
@@ -85,9 +88,9 @@ namespace DanceLab.Player
             this.viewsFactory = views;
             this.loginFactory = login;
             takes = new RecordCardTakes(() => host.Catalog);
-            loader = new RecordCardLoader((IRecordCardLoaderHost)host, game, attempt, media, views, TitleEntry);
-            start = new RecordCardStart((IRecordCardStartHost)host, preGame, attempt, history, login, LoadRecord);
-            speed = new RecordCardSpeed((IRecordCardSpeedHost)host, preGame, game, attempt, media);
+            loader = new RecordCardLoader(loaderHost, game, attempt, media, views, TitleEntry);
+            start = new RecordCardStart(startHost, preGame, attempt, history, login, LoadRecord);
+            speed = new RecordCardSpeed(speedHost, preGame, game, attempt, media);
             titleLookup = new RecordCardTitleLookup(() => host.Catalog, host.RepoRoot);
         }
 

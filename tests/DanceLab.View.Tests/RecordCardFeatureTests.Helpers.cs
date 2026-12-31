@@ -173,7 +173,7 @@ namespace DanceLab.View.Tests
                 var media = new StubMedia();
                 var views = new StubViews();
                 var login = new StubLogin();
-                var feature = new RecordCardFeature(host, view, game, () => attempt, () => media, () => history, () => views, () => login);
+                var feature = new RecordCardFeature(host, view, game, () => attempt, () => media, () => history, () => views, () => login, host, host, host);
                 result = action(feature, view, game, host, attempt, media, history, views, login);
             });
             return result;

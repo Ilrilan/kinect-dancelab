@@ -110,10 +110,7 @@ namespace DanceLab.View.Tests
         /// (T112a4-b: поверхность IRecordCardSpeedHost).</summary>
         private sealed class StubHost : IRecordCardSpeedHost
         {
-            public readonly TextBlock StatusBlock = new TextBlock();
             public readonly TextBlock SpeedValueBlock = new TextBlock { Text = "x1.0" };
-            public List<RecordEntry> CatalogValue = new List<RecordEntry>();
-            public string CardSeqValue = "";
             public double SpeedFactorValue = 1.0;
             public int ViewCountValue = 1;
             public bool MusicEndedValue;

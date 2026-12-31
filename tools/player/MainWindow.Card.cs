@@ -26,7 +26,7 @@ namespace DanceLab.Player
         /// Поверхность хода танца — отложенно (правило 9, T111f3-lite): resolving в момент вызова,
         /// ленивые свойства окна не зацикливаются.</summary>
         private RecordCardFeature recordCard => _recordCard ??= new RecordCardFeature(this, preGame, game, () => attemptFeature,
-            () => mediaFeature, () => historyFeature, () => viewsFeature, () => login);
+            () => mediaFeature, () => historyFeature, () => viewsFeature, () => login, this, this, this);
 
         // --- пересылки (шаблон выноса, шаг 5): зовут другие области окна и проверки ---
         internal void SetStatus(string text) => recordCard.SetStatus(text);
