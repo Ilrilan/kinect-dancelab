@@ -15,8 +15,12 @@ namespace DanceLab.Player
     {
         /// <summary>Трекеры сброшены: удержание начинается заново, индикатор ведёт продукт по тикам (S101) — stop-pose.</summary>
         Restart,
-        /// <summary>Трекеры сброшены и индикатор скрыт явно: тик выдержки не поставит его к снимку (S107) — game-duo-lost.</summary>
-        Hidden,
+        /// <summary>Тик стоп-позы заморожен до снимка (T112z-e2-e): трекеры сброшены, индикатор скрыт
+        /// входом SetStopPoseHold(false, 0), и подъём запрещён — остаток отсчёта больше нуля при
+        /// остановленных тиках отсчёта делает running = false (AttemptStopPoseOps.cs:101), тик выходит
+        /// рано (:104-107) и SetStopPoseHold не зовёт. Цифру это не возвращает: на идущем треке цифру
+        /// прячет сам HUD (AttemptHudOps.cs:111-116, T112z-e5) — game-duo-lost.</summary>
+        Frozen,
         /// <summary>Выдержка стоит: вне идущего трека тики позы не активны, трекеры сбросил StartAttempt (S101) — countdown.</summary>
         Idle,
     }
@@ -44,7 +48,8 @@ namespace DanceLab.Player
         /// <summary>Шаг носителя: его пишет StagePlay, признаки хода выводятся из шага (C1c-1).</summary>
         internal string PlayStep { get; }
 
-        /// <summary>Носитель идёт (false — стоит): согласовано с PlaySteps.CarrierHalted(PlayStep) (C1c-2); подводит WaitCarrierRunningForShot.</summary>
+        /// <summary>Носитель идёт (false — стоит): согласовано с PlaySteps.CarrierHalted(PlayStep) (C1c-2);
+        /// по нему ждёт носитель WaitCarrierRunningForShot (T112z-e2-e, замечание «а» первого контура).</summary>
         internal bool CarrierRunning { get; }
 
         /// <summary>Меню паузы открыто (S103): согласовано с шагом-слоем меню (C1c-1).</summary>
@@ -61,16 +66,28 @@ namespace DanceLab.Player
 
         /// <summary>План по имени --game-state (T112z-e2-d); null — состоянию план не задан.
         /// stop-pose (S107): носитель идёт, меню закрыто, цифры нет, выдержка заново —
-        /// одинаково во всех восьми сочетаниях (факт пересъёмки 243: индикатор позы с числом 2
-        /// на идущем носителе, меню закрыто). countdown (S57): носитель стоит, цифра 3, тики
+        /// одинаково во всех восьми сочетаниях. countdown (S57): носитель стоит, цифра 3, тики
         /// остановлены — остаток задан явно и не зависит от скорости машины. game-duo-lost
-        /// (duel S8): носитель идёт, цифр и выдержки нет; подсказки зон «игрока не видно»
-        /// ведёт рендерер зон (Features/DuoZoneRenderer.cs:157) — вне плана.</summary>
+        /// (duel S8): носитель идёт, цифр и выдержек нет, тик позы заморожен (Frozen).
+        /// Причина прежнего расхождения p2-v1-video (T112z-e2-e): тела игроков без сенсора —
+        /// демонстрационные, кадр левого тела это эталон Track.Sample(t) на текущем моменте
+        /// носителя (Features/DuoAttemptRunner.cs:227); каждый тик идущего носителя кормит им
+        /// трекер позы (AttemptStopPoseOps.cs:91-94, StopPoseWatcher.cs:142), и если кадр эталона
+        /// в 600 мс до снимка (GameScreenShots.cs:49) удовлетворяет условию позы, Holding встаёт
+        /// с первого же кадра при HeldSec = 0 (Canonical/StopPoseTracker.cs:90-95) — индикатор
+        /// с числом ceil(HoldSec − 0) = 3 (StopPoseHoldView.cs:81-89, HoldSec 2.5 с,
+        /// Settings/TuningSettings.cs:18). У остальных сочетаний кадр эталона в окне снимка
+        /// другой — у novideo другая запись (.pm/matrix_shots.sh:19-20), у v2 носитель стартует
+        /// позже из-за загрузки второй камеры (--camera2, .pm/matrix_shots.sh:81); числовая
+        /// сверка по записям не велась (data не читается), решает пересъёмка. Заморозка тика
+        /// остатком отсчёта делает скрытие защёлкнутым: SetStopPoseHold из тика не вернётся.
+        /// Подсказки зон «игрока не видно» ведёт рендерер зон (Features/DuoZoneRenderer.cs:157)
+        /// — вне плана.</summary>
         internal static ShotGameStatePlan? Plan(string gameState) => gameState switch
         {
             "stop-pose" => new ShotGameStatePlan(gameState, PlaySteps.Playing, carrierRunning: true, pauseMenuOpen: false, countdownTicks: false, countdownDigit: null, stopPoseHold: ShotStopPoseHold.Restart),
             "countdown" => new ShotGameStatePlan(gameState, PlaySteps.Countdown, carrierRunning: false, pauseMenuOpen: false, countdownTicks: false, countdownDigit: 3, stopPoseHold: ShotStopPoseHold.Idle),
-            "game-duo-lost" => new ShotGameStatePlan(gameState, PlaySteps.Playing, carrierRunning: true, pauseMenuOpen: false, countdownTicks: false, countdownDigit: null, stopPoseHold: ShotStopPoseHold.Hidden),
+            "game-duo-lost" => new ShotGameStatePlan(gameState, PlaySteps.Playing, carrierRunning: true, pauseMenuOpen: false, countdownTicks: false, countdownDigit: null, stopPoseHold: ShotStopPoseHold.Frozen),
             _ => null,
         };
     }

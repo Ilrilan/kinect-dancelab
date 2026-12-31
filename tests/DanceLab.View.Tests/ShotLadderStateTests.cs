@@ -122,11 +122,14 @@ namespace DanceLab.View.Tests
             Assert.Equal(ShotStopPoseHold.Idle, plan.StopPoseHold); // выдержка стоит (S101)
         }
 
-        // План состояния game-duo-lost (T112z-e2-d): буквально — шаг Playing, носитель идёт,
-        // меню закрыто, тиков и цифры нет, индикатор выдержки скрыт; через предикаты —
-        // Playing не «стоящий» шаг, не слой меню, не «Приготовиться».
+        // План состояния game-duo-lost (T112z-e2-d; T112z-e2-e — тик заморожен): буквально —
+        // шаг Playing, носитель идёт, меню закрыто, тиков и цифры нет, тик позы заморожен;
+        // через предикаты — Playing не «стоящий» шаг, не слой меню, не «Приготовиться».
+        // Заморозка (Frozen) опирается на стоящие тики отсчёта: остаток 1 при остановленном
+        // таймере не тикает вниз и делает running = false (AttemptStopPoseOps.cs:101) —
+        // обе части плана проверены рядом.
         [Fact]
-        public void Plan_GameDuoLost_IsPlayingStepRunningCarrierNoDigitHoldHidden()
+        public void Plan_GameDuoLost_IsPlayingStepRunningCarrierNoDigitHoldFrozen()
         {
             var plan = ShotGameStatePlan.Plan("game-duo-lost");
             Assert.NotNull(plan);
@@ -137,9 +140,9 @@ namespace DanceLab.View.Tests
             Assert.False(PlaySteps.IsPrepare(plan.PlayStep)); // предикат: «Приготовиться» нет
             Assert.True(plan.CarrierRunning);
             Assert.False(plan.PauseMenuOpen);
-            Assert.False(plan.CountdownTicks);
+            Assert.False(plan.CountdownTicks); // тики отсчёта стоят: остаток заморозки не тикает вниз
             Assert.Null(plan.CountdownDigit);
-            Assert.Equal(ShotStopPoseHold.Hidden, plan.StopPoseHold); // индикатор скрыт явно
+            Assert.Equal(ShotStopPoseHold.Frozen, plan.StopPoseHold); // тик позы заморожен остатком отсчёта
         }
 
         // Согласованность планов с шагом (T112z-e2-d): «идёт или стоит» и слой меню в плане
