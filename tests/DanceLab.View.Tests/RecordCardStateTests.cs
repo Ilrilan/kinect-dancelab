@@ -146,7 +146,8 @@ namespace DanceLab.View.Tests
 
         /// <summary>(6c) Основной ракурс назван в строке состояния карточки (ux-scene,
         /// замечание 8, T112z-e3-b): вместо прежней строки экрана «Положений: 9 · основной:
-        /// Ракурс c01» строка карточки содержит «Ракурс c01» (ревью T112z-e3-b, п. 3).</summary>
+        /// Ракурс c01» строка карточки сверяется с полной строкой буквально — прежняя
+        /// проверка Contains пропустила бы старый вид (ревью T112z-e3-b, п. 3; T112z-e3-b-c).</summary>
         [Fact]
         public void StatusLine_NamesMainCamera()
         {
@@ -157,8 +158,7 @@ namespace DanceLab.View.Tests
                 state.SetViewsState(1, "c09"); // один ракурс: ряда второго вида нет
                 state.SetRecord(Entry("gLO_sBM_cAll_d14", "14"));
                 state.SetViewCamera("c01", 9, gameForm: false); // подпись актёра: «Ракурс c01»
-                Assert.True(state.RecordStatusText.Contains("Ракурс c01"),
-                    "строка состояния не называет основной ракурс: " + state.RecordStatusText);
+                Assert.Equal("Лок · Связка 14 · Сложность — · Ракурс c01", state.RecordStatusText);
             });
         }
 

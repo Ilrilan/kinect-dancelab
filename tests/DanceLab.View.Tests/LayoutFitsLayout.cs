@@ -109,7 +109,7 @@ namespace DanceLab.View.Tests
         /// <summary>Прямоугольник значения-образца («65″») — правый край колонки значений.</summary>
         public Rect SceneParamsValueSample;
 
-        /// <summary>Шрифт значения-образца таблицы параметров (0,023 H); текста нет — −1.</summary>
+        /// <summary>Шрифт значения-образца таблицы параметров (0,023-0,028 H); текста нет — −1.</summary>
         public double SceneParamsValueFontSize;
 
         /// <summary>Базовый шрифт таблицы параметров из константы окна (0,028 H,

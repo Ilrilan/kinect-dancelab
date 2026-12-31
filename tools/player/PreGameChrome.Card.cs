@@ -52,8 +52,6 @@ namespace DanceLab.Player
         public Button? TakeNextButton => takeNextButton;
         /// <summary>Доступные положения ракурса из последнего SetCameraPositions (S146, T109lc).</summary>
         public IReadOnlyList<int> CameraPositions => cameraPositions;
-        /// <summary>Число кнопок положений на экране «Ракурс» (S146, T109lc): с видео — положения
-        /// с файлом, без видео — все девять.</summary>
         /// <summary>Число доступных положений «Ракурса» (S146, T110y2): все положения списка,
         /// не только страницы — регрессия и проверки считают весь список.</summary>
         public int CameraButtonCount => cameraPositions.Count;
