@@ -473,7 +473,7 @@ flowchart TB
 | `LoginFeature` | вход: выбор профиля, ритуал «три счёта», вход вдвоём, возврат в начало | 954 | `LoginActions` (4) | `LoginView` (18) | `LoginHost` (88: наследует 78, собственных 10) | `ILoginRitualCount` (1), `ILoginFlowNode` (21) | `ProfilesFeature`, `SceneCheckFeature` | `MainWindow.Login` |
 | `MediaFeature` | носители: видео, музыка, звук скорости; режим показа записи | 146 | `MediaActions` (9) | `MediaView` (4) | `MediaHost` (39) | нет | `AttemptFeature`, `HistoryFeature`, `RecordCardFeature`, `LoginFeature` | `MainWindow.Media` |
 | `ProfilesFeature` | профили: список, выбор, создание, удаление, применение мерок | 376 | `ProfilesActions` (3) | `ProfilesView` (4) | `ProfilesHost` (1) | `IProfilesFlowNode` (14) | `AttemptFeature`, `HistoryFeature`, `RecordCardFeature`, `TutorialFeature`, `LoginFeature` | `MainWindow.Profiles` |
-| `RecordCardFeature` | карточка записи и каталог: загрузка записи, старт из карточки, предложение показа, выход в библиотеку | 735 | `RecordCardActions` (3) | `RecordCardGameView` (5), `RecordCardView` (4) | `RecordCardFeatureHost` (14), `RecordCardLoaderHost` (28), `RecordCardSpeedHost` (11), `RecordCardStartHost` (13) | `IRecordCardClock` (2), `IRecordCardDuoRun` (5) | `AttemptFeature`, `HistoryFeature`, `MediaFeature`, `ViewsFeature`, `LoginFeature` | `MainWindow.Card` |
+| `RecordCardFeature` | карточка записи и каталог: загрузка записи, старт из карточки, предложение показа, выход в библиотеку | 735 | `RecordCardActions` (3) | `RecordCardGameView` (5), `RecordCardView` (4) | `RecordCardFeatureHost` (14), `RecordCardLoaderHost` (30), `RecordCardSpeedHost` (11), `RecordCardStartHost` (13) | `IRecordCardClock` (2), `IRecordCardDuoRun` (5) | `AttemptFeature`, `HistoryFeature`, `MediaFeature`, `ViewsFeature`, `LoginFeature` | `MainWindow.Card` |
 | `SceneCheckFeature` | быстрая проверка сцены тремя точками | 344 | `SceneCheckActions` (5) | `SceneCheckView` (13) | `SceneCheckHost` (12) | нет | нет | `MainWindow.SceneCheck` |
 | `SceneFeature` | сцена в окне: параметры сцены, живая 3D сцена, образцы пола | 385 | `SceneActions` (4) | `SceneView` (4) | `SceneHost` (5) | `ISceneFlowNode` (31) | нет | `MainWindow.Scene3d` |
 | `SceneSetupFeature` | полная настройка сцены по шагам и местам | 1041 | `SceneSetupActions` (2) | `SceneSetupView` (16) | `SceneSetupSolverHost` (19), `SceneSetupDriverHost` (9), `SceneSetupHost` (35) | нет | `SceneCheckFeature` | `MainWindow.SceneSetup` |
@@ -523,7 +523,7 @@ flowchart TB
 
 - Фича не держит окно или вид напрямую: она держит `I<Имя>Host` и `I<Имя>View`. Поэтому фича проверяется без окна: в тестах вместо поверхностей стоят заглушки.
 - Чужую фичу зовут только через её `I<Имя>Actions` и получают отложенно (например `Func<IRecordCardActions>`), потому что фичи создаются при первом обращении.
-- Поверхности окна по спеке временные: они сужаются с каждым шагом. Самые широкие сегодня: `ILoginHost` (88: пять поверхностей входа 78 и 10 собственных), `IRecordCardHost` (66: объединение четырёх поверхностей карточки, собственных членов нет), `ICarrierEventsHost` (43), `IMediaHost` (39), `IViewsHost` (37), `ISceneSetupHost` (37).
+- Поверхности окна по спеке временные: они сужаются с каждым шагом. Самые широкие сегодня: `ILoginHost` (88: пять поверхностей входа 78 и 10 собственных), `IRecordCardHost` (68: объединение четырёх поверхностей карточки, собственных членов нет), `ICarrierEventsHost` (44), `IMediaHost` (39), `IViewsHost` (37), `ISceneSetupHost` (37).
 
 Ниже полная таблица интерфейсов: имя, род, число членов, кто реализует, кто потребляет, сколько заглушек в тестах.
 
@@ -559,7 +559,7 @@ flowchart TB
 | `IAttemptStopPoseHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 15 | `AttemptOpsHost` | `AttemptStopPoseOps` | 1 |
 | `IAttemptView` | поверхность показа: фича показывает, реализует вид | 44 | `GameChrome` в `GameChrome.Attempt.cs` | `Attempt/AttemptPlayback`, `Attempt/AttemptRestart`, `Attempt/HudTexts`, `Attempt/PrepareCountdown`, `AttemptFeature`, `AttemptFlowCommands`, `AttemptHudOps`, `AttemptLiveRun` и ещё 7 | 1 |
 | `ICaptureGestureTrackerHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 2 | `MainWindow` в `MainWindow.Solver.cs` | `CaptureGestureTracker` | 1 |
-| `ICarrierEventsHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 43 | `CarrierWindowHost` | `CarrierEvents` | 1 |
+| `ICarrierEventsHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 44 | `CarrierWindowHost` | `CarrierEvents` | 1 |
 | `IDuoAnswersActions` | поверхность действий: чужие фичи зовут эту фичу | 6 | `LoginFeature` | `LoginDuoAnswers` | 2 |
 | `IDuoAttemptHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 11 | `MainWindow` в `MainWindow.Duo.cs` | `DuoAttemptRunner` | 1 |
 | `IDuoEntryHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 15 | `MainWindow` в `MainWindow.Duo.cs` | `DuoEntryOps` | 1 |
@@ -593,8 +593,8 @@ flowchart TB
 | `IRecordCardDuoRun` | адаптер игрока пары | 5 | `MainWindow.DuoRunForward` | `HistoryFeature`, `IHistoryHost`, `IRecordCardHost`, `RecordCardStart`, `MainWindow.Advisor` | 2 |
 | `IRecordCardFeatureHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 14 | `MainWindow` в `MainWindow.Card.cs` | `RecordCardFeature` | 2 |
 | `IRecordCardGameView` | поверхность показа: фича показывает, реализует вид | 5 | `GameChrome` в `GameChrome.RecordCard.cs` | `RecordCardFeature`, `RecordCardLoader`, `RecordCardSpeed` | 3 |
-| `IRecordCardHost` | поверхность окна: объединение четырёх поверхностей карточки; собственных членов нет | 66 (14, 28, 11, 13) | `MainWindow` в `MainWindow.Card.cs` | нет | 2 |
-| `IRecordCardLoaderHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 28 | `MainWindow` в `MainWindow.Card.cs` | `RecordCardHostBridge`, `RecordCardLoader` | 2 |
+| `IRecordCardHost` | поверхность окна: объединение четырёх поверхностей карточки; собственных членов нет | 68 (14, 30, 11, 13) | `MainWindow` в `MainWindow.Card.cs` | нет | 2 |
+| `IRecordCardLoaderHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 30 | `MainWindow` в `MainWindow.Card.cs` | `RecordCardHostBridge`, `RecordCardLoader` | 2 |
 | `IRecordCardSpeedHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 11 | `MainWindow` в `MainWindow.Card.cs` | `RecordCardSpeed` | 3 |
 | `IRecordCardStartHost` | поверхность окна: фича читает общее состояние окна (временная, сужается) | 13 | `MainWindow` в `MainWindow.Card.cs` | `RecordCardStart` | 2 |
 | `IRecordCardView` | поверхность показа: фича показывает, реализует вид | 4 | `PreGameChrome` в `PreGameChrome.Card.cs` | `RecordCardFeature`, `RecordCardSpeed`, `RecordCardStart` | 3 |
@@ -637,7 +637,7 @@ flowchart TB
 | `ILoginHost` | 88 (пять поверхностей 78 и 10 собственных) | `MainWindow` в `MainWindow.Login.cs` | `LoginFeature` |
 | `IAttemptView` | 44 | `GameChrome` в `GameChrome.Attempt.cs` | `Attempt/AttemptPlayback`, `Attempt/AttemptRestart`, `Attempt/HudTexts`, `Attempt/PrepareCountdown`, `AttemptFeature`, `AttemptFlowCommands`, `AttemptHudOps`, `AttemptLiveRun` и ещё 7 |
 | `IRestartOwner` | 43 | `AttemptOwnerHost` | `Attempt/AttemptRestart`, `Attempt/RestartMedia` |
-| `ICarrierEventsHost` | 43 | `CarrierWindowHost` | `CarrierEvents` |
+| `ICarrierEventsHost` | 44 | `CarrierWindowHost` | `CarrierEvents` |
 | `IMediaHost` | 39 | `MainWindow` в `MainWindow.Media.cs` | `MediaFeature`, `MediaFiles`, `PreviewFlow`, `SpeedSoundController` |
 | `IViewsHost` | 37 | `MainWindow` в `MainWindow.Views.cs` | `AngleRing`, `CardViewController`, `SecondViewController`, `ViewsFeature` |
 | `ISceneSetupHost` | 37 | `MainWindow` в `MainWindow.SceneSetup.cs` | `Scene3dUserFeed`, `SceneSetupFeature`, `SceneSetupFinishExit`, `SceneSetupPlaceStep`, `SceneSetupPointsStep`, `SceneSetupRoundState`, `SceneSetupRoundSteps`, `SceneSetupStartSteps` и ещё 1 |
