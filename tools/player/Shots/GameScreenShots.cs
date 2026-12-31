@@ -172,11 +172,16 @@ namespace DanceLab.Player
         }
 
 
-        /// <summary>Отсчёт попытки на снимке: носитель играет, остаток отсчёта 3.</summary>
+        /// <summary>Отсчёт попытки на снимке (S57; T112z-e2-c): цифра на стоящем носителе.
+        /// Старт попытки останавливает носитель безусловно (C1c-2), поэтому правило
+        /// «цифра отсчёта на идущем треке не рисуется» (Features/AttemptHudOps.cs:111-116,
+        /// T112z-e5) цифру не прячет; тики отсчёта остановлены — остаток задан явно и не
+        /// зависит от скорости машины и момента снимка.</summary>
         private void CountdownForShot()
         {
             window.StartAttempt();
             window.Checks.StagePlay(PlaySteps.Countdown);
+            window.countdownTimer.Stop(); // тики отсчёта остановлены: цифра не уползёт к снимку (T112z-e2-c)
             window.debugPanel.CountdownText.Text = "3";
             window.game.ShowCountdown(3);
         }
@@ -219,13 +224,19 @@ namespace DanceLab.Player
         }
 
 
-        /// <summary>Поза остановки на снимке (S101, T109le): трек идёт, синтетический кадр
-        /// StopPoseDemo.Pose() уже подан при старте окна (удержание идёт с открытия
-        /// носителя) — к моменту снимка до паузы остаётся мало; пауза с меню придёт
-        /// через HoldSec после старта удержания.</summary>
+        /// <summary>Поза остановки на снимке (S107, T109le; T112z-e2-c): выдержка на идущем
+        /// танце — носитель идёт (паузу сняло ожидание WaitCarrierRunningForShot,
+        /// GameScreenShotsCarrier.cs), шаг Playing снимает признак паузы и открытого меню
+        /// (оба выводятся из шага, C1c-1), меню паузы закрыто, индикатор показан. Состояние
+        /// задаётся явно, не гонкой с HoldSec: сброс трекеров начинает удержание заново,
+        /// сработавшая к снимку поза не ставит паузу повторно (S101); закрытое меню снимает
+        /// подавление индикатора (GameChrome.SetStopPoseHold, S107, T112z-e5).</summary>
         private void StopPoseForShot()
         {
-            window.UpdatePlayButton(); // паузу к снимку сняло ожидание WaitCarrierRunningForShot (GameScreenShotsCarrier.cs)
+            window.ResetStopPoseTrackers(); // удержание заново: пауза по позе к снимку не приходит (S101)
+            window.SetPauseMenu(false); // меню паузы закрыто: индикатор не подавлен (S107, T112z-e5)
+            window.Checks.StagePlay(PlaySteps.Playing); // шаг идущего танца: признаки паузы и меню выводятся из шага (C1c-1)
+            window.UpdatePlayButton();
         }
 
 
