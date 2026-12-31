@@ -1,0 +1,26 @@
+// INextUpAdvisorHost — поверхность окна для советника следующей записи: члены окна,
+// которые NextUpAdvisor зовёт (T112a4-c); реализует MainWindow явными реализациями
+// (MainWindow.Advisor.cs).
+
+namespace DanceLab.Player
+{
+    /// <summary>Поверхность окна для советника следующей записи: признак автозапуска
+    /// модели, клиент модели, поток интерфейса и отладка (NextUpAdvisor, T112a4-c);
+    /// реализует MainWindow явными реализациями.</summary>
+    internal interface INextUpAdvisorHost
+    {
+        /// <summary>Модель советов запускается сама только в обычной игре: в состояниях
+        /// снимков и в регрессиях раздел отвечает шаблонной фразой (history, S12, T103d2b).</summary>
+        bool AdvisorAutoEnabled { get; }
+
+        /// <summary>Клиент локальной модели советов: запрос и применение ответа
+        /// (history, раздел 5).</summary>
+        AdvisorClient? Advisor { get; }
+
+        /// <summary>Поток интерфейса окна: отложенные обновления раздела после ответа модели.</summary>
+        System.Windows.Threading.Dispatcher Dispatcher { get; }
+
+        /// <summary>Отладочная строка советчика в журнал окна.</summary>
+        void SayDebug(string line);
+    }
+}

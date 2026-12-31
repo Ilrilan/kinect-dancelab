@@ -2,7 +2,7 @@
 // HistoryFeature (T111f5c, specs/player/architecture.md, шаблон выноса фичи). Тела
 // методов и поля области переехали в Features/HistoryFeature.cs слово в слово. Здесь
 // остались: свойство создания фичи, пересылки для вызывающих из других областей окна и
-// из проверок (Regression/, Shots/), явные реализации поверхности окна IHistoryHost —
+// из проверок (Regression/, Shots/), явные реализации поверхностей окна IHistoryHost и INextUpAdvisorHost —
 // члены окна живут в файлах других областей и остаются приватными, поэтому реализация явная.
 using System.Collections.Generic;
 using System.Windows;
@@ -12,7 +12,7 @@ using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
-    internal sealed partial class MainWindow : Window, IHistoryHost
+    internal sealed partial class MainWindow : Window, IHistoryHost, INextUpAdvisorHost
     {
         /// <summary>Фича истории попыток, рекомендаций и советчика: создаётся при первом
         /// обращении к области (T111f5c); чужие фичи переданы ленивыми свойствами окна, как
@@ -47,14 +47,17 @@ namespace DanceLab.Player
 
         internal HistoryFeature.AdvisorAskOutcome? advisorLast { get => historyFeature.advisorLast; set => historyFeature.advisorLast = value; } // internal: Regression/PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
 
-        // Поверхность окна IHistoryHost: явные реализации ведут к существующим членам окна.
-        bool IHistoryHost.AdvisorAutoEnabled => AdvisorAutoEnabled;
+        // Поверхности окна IHistoryHost и INextUpAdvisorHost: явные реализации ведут
+        // к существующим членам окна.
+        bool INextUpAdvisorHost.AdvisorAutoEnabled => AdvisorAutoEnabled;
 
-        AdvisorClient? IHistoryHost.Advisor => advisor;
+        AdvisorClient? INextUpAdvisorHost.Advisor => advisor;
 
-        System.Windows.Threading.Dispatcher IHistoryHost.Dispatcher => Dispatcher;
+        System.Windows.Threading.Dispatcher INextUpAdvisorHost.Dispatcher => Dispatcher;
 
         void IHistoryHost.SayDebug(string line) => SayDebug(line);
+
+        void INextUpAdvisorHost.SayDebug(string line) => ((IHistoryHost)this).SayDebug(line);
 
         List<RecordEntry> IHistoryHost.Catalog => catalog;
 

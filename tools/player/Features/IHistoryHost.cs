@@ -13,12 +13,6 @@ namespace DanceLab.Player
     /// к T111f7 — пустая. Реализует MainWindow явными реализациями.</summary>
     internal interface IHistoryHost
     {
-        bool AdvisorAutoEnabled { get; }
-
-        AdvisorClient? Advisor { get; }
-
-        System.Windows.Threading.Dispatcher Dispatcher { get; }
-
         void SayDebug(string line);
 
         List<RecordEntry> Catalog { get; }

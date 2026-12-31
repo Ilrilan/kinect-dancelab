@@ -58,9 +58,10 @@ namespace DanceLab.View.Tests
         public bool RecommendVisible => RecommendVisibleValue;
     }
 
-    /// <summary>Записывающая заглушка окна: члены IHistoryHost с их аргументами; общее
-    /// состояние приложения — простые поля, файл истории — во временном каталоге.</summary>
-    internal sealed class StubHistoryHost : IHistoryHost
+    /// <summary>Записывающая заглушка окна: члены IHistoryHost и INextUpAdvisorHost
+    /// с их аргументами; общее состояние приложения — простые поля, файл истории —
+    /// во временном каталоге.</summary>
+    internal sealed class StubHistoryHost : IHistoryHost, INextUpAdvisorHost
     {
         public List<string> Calls { get; } = new List<string>();
 

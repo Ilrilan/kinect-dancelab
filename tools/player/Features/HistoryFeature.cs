@@ -51,7 +51,7 @@ namespace DanceLab.Player
             this.sceneCheck = sceneCheck;
             this.attemptFactory = attempt;
             this.cardFactory = card;
-            advisorFlow = new NextUpAdvisor(host, view, this);
+            advisorFlow = new NextUpAdvisor((INextUpAdvisorHost)host, view, this); // советнику — его поверхность окна (T112a4-c)
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы

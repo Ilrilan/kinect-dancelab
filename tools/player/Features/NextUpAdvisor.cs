@@ -1,6 +1,6 @@
 // NextUpAdvisor — раздел «Что потренировать дальше» и советчик (T111f8sd7): пересчёт
 // вариантов, запуск локальной модели и применение её ответа переехали из HistoryFeature
-// слово в слово. Показ — через IHistoryView, окно — через IHistoryHost; исход запроса
+// слово в слово. Показ — через IHistoryView, окно — через INextUpAdvisorHost; исход запроса
 // и признак запуска пишутся в поля владельца HistoryFeature (advisorLast, advisorEverOpened):
 // их читают проверки регрессии через окно. Историю и список танцев каталога даёт владелец.
 
@@ -17,7 +17,7 @@ namespace DanceLab.Player
     /// состояние вариантов и генераций, запуск модели и применение ответа (T111f8sd7).</summary>
     internal sealed class NextUpAdvisor
     {
-        private readonly IHistoryHost host;
+        private readonly INextUpAdvisorHost host;
 
         private readonly IHistoryView view;
 
@@ -36,7 +36,7 @@ namespace DanceLab.Player
         /// <summary>Шаблонная фраза текущих вариантов: ею раздел отвечает на неудачу модели (S9).</summary>
         private string advisorFallback = string.Empty;
 
-        internal NextUpAdvisor(IHistoryHost host, IHistoryView view, HistoryFeature feature)
+        internal NextUpAdvisor(INextUpAdvisorHost host, IHistoryView view, HistoryFeature feature)
         {
             this.host = host;
             this.view = view;
