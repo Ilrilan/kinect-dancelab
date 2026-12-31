@@ -56,6 +56,8 @@ namespace DanceLab.Player
         protected GhostCanvas zoneGhostLeft => host.ZoneGhostLeft;
         protected GhostCanvas zoneGhostRight => host.ZoneGhostRight;
         protected bool mediaOk { get => host.MediaOk; set => host.MediaOk = value; }
+        protected TimeSpan? pendingRestore { set => host.PendingRestore = value; } // загрузчик слот только очищает (T112y-b2-b)
+        protected bool pendingResume { set => host.PendingResume = value; }
         protected bool videoOk { get => host.VideoOk; set => host.VideoOk = value; }
         protected bool media2Ok { get => host.Media2Ok; set => host.Media2Ok = value; }
         protected string? currentCamera { get => host.CurrentCamera; set => host.CurrentCamera = value; }

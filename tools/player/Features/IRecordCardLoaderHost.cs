@@ -3,6 +3,7 @@
 // состояния попытки (T112a4-a) плюс RepoRoot и LoadCamRoot; установщик у линзы только там,
 // где RecordCardLoader пишет через неё (записи сверены по коду RecordCardLoader.cs).
 
+using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
 using DanceLab.Core.Canonical;
@@ -41,6 +42,11 @@ namespace DanceLab.Player
         GhostCanvas ZoneGhostLeft { get; }
         GhostCanvas ZoneGhostRight { get; }
         bool MediaOk { get; set; }
+
+        // слот восстановления и намерение носителя: загрузчик только очищает их при сбросе
+        // прежней записи, чтобы устаревший слот не восстановил позицию на новой (T112y-b2-b)
+        TimeSpan? PendingRestore { set; }
+        bool PendingResume { set; }
         bool VideoOk { get; set; }
         bool Media2Ok { get; set; }
         string? CurrentCamera { get; set; }

@@ -31,8 +31,10 @@ namespace DanceLab.Player
         internal void MediaOpened()
         {
             // Повторное открытие отличаем от первого до записи флага (T112y-b2): ложь — настоящее
-            // первое открытие загрузки (загрузчик записи и сторож музыки сбрасывают MediaOk перед
-            // назначением источника), истина — переоткрытие уже открытого носителя
+            // первое открытие загрузки: флаг открытости сбрасывает загрузчик записи
+            // (RecordCardLoader.cs:58) раньше назначения источника, сторож музыки переоткрывает
+            // только при уже сброшенном флаге (MediaFeature.cs:113-116); истина — переоткрытие:
+            // смена ракурса флаг не сбрасывает, рестарт «Сначала» у музыки тоже (RestartMedia.cs:66)
             var reopened = host.MediaOk;
             host.MediaOk = true; // носитель открыт: видео или музыка (specs/player/sound.md, раздел 2)
             host.Media.SpeedRatio = host.SpeedFactor;
@@ -137,6 +139,8 @@ namespace DanceLab.Player
         internal void MediaFailed(string message)
         {
             host.SwitchingCamera = false;
+            host.PendingRestore = null; // неудачное открытие завершает цепочку (T112y-b2-b): слот и намерение не восстановят устаревшую позицию следующим открытием
+            host.PendingResume = false;
             host.Journal?.Note("event", "видео не открылось: " + message); // причина закрытия экранов ракурсов: строка хода называет только факт (B7c)
             var pauseScreensWereOpen = host.PauseCameraOpen || host.PauseViewsOpen;
             host.ClosePauseCameraScreens(); // отказ носителя: экраны ракурсов не остаются поверх (S103, T109le3)

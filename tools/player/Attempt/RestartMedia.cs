@@ -60,18 +60,20 @@ namespace DanceLab.Player
                     // Музыка: Stop+Play нестабилен сам по себе (прогоны T106b 05:44-05:57: носитель
                     // иногда оставался на нуле при «Сначала» с подготовленным звуком и на ступени) —
                     // надёжный путь тот же, что у сторожа музыки (T91): закрыть и открыть заново
+                    // Защита часов трека (T106h): после переоткрытия на ступени не 1 носитель в
+                    // первые доли секунды уводит позицию вперёд до ~ступени секунд (скорость
+                    // звукового тракта — обратная ступени, пока не применится SpeedRatio).
+                    // Окно защиты 2 с: позиция не должна опережать линию от нуля больше допуска.
+                    // Ставится до Close и назначения источника (T112y-b2-b): условие повторного
+                    // открытия (CarrierEvents) не зависит от порядка диспетчера
+                    owner.RestartClockGuardUtc = DateTime.UtcNow;
+                    owner.RestartClockStartUtc = DateTime.MinValue;
+                    owner.RestartClockFixes = 0;
                     var restartSource = media.Source;
                     media.Close();
                     owner.RestartDiag("музыка-закрыта", string.Empty);
                     media.Source = restartSource;
                     media.Play();
-                    // Защита часов трека (T106h): после переоткрытия на ступени не 1 носитель в
-                    // первые доли секунды уводит позицию вперёд до ~ступени секунд (скорость
-                    // звукового тракта — обратная ступени, пока не применится SpeedRatio).
-                    // Окно защиты 2 с: позиция не должна опережать линию от нуля больше допуска.
-                    owner.RestartClockGuardUtc = DateTime.UtcNow;
-                    owner.RestartClockStartUtc = DateTime.MinValue;
-                    owner.RestartClockFixes = 0;
                 }
 
                 if (owner.SpeedSoundFile != null && owner.SpeedSoundOpened)

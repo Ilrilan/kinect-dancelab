@@ -88,6 +88,8 @@ namespace DanceLab.Player
         GhostCanvas IRecordCardLoaderHost.ZoneGhostLeft => duoScreen.ZoneGhostLeft;
         GhostCanvas IRecordCardLoaderHost.ZoneGhostRight => duoScreen.ZoneGhostRight;
         bool IRecordCardLoaderHost.MediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; }
+        TimeSpan? IRecordCardLoaderHost.PendingRestore { set => carrierState.PendingRestore = value; } // загрузчик слот и намерение только очищает (T112y-b2-b)
+        bool IRecordCardLoaderHost.PendingResume { set => carrierState.PendingResume = value; }
         bool IRecordCardFeatureHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
         bool IRecordCardSpeedHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
         bool IRecordCardStartHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;

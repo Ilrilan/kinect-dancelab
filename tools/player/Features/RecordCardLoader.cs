@@ -57,6 +57,8 @@ namespace DanceLab.Player
             media2.Source = null;
             mediaOk = false;
             videoOk = false;
+            pendingRestore = null; // новая запись: слот прежней не восстановит позицию на новой (T112y-b2-b)
+            pendingResume = false;
             musicEnded = false; // новая запись: часы трека от носителя, а не от конца прежней музыки (S4, T98c)
             currentMusicFile = null;
             mediaGeneration++;

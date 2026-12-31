@@ -97,6 +97,22 @@ namespace DanceLab.View.Tests
             }
         }
 
+        /// <summary>Загрузка записи очищает слот восстановления и намерение прежней записи
+        /// (T112y-b2-b): устаревший слот не восстановил бы позицию прежней записи на новой.</summary>
+        [Fact]
+        public void LoadRecord_ClearsPendingRestoreAndResume_ForNewRecord()
+        {
+            var state = InSta(rig =>
+            {
+                rig.Host.PendingRestoreValue = TimeSpan.FromSeconds(3.5);
+                rig.Host.PendingResumeValue = true;
+                rig.Loader.LoadRecord("zz");
+                return (rig.Host.PendingRestoreValue, rig.Host.PendingResumeValue);
+            });
+            Assert.Null(state.Item1);
+            Assert.False(state.Item2);
+        }
+
         /// <summary>Каноническая фикстура факта (та же, что в факте Х3): нога 71,3 см.</summary>
         private const string CanonicalJson = @"{
   ""formatVersion"": 2,

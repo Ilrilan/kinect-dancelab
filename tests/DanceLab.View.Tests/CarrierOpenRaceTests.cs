@@ -1,7 +1,7 @@
 // T112y-b2: повторные смены ракурса во время незавершённого открытия и повторные события
 // открытия не сбрасывают позицию воспроизведения. Цепочку смен тестируем через
 // ViewsFeature.SwitchAngle с реальными элементами в STA (FakeHost.Media и Ghost
-// устанавливаемые), события открытия — через CarrierEvents со заглушкой
+// устанавливаемые), события открытия — через CarrierEvents с заглушкой
 // StubCarrierEventsHost, способ подачи — как в CarrierEventsTests.cs.
 
 using System;
@@ -79,6 +79,42 @@ namespace DanceLab.View.Tests
             });
         }
 
+        /// <summary>Неудачное открытие завершает цепочку (T112y-b2-b): слот и намерение
+        /// очищаются вместе со SwitchingCamera, следующее открытие уходит в open, не в restore.</summary>
+        [Fact]
+        public void MediaFailed_AfterChain_ClearsSlot_NextOpenIsOpenBranch()
+        {
+            var host = new StubCarrierEventsHost
+            {
+                PendingRestoreValue = TimeSpan.FromSeconds(1.0),
+                PendingResumeValue = true,
+                MediaOkValue = true,
+                StageValue = Stage.Play,
+            };
+            var attempt = new StubCarrierAttempt();
+            StaRunner.Run(() =>
+            {
+                host.SetupWpf();
+                var events = new CarrierEvents(host, () => attempt);
+
+                events.MediaOpened(); // восстановление цепочки: слот израсходован
+                host.MediaValue.Position = TimeSpan.FromSeconds(1.2); // трек пошёл дальше
+
+                events.MediaFailed("файл ракурса не открылся");
+
+                Assert.Null(host.PendingRestoreValue);
+                Assert.False(host.PendingResumeValue);
+                Assert.False(host.SwitchingCameraValue);
+
+                host.MediaOkValue = false; // загрузчик новой записи сбросил флаг (RecordCardLoader.cs:58)
+                events.MediaOpened(); // открытие нового источника
+
+                Assert.Contains("ветка=open", host.DiagCalls[host.DiagCalls.Count - 1]); // не restore
+                Assert.Null(host.PendingRestoreValue);
+                Assert.Equal(TimeSpan.FromSeconds(1.2), host.MediaValue.Position); // позиция новой записи не тронута
+            });
+        }
+
         /// <summary>(б) Повторное событие открытия после восстановления на идущем треке:
         /// позиция не откатывается, операции попытки не зовутся.</summary>
         [Fact]
@@ -88,6 +124,7 @@ namespace DanceLab.View.Tests
             {
                 PendingRestoreValue = TimeSpan.FromSeconds(1.0),
                 PendingResumeValue = true,
+                MediaOkValue = true, // как в продукте: смена ракурса флаг открытости не сбрасывает (T112y-b2-b)
                 StageValue = Stage.Play,
             };
             var attempt = new StubCarrierAttempt();
@@ -99,6 +136,7 @@ namespace DanceLab.View.Tests
                 events.MediaOpened(); // восстановление цепочки: позиция 1.0, пуск
 
                 Assert.Null(host.PendingRestoreValue);
+                Assert.Contains("ветка=restore", host.DiagCalls[0]); // приоритет восстановления над повторным открытием (T112y-b2-b)
                 Assert.Equal(TimeSpan.FromSeconds(1.0), host.MediaValue.Position);
                 host.MediaValue.Position = TimeSpan.FromSeconds(1.2); // трек пошёл дальше
 

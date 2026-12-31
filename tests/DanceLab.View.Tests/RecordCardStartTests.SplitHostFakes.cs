@@ -53,6 +53,8 @@ namespace DanceLab.View.Tests
         public readonly GhostCanvas ZoneGhostLeftValue = new GhostCanvas();
         public readonly GhostCanvas ZoneGhostRightValue = new GhostCanvas();
         public bool MediaOkValue;
+        public TimeSpan? PendingRestoreValue;
+        public bool PendingResumeValue;
         public bool VideoOkValue;
         public bool Media2OkValue;
         public string? SpeedSoundFileValue = null;
@@ -114,6 +116,8 @@ namespace DanceLab.View.Tests
         GhostCanvas IRecordCardLoaderHost.ZoneGhostLeft => ZoneGhostLeftValue;
         GhostCanvas IRecordCardLoaderHost.ZoneGhostRight => ZoneGhostRightValue;
         bool IRecordCardLoaderHost.MediaOk { get => MediaOkValue; set => MediaOkValue = value; }
+        TimeSpan? IRecordCardLoaderHost.PendingRestore { set => PendingRestoreValue = value; }
+        bool IRecordCardLoaderHost.PendingResume { set => PendingResumeValue = value; }
         bool IRecordCardFeatureHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
         bool IRecordCardSpeedHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
         bool IRecordCardStartHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
