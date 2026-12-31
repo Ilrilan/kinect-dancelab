@@ -1,8 +1,10 @@
 // Regression/E2ePreGameStyles.cs — часть «до игры» набора e2e: обучение, стиль и записи
-// (T112z-b1): шаги обучения жестами демо-человека (образец PreGameTutorialStepsRegression),
-// главное меню, «Танцевать», стили и записи голосом: страницы, девятнадцать стилей, фильтры,
-// «связка N», «выбрать профиль», «нет». Голос — фикстуры через FeedFixture, жесты —
-// наведение и кивок; внутренних нажатий нет.
+// (T112z-b1, довесок b1-b): шаги обучения жестами демо-человека с утверждением экрана
+// Tutorial (образец PreGameTutorialStepsRegression), главное меню, «Танцевать», стили и
+// записи голосом: страницы, девятнадцать стилей, фильтры, «связка N» (фикстура подаётся
+// всегда, SKIP когда типа на вкладке нет), «выбрать профиль», «нет». После отказа шага
+// путь продолжается с ближайшего достижимого экрана (бриф b1-b, пункт 3). Голос —
+// фикстуры через FeedFixture, жесты — наведение и кивок; внутренних нажатий нет.
 using System;
 using System.Globalization;
 using System.Linq;
@@ -43,21 +45,14 @@ namespace DanceLab.Player
                 return false;
             }
 
-            if (!await RunTutorial())
-            {
-                return false;
-            }
-
-            if (!await RunStylesVoice())
-            {
-                return false;
-            }
-
+            await RunTutorial(); // отказ шага обучения: продолжение с меню (бриф T112z-b1-b, пункт 3)
+            await RunStylesVoice();
             return await RunRecordsVoice();
         }
 
         /// <summary>Обучение: «Обучение» главного меню, семь шагов демо-человеком
-        /// (PreGameTutorialStepsRegression.cs:81-196), поза остановки завершает в меню.</summary>
+        /// (PreGameTutorialStepsRegression.cs:81-196), каждый шаг утверждает экран Tutorial
+        /// и номер шага (бриф T112z-b1-b, пункт 7), поза остановки завершает в меню.</summary>
         private async Task<bool> RunTutorial()
         {
             if (!await walk.GesturePressButton("Обучение", PreGameScreen.Tutorial, "«Обучение» главного меню"))
@@ -69,7 +64,7 @@ namespace DanceLab.Player
             var practice = window.preGame.TutorialPracticeButton;
             if (practice == null)
             {
-                walk.StepFact(PreGameScreen.Tutorial, "жест", false, "учебная кнопка не найдена");
+                walk.StepFact(PreGameScreen.Tutorial, "жест", false, "учебная кнопка не найдена", "учебной кнопки нет");
                 return false;
             }
 
@@ -83,7 +78,8 @@ namespace DanceLab.Player
             }
 
             walk.StepFact(PreGameScreen.Tutorial, "жест",
-                window.preGame.CurrentTutorialStep == TutorialStep.Nod, "наведение засчитано, шаг кивка");
+                window.preGame.CurrentScreen == PreGameScreen.Tutorial && window.preGame.CurrentTutorialStep == TutorialStep.Nod,
+                "наведение засчитано, шаг кивка");
 
             window.shell.UpdateLayout();
             aim = window.GestureAimAt(window.preGame.TutorialPracticeButton);
@@ -91,7 +87,8 @@ namespace DanceLab.Player
             window.DriveGestures(pose, 12);
             window.DriveGestures(MainWindow.WithHeadShift(pose, 0.0, -0.10), 1); // кивок одним тиком
             walk.StepFact(PreGameScreen.Tutorial, "жест",
-                window.preGame.CurrentTutorialStep == TutorialStep.SideArm, "кивок на учебной кнопке, шаг второй руки");
+                window.preGame.CurrentScreen == PreGameScreen.Tutorial && window.preGame.CurrentTutorialStep == TutorialStep.SideArm,
+                "кивок на учебной кнопке, шаг второй руки");
 
             window.shell.UpdateLayout();
             aim = window.GestureAimAt(window.preGame.TutorialPracticeButton);
@@ -99,7 +96,8 @@ namespace DanceLab.Player
             window.DriveGestures(pose, 12);
             window.DriveGestures(GestureDemo.WithSideArm(pose, 90.0), 20); // вторая рука в стороне
             walk.StepFact(PreGameScreen.Tutorial, "жест",
-                window.preGame.CurrentTutorialStep == TutorialStep.Foot, "вторая рука засчитана, шаг ноги");
+                window.preGame.CurrentScreen == PreGameScreen.Tutorial && window.preGame.CurrentTutorialStep == TutorialStep.Foot,
+                "вторая рука засчитана, шаг ноги");
 
             window.shell.UpdateLayout();
             aim = window.GestureAimAt(window.preGame.TutorialPracticeButton);
@@ -107,20 +105,23 @@ namespace DanceLab.Player
             window.DriveGestures(pose, 12);
             window.DriveGestures(GestureDemo.WithFootOut(pose, FootSide.Right, 0.30), 45); // правая нога вперёд
             walk.StepFact(PreGameScreen.Tutorial, "жест",
-                window.preGame.CurrentTutorialStep == TutorialStep.Hold, "нога засчитана, шаг удержания");
+                window.preGame.CurrentScreen == PreGameScreen.Tutorial && window.preGame.CurrentTutorialStep == TutorialStep.Hold,
+                "нога засчитана, шаг удержания");
 
             window.shell.UpdateLayout();
             aim = window.GestureAimAt(window.preGame.TutorialPracticeButton);
             pose = window.GesturePointAt(aim.X, aim.Y);
             window.DriveGestures(pose, window.HoldTicks(1.5)); // удержание курсора из настройки
             walk.StepFact(PreGameScreen.Tutorial, "жест",
-                window.preGame.CurrentTutorialStep == TutorialStep.Shake, "удержание засчитано, шаг покачивания");
+                window.preGame.CurrentScreen == PreGameScreen.Tutorial && window.preGame.CurrentTutorialStep == TutorialStep.Shake,
+                "удержание засчитано, шаг покачивания");
 
             window.DriveGestures(GestureDemo.Stance(), 3);
             window.DriveGestures(GestureDemo.Shake(0.10), 5);
             window.DriveGestures(GestureDemo.Shake(-0.10), 15);
             walk.StepFact(PreGameScreen.Tutorial, "жест",
-                window.preGame.CurrentTutorialStep == TutorialStep.Stop, "покачивание засчитано, шаг остановки");
+                window.preGame.CurrentScreen == PreGameScreen.Tutorial && window.preGame.CurrentTutorialStep == TutorialStep.Stop,
+                "покачивание засчитано, шаг остановки");
 
             window.tutorial.tutorialDemoFrame = StopPoseDemo.Pose(); // поза остановки демо-человеком
             for (var i = 0; i < (int)((window.settingsState.Tuning.HoldSec + 1.5) * 30)
@@ -183,6 +184,12 @@ namespace DanceLab.Player
         private async Task<bool> RunRecordsVoice()
         {
             var ui = new CatalogUi(window);
+            if (window.preGame.CurrentScreen != PreGameScreen.Records
+                && window.preGame.CurrentScreen != PreGameScreen.Styles && !await OpenStyles())
+            {
+                return false; // продолжение невозможно: стиль из меню не открылся
+            }
+
             if (window.preGame.CurrentScreen == PreGameScreen.Records
                 && !await walk.GestureShake(PreGameScreen.Styles, "возврат на «Стиль» после стилей"))
             {
@@ -213,26 +220,27 @@ namespace DanceLab.Player
             return true;
         }
 
-        /// <summary>«связка N»: тип есть в текущем стиле на вкладке базовых — карточка
-        /// открывается и закрывается покачиванием; типа нет — экран записей остаётся
-        /// (клетка-выбор Record.OpenType, T111f11a).</summary>
+        /// <summary>«связка N» (бриф T112z-b1-b, пункт 2): фикстура подаётся всегда; тип есть
+        /// на вкладке базовых — карточка открывается и закрывается покачиванием; типа нет —
+        /// шаг SKIP «тип N на вкладке нет», а не OK (клетка-выбор Record.OpenType, T111f11a).</summary>
         private async Task VoiceLink(int n)
         {
             var hasType = window.catalog.Any(e => !e.Full && !e.Advanced
                 && e.GenreCode == window.preGame.CurrentGenre && e.TypeNo == n.ToString(inv));
-            if (!hasType)
+            if (hasType)
             {
-                walk.StepFact(PreGameScreen.Records, "голос", window.preGame.CurrentScreen == PreGameScreen.Records,
-                    "«связка " + n.ToString(inv) + "»: типа на вкладке нет, экран остаётся");
+                var opened = await walk.Voice("связка " + LinkWords[n], PreGameScreen.Record,
+                    "«связка " + n.ToString(inv) + "» открывает карточку");
+                if (opened)
+                {
+                    await walk.GestureShake(PreGameScreen.Records, "возврат с карточки");
+                }
+
                 return;
             }
 
-            var opened = await walk.Voice("связка " + LinkWords[n], PreGameScreen.Record,
-                "«связка " + n.ToString(inv) + "» открывает карточку");
-            if (opened)
-            {
-                await walk.GestureShake(PreGameScreen.Records, "возврат с карточки");
-            }
+            await walk.VoiceSkip("связка " + LinkWords[n], PreGameScreen.Records,
+                "тип " + n.ToString(inv) + " на вкладке нет");
         }
 
         private static readonly string[] LinkWords = { "ноль", "один", "два", "три", "четыре", "пять" };

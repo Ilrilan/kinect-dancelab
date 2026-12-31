@@ -1,19 +1,19 @@
-// Regression/E2ePreGameDuoLogin.cs — часть «до игры» набора e2e, вход вдвоём (T112z-b1):
-// duo-ритуал и ответы мест, как в DuoLoginEntrance и DuoLoginHeadAnswers регрессиях:
-// счёт демо-людей до конца обоих мест, покачивание места с предложением открывает выбор
-// профиля (T110aa-3), покачивание в списке возвращает на вход, кивок левого места при двух
-// готовых местах входит вдвоём (T110aa-9). Зацепки — DriveDuoHead, демо-виды мест —
-// DuoDemoMatchKind, как в Regression/DuoLoginHeadAnswersRegression.cs:212-237.
+// Regression/E2ePreGameDuoLogin.cs — часть «до игры» набора e2e, вход вдвоём (T112z-b1,
+// довесок b1-b): ShowLogin один раз в начале набора (бриф b1-b, пункт 1), вопрос «Играем
+// вдвоём?» с ответом жестом «Да, вдвоём» (пункт 9), duo-счёт мест, выбор профиля места
+// жестом — наведение и кивок по карточке места и «Танцевать» на «Профиле» (механика
+// регрессии DuoProfiles, T110aa-3, T107c2), кивок левого места входит вдвоём (T110aa-9).
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 
 namespace DanceLab.Player
 {
-    /// <summary>Вход набора e2e вдвоём: duo-ритуал, выбор профиля места и возврат,
-    /// вход кивком места; главное меню с duo и двумя именами.</summary>
+    /// <summary>Вход набора e2e вдвоём: вопрос «Играем вдвоём?», duo-ритуал, выбор профиля
+    /// места жестом и возврат, вход кивком места; главное меню с duo и двумя именами.</summary>
     internal sealed class E2ePreGameDuoLogin
     {
         private readonly MainWindow window;
@@ -27,26 +27,43 @@ namespace DanceLab.Player
             this.inv = inv;
         }
 
-        public bool Run()
+        public async Task<bool> Run()
         {
             window.ritualState.RitualDemo = true; // демо-ритуал (--ritual-demo, S71, T72b)
-            window.duoLoginDemo = true; // демо-вход вдвоём, как у регрессии duo (WindowStartupGame.cs:62-66)
-            DuoCount(DuoDemoMatchKind.RightSuggest); // правое место с предложением профиля
-            walk.StepFact(PreGameScreen.Login, "жест", window.preGame.CurrentScreen == PreGameScreen.Login, "вход вдвоём открыт, счёт окончен");
+            window.duoLoginDemo = false; // вопрос «Играем вдвоём?» показывают на одиночном входе (T110z1)
+            window.ShowLogin();
+            window.shell.UpdateLayout();
+            walk.StepFact(PreGameScreen.Login, "жест", window.preGame.CurrentScreen == PreGameScreen.Login, "экран входа открыт");
 
-            // покачивание места с предложением открывает выбор профиля этого места (T110aa-3)
-            DuoShake(1);
+            var asked = await new E2ePreGameDuoAsk(window, walk).Run(answerDuo: true);
+            window.duoLoginDemo = true; // счёт мест ведёт демо-вход вдвоём (LoginEntryStep.DuoLoginEngaged)
+            if (!asked)
+            {
+                return false; // вопрос не показан или «да» не принято: вход вдвоём недостижим
+            }
+
+            DuoCount(DuoDemoMatchKind.RightSuggest); // правое место с предложением профиля
+            window.shell.UpdateLayout();
+            walk.StepFact(PreGameScreen.Login, "жест",
+                window.windowLoginState.DuoRitualFinished[0] && window.windowLoginState.DuoRitualFinished[1],
+                "вход вдвоём, счёт окончен");
+
+            DuoShake(1); // покачивание места с предложением открывает выбор профиля (T110aa-3)
             walk.StepFact(PreGameScreen.Profiles, "жест",
                 window.preGame.CurrentScreen == PreGameScreen.Profiles && window.duoSlotChoosing == 1,
                 "выбор профиля правого места, место " + (window.duoSlotChoosing?.ToString(inv) ?? "нет"));
 
-            // покачивание с «Кто играет» возвращает на вход вдвоём (Cancel шага DuoSlot, T111f4)
-            walk.DriveShake();
+            walk.DriveShake(); // покачивание с «Кто играет» возвращает на вход вдвоём (Cancel шага DuoSlot, T111f4)
             walk.StepFact(PreGameScreen.Login, "жест",
                 window.preGame.CurrentScreen == PreGameScreen.Login && window.preGame.LoginDuoMode,
                 "возврат на вход вдвоём");
 
-            DuoCount(DuoDemoMatchKind.Normal); // оба места с профилями
+            if (!await ChooseSlotProfile())
+            {
+                walk.EnsureMenu();
+                return false;
+            }
+
             DuoNod(0); // кивок левого места начинает игру вдвоём (T110aa-9)
             window.ritualState.RitualDemo = false;
             window.shell.UpdateLayout();
@@ -61,11 +78,32 @@ namespace DanceLab.Player
             return ok;
         }
 
-        /// <summary>Счёт мест до конца обоих (образец DuoLoginHeadAnswersRegression.cs:212-224).</summary>
+        /// <summary>Выбор профиля места жестом (бриф T112z-b1-b, пункт 1): наведение и кивок
+        /// по карточке места открывает «Профиль», «Танцевать» закрепляет профиль за местом
+        /// (SelectProfile шага DuoSlot, T107c2) и возвращает на вход вдвоём.</summary>
+        private async Task<bool> ChooseSlotProfile()
+        {
+            DuoShake(1); // снова в список: карточку места выбирают жестом, а не подменой экрана
+            walk.StepFact(PreGameScreen.Profiles, "жест",
+                window.preGame.CurrentScreen == PreGameScreen.Profiles && window.duoSlotChoosing == 1,
+                "снова выбор профиля места");
+
+            var card = walk.TargetByFlow(Targets.ProfileCard(window.profiles.Profiles.First().Id));
+            if (card == null || !await walk.GesturePress(card, PreGameScreen.Profile, "карточка профиля места"))
+            {
+                return false;
+            }
+
+            return await walk.GesturePressButton("Танцевать", PreGameScreen.Login,
+                "«Танцевать» закрепляет профиль за местом",
+                () => window.preGame.LoginDuoMode && window.preGame.LoginDuoPlayButton != null);
+        }
+
+        /// <summary>Счёт мест до конца обоих без ShowLogin (бриф b1-b, пункт 1: ShowLogin
+        /// в наборе один): образец DuoLoginHeadAnswersRegression.cs:212-224.</summary>
         private void DuoCount(DuoDemoMatchKind kind)
         {
             window.windowLoginState.DuoDemoMatchKind = kind;
-            window.ShowLogin();
             var bothFinished = false;
             for (var spent = 0.0; spent < window.RitualDemoLimitSec && !bothFinished; spent += 1.0 / 30.0)
             {

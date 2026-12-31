@@ -38,12 +38,12 @@ namespace DanceLab.Player
             var dance = walk.Button("Танцевать");
             if (dance == null || !await walk.GesturePress(dance, PreGameScreen.Styles, "«Танцевать» для «выбрать профиль»"))
             {
-                return false;
+                return walk.EnsureMenu(); // отказ шага: продолжение с меню, «Кто играет» недостижимо (бриф b1-b, пункт 3)
             }
 
             if (!await walk.Voice("выбрать профиль", PreGameScreen.Profiles, "голос «выбрать профиль»"))
             {
-                return false;
+                return walk.EnsureMenu(); // отказ голоса: возврат в меню, поддерево недостижимо (бриф b1-b, пункт 3)
             }
 
             await RunSubtree();
@@ -115,7 +115,7 @@ namespace DanceLab.Player
         }
 
         /// <summary>Выход из «Кто играет» покачиванием: закрытие туда, откуда открыт список
-        /// (голос «выбрать профиль» был на «Записях»), дальше покачивания к главному меню.</summary>
+        /// (голос «выбрать профиль» с «Стиля»), дальше покачивания к главному меню.</summary>
         private async Task<bool> RunExit()
         {
             if (window.preGame.CurrentScreen != PreGameScreen.Profiles)

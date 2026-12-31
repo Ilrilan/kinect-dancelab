@@ -1,34 +1,39 @@
-// Regression/E2ePreGameLogin.cs — часть «до игры» набора e2e, вход (T112z-b1,
-// specs/player/arch-critic-t109-change.md, секция T112z): демо-ритуал входа, как
-// в PreGameLoginRegression (RitualDemo, ShowLogin, StepRitual до Done, вход по
-// приветствию), главное меню. Тела шагов по образцу Regression/PreGameLoginRegression.cs:52-126.
+// Regression/E2ePreGameLogin.cs — часть «до игры» набора e2e, вход (T112z-b1, довесок
+// b1-b): ShowLogin один раз в начале набора (бриф b1-b, пункт 1), блок «Играем вдвоём?»
+// с ответом «нет» голосом и возврат к одиночному входу (пункт 9), демо-ритуал до Done
+// и вход по приветствию, главное меню. Тела шагов по образцу
+// Regression/PreGameLoginRegression.cs:52-126.
 using System;
-using System.Globalization;
 using System.Threading.Tasks;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
-    /// <summary>Вход набора e2e соло: демо-ритуал до Done и вход по приветствию,
-    /// главное меню; строка шага и отказ останавливают набор (бриф T112z-b1, пункт 5).</summary>
+    /// <summary>Вход набора e2e соло: блок «Играем вдвоём?», демо-ритуал до Done и вход
+    /// по приветствию, главное меню; отказ входа останавливает набор (бриф T112z-b1, пункт 5).</summary>
     internal sealed class E2ePreGameLogin
     {
         private readonly MainWindow window;
         private readonly E2eWalk walk;
 
-        public E2ePreGameLogin(MainWindow window, E2eWalk walk, CultureInfo inv)
+        public E2ePreGameLogin(MainWindow window, E2eWalk walk)
         {
             this.window = window;
             this.walk = walk;
         }
 
-        public bool Run()
+        public async Task<bool> Run()
         {
             window.ritualState.RitualDemo = true; // демо-ритуал без сенсора (--ritual-demo, S71, T72b)
             window.ShowLogin();
             window.shell.UpdateLayout();
             walk.StepFact(PreGameScreen.Login, "жест", window.preGame.CurrentScreen == PreGameScreen.Login, "экран входа открыт");
+
+            // «Играем вдвоём?»: подмена числа людей демо-сенсора и ответ «нет» голосом
+            // (бриф T112z-b1-b, пункт 9); отказ блока не останавливает соло-вход
+            await new E2ePreGameDuoAsk(window, walk).Run(answerDuo: false);
+            window.shell.UpdateLayout();
 
             var done = false;
             for (var spent = 0.0; spent < window.RitualDemoLimitSec && !done; spent += 1.0 / 30.0)
