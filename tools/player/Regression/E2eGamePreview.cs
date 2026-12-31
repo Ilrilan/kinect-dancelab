@@ -125,20 +125,13 @@ namespace DanceLab.Player
             var now = walk.Button("Сразу танцевать");
             if (now == null)
             {
-                // вход сюда не гарантирует экран предложения (показ мог не включиться):
-                // на предложении кнопка безусловна (PreviewScreens.BuildOffer) — FAIL,
-                // не на предложении — условный элемент, SKIP с причиной (T112z-b1-e-d, пункт 4)
-                if (window.preGame.CurrentScreen == PreGameScreen.PreviewOffer)
-                {
-                    walk.StepFact(PreGameScreen.PreviewOffer, "жест", false, "«Сразу танцевать» предложения",
-                        "кнопки «Сразу танцевать» нет на экране " + PreGameScreen.PreviewOffer);
-                }
-                else
-                {
-                    walk.SkipFact(PreGameScreen.PreviewOffer, "жест",
-                        "кнопки «Сразу танцевать» нет: экран " + window.preGame.CurrentScreen
-                        + ", попытка ведёт «Танцевать» с карточки");
-                }
+                // FAIL за причину уже напечатан один раз: «Посмотреть» нет — RequireButton
+                // (:93), пресс не прошёл — GesturePressGame (:100-101); второй FAIL на ту же
+                // причину снят (review-t112zb1ec, заметка 1). Кнопку вне предложения строит
+                // только экран предложения (PreviewScreens.BuildOffer) — SKIP с именем экрана.
+                walk.SkipFact(PreGameScreen.PreviewOffer, "жест",
+                    "кнопки «Сразу танцевать» нет: экран " + window.preGame.CurrentScreen
+                    + ", попытка ведёт «Танцевать» с карточки");
 
                 return await ReturnToCardAndAttempt();
             }

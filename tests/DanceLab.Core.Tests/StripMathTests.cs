@@ -51,6 +51,9 @@ namespace DanceLab.Core.Tests
             Assert.Equal(0.295, StripMath.RowTopFrac);
             Assert.Equal(0.308, StripMath.RowHeightFrac);
             Assert.Equal(6, StripMath.MaxSlots);
+            Assert.Equal(0.165, StripMath.ExplainTopFrac);
+            // Верх поля содержания: RowTopFrac минус ExplainTopFrac = 0,13 (T112z-e3-e).
+            Assert.Equal(0.13, StripMath.RowTopFrac - StripMath.ExplainTopFrac, 12);
         }
 
         [Fact]

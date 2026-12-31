@@ -136,8 +136,8 @@ namespace DanceLab.View.Tests
                     + blockHeight.ToString("0.0") + ", полный текст " + textHeight.ToString("0.0"));
                 Assert.Equal(1, cards); // ряд карточек собран
                 // ряд не сдвинут и не перекрыт (T112z-e3-d): положение и размер ряда при
-                // длинном совете равны положению и размеру при коротком
-                Assert.Equal(ShortAdviceCardRect(width), cardRect);
+                // совете LongAdvice равны положению и размеру при базовом совете Advice
+                Assert.Equal(BaseAdviceCardRect(width), cardRect);
             }
             else
             {
@@ -146,9 +146,9 @@ namespace DanceLab.View.Tests
             }
         }
 
-        /// <summary>Границы ряда карточек при коротком совете (T112z-e3-d): эталон для
-        /// сравнения с длинным советом — ряд не сдвигается и не перекрывается.</summary>
-        private static Rect ShortAdviceCardRect(double width)
+        /// <summary>Границы ряда карточек при базовом совете Advice (T112z-e3-d): эталон для
+        /// сравнения с длинным советом LongAdvice — ряд не сдвигается и не перекрывается.</summary>
+        private static Rect BaseAdviceCardRect(double width)
         {
             var rect = Rect.Empty;
             BuildScreen(width, Feed, (chrome, root) =>
