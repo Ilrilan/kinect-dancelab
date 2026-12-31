@@ -23,7 +23,15 @@ namespace DanceLab.Player
         {
             var cameraRoot = window.game.PauseMenuRoot;
             var camera = cameraRoot == null ? null : walk.GameButton("Ракурс", cameraRoot);
-            if (camera == null || !await walk.GesturePressGame(camera, "camera",
+            if (camera == null)
+            {
+                // замечание 3 review-t112zb2: меню паузы или кнопки нет: строка отказа, путь продолжается
+                walk.StepGame("camera", "жест", false, "«Ракурс» меню паузы открывает экран положений",
+                    "кнопки «Ракурс» нет");
+                return await RunPreviewPhase();
+            }
+
+            if (!await walk.GesturePressGame(camera, "camera",
                     "«Ракурс» меню паузы открывает экран положений (camera-view-pause)",
                     () => window.game.PauseCameraOpen && window.paused))
             {
@@ -43,7 +51,8 @@ namespace DanceLab.Player
             }
 
             await walk.VoiceGame("один ракурс", "pause-menu", "«один ракурс» возвращает один вид (настройка сохраняется сразу)",
-                () => window.viewsFeature.ViewCount == 1);
+                () => window.viewsFeature.ViewCount == 1 && window.secondViewPanel.Visibility == Visibility.Collapsed
+                    && window.paused && window.pauseMenuOpen);
 
             if (!await ContinueAfterStop())
             {

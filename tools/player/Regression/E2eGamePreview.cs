@@ -1,24 +1,34 @@
 // Regression/E2eGamePreview.cs: часть «игра» набора e2e, фаза показа и итогов (T112z-b2):
 // выход из попытки голосом «к трекам», карточка записи заново, «старт» голосом открывает
-// предложение показа (временный профиль с пустой историей, как в UiPreviewOfferRegression,
-// механика PreviewOfferWanted, RecordCardStart.cs:107), «Посмотреть» включает показ, показ
-// доигрывает до конца записи, «Танцевать» с «Показа закончен» даёт отсчёт и попытку, запись
-// доигрывает до итогов, «к трекам» голосом с итогов. Итоги достигаются доигрыванием:
-// остановки попытки жестом, ведущей в итоги, в таблице переходов нет (PlayerFlow.PlayStart.cs).
+// предложение показа (временный профиль с пустой историей, механика PreviewOfferWanted,
+// RecordCardStart.cs:107), «Посмотреть» включает показ, показ доигрывает до конца записи,
+// «Танцевать» с «Показа закончен» даёт отсчёт и попытку, запись доигрывает до итогов,
+// «к трекам» голосом с итогов. Итоги достигаются доигрыванием: остановки попытки жестом,
+// ведущей в итоги, в таблице переходов нет (PlayerFlow.PlayStart.cs). После отказа шага
+// путь продолжается с достижимого состояния (замечание 4 review-t112zb2): предложение
+// продолжается «Сразу танцевать», карточка «Танцевать», показ позой остановки; false
+// только там, где продолжение невозможно (строка отказа уже напечатана). Подмена среды
+// (временный профиль, сброс предложения) печатается строкой журнала и пометкой в строке
+// шага, как суррогат сессии (замечание 1 review-t112zb2, решение ведущего в спеке:117).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
+using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
     /// <summary>Фаза показа и итогов части «игра»: предложение показа на временном профиле,
-    /// показ и попытка доигрывают до конца записи, возврат к трекам с итогов голосом.</summary>
+    /// показ и попытка доигрывают до конца записи, возврат к трекам с итогов.</summary>
     internal sealed partial class E2eGame
     {
+        /// <summary>Пометка шагов на подменённой среде (решение ведущего, спека:117):
+        /// имитация данных среды печатается строкой журнала и пометкой в строке шага.</summary>
+        private const string NoteEnvironment = "подмена среды: временный профиль без истории";
+
         private string? savedProfilesPath;
         private ProfileStoreState? savedProfiles;
         private string? savedAppliedProfileId;
@@ -52,27 +62,32 @@ namespace DanceLab.Player
         }
 
         /// <summary>Показ и попытка на временном профиле: предложение показа, показ до конца
-        /// записи, «Танцевать», попытка до итогов, «к трекам» с итогов.</summary>
+        /// записи, «Танцевать», попытка до итогов, «к трекам» с итогов. Отказ шага не
+        /// обрывает фазу: попытка продолжается с ближайшего достижимого места.</summary>
         private async Task<bool> RunPreviewAndFinal()
         {
             window.previewOfferShownSeq = null; // предложение заново за запуск (как в UiPreviewOfferRegression.cs:68)
-            if (!await walk.Voice("старт", PreGameScreen.PreviewOffer, "«старт» открывает предложение показа",
-                () => window.preGame.CurrentScreen == PreGameScreen.PreviewOffer))
+            walk.Say("e2e: подмена среды: память предложения показа сброшена (previewOfferShownSeq)");
+            var offered = await walk.Voice("старт", PreGameScreen.PreviewOffer, "«старт» открывает предложение показа",
+                () => window.preGame.CurrentScreen == PreGameScreen.PreviewOffer, NoteEnvironment);
+            if (!offered)
             {
-                return false;
+                // продолжение с карточки: попытка и итоги достижимы «Танцевать» без показа
+                return await RunAttemptToFinal(PreGameScreen.Record, "«Танцевать» карточки: отсчёт попытки");
             }
 
             var watch = walk.Button("Посмотреть");
             if (watch == null)
             {
                 walk.StepFact(PreGameScreen.PreviewOffer, "жест", false, "кнопки «Посмотреть» нет");
-                return false;
+                return await RunAttemptFromOffer();
             }
 
             if (!await walk.GesturePressGame(watch, "preview", "«Посмотреть» включает показ",
                 () => window.stage == Stage.Play && window.previewMode && !window.paused))
             {
-                return false;
+                // показ не включился: попытка достижима «Сразу танцевать» с предложения
+                return await RunAttemptFromOffer();
             }
 
             var duration = window.TrackDurationSec();
@@ -81,41 +96,87 @@ namespace DanceLab.Player
                 "предел " + Sec(duration + 2.0) + ": показ записи по спеке + 2 с");
             if (!done)
             {
-                return false;
+                // продолжение с показа: поза остановки завершает показ (T109o2), путь идёт к итогам
+                await FinishPreviewByPose();
             }
 
+            return await RunAttemptToFinal(PreGameScreen.PreviewDone, "«Танцевать» с «Показа закончен»: отсчёт попытки");
+        }
+
+        /// <summary>Продолжение с предложения показа: «Сразу танцевать» ведёт в попытку
+        /// без показа; кнопки нет — попытка достижима «Танцевать» с карточки.</summary>
+        private async Task<bool> RunAttemptFromOffer()
+        {
+            var now = walk.Button("Сразу танцевать");
+            if (now == null)
+            {
+                walk.StepFact(PreGameScreen.PreviewOffer, "жест", false, "кнопки «Сразу танцевать» нет");
+                return await RunAttemptToFinal(PreGameScreen.Record, "«Танцевать» карточки: отсчёт попытки");
+            }
+
+            if (!await walk.GesturePressGame(now, "countdown", "«Сразу танцевать» предложения: отсчёт попытки",
+                () => window.stage == Stage.Play && window.countdownRemaining > 0))
+            {
+                return await RunAttemptToFinal(PreGameScreen.Record, "«Танцевать» карточки: отсчёт попытки");
+            }
+
+            return await RunFinalTail();
+        }
+
+        /// <summary>Попытка с кнопки «Танцевать»: отсчёт и хвост до итогов. Продолжение
+        /// невозможно, когда кнопки нет или попытка не открылась: отказ уже напечатан.</summary>
+        private async Task<bool> RunAttemptToFinal(PreGameScreen fromScreen, string label)
+        {
             var dance = walk.Button("Танцевать");
             if (dance == null)
             {
-                walk.StepFact(PreGameScreen.PreviewDone, "жест", false, "кнопки «Танцевать» нет");
-                return false;
+                walk.StepFact(fromScreen, "жест", false, "кнопки «Танцевать» нет");
+                return false; // попытка не открыта: продолжение невозможно
             }
 
-            if (!await walk.GesturePressGame(dance, "countdown", "«Танцевать» с «Показа закончен»: отсчёт попытки",
+            if (!await walk.GesturePressGame(dance, "countdown", label,
                 () => window.stage == Stage.Play && window.countdownRemaining > 0))
             {
-                return false;
+                return false; // попытка не открыта: продолжение невозможно
             }
 
+            return await RunFinalTail();
+        }
+
+        /// <summary>Хвост попытки: отсчёт кончился, доигрывание до итогов, «к трекам» с итогов.</summary>
+        private async Task<bool> RunFinalTail()
+        {
             if (!await RunPlayStep())
             {
-                return false;
+                return false; // танец не идёт: доигрывание невозможно
             }
 
+            var duration = window.TrackDurationSec();
             var final = await walk.AwaitGame(() => window.finalShown, duration + 2.0);
             walk.StepGame("final", "запись", final, "запись доиграла до итогов", null,
                 "предел " + Sec(duration + 2.0) + ": доигрывание записи + 2 с");
             if (!final)
             {
-                return false;
+                return false; // итоги не достигнуты: «к трекам» с итогов недостижим
             }
 
             return await walk.Voice("к трекам", PreGameScreen.Menu, "«к трекам» голосом с итогов");
         }
 
+        /// <summary>Показ не доиграл сам: поза остановки завершает показ (T109o2, демо-кадр
+        /// как в E2ePreGameCard.cs:171), восстановление без строки шага, как EnsureMenu.</summary>
+        private async Task FinishPreviewByPose()
+        {
+            var hold = window.settingsState.StopPoseParams.HoldSec;
+            window.stopPoseDemoFrame = StopPoseDemo.Pose();
+            await walk.AwaitGame(() => window.preGame.CurrentScreen == PreGameScreen.PreviewDone && !window.previewMode, hold + 2.0);
+            window.stopPoseDemoFrame = null;
+        }
+
         /// <summary>Временный профиль с пустой историей: у профиля части до игры уже есть строка
         /// с этой записью (показ T112z-b1), предложение показа открывается при пустой истории
-        /// (RecordCardStart.cs:107). Замена полей хранилища, как в UiPreviewOfferRegression.cs:51-67.</summary>
+        /// (RecordCardStart.cs:107). Замена полей хранилища, как в UiPreviewOfferRegression.cs:51-67;
+        /// подмена печатается строкой журнала (замечание 1 review-t112zb2).</summary>
         private void SwapPreviewProfile()
         {
             savedProfilesPath = window.Profiles.profilesPath;
@@ -136,6 +197,7 @@ namespace DanceLab.Player
             window.Profiles.appliedProfileId = window.profiles.CurrentId;
             window.preGame.SetProfiles(window.profiles);
             window.historyFeature.historyOwner = string.Empty; // EnsureHistory карточки читает историю нового профиля
+            walk.Say("e2e: подмена среды: временный профиль «ПоказE2e» с пустой историей вместо профиля части до игры");
         }
 
         /// <summary>Возврат хранилища профиля части до игры (как в UiPreviewOfferRegression.cs:221-225).</summary>

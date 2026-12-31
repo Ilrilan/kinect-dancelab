@@ -48,7 +48,8 @@ namespace DanceLab.Player
         /// <summary>Фаза старта: карточка жестом, «Старт» в ожидание начальной позы (суррогат
         /// сессии), удержание начальной позы демо-кадром даёт отсчёт, после отсчёта танец,
         /// поза остановки ставит паузу с меню и откатом. После отказа путь идёт дальше:
-        /// фаза паузы начинается с меню паузы, из него продолжение достижимо.</summary>
+        /// фаза паузы начинается с меню паузы, из него продолжение достижимо. Суррогат
+        /// сессии снимается в finally на всех путях (замечание 2 review-t112zb2).</summary>
         private async Task<bool> RunPlayPhase()
         {
             if (!walk.EnsureMenu() || !await OpenCard())
@@ -56,7 +57,41 @@ namespace DanceLab.Player
                 return false;
             }
 
+            var countdown = false;
             window.startGateSessionDemo = true; // суррогат сессии: ожидание открывается без сенсора (T109zg)
+            try
+            {
+                countdown = await StartThroughGate();
+            }
+            finally
+            {
+                // замечание 2 review-t112zb2: суррогат сессии и кадр снимаются на всех путях, включая отказные
+                window.startGateDemoFrame = null;
+                window.startGateSessionDemo = false;
+            }
+
+            walk.StepGame("countdown", "жест", countdown, "начальная поза удержана, отсчёт попытки", null,
+                "демо-кадр начальной позы, предел " + Sec(window.settingsState.Tuning.HoldSec + 2.0)
+                + ": удержание по настройкам + 2 с");
+            if (!countdown)
+            {
+                // продолжение с достижимого состояния: поза и фазы ниже выходят из попытки
+                return await RunStopPose();
+            }
+
+            if (!await RunPlayStep())
+            {
+                return await RunPausePhase();
+            }
+
+            return await RunStopPose();
+        }
+
+        /// <summary>Старт через ожидание начальной позы: «Старт» карточки при суррогате сессии
+        /// (или «Сразу танцевать» открывшегося предложения), удержание начальной позы
+        /// демо-кадром даёт отсчёт; отказ старта и ожидания печатается шагомером.</summary>
+        private async Task<bool> StartThroughGate()
+        {
             var start = walk.Button("Старт");
             if (start == null)
             {
@@ -82,23 +117,7 @@ namespace DanceLab.Player
 
             var hold = window.settingsState.Tuning.HoldSec;
             window.startGateDemoFrame = window.track!.Sample(0); // кадр игрока равен кадру эталона на нуле (UiStartGateRegression.cs:129)
-            var countdown = await walk.AwaitGame(() => window.countdownRemaining > 0 && !window.startGate, hold + 2.0);
-            window.startGateDemoFrame = null;
-            window.startGateSessionDemo = false; // суррогат снят: дальше попытка без ожидания
-            walk.StepGame("countdown", "жест", countdown, "начальная поза удержана, отсчёт попытки", null,
-                "демо-кадр начальной позы, предел " + Sec(hold + 2.0) + ": удержание по настройкам + 2 с");
-            if (!countdown)
-            {
-                // продолжение с достижимого состояния: поза и фазы ниже выходят из попытки
-                return await RunStopPose();
-            }
-
-            if (!await RunPlayStep())
-            {
-                return await RunPausePhase();
-            }
-
-            return await RunStopPose();
+            return await walk.AwaitGame(() => window.countdownRemaining > 0 && !window.startGate, hold + 2.0);
         }
 
         /// <summary>Шаг игры: отсчёт попытки кончился, танец идёт (предел: отсчёт по спеке 5 с + 2 с).</summary>
