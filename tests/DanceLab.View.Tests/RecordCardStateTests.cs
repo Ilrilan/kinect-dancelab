@@ -158,7 +158,7 @@ namespace DanceLab.View.Tests
                 state.SetViewsState(1, "c09"); // один ракурс: ряда второго вида нет
                 state.SetRecord(Entry("gLO_sBM_cAll_d14", "14"));
                 state.SetViewCamera("c01", 9, gameForm: false); // подпись актёра: «Ракурс c01»
-                Assert.Equal("Лок · Связка 14 · Сложность — · Ракурс c01", state.RecordStatusText);
+                Assert.Equal("Локинг · Связка 14 · Сложность — · Ракурс c01", state.RecordStatusText);
             });
         }
 
