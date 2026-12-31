@@ -62,12 +62,14 @@ namespace DanceLab.Player
             window.restartState.DiagLines.Clear();
         }
 
-        public async Task Run(Func<string, Task<bool>> EnsurePlayingAsync, Func<string, double, Task> StopPoseRunwayAsync)
+        public async Task Run(Func<string, Task<bool>> EnsurePlayingAsync, Func<string, double, Task<bool>> StopPoseRunwayAsync)
         {
             const string checkName = "число видов два-один-два: второй вид открыт только при двух видах";
             const string quickName = "быстрое открытие-закрытие второго вида: второй носитель закрыт при одном виде";
+            const string lateName = "запоздалое открытие второго вида: второй носитель открыт при одном виде";
             var viewsBefore = window.viewsFeature.ViewCount;
             var failedRepeats = 0;
+            var lastRepeatFailed = false; // отказ последнего повтора: чтение в конце сегмента относит свой отказ к нему
             for (var n = 1; n <= 10; n++)
             {
                 var failed = false; // повтор отказал, если отказала хотя бы одна его проверка (ревью T112y-a-b, замечание 2)
@@ -77,8 +79,26 @@ namespace DanceLab.Player
                     failed = true; // отказ возвращения — отказ повтора (ревью T112y-a, заметка 4)
                 }
 
-                await StopPoseRunwayAsync("смена числа видов (Р3)", 0.5);
+                var landed = await StopPoseRunwayAsync("смена числа видов (Р3)", 0.5);
+                if (!landed)
+                {
+                    failed = true; // отказ посадки — отказ повтора (ревью T112y-a-c, замечание 2)
+                }
+
                 var posBefore = window.media.Position.TotalSeconds;
+
+                // чтение без ожидания перед началом прохода: запоздалое устаревшее Media2Opened,
+                // пришедшее позже окна контроля 1,5 с, видно здесь и не затирается следующим
+                // SetViewCount(2) (ревью T112y-a-c, замечание 1); отказ относит к текущему повтору
+                var stateCarry = View2State();
+                if (stateCarry.Vc == 1 && (stateCarry.Ok || stateCarry.Src != null))
+                {
+                    failed = true;
+                    checks.Assert(false, lateName,
+                        "проход " + n.ToString(inv) + " из 10: число видов 1, второй носитель "
+                        + (stateCarry.Ok ? "открыт" : "закрыт")
+                        + ", источник " + (stateCarry.Src == null ? "пуст" : "непуст"));
+                }
 
                 // проход «два-один-два»
                 window.SetViewCount(2);
@@ -164,9 +184,25 @@ namespace DanceLab.Player
                     + ", прирост=" + (posQuickAfter - posQuick).ToString("0.000", inv)
                     + "s, mediaOk=" + window.carrierState.MediaOk + ", paused=" + window.paused + quickReason);
                 FlushDiagLines();
+                lastRepeatFailed = failed;
                 if (failed)
                 {
                     failedRepeats++;
+                }
+            }
+
+            // чтение без ожидания в конце сегмента: открытие, пришедшее позже окна контроля
+            // уже после последнего повтора, относится к последнему повтору (ревью T112y-a-c, замечание 1)
+            var stateFinal = View2State();
+            if (stateFinal.Vc == 1 && (stateFinal.Ok || stateFinal.Src != null))
+            {
+                checks.Assert(false, lateName,
+                    "проход 10 из 10 (конец сегмента): число видов 1, второй носитель "
+                    + (stateFinal.Ok ? "открыт" : "закрыт")
+                    + ", источник " + (stateFinal.Src == null ? "пуст" : "непуст"));
+                if (!lastRepeatFailed)
+                {
+                    failedRepeats++; // повтор считается отказавшим один раз (ревью T112y-a-b, замечание 2)
                 }
             }
 

@@ -56,14 +56,17 @@ namespace DanceLab.Player
             }
 
             // посадка носителя перед повтором — слово в слово по образцу StopPoseRunwayAsync
-            // (UiRegression.cs:98-105): ступень 1.0 и seek без паузы, факт посадки по часам
-            async Task StopPoseRunwayAsync(string label, double targetSec)
+            // (UiRegression.cs:98-105): ступень 1.0 и seek без паузы, факт посадки по часам;
+            // признак посадки возвращается сегменту: отказ посадки — отказ повтора
+            // (ревью T112y-a-c, замечание 2)
+            async Task<bool> StopPoseRunwayAsync(string label, double targetSec)
             {
                 debugPanel.SpeedSlider.Value = 1.0;
                 media.Position = TimeSpan.FromSeconds(targetSec);
                 var rewound = await WaitFor(() => ClockSeconds() <= targetSec + 0.3, TimeSpan.FromSeconds(3));
                 checks.Assert(rewound, "носитель на " + targetSec.ToString("0.00", inv) + " с перед " + label,
                     "clock=" + ClockSeconds().ToString("0.000", inv) + "s, paused=" + paused);
+                return rewound;
             }
 
             // диагностика продукта включена на время сегмента, корень снимает (SW8, T112w-d2;

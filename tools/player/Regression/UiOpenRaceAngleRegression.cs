@@ -45,7 +45,7 @@ namespace DanceLab.Player
             window.restartState.DiagLines.Clear();
         }
 
-        public async Task Run(Func<string, Task<bool>> EnsurePlayingAsync, Func<string, double, Task> StopPoseRunwayAsync)
+        public async Task Run(Func<string, Task<bool>> EnsurePlayingAsync, Func<string, double, Task<bool>> StopPoseRunwayAsync)
         {
             const string checkName = "две быстрые смены ракурса: носитель продолжает с позиции второй смены";
             var failedRepeats = 0;
@@ -58,7 +58,11 @@ namespace DanceLab.Player
                     failed = true; // отказ возвращения — отказ повтора (ревью T112y-a, заметка 4)
                 }
 
-                await StopPoseRunwayAsync("быстрыми сменами ракурса (Р1)", 1.0);
+                var landed = await StopPoseRunwayAsync("быстрыми сменами ракурса (Р1)", 1.0);
+                if (!landed)
+                {
+                    failed = true; // отказ посадки — отказ повтора (ревью T112y-a-c, замечание 2)
+                }
                 var cam = window.viewsFeature.CurrentCamera ?? "c01"; // образец UiGameScreensRegression.cs:104
                 var camA = cam == "c01" ? "c02" : "c01";
                 var posBefore = window.media.Position.TotalSeconds;
