@@ -154,7 +154,8 @@ namespace DanceLab.Player
         }
 
         /// <summary>Карточка записи жестом (как в E2ePreGameCard.OpenCard): «Танцевать» меню,
-        /// «лок» голосом, первая карточка списка; у сочетания без видео записи в каталоге нет,
+        /// «лок» голосом, карточка записи сочетания по --seq; жест не прошёл: строку отказа
+        /// печатает шагомер, прямой загрузки нет; карточки нет и записи в каталоге нет:
         /// загрузка по идентификатору остаётся единственным исключением (бриф T112z-b1, пункт 2).</summary>
         private async Task<bool> OpenCard()
         {
@@ -169,31 +170,29 @@ namespace DanceLab.Player
                 return false;
             }
 
-            window.shell.UpdateLayout();
-            FrameworkElement? card = null;
-            foreach (var t in window.CollectGestureTargets(window.preGame.GestureRoot!))
+            // карточка записи сочетания по --seq, не первая из списка (замечание 2 review-t112zb2b)
+            var inCatalog = window.catalog.Any(e => e.Seq == window.opts.Seq);
+            var card = walk.TargetByFlow(Targets.RecordOpen(window.opts.Seq));
+            if (card == null)
             {
-                var target = FlowDecl.GetTarget(t.Element);
-                if (FlowDecl.GetKind(t.Element) == CommandKind.Press && target != null
-                    && target.StartsWith(Targets.RecordOpenPrefix, StringComparison.Ordinal))
+                if (inCatalog)
                 {
-                    card = t.Element; // первая карточка списка
-                    break;
+                    walk.StepFact(PreGameScreen.Record, "жест", false, "карточка записи жестом",
+                        "запись в каталоге есть, карточки жестом нет");
+                    return false; // запись в каталоге есть, карточки нет: отказ без прямой загрузки
                 }
             }
-
-            if (card != null && await walk.GesturePress(card, PreGameScreen.Record, "карточка записи жестом"))
+            else
             {
+                if (!await walk.GesturePress(card, PreGameScreen.Record, "карточка записи жестом"))
+                {
+                    return false; // жест не прошёл: строку отказа печатает шагомер, прямой загрузки нет
+                }
+
                 return true;
             }
 
-            if (card == null && window.catalog.Any(e => e.Seq == window.opts.Seq))
-            {
-                walk.StepFact(PreGameScreen.Record, "жест", false, "карточка записи жестом",
-                    "запись в каталоге есть, карточки жестом нет");
-                return false; // запись в каталоге есть, карточки жестом нет: отказ
-            }
-
+            // карточки нет и записи в каталоге нет: запись без видео, единственное исключение набора
             window.LoadRecord(window.opts.Seq);
             window.shell.UpdateLayout();
             walk.Say("e2e: запись загружена напрямую");

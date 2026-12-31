@@ -18,8 +18,9 @@ namespace DanceLab.Player
     internal sealed partial class E2eGameDuo
     {
         /// <summary>Карточка записи вдвоём (record-card-duo) жестом: «Танцевать» меню,
-        /// «лок» голосом, первая карточка списка с целями «Один»/«Вдвоём»; у сочетания без
-        /// видео записи в каталоге нет, загрузка по идентификатору остаётся единственным
+        /// «лок» голосом, карточка записи сочетания по --seq с целями «Один»/«Вдвоём»;
+        /// жест не прошёл: строку отказа печатает шагомер, прямой загрузки нет; карточки
+        /// нет и записи в каталоге нет: загрузка по идентификатору остаётся единственным
         /// исключением (как в E2eGame.OpenCard).</summary>
         private async Task<bool> OpenCardDuo()
         {
@@ -34,33 +35,31 @@ namespace DanceLab.Player
                 return false;
             }
 
-            window.shell.UpdateLayout();
-            FrameworkElement? card = null;
-            foreach (var t in window.CollectGestureTargets(window.preGame.GestureRoot!))
+            // карточка записи сочетания по --seq, не первая из списка (замечание 2 review-t112zb2b)
+            var inCatalog = window.catalog.Any(e => e.Seq == window.opts.Seq);
+            var card = walk.TargetByFlow(Targets.RecordOpen(window.opts.Seq));
+            if (card == null)
             {
-                var target = FlowDecl.GetTarget(t.Element);
-                if (FlowDecl.GetKind(t.Element) == CommandKind.Press && target != null
-                    && target.StartsWith(Targets.RecordOpenPrefix, StringComparison.Ordinal))
+                if (inCatalog)
                 {
-                    card = t.Element; // первая карточка списка
-                    break;
+                    walk.StepFact(PreGameScreen.Record, "жест", false, "карточка записи вдвоём (record-card-duo)",
+                        "запись в каталоге есть, карточки жестом нет");
+                    return false; // запись в каталоге есть, карточки нет: отказ без прямой загрузки
                 }
             }
-
-            if (card != null && await walk.GesturePress(card, PreGameScreen.Record,
-                    "карточка записи вдвоём (record-card-duo)", () => window.preGame.PlayersTwoButton != null))
+            else
             {
+                if (!await walk.GesturePress(card, PreGameScreen.Record,
+                        "карточка записи вдвоём (record-card-duo)", () => window.preGame.PlayersTwoButton != null))
+                {
+                    return false; // жест не прошёл: строку отказа печатает шагомер, прямой загрузки нет
+                }
+
                 return true;
             }
 
-            if (card == null && window.catalog.Any(e => e.Seq == window.opts.Seq))
-            {
-                walk.StepFact(PreGameScreen.Record, "жест", false, "карточка записи вдвоём жестом",
-                    "запись в каталоге есть, карточки жестом нет");
-                return false; // запись в каталоге есть, карточки жестом нет: отказ
-            }
-
-            window.LoadRecord(window.opts.Seq); // запись без видео: единственное исключение набора
+            // карточки нет и записи в каталоге нет: запись без видео, единственное исключение набора
+            window.LoadRecord(window.opts.Seq);
             window.shell.UpdateLayout();
             walk.Say("e2e: запись загружена напрямую");
             var loaded = window.preGame.CurrentScreen == PreGameScreen.Record && window.track != null

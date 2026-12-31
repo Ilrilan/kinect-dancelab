@@ -26,8 +26,17 @@ namespace DanceLab.Player
             var hold = window.settingsState.StopPoseParams.HoldSec;
             window.stopPoseDemoFrame = StopPoseDemo.Pose(); // поза остановки демо-кадром (E2ePreGameCard.cs:171)
             walk.Say("e2e: подмена среды: демо-кадр позы остановки: пауза ставится без сенсора");
-            var stopped = await walk.AwaitGame(() => window.paused && window.stopPoseRollback && window.pauseMenuOpen, hold + 2.0);
-            window.stopPoseDemoFrame = null;
+            bool stopped;
+            try
+            {
+                stopped = await walk.AwaitGame(() => window.paused && window.stopPoseRollback && window.pauseMenuOpen, hold + 2.0);
+            }
+            finally
+            {
+                // подмена снимается на всех путях, включая отказные (замечание 3 review-t112zb2b)
+                window.stopPoseDemoFrame = null;
+            }
+
             walk.StepGame("stop-pose", "жест", stopped, "поза остановки: пауза с меню и откатом", null,
                 "демо-кадр позы остановки, предел " + Sec(hold + 2.0) + ": удержание позы по настройкам + 2 с");
             if (!stopped)
