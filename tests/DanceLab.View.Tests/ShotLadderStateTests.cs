@@ -67,5 +67,19 @@ namespace DanceLab.View.Tests
             Assert.Null(options.ParseError);
             Assert.Equal(gameState, options.GameState);
         }
+
+        // game-duo-lost (duel S8, T107f; T112z-e2-c): носитель при потере игрока продукт
+        // не останавливает (Features/DuoAttemptRunner.cs:214 — только LostSinceSec) — носитель
+        // идёт, шаг Playing: правило «цифра на идущем треке не рисуется» (AttemptHudOps,
+        // T112z-e5) прячет цифру во всех сочетаниях, отсчёта нет (шаг не «Приготовиться»,
+        // тики остановлены в лестнице), слой меню закрыт. Состояние одно для всех четырёх
+        // сочетаний вдвоём — p2-v1-video, p2-v2-video, p2-v1-novideo, p2-v2-novideo.
+        [Fact]
+        public void GameDuoLost_PlayingStep_RunningCarrierNoCountdownNoMenu()
+        {
+            Assert.False(PlaySteps.CarrierHalted(PlaySteps.Playing)); // носитель идёт
+            Assert.False(PlaySteps.IsMenuLayer(PlaySteps.Playing)); // слой меню закрыт
+            Assert.False(PlaySteps.IsPrepare(PlaySteps.Playing)); // отсчёта «Приготовиться» нет
+        }
     }
 }

@@ -80,6 +80,9 @@ namespace DanceLab.Player
                 case "final-duo":
                     FinalForShot(); // итог вдвоём: раскладку двух колонок ведёт DuoAttemptOn (T112z-e2)
                     break;
+                case "game-duo-lost":
+                    GameDuoLostForShot(); // потеря игрока: носитель идёт, цифры нет, подсказки зон остаются (T112z-e2-c)
+                    break;
                 case "countdown":
                     CountdownForShot();
                     break;
@@ -184,6 +187,29 @@ namespace DanceLab.Player
             window.countdownTimer.Stop(); // тики отсчёта остановлены: цифра не уползёт к снимку (T112z-e2-c)
             window.debugPanel.CountdownText.Text = "3";
             window.game.ShowCountdown(3);
+        }
+
+
+        /// <summary>Потеря игрока вдвоём на снимке (duel S8, T107f; T112z-e2-c): носитель
+        /// идёт — носитель при потере игрок продукт не останавливает (Features/DuoAttemptRunner.cs:214
+        /// ведёт только LostSinceSec), поэтому правило «цифра отсчёта на идущем треке не
+        /// рисуется» (Features/AttemptHudOps.cs:111-116, T112z-e5) прячет цифру во всех
+        /// сочетаниях; тики отсчёта остановлены и цифра убрана явно тем же входом
+        /// ShowCountdown(null), «Приготовиться» не начнётся; подсказки зон «игрока не видно»
+        /// ведёт рендерер зон (Features/DuoZoneRenderer.cs:157), их не трогаем. Состояние
+        /// задано явно, одинаково во всех четырёх сочетаниях вдвоём.</summary>
+        private void GameDuoLostForShot()
+        {
+            var pausedByStep = window.paused; // признак паузы до смены шага: пауза выводится из шага (C1c-1)
+            window.Checks.StagePlay(PlaySteps.Playing); // шаг идущего танца: носитель идёт, меню закрыто (C1c-1)
+            if (window.carrierState.MediaOk && pausedByStep)
+            {
+                window.media.Play(); // отсчёт доигрывает со стоящим носителем: к снимку носитель идёт
+            }
+
+            window.countdownTimer.Stop(); // тики отсчёта остановлены: «Приготовиться» не начнётся (T112z-e2-c)
+            window.game.ShowCountdown(null); // цифра убрана тем же входом, что у AttemptHudOps (T112z-e5)
+            window.UpdatePlayButton();
         }
 
 
