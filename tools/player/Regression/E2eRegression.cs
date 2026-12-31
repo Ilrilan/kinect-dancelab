@@ -27,7 +27,7 @@ namespace DanceLab.Player
             var inv = CultureInfo.InvariantCulture;
             var log = new RegressionLog(RepoPath("data/preview/trial-regress-e2e.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));
             var checks = new RegressionChecks(log, journal);
-            var failures = checks.Failures;
+            var failures = new List<string>(); // независимый список: псевдоним checks.Failures копировал список сам в себя и очищал (facts-e2e-login.md)
             void Say(string line) => checks.Say(line);
 
             PrepareE2eRun();
@@ -63,6 +63,12 @@ namespace DanceLab.Player
         /// останавливает набор, следующий начинается с ближайшего достижимого экрана.</summary>
         private async Task RunE2eSegments(E2eWalk walk, Action<string> say)
         {
+            // Ступень PreGame для входа и всех экранов части до игры: на ней открыт затвор
+            // тика входа (LoginEntryStep.cs:151), слой жестов (WindowGestureTick.cs:40) и голос
+            // (VoiceGate.cs:70), по ней же ходит EnsureMenu (E2eWalk.cs:200). Возврат
+            // ShowPreGame(false) сразу после входа разорвал бы следующие сегменты: ступень
+            // игры ставит сам продукт на «Старте» карточки (RecordCardStart.cs:99).
+            ShowPreGame(true);
             var entered = opts.Players == 2
                 ? await new E2ePreGameDuoLogin(this, walk, CultureInfo.InvariantCulture).Run()
                 : await new E2ePreGameLogin(this, walk).Run();

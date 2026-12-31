@@ -5,11 +5,14 @@
 // «Танцевать» с «Показа закончен» даёт отсчёт и попытку, запись доигрывает до итогов,
 // «к трекам» голосом с итогов. Итоги достигаются доигрыванием: остановки попытки жестом,
 // ведущей в итоги, в таблице переходов нет (PlayerFlow.PlayStart.cs). После отказа шага
-// путь продолжается с достижимого состояния (замечание 4 review-t112zb2): предложение
-// продолжается «Сразу танцевать», карточка «Танцевать», показ позой остановки; false
-// только там, где продолжение невозможно (строка отказа уже напечатана). Подмена среды
-// (временный профиль, сброс предложения) печатается строкой журнала и пометкой в строке
-// шага, как суррогат сессии (замечание 1 review-t112zb2, решение ведущего в спеке:117).
+// путь продолжается с достижимого состояния (замечание 4 review-t112zb2): с предложения
+// показа возврат на карточку покачиванием (замечание 1 review-t112zb2c), карточка
+// «Танцевать», показ позой остановки, после отказа RunPlayStep путь продолжается в паузу
+// и дальше к итогам, как в фазе игры; false только там, где продолжение невозможно
+// (строка отказа уже напечатана). Подмена среды (временный профиль, сброс предложения,
+// суррогат сессии, демо-кадры начальной позы и позы остановки) печатается строкой журнала
+// «e2e: подмена среды: ...» и пометкой в строке шага (замечание 2 review-t112zb2c,
+// решение ведущего в спеке:117).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -104,23 +107,37 @@ namespace DanceLab.Player
         }
 
         /// <summary>Продолжение с предложения показа: «Сразу танцевать» ведёт в попытку
-        /// без показа; кнопки нет — попытка достижима «Танцевать» с карточки.</summary>
+        /// без показа; кнопки нет или пресс не прошёл — возврат на карточку и «Танцевать»
+        /// с неё (замечание 1 review-t112zb2c).</summary>
         private async Task<bool> RunAttemptFromOffer()
         {
             var now = walk.Button("Сразу танцевать");
             if (now == null)
             {
                 walk.StepFact(PreGameScreen.PreviewOffer, "жест", false, "кнопки «Сразу танцевать» нет");
-                return await RunAttemptToFinal(PreGameScreen.Record, "«Танцевать» карточки: отсчёт попытки");
+                return await ReturnToCardAndAttempt();
             }
 
             if (!await walk.GesturePressGame(now, "countdown", "«Сразу танцевать» предложения: отсчёт попытки",
                 () => window.stage == Stage.Play && window.countdownRemaining > 0))
             {
-                return await RunAttemptToFinal(PreGameScreen.Record, "«Танцевать» карточки: отсчёт попытки");
+                return await ReturnToCardAndAttempt();
             }
 
             return await RunFinalTail();
+        }
+
+        /// <summary>Возврат с предложения показа на карточку: покачивание ведёт строкой
+        /// Cancel («назад») на карточку (PlayerFlow.Screens.cs, строка PreviewOffer),
+        /// экран Record утверждается, затем «Танцевать» карточки.</summary>
+        private async Task<bool> ReturnToCardAndAttempt()
+        {
+            if (!await walk.GestureShake(PreGameScreen.Record, "покачивание с предложения на карточку (клетка Cancel, «назад»)"))
+            {
+                return false; // карточка недостижима: строка отказа напечатана шагомером
+            }
+
+            return await RunAttemptToFinal(PreGameScreen.Record, "«Танцевать» карточки: отсчёт попытки");
         }
 
         /// <summary>Попытка с кнопки «Танцевать»: отсчёт и хвост до итогов. Продолжение
@@ -143,12 +160,14 @@ namespace DanceLab.Player
             return await RunFinalTail();
         }
 
-        /// <summary>Хвост попытки: отсчёт кончился, доигрывание до итогов, «к трекам» с итогов.</summary>
+        /// <summary>Хвост попытки: отсчёт кончился, доигрывание до итогов, «к трекам» с итогов.
+        /// После отказа RunPlayStep путь продолжается, как в фазе игры: в паузу и дальше
+        /// к итогам (замечание 2 review-t112zb2), а не возвратом false.</summary>
         private async Task<bool> RunFinalTail()
         {
             if (!await RunPlayStep())
             {
-                return false; // танец не идёт: доигрывание невозможно
+                return await RunPausePhase(); // танец не пошёл: путь продолжается с паузы
             }
 
             var duration = window.TrackDurationSec();
@@ -169,6 +188,7 @@ namespace DanceLab.Player
         {
             var hold = window.settingsState.StopPoseParams.HoldSec;
             window.stopPoseDemoFrame = StopPoseDemo.Pose();
+            walk.Say("e2e: подмена среды: демо-кадр позы остановки завершает показ без сенсора");
             await walk.AwaitGame(() => window.preGame.CurrentScreen == PreGameScreen.PreviewDone && !window.previewMode, hold + 2.0);
             window.stopPoseDemoFrame = null;
         }

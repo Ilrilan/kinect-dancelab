@@ -31,6 +31,7 @@ namespace DanceLab.Player
         {
             window.ritualState.RitualDemo = true; // демо-ритуал (--ritual-demo, S71, T72b)
             window.duoLoginDemo = false; // вопрос «Играем вдвоём?» показывают на одиночном входе (T110z1)
+            window.SwitchLoginMode(toDuo: false); // старт с одиночного входа: отказ и вопрос сброшены (DuoLoginConfirmRegression.cs:43-44)
             window.ShowLogin();
             window.shell.UpdateLayout();
             walk.StepFact(PreGameScreen.Login, "жест", window.preGame.CurrentScreen == PreGameScreen.Login, "экран входа открыт");

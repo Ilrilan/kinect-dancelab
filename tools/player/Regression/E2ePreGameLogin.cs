@@ -4,6 +4,7 @@
 // и вход по приветствию, главное меню. Тела шагов по образцу
 // Regression/PreGameLoginRegression.cs:52-126.
 using System;
+using System.Globalization;
 using System.Threading.Tasks;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
@@ -26,6 +27,8 @@ namespace DanceLab.Player
         public async Task<bool> Run()
         {
             window.ritualState.RitualDemo = true; // демо-ритуал без сенсора (--ritual-demo, S71, T72b)
+            window.duoLoginDemo = false; // вопрос «Играем вдвоём?» показывают на одиночном входе (T110z1)
+            window.SwitchLoginMode(toDuo: false); // старт с одиночного входа: отказ и вопрос сброшены (DuoLoginConfirmRegression.cs:43-44)
             window.ShowLogin();
             window.shell.UpdateLayout();
             walk.StepFact(PreGameScreen.Login, "жест", window.preGame.CurrentScreen == PreGameScreen.Login, "экран входа открыт");
@@ -52,13 +55,32 @@ namespace DanceLab.Player
             window.shell.UpdateLayout();
             var ok = window.preGame.CurrentScreen == PreGameScreen.Menu && window.profiles.Current != null;
             walk.StepFact(PreGameScreen.Menu, "жест", ok, "вход демо-ритуалом, профиль "
-                + (window.profiles.Current != null ? window.profiles.Current.Name : "нет"));
+                + (window.profiles.Current != null ? window.profiles.Current.Name : "нет"),
+                ok ? null : NotEnteredReason());
             if (!ok)
             {
                 walk.EnsureMenu();
             }
 
             return ok;
+        }
+
+        /// <summary>Причина незавершённого входа (бриф T112z-b1-c): счёт не окончен за предел,
+        /// исход счёта не доставлен или фактический экран; на меню без профиля причины нет —
+        /// экран совпал, отказ в профиле.</summary>
+        private string? NotEnteredReason()
+        {
+            if (window.ritualState.LastRitualState.Phase != RitualPhase.Done)
+            {
+                return "счёт не окончен за " + window.RitualDemoLimitSec.ToString("0.#", CultureInfo.InvariantCulture) + " с";
+            }
+
+            if (window.preGame.CurrentScreen == PreGameScreen.Login)
+            {
+                return "исход счёта не доставлен";
+            }
+
+            return window.preGame.CurrentScreen == PreGameScreen.Menu ? null : "экран " + window.preGame.CurrentScreen;
         }
     }
 }

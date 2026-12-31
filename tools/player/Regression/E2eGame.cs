@@ -59,6 +59,7 @@ namespace DanceLab.Player
 
             var countdown = false;
             window.startGateSessionDemo = true; // суррогат сессии: ожидание открывается без сенсора (T109zg)
+            walk.Say("e2e: подмена среды: суррогат сессии: ожидание начальной позы открывается без сенсора (T109zg)");
             try
             {
                 countdown = await StartThroughGate();
@@ -117,6 +118,7 @@ namespace DanceLab.Player
 
             var hold = window.settingsState.Tuning.HoldSec;
             window.startGateDemoFrame = window.track!.Sample(0); // кадр игрока равен кадру эталона на нуле (UiStartGateRegression.cs:129)
+            walk.Say("e2e: подмена среды: демо-кадр начальной позы: удержание ведёт кадр вместо сенсора");
             return await walk.AwaitGame(() => window.countdownRemaining > 0 && !window.startGate, hold + 2.0);
         }
 
@@ -135,6 +137,7 @@ namespace DanceLab.Player
         {
             var hold = window.settingsState.StopPoseParams.HoldSec;
             window.stopPoseDemoFrame = StopPoseDemo.Pose(); // поза остановки демо-кадром (E2ePreGameCard.cs:171)
+            walk.Say("e2e: подмена среды: демо-кадр позы остановки: пауза ставится без сенсора");
             var stopped = await walk.AwaitGame(() => window.paused && window.stopPoseRollback && window.pauseMenuOpen, hold + 2.0);
             window.stopPoseDemoFrame = null;
             walk.StepGame("stop-pose", "жест", stopped, "поза остановки: пауза с меню и откатом", null,
@@ -180,6 +183,8 @@ namespace DanceLab.Player
 
             if (window.catalog.Any(e => e.Seq == window.opts.Seq))
             {
+                walk.StepFact(PreGameScreen.Record, "жест", false, "карточка записи жестом",
+                    "запись в каталоге есть, карточки жестом нет");
                 return false; // запись в каталоге есть, карточки жестом нет: отказ
             }
 
