@@ -7,9 +7,10 @@
 // (ревью T112y-a, замечание 2). Проход «быстрое открытие-закрытие второго вида» (ревью
 // T112y-a, замечание 1): при идущем треке и одном виде SetViewCount(2) и сразу, в том же
 // обороте диспетчера, SetViewCount(1); затем факт роста основного носителя не меньше 0.2 с
-// за окно контроля и чтение состояния после факта: отложенное устаревшее Media2Opened,
+// за окно контроля и два чтения закрытого состояния: сразу после факта и в конце окна
+// контроля 1.5 с (ревью T112y-a-b, замечание 4): отложенное устаревшее Media2Opened,
 // открытое уже после закрытия (CarrierEvents.cs:138-155 без проверки поколения), проявилось
-// бы здесь как Media2Ok истина при одном виде. Закрытие синхронное (SecondViewController.cs:
+// бы как Media2Ok истина при одном виде. Закрытие синхронное (SecondViewController.cs:
 // 273-277). Ожидания факты (MediaPositionWait.Until, PollWait для фактов второго носителя —
 // как в соседних сегментах), без фиксированных пауз; перед каждым повтором посадка на полосу
 // seek без паузы (по образцу StopPoseRunwayAsync), чтобы цикл не упирался в конец записи
@@ -66,14 +67,14 @@ namespace DanceLab.Player
             const string checkName = "число видов два-один-два: второй вид открыт только при двух видах";
             const string quickName = "быстрое открытие-закрытие второго вида: второй носитель закрыт при одном виде";
             var viewsBefore = window.viewsFeature.ViewCount;
-            var failures = 0;
-            var quickFailures = 0;
+            var failedRepeats = 0;
             for (var n = 1; n <= 10; n++)
             {
+                var failed = false; // повтор отказал, если отказала хотя бы одна его проверка (ревью T112y-a-b, замечание 2)
                 var playing = await EnsurePlayingAsync("Р3 проход " + n.ToString(inv) + ": возвращение в идущее состояние");
                 if (!playing)
                 {
-                    failures++; // отказ возвращения — отказ повтора (ревью T112y-a, заметка 4)
+                    failed = true; // отказ возвращения — отказ повтора (ревью T112y-a, заметка 4)
                 }
 
                 await StopPoseRunwayAsync("смена числа видов (Р3)", 0.5);
@@ -99,7 +100,7 @@ namespace DanceLab.Player
                     && growth.Achieved && window.carrierState.MediaOk;
                 if (!ok)
                 {
-                    failures++;
+                    failed = true;
                 }
 
                 var growthReason = growth.Achieved
@@ -120,16 +121,24 @@ namespace DanceLab.Player
                 var posQuick = window.media.Position.TotalSeconds;
                 window.SetViewCount(2); // обе смены в одном обороте диспетчера, без ожидания между ними (T112y)
                 window.SetViewCount(1);
+                var quickDeadline = DateTime.UtcNow + TimeSpan.FromSeconds(1.5); // окно контроля прохода
                 var growthQuick = await MediaPositionWait.Until(window, MediaPositionFactKind.Threshold,
                     posQuick + 0.2, TimeSpan.FromSeconds(1.5), () => !window.paused);
-                var stateQuick = View2State(); // чтение после факта: отложенное устаревшее Media2Opened проявилось бы здесь
+                var stateQuick = View2State(); // первое чтение сразу после факта: раннее запоздалое открытие видно здесь
                 var posQuickAfter = window.media.Position.TotalSeconds;
+                // второе чтение в конце окна контроля 1.5 с: запоздалое устаревшее Media2Opened
+                // может прийти позже факта (ревью T112y-a-b, замечание 4); отказ, если нарушено
+                // хотя бы одно из двух чтений
+                await MainWindow.WaitFor(() => DateTime.UtcNow >= quickDeadline, TimeSpan.FromSeconds(3));
+                var stateQuickLate = View2State();
+                var posQuickLate = window.media.Position.TotalSeconds;
                 var okQuick = closedBefore && growthQuick.Achieved
                     && stateQuick.Vc == 1 && !stateQuick.Ok && stateQuick.Src == null
+                    && stateQuickLate.Vc == 1 && !stateQuickLate.Ok && stateQuickLate.Src == null
                     && window.carrierState.MediaOk;
                 if (!okQuick)
                 {
-                    quickFailures++;
+                    failed = true;
                 }
 
                 var quickReason = string.Empty;
@@ -140,17 +149,25 @@ namespace DanceLab.Player
                         : (growthQuick.PausedAgain ? ", повторная пауза" : ", порог не достигнут")
                             + ": макс=" + growthQuick.PrevPosition.ToString("0.000", inv) + "s, pos=" + growthQuick.Position.ToString("0.000", inv) + "s";
                 }
-                else if (!closedBefore || stateQuick.Ok || stateQuick.Src != null)
+                else if (!closedBefore || stateQuick.Ok || stateQuick.Src != null
+                    || stateQuickLate.Ok || stateQuickLate.Src != null)
                 {
-                    quickReason = ", второй носитель не закрыт: виды/открыт/источник=" + Mark(stateQuick);
+                    quickReason = ", второй носитель не закрыт: виды/открыт/источник="
+                        + Mark(stateQuick) + " → " + Mark(stateQuickLate);
                 }
 
                 checks.Assert(okQuick, quickName,
                     "проход " + n.ToString(inv) + " из 10 (быстрое открытие-закрытие): виды/открыт/источник=" + Mark(stateQuick)
-                    + ", до=" + posQuick.ToString("0.000", inv) + "s, после=" + posQuickAfter.ToString("0.000", inv)
-                    + "s, прирост=" + (posQuickAfter - posQuick).ToString("0.000", inv)
+                    + " (до=" + posQuick.ToString("0.000", inv) + "s, после=" + posQuickAfter.ToString("0.000", inv)
+                    + "s) → " + Mark(stateQuickLate)
+                    + " (в-конце-окна=" + posQuickLate.ToString("0.000", inv) + "s)"
+                    + ", прирост=" + (posQuickAfter - posQuick).ToString("0.000", inv)
                     + "s, mediaOk=" + window.carrierState.MediaOk + ", paused=" + window.paused + quickReason);
                 FlushDiagLines();
+                if (failed)
+                {
+                    failedRepeats++;
+                }
             }
 
             // возврат числа видов к исходному (образец UiPauseVoiceViewsRegression.cs:71)
@@ -163,8 +180,7 @@ namespace DanceLab.Player
                 }
             }
 
-            checks.Say("сегмент число видов два-один-два: повторов 10, отказов прохода два-один-два "
-                + failures.ToString(inv) + ", отказов прохода быстрое открытие-закрытие " + quickFailures.ToString(inv));
+            checks.Say("сегмент число видов два-один-два: повторов 10, отказавших повторов " + failedRepeats.ToString(inv));
         }
     }
 }

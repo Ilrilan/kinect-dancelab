@@ -48,13 +48,14 @@ namespace DanceLab.Player
         public async Task Run(Func<string, Task<bool>> EnsurePlayingAsync, Func<string, double, Task> StopPoseRunwayAsync)
         {
             const string checkName = "две быстрые смены ракурса: носитель продолжает с позиции второй смены";
-            var failures = 0;
+            var failedRepeats = 0;
             for (var n = 1; n <= 10; n++)
             {
+                var failed = false; // повтор отказал, если отказала хотя бы одна его проверка (ревью T112y-a-b, замечание 2)
                 var playing = await EnsurePlayingAsync("Р1 проход " + n.ToString(inv) + ": возвращение в идущее состояние");
                 if (!playing)
                 {
-                    failures++; // отказ возвращения — отказ повтора (ревью T112y-a, заметка 4)
+                    failed = true; // отказ возвращения — отказ повтора (ревью T112y-a, заметка 4)
                 }
 
                 await StopPoseRunwayAsync("быстрыми сменами ракурса (Р1)", 1.0);
@@ -70,7 +71,7 @@ namespace DanceLab.Player
                 {
                     // файла другой камеры нет, SwitchAngle вышел молча (ViewsFeature.cs:221):
                     // повтор не считается PASS (ревью T112y-a, заметка 5)
-                    failures++;
+                    failed = true;
                     checks.Assert(false, "смена ракурса недоступна",
                         "проход " + n.ToString(inv) + " из 10: ракурс=" + (window.viewsFeature.CurrentCamera ?? "null")
                         + ", ждали=" + camA + ", было=" + cam);
@@ -88,7 +89,7 @@ namespace DanceLab.Player
                 var ok = switched && fact.Achieved && window.carrierState.MediaOk;
                 if (!ok)
                 {
-                    failures++;
+                    failed = true;
                 }
 
                 var reason = fact.Achieved ? string.Empty
@@ -102,9 +103,13 @@ namespace DanceLab.Player
                     + "s, прирост=" + (posAfter - basePos).ToString("0.000", inv)
                     + "s, mediaOk=" + window.carrierState.MediaOk + ", paused=" + window.paused + reason);
                 FlushDiagLines();
+                if (failed)
+                {
+                    failedRepeats++;
+                }
             }
 
-            checks.Say("сегмент две быстрые смены ракурса: повторов 10, отказов " + failures.ToString(inv));
+            checks.Say("сегмент две быстрые смены ракурса: повторов 10, отказавших повторов " + failedRepeats.ToString(inv));
         }
     }
 }

@@ -24,8 +24,9 @@ namespace DanceLab.Player
         /// носителя по 10 повторов каждый: Р1 две быстрые смены ракурса, Р2 отмотка на ноль,
         /// Р3 число видов два-один-два. Каждый повтор печатает «проход N из 10» с PASS/FAIL
         /// и числами, отказ повтор (в том числе отказ возвращения в идущее состояние) не
-        /// прерывает цикл и попадает в число отказов сегмента; в конце сегмента итог
-        /// «сегмент …: повторов 10, отказов K». Окно закрывается, вердикт в логе и статусе.</summary>
+        /// прерывает цикл; повтор считается отказавшим один раз при отказе любой его
+        /// проверки (ревью T112y-a-b, замечание 2); в конце сегмента итог
+        /// «сегмент …: повторов 10, отказавших повторов K». Окно закрывается, вердикт в логе и статусе.</summary>
         internal async Task RunStressRegression()
         {
             var inv = CultureInfo.InvariantCulture;
@@ -40,7 +41,8 @@ namespace DanceLab.Player
 
             // возвращение носителя в идущее состояние ожиданием факта (T112y-a): пауза —
             // продолжение клавишей, затем факт первого роста позиции носителя; итог ждёт
-            // сегмент: отказ считается отказом повтора (ревью T112y-a, заметка 4)
+            // сегмент: отказ считается отказом повтора (ревью T112y-a, заметка 4), строка
+            // через общий журнал проверок, чтобы попасть в RESULT (ревью T112y-a-b, замечание 3)
             async Task<bool> EnsurePlayingAsync(string label)
             {
                 if (paused)
@@ -49,8 +51,7 @@ namespace DanceLab.Player
                 }
 
                 var grew = await MediaPositionWait.Until(this, MediaPositionFactKind.FirstGrowth, 0.0, TimeSpan.FromSeconds(8));
-                Say(label + ": идущее состояние " + (grew.Achieved ? "PASS" : "FAIL")
-                    + " (pos=" + Pos() + "s paused=" + paused + ")");
+                checks.Assert(grew.Achieved, label, "pos=" + Pos() + "s paused=" + paused);
                 return grew.Achieved;
             }
 
@@ -127,8 +128,9 @@ namespace DanceLab.Player
     /// <summary>Сегмент Р2 «отмотка на ноль» прогона stress (T112y-a): seek позиции в ноль
     /// при идущем треке без паузы (по образцу StopPoseRunwayAsync, UiRegression.cs:98-105,
     /// targetSec 0.0), затем факт роста позиции не меньше чем на 0,5 с за окно контроля
-    /// 1,5 с, часы попытки за то же окно растут не меньше чем на 0,3 с (ревью T112y-a,
-    /// замечание 3), носитель остаётся открытым. Зависание носителя после отмотки
+    /// 1,5 с; часы попытки растут не меньше чем на 0,3 с за собственное окно контроля
+    /// 1,5 с после отмотки, не совмещённое с ожиданием факта (ревью T112y-a, замечание 3;
+    /// ревью T112y-a-b, замечание 1), носитель остаётся открытым. Зависание носителя после отмотки
     /// (specs/player/arch-critic-t109-change.md, T112y) ожидается как отказ факта.</summary>
     internal sealed class UiOpenRaceRewindRegression
     {
@@ -157,13 +159,14 @@ namespace DanceLab.Player
         public async Task Run(Func<string, Task<bool>> EnsurePlayingAsync)
         {
             const string checkName = "отмотка на ноль: носитель продолжает с нуля";
-            var failures = 0;
+            var failedRepeats = 0;
             for (var n = 1; n <= 10; n++)
             {
+                var failed = false; // повтор отказал, если отказала хотя бы одна его проверка (ревью T112y-a-b, замечание 2)
                 var playing = await EnsurePlayingAsync("Р2 проход " + n.ToString(inv) + ": возвращение в идущее состояние");
                 if (!playing)
                 {
-                    failures++; // отказ возвращения — отказ повтора (ревью T112y-a, заметка 4)
+                    failed = true; // отказ возвращения — отказ повтора (ревью T112y-a, заметка 4)
                 }
 
                 window.debugPanel.SpeedSlider.Value = 1.0; // ступень 1.0 перед посадкой (образец StopPoseRunwayAsync)
@@ -191,16 +194,20 @@ namespace DanceLab.Player
                     posRewound = window.media.Position.TotalSeconds; // не устоялось: последнее чтение, судят числа строки отказа
                 }
 
+                // часы идут (ревью T112y-a-b, замечание 1): собственное окно контроля 1.5 с
+                // после отмотки, не совмещённое с ожиданием факта: часы читаются на его границах
                 var clockBefore = window.ClockSeconds();
+                var clockDeadline = DateTime.UtcNow + TimeSpan.FromSeconds(1.5);
                 var fact = await MediaPositionWait.Until(window, MediaPositionFactKind.Threshold,
                     0.5, TimeSpan.FromSeconds(1.5), () => !window.paused);
                 var posAfter = window.media.Position.TotalSeconds;
-                var clockAfter = window.ClockSeconds(); // часы идут за то же окно контроля (ревью T112y-a, замечание 3)
+                await MainWindow.WaitFor(() => DateTime.UtcNow >= clockDeadline, TimeSpan.FromSeconds(3));
+                var clockAfter = window.ClockSeconds();
                 var clockGrew = clockAfter - clockBefore >= 0.3;
                 var ok = fact.Achieved && posRewound <= 0.5 && clockGrew && window.carrierState.MediaOk;
                 if (!ok)
                 {
-                    failures++;
+                    failed = true;
                 }
 
                 var reason = string.Empty;
@@ -227,9 +234,13 @@ namespace DanceLab.Player
                     + "s (прирост " + (clockAfter - clockBefore).ToString("0.000", inv) + "s)"
                     + ", mediaOk=" + window.carrierState.MediaOk + ", paused=" + window.paused + reason);
                 FlushDiagLines();
+                if (failed)
+                {
+                    failedRepeats++;
+                }
             }
 
-            checks.Say("сегмент отмотка на ноль: повторов 10, отказов " + failures.ToString(inv));
+            checks.Say("сегмент отмотка на ноль: повторов 10, отказавших повторов " + failedRepeats.ToString(inv));
         }
     }
 }
