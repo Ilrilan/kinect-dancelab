@@ -44,15 +44,23 @@ namespace DanceLab.Player
                 return await RunPreviewPhase();
             }
 
-            if (!await walk.VoiceGame("два ракурса", "two-views", "«два ракурса» ставит два вида на паузе",
-                () => window.viewsFeature.ViewCount == 2 && window.secondViewPanel.Visibility == Visibility.Visible && window.paused))
+            // запись без видео (сочетание novideo): при двух видах состояние
+            // two-views-no-video, основной вид показан призраком, файла второй камеры нет
+            var novideo = !window.carrierState.VideoOk;
+            if (!await walk.VoiceGame("два ракурса", novideo ? "two-views-no-video" : "two-views",
+                "«два ракурса» ставит два вида на паузе",
+                () => window.viewsFeature.ViewCount == 2 && window.secondViewPanel.Visibility == Visibility.Visible
+                    && window.paused && (!novideo || SoloNoVideoTwoViews()),
+                5.0, novideo ? "two-views-no-video: основной вид призрак, второго файла камеры нет" : null))
             {
                 return await RunPreviewPhase();
             }
 
             await walk.VoiceGame("один ракурс", "pause-menu", "«один ракурс» возвращает один вид (настройка сохраняется сразу)",
                 () => window.viewsFeature.ViewCount == 1 && window.secondViewPanel.Visibility == Visibility.Collapsed
-                    && window.paused && window.pauseMenuOpen);
+                    && window.paused && window.pauseMenuOpen
+                    && (!novideo || window.videoPanel.Visibility == Visibility.Collapsed),
+                5.0, novideo ? "two-views-no-video: основной вид остаётся призраком" : null);
 
             if (!await ContinueAfterStop())
             {
@@ -89,6 +97,18 @@ namespace DanceLab.Player
             return await walk.VoiceGame("продолжить", "play", "«продолжить» с откатом: «Приготовиться» и танец",
                 () => !window.paused && !window.resumeCountdown, 5.0,
                 "предел 5 с: отсчёт «Приготовиться» 3 с по спеке + 2 с");
+        }
+
+        /// <summary>Факт two-views-no-video у записи без видео (соло): основной вид показан
+        /// призраком, файла второй камеры нет (DuoNoVideoRegression.cs:88-91: media2 закрыт,
+        /// второй призрак виден).</summary>
+        private bool SoloNoVideoTwoViews()
+        {
+            return window.ghostPanel.Visibility == Visibility.Visible
+                && window.videoPanel.Visibility == Visibility.Collapsed
+                && window.media2.Visibility == Visibility.Collapsed
+                && !window.carrierState.Media2Ok
+                && window.secondGhost.Visibility == Visibility.Visible;
         }
     }
 }

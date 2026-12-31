@@ -1,0 +1,132 @@
+// Regression/E2eGameDuo.cs: часть «игра» набора e2e вдвоём (T112z-b2-b, specs/player/
+// arch-critic-t109-change.md, строка задачи T112z-b2-b; путь --players 2): от карточки записи
+// (record-card-duo) голосом «старт» через ожидание начальной позы обоих игроков, отсчёт,
+// игру вдвоём (game-duo: три зоны с именами), потерю игрока (game-duo-lost), паузу с
+// «два/один ракурс» (two-views-duo), итоги вдвоём и возврат «к трекам» голосом. Ввод только
+// жестами и голосом (E2eGameWalk.cs); подмены среды — суррогат сессии ожидания двоих,
+// демо-кадры начальной позы и позы остановки, убранное тело правого игрока (механика
+// DuoPlayerLossRegression): каждая печатается строкой «e2e: подмена среды: ...» и снимается.
+// Фазы игры, паузы и итогов в E2eGameDuoGame.cs и E2eGameDuoPause.cs.
+using System;
+using System.Globalization;
+using System.Threading.Tasks;
+using DanceLab.Core.Flow;
+
+namespace DanceLab.Player
+{
+    /// <summary>Часть «игра» набора e2e вдвоём: попытка от голоса «старт» через ожидание
+    /// начальной позы двоих до итогов вдвоём и возврата «к трекам»; итог части это строка
+    /// «e2e игра: шагов N, отказов K, пропусков S» по своим шагам, та же, что у соло.</summary>
+    internal sealed partial class E2eGameDuo
+    {
+        private readonly MainWindow window;
+        private readonly E2eWalk walk;
+        private readonly CultureInfo inv;
+
+        public E2eGameDuo(MainWindow window, E2eWalk walk, CultureInfo inv)
+        {
+            this.window = window;
+            this.walk = walk;
+            this.inv = inv;
+        }
+
+        public async Task<bool> Run()
+        {
+            var steps0 = walk.Steps;
+            var fails0 = walk.Fails;
+            var skips0 = walk.Skips;
+            var ok = await RunPlayPhase();
+            walk.Say("e2e игра: шагов " + (walk.Steps - steps0).ToString(inv)
+                + ", отказов " + (walk.Fails - fails0).ToString(inv)
+                + ", пропусков " + (walk.Skips - skips0).ToString(inv));
+            return ok;
+        }
+
+        /// <summary>Фаза старта: карточка вдвоём жестом, «старт» голосом в ожидание начальной
+        /// позы обоих (суррогат сессии), удержание демо-кадром даёт отсчёт, после отсчёта
+        /// танец вдвоём. Отказ старта или отсчёта: продолжения без цикла нет, попытка не
+        /// открыта (строки отказов напечатаны шагомером).</summary>
+        private async Task<bool> RunPlayPhase()
+        {
+            if (!walk.EnsureMenu() || !await OpenCardDuo())
+            {
+                return false;
+            }
+
+            var countdown = false;
+            window.startGateSessionDemo = true; // суррогат сессии: ожидание двоих открывается без сенсора (T109zg)
+            walk.Say("e2e: подмена среды: суррогат сессии: ожидание начальной позы обоих игроков открывается без сенсора (T109zg)");
+            try
+            {
+                countdown = await StartThroughGate();
+            }
+            finally
+            {
+                // подмена снимается на всех путях, включая отказные (замечание 2 review-t112zb2)
+                window.startGateDemoFrame = null;
+                window.startGateSessionDemo = false;
+            }
+
+            walk.StepGame("countdown", "жест", countdown, "начальная поза обоих игроков удержана, отсчёт попытки", null,
+                "демо-кадр начальной позы двоих, предел " + Sec(window.settingsState.Tuning.HoldSec + 2.0)
+                + ": удержание по настройкам + 2 с");
+            if (!countdown)
+            {
+                return false; // попытка не открылась: игра, потеря и пауза недостижимы
+            }
+
+            if (!await RunPlayStepDuo())
+            {
+                return false; // танец не пошёл: отсчёт не кончился
+            }
+
+            return await RunGameDuoPhase();
+        }
+
+        /// <summary>Старт голосом «старт» (кнопки «Старт» карточки и «Танцевать» меню уже
+        /// поданы частью до игры, T112z-b1): ожидание двоих; если вместо попытки открылось
+        /// предложение показа, «Сразу танцевать» жестом ведёт в то же ожидание. Удержание
+        /// ведёт демо-кадр: кадр игрока равен кадру эталона на нуле, как у соло
+        /// (UiStartGateRegression.cs:129); наблюдатель ожидания читает кадры обоих мест
+        /// через обёртки с демо-кадром (AttemptOpsHost.cs:103-108).</summary>
+        private async Task<bool> StartThroughGate()
+        {
+            var started = await walk.VoiceGame("старт", "start-gate",
+                "«старт» карточки открывает ожидание начальной позы двоих",
+                () => window.startGate && window.paused, 5.0, "суррогат сессии (сенсора нет)");
+            if (!started && window.preGame.CurrentScreen == PreGameScreen.PreviewOffer)
+            {
+                var now = walk.Button("Сразу танцевать");
+                started = now != null && await walk.GesturePressGame(now, "start-gate",
+                    "«Сразу танцевать» предложения: ожидание начальной позы двоих",
+                    () => window.startGate && window.paused, 5.0, "суррогат сессии (сенсора нет)");
+            }
+
+            if (!started)
+            {
+                return false;
+            }
+
+            window.startGateDemoFrame = window.track!.Sample(0);
+            walk.Say("e2e: подмена среды: демо-кадр начальной позы: удержание двоих ведёт кадр вместо сенсора");
+            return await walk.AwaitGame(() => window.countdownRemaining > 0 && !window.startGate,
+                window.settingsState.Tuning.HoldSec + 2.0);
+        }
+
+        /// <summary>Шаг игры: отсчёт попытки кончился, танец вдвоём идёт (предел: отсчёт
+        /// по спеке 5 с + 2 с).</summary>
+        private async Task<bool> RunPlayStepDuo()
+        {
+            var play = await walk.AwaitGame(() => !window.paused && window.stage == Stage.Play && !window.previewMode, 7.0);
+            walk.StepGame("play", "отсчёт", play, "отсчёт попытки кончился, танец вдвоём идёт", null,
+                "предел 7 с: отсчёт попытки по спеке 5 с + 2 с");
+            return play;
+        }
+
+        /// <summary>Число секунд для строк пределов: одна десятичная, без хвостового нуля.</summary>
+        private string Sec(double value)
+        {
+            return value.ToString("0.#", inv) + " с";
+        }
+    }
+}

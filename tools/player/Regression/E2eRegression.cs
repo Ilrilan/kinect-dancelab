@@ -1,7 +1,7 @@
 // Regression/E2eRegression.cs — корень набора e2e (--regress e2e, T112z-b1,
 // specs/player/arch-critic-t109-change.md, секция T112z): один запуск окна без сенсора,
 // часть «до игры» — от входа (демо-ритуал соло или вдвоём по --players) до каждого экрана
-// PreGameScreen, кроме Stub, только жестами и голосом; часть «игра» (T112z-b2, E2eGame.cs)
+// PreGameScreen, кроме Stub, только жестами и голосом; часть «игра» (T112z-b2, E2eGame.cs; вдвоём T112z-b2-b, E2eGameDuo.cs, по --players)
 // идёт следом: от карточки записи через попытку и паузу до показа, итогов и возврата.
 // Итог набора «e2e всего: шагов N, отказов K, пропусков S», часть «игра» печатает свой
 // итог «e2e игра: ...» (E2eGame.cs); лог data/preview/trial-regress-e2e.log. Ввод:
@@ -91,7 +91,11 @@ namespace DanceLab.Player
             await new E2ePreGameProfiles(this, walk, CultureInfo.InvariantCulture).Run();
             await new E2ePreGameScene(this, walk).Run();
             await new E2ePreGameCard(this, walk, CultureInfo.InvariantCulture).Run();
-            await new E2eGame(this, walk, CultureInfo.InvariantCulture).Run();
+            // часть «игра» по числу игроков: путь соло (E2eGame) или вдвоём (E2eGameDuo,
+            // T112z-b2-b); итог «e2e игра: ...» печатает сама часть
+            await (opts.Players == 2
+                ? new E2eGameDuo(this, walk, CultureInfo.InvariantCulture).Run()
+                : new E2eGame(this, walk, CultureInfo.InvariantCulture).Run());
         }
 
         /// <summary>Среда набора: тюнинг по умолчанию (страховка от грязного демо-файла
