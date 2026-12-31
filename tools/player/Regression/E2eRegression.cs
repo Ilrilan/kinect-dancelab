@@ -117,9 +117,10 @@ namespace DanceLab.Player
         /// <summary>Среда набора: тюнинг по умолчанию (страховка от грязного демо-файла
         /// настроек, T110ae4), сцена без экрана (T109li), каталог записей сочетания тем же
         /// входом, каким его даёт игровая ветвь (WindowStartupGame.cs:40-51: LoadGame по
-        /// specs/player, показатели из таблицы, preGame.SetRecords с вкладкой стиля записи
-        /// сочетания — T112z-b1-e-g, пункт 2), временное хранилище профилей (S71, T72b)
-        /// и демо-профили.</summary>
+        /// specs/player, показатели из таблицы, preGame.SetRecords со стилем записи —
+        /// класс «Базовые», вкладку класса записи ставит помощник карточки E2eComboCard,
+        /// T112z-b1-e-h, пункт 2), временное хранилище профилей без истории прошлых
+        /// прогонов (S71, T72b) и демо-профили.</summary>
         private void PrepareE2eRun()
         {
             ApplyTuning(TuningSettings.Default);
@@ -130,13 +131,20 @@ namespace DanceLab.Player
             RecordCatalog.EnsureStats(catalog, RepoRoot(),
                 StatsTable.Load(Path.Combine(RepoRoot(), "data", "derived", "trial", "stats.tsv")));
             var entry = catalog.FirstOrDefault(e => e.Seq == opts.Seq);
-            preGame.SetRecords(catalog, entry?.GenreCode ?? "LO"); // вкладка записи сочетания, как на входе игры
+            preGame.SetRecords(catalog, entry?.GenreCode ?? "LO"); // класс «Базовые» стиля записи открывает SetRecords (RecordsLibrary.cs:67-79); вкладку класса записи ставит помощник карточки (E2eComboCard)
             Profiles.profilesPath = Path.Combine(Path.GetTempPath(), "player_e2e_regress", "profiles.json");
-            Directory.CreateDirectory(Path.GetDirectoryName(Profiles.profilesPath)!);
-            if (File.Exists(Profiles.profilesPath))
+            var profilesDir = Path.GetDirectoryName(Profiles.profilesPath)!;
+            // история профилей живёт в history/ рядом с файлом профилей (HistoryFeature.cs:118-120)
+            // и переживает прогон: строка показа или попытки прошлого прогона делает
+            // PreviewOfferWanted ложью (RecordCardStart.cs:107-133), «старт» карточки ведёт
+            // попытку вместо предложения показа — каталог временного хранилища чистится
+            // целиком (герметичность прогона, как T72b)
+            if (Directory.Exists(profilesDir))
             {
-                File.Delete(Profiles.profilesPath);
+                Directory.Delete(profilesDir, true);
             }
+
+            Directory.CreateDirectory(profilesDir);
 
             profiles = DemoProfiles.Build(withDemo: true, demoCurrent: false);
             Profiles.appliedProfileId = profiles.CurrentId;

@@ -33,6 +33,10 @@ namespace DanceLab.Player
             this.inv = inv;
         }
 
+        /// <summary>Карточка записи сочетания, найденная помощником на «Записях»:
+        /// несёт первый дубль связки для шага признака видео (T112z-b1-e-h, пункт 4).</summary>
+        private E2eComboCard? card;
+
         public async Task<bool> Run()
         {
             var steps0 = walk.Steps;
@@ -67,9 +71,13 @@ namespace DanceLab.Player
             {
                 // прямой путь: продуктового пути старта нет, каждый шаг части «игра» печатает
                 // свою строку SKIP с причиной, сегмент закрывается — шаги недостижимое не ждут
-                // (T112z-b1-e-f, пункт 3; T112z-b1-e-g, пункт 4-г)
+                // (T112z-b1-e-f, пункт 3; T112z-b1-e-g, пункт 4-г); пропуск обязательных шагов
+                // делает часть отказной: строка отказа и ложь, итог и RESULT показывают отказ
+                // (T112z-b1-e-h, пункт 3)
                 walk.SkipDirectLoadSteps(duo: false, wholePart: true);
-                return true;
+                walk.StepFact(PreGameScreen.Record, "итог", false, "часть «игра»: обязательные шаги пропущены (прямой путь)",
+                    "пути старта нет: «Старт» несёт карточка записи, прямая загрузка карточку не показывает");
+                return false;
             }
 
             var countdown = false;
@@ -86,6 +94,7 @@ namespace DanceLab.Player
                 window.startGateSessionDemo = false;
             }
 
+            E2eComboCard.CheckVideo(walk, window, inv, card!.First); // после старта (T112z-b1-e-h, пункт 4)
             walk.StepGame("countdown", "жест", countdown, "начальная поза удержана, отсчёт попытки", null,
                 "демо-кадр начальной позы, предел " + Sec(window.settingsState.Tuning.HoldSec + 2.0)
                 + ": удержание по настройкам + 2 с");
@@ -164,11 +173,14 @@ namespace DanceLab.Player
             return await RunPausePhase();
         }
 
-        /// <summary>Карточка записи жестом (как в E2ePreGameCard.OpenCard): «Танцевать» меню,
-        /// «лок» голосом, карточка записи сочетания по --seq; жест не прошёл: строку отказа
-        /// печатает шагомер, прямой загрузки нет; карточек нет — загрузка по идентификатору
-        /// остаётся единственным исключением (бриф T112z-b1, пункт 2). Возвращает признак
-        /// прямой загрузки (T112z-b1-e-f, пункт 3): прямой путь ведёт шаг старта в SKIP.</summary>
+        /// <summary>Карточка записи жестом как у пользователя (помощник E2eComboCard:
+        /// вкладка класса записи и страницы «Записей», T112z-b1-e-h, пункт 2): каталог в
+        /// среде есть (PrepareE2eRun → RecordCatalog.LoadGame, E2eRegression.cs), карточки
+        /// на всех страницах вкладки ищет помощник; жест не прошёл: строку отказа печатает
+        /// шагомер. Записи --seq в каталоге нет только на прямом пути (--seq вне каталога):
+        /// загрузка по идентификатору остаётся единственным исключением (бриф T112z-b1,
+        /// пункт 2). Возвращает признак прямой загрузки (T112z-b1-e-f, пункт 3): прямой путь
+        /// ведёт шаги части в SKIP и часть в отказ (T112z-b1-e-h, пункт 3).</summary>
         private async Task<E2eCardPath> OpenCard()
         {
             var dance = walk.RequireButton("Танцевать", PreGameScreen.Menu, "«Танцевать» главного меню");
@@ -182,35 +194,29 @@ namespace DanceLab.Player
                 return E2eCardPath.Failed;
             }
 
-            // карточка записи сочетания по --seq, не первая из списка (замечание 2 review-t112zb2b)
-            var inCatalog = window.catalog.Any(e => e.Seq == window.opts.Seq);
-            var card = walk.TargetByFlow(Targets.RecordOpen(window.opts.Seq));
-            if (card == null)
+            if (window.catalog.All(e => e.Seq != window.opts.Seq))
             {
-                if (inCatalog)
-                {
-                    walk.StepFact(PreGameScreen.Record, "жест", false, "карточка записи жестом",
-                        "запись в каталоге есть, карточки жестом нет");
-                    return E2eCardPath.Failed; // запись в каталоге есть, карточки нет: отказ без прямой загрузки
-                }
-            }
-            else
-            {
-                if (!await walk.GesturePress(card, PreGameScreen.Record, "карточка записи жестом"))
-                {
-                    return E2eCardPath.Failed; // жест не прошёл: строку отказа печатает шагомер, прямой загрузки нет
-                }
-
-                return E2eCardPath.Card;
+                // прямой путь (--seq вне каталога, карточек нет): признак видео — от записи
+                // тем же источником, что у продукта (track.Video, RecordCardLoader.cs:124),
+                // не константа (T112z-b1-e-f, пункт 2)
+                window.LoadRecord(window.opts.Seq);
+                return walk.StepDirectLoad("загрузка записи по идентификатору", duo: false,
+                    window.track?.Video != null) ? E2eCardPath.Direct : E2eCardPath.Failed;
             }
 
-            // карточек нет (прямая ветка каталог не наполняет, WindowStartupDirect.cs:16-41)
-            // и записи в каталоге нет: загрузка по идентификатору — единственное исключение
-            // набора; признак видео — от записи тем же источником, что у продукта
-            // (track.Video, RecordCardLoader.cs:124), не константа (T112z-b1-e-f, пункт 2)
-            window.LoadRecord(window.opts.Seq);
-            return walk.StepDirectLoad("загрузка записи по идентификатору", duo: false,
-                window.track?.Video != null) ? E2eCardPath.Direct : E2eCardPath.Failed;
+            var combo = await E2eComboCard.FindAsync(window, walk, inv, "карточка записи жестом");
+            if (combo == null)
+            {
+                return E2eCardPath.Failed; // строку отказа с вкладкой, страницами и заголовками печатает помощник
+            }
+
+            if (!await walk.GesturePress(combo.Element, PreGameScreen.Record, "карточка записи жестом"))
+            {
+                return E2eCardPath.Failed; // жест не прошёл: строку отказа печатает шагомер, прямой загрузки нет
+            }
+
+            card = combo;
+            return E2eCardPath.Card;
         }
 
         /// <summary>Число секунд для строк пределов: одна десятичная, без хвостового нуля.</summary>

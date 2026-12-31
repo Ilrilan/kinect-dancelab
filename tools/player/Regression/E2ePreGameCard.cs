@@ -71,78 +71,48 @@ namespace DanceLab.Player
             return await RunViewsAndPreview();
         }
 
-        /// <summary>«Танцевать», «лок» голосом, карточка первой карточки списка жестом.</summary>
-        private async Task<bool> OpenCard()
+    /// <summary>«Танцевать», «лок» голосом, карточка записи сочетания помощником E2eComboCard
+    /// (вкладка класса и страницы «Записей», как у пользователя; T112z-b1-e-h, пункты 2 и 6):
+    /// чужая запись под подписью «карточка записи жестом» не открывается, карточки нет —
+    /// отказ помощника (SKIP здесь запрещён). Каталог в среде есть (PrepareE2eRun →
+    /// RecordCatalog.LoadGame); записи --seq в каталоге нет только на прямом пути (--seq вне
+    /// каталога): загрузка по идентификатору остаётся единственным исключением из запрета
+    /// внутренних вызовов (бриф T112z-b1, пункт 2); признак видео — от записи тем же
+    /// источником, что у продукта (track.Video, RecordCardLoader.cs:124), не константа
+    /// (T112z-b1-e-f, пункт 2).</summary>
+    private async Task<bool> OpenCard()
+    {
+        var dance = walk.RequireButton("Танцевать", PreGameScreen.Menu, "«Танцевать» главного меню");
+        if (dance == null)
         {
-            var dance = walk.RequireButton("Танцевать", PreGameScreen.Menu, "«Танцевать» главного меню");
-            if (dance == null)
-            {
-                return false; // FAIL с именем кнопки и экраном печатает RequireButton (пункт 4)
-            }
+            return false; // FAIL с именем кнопки и экраном печатает RequireButton (пункт 4)
+        }
 
-            if (!await walk.GesturePress(dance, PreGameScreen.Styles, "«Танцевать» главного меню"))
-            {
-                return false;
-            }
+        if (!await walk.GesturePress(dance, PreGameScreen.Styles, "«Танцевать» главного меню"))
+        {
+            return false;
+        }
 
-            if (!await walk.Voice("лок", PreGameScreen.Records, "голос «лок» открывает записи"))
-            {
-                return false;
-            }
+        if (!await walk.Voice("лок", PreGameScreen.Records, "голос «лок» открывает записи"))
+        {
+            return false;
+        }
 
-            window.shell.UpdateLayout();
-            var inCatalog = window.catalog.Any(e => e.Seq == window.opts.Seq);
-            FrameworkElement? card = inCatalog ? walk.TargetByFlow(Targets.RecordOpen(window.opts.Seq)) : null;
-            if (card == null)
-            {
-                foreach (var t in window.CollectGestureTargets(window.preGame.GestureRoot!))
-                {
-                    var target = FlowDecl.GetTarget(t.Element);
-                    if (FlowDecl.GetKind(t.Element) == CommandKind.Press && target != null
-                        && target.StartsWith(Targets.RecordOpenPrefix, StringComparison.Ordinal))
-                    {
-                        card = t.Element; // первая карточка списка
-                        break;
-                    }
-                }
-            }
-
-            if (card == null)
-            {
-                // замечание 3 review-t112zb1e: SKIP по счёту карточек списка (CardTitles —
-                // тот же путь BuildCards, что у полосы вкладок), а не по отсутствию кнопки:
-                // карточки есть, а целевой нет — отказ, кандидат в дефекты продукта
-                if (window.preGame.CardTitles.Count == 0)
-                {
-                    walk.SkipFact(PreGameScreen.Record, "жест",
-                        "карточек класса на «Записях» нет (нет данных нужного рода)");
-                    return false;
-                }
-
-                walk.StepFact(PreGameScreen.Record, "жест", false,
-                    "карточек в списке " + window.preGame.CardTitles.Count, "карточки записи нет");
-                return false;
-            }
-
-            if (!await walk.GesturePress(card, PreGameScreen.Record, "карточка записи жестом"))
-            {
-                return false;
-            }
-
-            if (inCatalog)
-            {
-                return true;
-            }
-
-            // каталог прямой веткой старта не наполняется (WindowStartupDirect.cs:16-41):
-            // карточек нет, загрузка по идентификатору — единственное исключение из запрета
-            // внутренних вызовов (бриф T112z-b1, пункт 2); признак видео — от записи тем же
-            // источником, что у продукта (track.Video, RecordCardLoader.cs:124), не константа
-            // (T112z-b1-e-f, пункт 2)
+        if (window.catalog.All(e => e.Seq != window.opts.Seq))
+        {
             window.LoadRecord(window.opts.Seq);
             return walk.StepDirectLoad("загрузка записи по идентификатору", duo: false,
                 window.track?.Video != null);
         }
+
+        var combo = await E2eComboCard.FindAsync(window, walk, inv, "карточка записи жестом");
+        if (combo == null)
+        {
+            return false; // строку отказа с вкладкой, страницами и заголовками печатает помощник
+        }
+
+        return await walk.GesturePress(combo.Element, PreGameScreen.Record, "карточка записи жестом");
+    }
 
         /// <summary>Голос на карточке: скорость («медленнее», «быстрее», «обычная скорость»),
         /// «ракурс N» и ориентации, «два ракурса» и «один ракурс» (манифест фикстур).</summary>
@@ -179,6 +149,15 @@ namespace DanceLab.Player
             await walk.GesturePressButton("Ракурс ›", PreGameScreen.Camera, "«Ракурс ›» открывает экран положений");
             if (window.preGame.CurrentScreen == PreGameScreen.Camera)
             {
+                // «Ракурсы ›» стоит на второй странице «Ракурса» (положения 6-9 и кнопка,
+                // PreGameChrome.Camera.cs:117, :146); страницы листает голос «дальше» тем же
+                // входом, что листание у края (PlayerFlow.Screens.cs:48, S146)
+                if (walk.Button("Ракурсы ›") == null)
+                {
+                    await walk.Voice("дальше", PreGameScreen.Camera, "страница «Ракурса» вперёд",
+                        () => walk.Button("Ракурсы ›") != null);
+                }
+
                 await walk.GesturePressButton("Ракурсы ›", PreGameScreen.Views, "«Ракурсы ›» открывает ракурсы эталона");
             }
 

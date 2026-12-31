@@ -30,6 +30,10 @@ namespace DanceLab.Player
             this.inv = inv;
         }
 
+        /// <summary>Карточка записи сочетания, найденная помощником на «Записях»:
+        /// несёт первый дубль связки для шага признака видео (T112z-b1-e-h, пункт 4).</summary>
+        private E2eComboCard? card;
+
         public async Task<bool> Run()
         {
             var steps0 = walk.Steps;
@@ -63,9 +67,13 @@ namespace DanceLab.Player
             {
                 // прямой путь: продуктового пути старта нет, каждый шаг части «игра» вдвоём
                 // печатает свою строку SKIP с причиной, сегмент закрывается — шаги
-                // недостижимое не ждут (T112z-b1-e-f, пункт 3; T112z-b1-e-g, пункт 4-г)
+                // недостижимое не ждут (T112z-b1-e-f, пункт 3; T112z-b1-e-g, пункт 4-г);
+                // пропуск обязательных шагов делает часть отказной (T112z-b1-e-h, пункт 3)
                 walk.SkipDirectLoadSteps(duo: true, wholePart: true);
-                return true;
+                walk.StepFact(PreGameScreen.Record, "итог", false,
+                    "часть «игра» вдвоём: обязательные шаги пропущены (прямой путь)",
+                    "пути старта нет: «Старт» несёт карточка записи, прямая загрузка карточку не показывает");
+                return false;
             }
 
             var countdown = false;
@@ -82,6 +90,7 @@ namespace DanceLab.Player
                 window.startGateSessionDemo = false;
             }
 
+            E2eComboCard.CheckVideo(walk, window, inv, card!.First); // после старта (T112z-b1-e-h, пункт 4)
             walk.StepGame("countdown", "жест", countdown, "начальная поза обоих игроков удержана, отсчёт попытки", null,
                 "демо-кадр начальной позы двоих, предел " + Sec(window.settingsState.Tuning.HoldSec + 2.0)
                 + ": удержание по настройкам + 2 с");

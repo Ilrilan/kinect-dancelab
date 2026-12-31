@@ -17,11 +17,15 @@ namespace DanceLab.Player
     /// раскладки тремя зонами с именами игроков, потеря правого игрока с замершим процентом.</summary>
     internal sealed partial class E2eGameDuo
     {
-        /// <summary>Карточка записи вдвоём (record-card-duo) жестом: «Танцевать» меню,
-        /// «лок» голосом, карточка записи сочетания по --seq с целями «Один»/«Вдвоём»;
-        /// жест не прошёл: строку отказа печатает шагомер, прямой загрузки нет; карточек
-        /// нет — загрузка по идентификатору остаётся единственным исключением (как в
-        /// E2eGame.OpenCard). Возвращает признак прямой загрузки (T112z-b1-e-f, пункт 3).</summary>
+        /// <summary>Карточка записи вдвоём (record-card-duo) жестом как у пользователя
+        /// (помощник E2eComboCard: вкладка класса записи и страницы «Записей» — вдвоём
+        /// вкладка тоже жестом из допустимых «голос или жест», T112z-b1-e-h, пункт 2):
+        /// каталог в среде есть (PrepareE2eRun); записей --seq в каталоге нет только на
+        /// прямом пути (--seq вне каталога), загрузка по идентификатору остаётся
+        /// единственным исключением набора; признак видео — от записи тем же источником,
+        /// что у продукта (track.Video, RecordCardLoader.cs:124), не константа
+        /// (T112z-b1-e-f, пункт 2). Возвращает признак прямой загрузки (T112z-b1-e-f,
+        /// пункт 3).</summary>
         private async Task<E2eCardPath> OpenCardDuo()
         {
             var dance = walk.RequireButton("Танцевать", PreGameScreen.Menu, "«Танцевать» главного меню");
@@ -35,36 +39,27 @@ namespace DanceLab.Player
                 return E2eCardPath.Failed;
             }
 
-            // карточка записи сочетания по --seq, не первая из списка (замечание 2 review-t112zb2b)
-            var inCatalog = window.catalog.Any(e => e.Seq == window.opts.Seq);
-            var card = walk.TargetByFlow(Targets.RecordOpen(window.opts.Seq));
-            if (card == null)
+            if (window.catalog.All(e => e.Seq != window.opts.Seq))
             {
-                if (inCatalog)
-                {
-                    walk.StepFact(PreGameScreen.Record, "жест", false, "карточка записи вдвоём (record-card-duo)",
-                        "запись в каталоге есть, карточки жестом нет");
-                    return E2eCardPath.Failed; // запись в каталоге есть, карточки нет: отказ без прямой загрузки
-                }
-            }
-            else
-            {
-                if (!await walk.GesturePress(card, PreGameScreen.Record,
-                        "карточка записи вдвоём (record-card-duo)", () => window.preGame.PlayersTwoButton != null))
-                {
-                    return E2eCardPath.Failed; // жест не прошёл: строку отказа печатает шагомер, прямой загрузки нет
-                }
-
-                return E2eCardPath.Card;
+                window.LoadRecord(window.opts.Seq);
+                return walk.StepDirectLoad("загрузка записи по идентификатору, карточка вдвоём", duo: true,
+                    window.track?.Video != null) ? E2eCardPath.Direct : E2eCardPath.Failed;
             }
 
-            // карточек нет (прямая ветка каталог не наполняет, WindowStartupDirect.cs:16-41)
-            // и записи в каталоге нет: загрузка по идентификатору — единственное исключение
-            // набора; признак видео — от записи тем же источником, что у продукта
-            // (track.Video, RecordCardLoader.cs:124), не константа (T112z-b1-e-f, пункт 2)
-            window.LoadRecord(window.opts.Seq);
-            return walk.StepDirectLoad("загрузка записи по идентификатору, карточка вдвоём", duo: true,
-                window.track?.Video != null) ? E2eCardPath.Direct : E2eCardPath.Failed;
+            var combo = await E2eComboCard.FindAsync(window, walk, inv, "карточка записи вдвоём (record-card-duo)");
+            if (combo == null)
+            {
+                return E2eCardPath.Failed; // строку отказа с вкладкой, страницами и заголовками печатает помощник
+            }
+
+            if (!await walk.GesturePress(combo.Element, PreGameScreen.Record,
+                    "карточка записи вдвоём (record-card-duo)", () => window.preGame.PlayersTwoButton != null))
+            {
+                return E2eCardPath.Failed; // жест не прошёл: строку отказа печатает шагомер, прямой загрузки нет
+            }
+
+            card = combo;
+            return E2eCardPath.Card;
         }
 
         /// <summary>Игра вдвоём (game-duo): раскладка тремя зонами с именами игроков вместо
