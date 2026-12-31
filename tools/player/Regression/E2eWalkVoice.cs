@@ -2,7 +2,8 @@
 // голос фикстурой через FeedFixture (T82, T93; образец CatalogVoiceTabsRegression.cs:51),
 // команда идёт путём VoiceInput в единый вход. Нет модели — отказ с причиной; нет записи
 // манифеста — SKIP «нет фикстуры», не отказ (бриф T112z-b1-b, пункт 6). Подача без
-// утверждения (VoiceSkip) — для «связки N» (бриф T112z-b1-b, пункт 2).
+// утверждения (VoiceSkip) — для «связки N» (бриф T112z-b1-b, пункт 2); подача с ожиданием
+// обработки и утверждением экрана (VoiceStays) — для «сцена настроена» (T112z-b1-e-d, пункт 2).
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -14,10 +15,19 @@ namespace DanceLab.Player
     /// строка шага с причиной и пометкой.</summary>
     internal sealed partial class E2eWalk
     {
+        /// <summary>Число уступок диспетчеру ожидания обработки голосовой команды
+        /// (T112z-b1-e-d, пункт 2): счётчика обработанных команд голоса у продукта нет
+        /// (VoiceGate.cs, VoiceInput.cs, UserInput — команда идёт через очередь диспетчера
+        /// за один цикл: FeedFixture → VoiceInput.Command → UserInput), поэтому фиксированное
+        /// число: 6 тиков по 50 мс (шаг ожидания шагомера, E2eWalk.cs Await) = 0,3 с с запасом;
+        /// VoiceSkip даёт команде дойти до 1 с.</summary>
+        private const int VoiceSettleTicks = 6;
+
         /// <summary>Голос фикстурой (T82, T93): FeedFixture подаёт WAV в слушатель
         /// (VoiceController.cs:116-133), команда идёт путём VoiceInput в единый вход;
         /// нет модели — отказ с причиной; нет записи манифеста — SKIP «нет фикстуры»,
-        /// не отказ (бриф T112z-b1-b, пункт 6).</summary>
+        /// не отказ (бриф T112z-b1-b, пункт 6). Отказ по факту печатает заданную причину,
+        /// а не «ожидалось X, фактически X» (заметка 3 review-t112zb1ec).</summary>
         internal async Task<bool> Voice(string phrase, PreGameScreen expected, string label,
             Func<bool>? fact = null, string? note = null)
         {
@@ -46,7 +56,54 @@ namespace DanceLab.Player
             }
 
             var ok = await Await(expected, fact, 5.0);
-            StepFact(expected, "голос", ok, label + " «" + phrase + "»", null, note);
+            StepFact(expected, "голос", ok, label + " «" + phrase + "»",
+                ok ? null : "команда не распознана или переход не случился", note);
+            return ok;
+        }
+
+        /// <summary>Голосовая команда на экране, который она менять не должен (T112z-b1-e-d,
+        /// пункт 2; замечание 1 review-t112zb1ec): Await здесь не годится — на совпавшем
+        /// экране он возвращается истинным сразу, до обработки команды, и строка OK печаталась
+        /// бы при любой реакции продукта. После подачи — VoiceSettleTicks уступок диспетчеру
+        /// (команда доходит через очередь диспетчера), затем утверждение экрана. Экран
+        /// сменился (дефект «Confirm с сценой открывает полную настройку») — FAIL, не OK;
+        /// путь продолжается возвратом EnsureMenu у вызывающего.</summary>
+        internal async Task<bool> VoiceStays(string phrase, PreGameScreen expected, string label,
+            string? note = null)
+        {
+            var path = MainWindow.VoiceFixturePath(phrase);
+            if (!window.voice.ModelPresent)
+            {
+                StepFact(expected, "голос", false, label, "нет модели голоса", note);
+                return false;
+            }
+
+            if (path == null || !File.Exists(path))
+            {
+                SkipFact(expected, "голос", "нет фикстуры", note);
+                return false;
+            }
+
+            try
+            {
+                var pcm = MainWindow.ReadWavPcm16(path);
+                window.voice.FeedFixture(pcm, pcm.Length); // команда придёт в поток окна через очередь диспетчера
+            }
+            catch (Exception ex)
+            {
+                StepFact(expected, "голос", false, label, "фикстура не прочитана (" + ex.GetType().Name + ")", note);
+                return false;
+            }
+
+            for (var tick = 0; tick < VoiceSettleTicks; tick++)
+            {
+                await Task.Delay(50); // уступка диспетчеру: очередь команды обрабатывается
+            }
+
+            window.shell.UpdateLayout();
+            var ok = window.preGame.CurrentScreen == expected;
+            StepFact(expected, "голос", ok, label + " «" + phrase + "»",
+                ok ? null : "команда сменила экран", note);
             return ok;
         }
 
@@ -89,7 +146,7 @@ namespace DanceLab.Player
 
         /// <summary>Вкладка записей голосом (T112z-b1-e, пункт Г; замечание 3 review-t112zb1e;
         /// T112z-b1-e-c, пункт 7): вкладку класса с нулевым счётом продукт не строит
-        /// (RecordTabsBuilder.cs:23-35); SKIP «нет данных нужного рода» — только по счёту
+        /// (RecordTabsBuilder.cs:27-41); SKIP «нет данных нужного рода» — только по счёту
         /// карточек класса; счёт считает сам продукт тем же путём, каким строит полосу вкладок —
         /// SetClass, ShowLastPage, RecordsPageCount и CardTitles (вход к тому же BuildCards;
         /// правило набором не дублируется, выбранный класс восстанавливается). Класс вкладки
@@ -131,9 +188,9 @@ namespace DanceLab.Player
         /// после SetClass, от первой страницы (замечание 8 review-t112zb1eb). Имена классов —
         /// RecordTabsBuilder.ClassTabNames, тот же источник строк, что строит полосу вкладок
         /// (T112z-b1-e-c, пункт 6); размер страницы — вход продукта RecordsCardsPerPage.
-        /// Возвращает: null — проверка неприменима (кнопка есть или экран не «Записи»);
-        /// −1 — класс вкладки не распознан (дефект набора, пункт 7); 0 и больше — счёт
-        /// карточек класса.</summary>
+        /// null — проверка неприменима (кнопка есть или экран не «Записи»), значение ставит
+        /// вызывающий (замечание 4 review-t112zb1ec); −1 — класс вкладки не распознан
+        /// (дефект набора, пункт 7); 0 и больше — счёт карточек класса.</summary>
         private int? ClassCardCount(CatalogUi ui, string tab)
         {
             var names = RecordTabsBuilder.ClassTabNames;

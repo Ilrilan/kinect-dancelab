@@ -4,11 +4,11 @@
 // сцены нет — Confirm ведёт полную настройку (шаг NoScene, T111f4c), сцена есть — обе
 // команды остаются на «Параметрах сцены» (шаг Diagonal), затем «Настройка сцена» меню
 // ведёт в SceneSetup (T112z-b1-e-c, пункт 2); сцены в среде нет (вход вдвоём ритуал сцены
-// не ведёт) — тот же сегмент голосом добавляется подменой среды. «Настройка сцена» меню,
-// «3D сцена»; после отказа страницы настроек сцена продолжается с меню (бриф b1-b, пункт 3).
-// Быстрая проверка сцены в прогоне без сенсора недостижима — шаг SKIP «нет сессии
-// сенсора», не отказ (пункт 10). Кнопки страниц «›» и «‹» — цели Settings.MethodsPage
-// и Settings.HoldPage (T111f4c).
+// не ведёт) — тот же сегмент голосом добавляется подменой среды, подмена снимается к концу
+// сегмента (T112z-b1-e-d, пункт 1). «Настройка сцена» меню, «3D сцена»; после отказа
+// страницы настроек сцена продолжается с меню (бриф b1-b, пункт 3). Быстрая проверка сцены
+// в прогоне без сенсора недостижима — шаг SKIP «нет сессии сенсора», не отказ (пункт 10).
+// Кнопки страниц «›» и «‹» — цели Settings.MethodsPage и Settings.HoldPage (T111f4c).
 using System;
 using System.Threading.Tasks;
 using DanceLab.Core.Flow;
@@ -78,7 +78,8 @@ namespace DanceLab.Player
         /// <summary>«Параметры сцены» голосом «готово» и «да» по состоянию сцены, «3D сцена»,
         /// «Настройка сцена» меню; шаг быстрой проверки — SKIP без сенсорной сессии. После
         /// основного прохода: сцены в среде нет — тот же сегмент голосом добавляется
-        /// подменой среды (T112z-b1-e-c, пункт 2).</summary>
+        /// подменой среды (T112z-b1-e-c, пункт 2), подмена снимается на всех путях
+        /// (T112z-b1-e-d, пункт 1).</summary>
         private async Task<bool> RunScene()
         {
             if (!walk.EnsureMenu())
@@ -105,7 +106,8 @@ namespace DanceLab.Player
 
             // сцены в среде нет (вход вдвоём ритуал сцены не ведёт; прогон 240 вдвоём: шаги
             // сцены прошли без сцены, ветка Diagonal не покрыта): тот же сегмент голосом
-            // с сцены — подмена среды, печатается строкой «e2e: подмена среды: ...»
+            // с сцены — подмена среды, печатается строкой «e2e: подмена среды: ...»;
+            // подмена снимается на всех путях (T112z-b1-e-d, пункт 1)
             if (!window.preGame.HasScene)
             {
                 window.scene = new SceneSettings(SceneSettings.DefaultDiagonalIn, null,
@@ -113,9 +115,16 @@ namespace DanceLab.Player
                     new DanceLab.Core.Scene.Vec3(0.0, 0.95, 0.0), double.NaN, null, null);
                 window.preGame.SetScene(window.scene); // как в PreGameAssumedSceneCheckRegression.cs:135
                 walk.Say("e2e: подмена среды: сцена выставлена: сегмент «сцена настроена: остаётся SceneParams» голосом");
-                if (!await RunSceneVoice())
+                try
                 {
-                    return false;
+                    if (!await RunSceneVoice())
+                    {
+                        return false;
+                    }
+                }
+                finally
+                {
+                    RestoreScene();
                 }
             }
 
@@ -132,11 +141,12 @@ namespace DanceLab.Player
         /// правило набором не дублируется; T112z-b1-e-c, пункт 2). Сцены нет — шаг NoScene:
         /// Confirm ведёт полную настройку (PreGameChrome.SceneParams.cs:100-124), как прежде.
         /// Сцена есть — шаг Diagonal: Confirm настройку не открывает (PreGameGuards.SceneParamsNoScene),
-        /// обе команды остаются на «Параметрах сцены» — строка шага «сцена настроена: остаётся
-        /// SceneParams»; затем «Настройка сцена» главного меню ведёт в SceneSetup — кнопки
-        /// полосы «Настроить сцену» при наличии сцены нет: её несёт только ветка без сцены
-        /// (PreGameChrome.SceneParams.cs:116), полоса с сценой — ступени и «Сохранить»
-        /// (SceneParamsBandItems.cs).</summary>
+        /// обе команды остаются на «Параметрах сцены» — команда ждётся до обработки
+        /// (VoiceStays, T112z-b1-e-d, пункт 2), дефект «Confirm с сценой открывает полную
+        /// настройку» даёт FAIL, не OK; затем «Настройка сцена» главного меню ведёт в
+        /// SceneSetup — кнопки полосы «Настроить сцену» при наличии сцены нет: её несёт
+        /// только ветка без сцены (PreGameChrome.SceneParams.cs:116), полоса с сценой —
+        /// ступени и «Сохранить» (SceneParamsBandItems.cs).</summary>
         private async Task<bool> RunSceneVoice()
         {
             var words = new[] { "готово", "да" };
@@ -149,8 +159,8 @@ namespace DanceLab.Player
 
                 if (window.preGame.HasScene)
                 {
-                    await walk.Voice(words[i], PreGameScreen.SceneParams, "голос Confirm",
-                        null, "сцена настроена: остаётся SceneParams");
+                    await walk.VoiceStays(words[i], PreGameScreen.SceneParams, "голос Confirm",
+                        "сцена настроена: остаётся SceneParams");
                     if (!walk.EnsureMenu())
                     {
                         return false;
@@ -182,6 +192,22 @@ namespace DanceLab.Player
             }
 
             return true;
+        }
+
+        /// <summary>Снятие подмены среды (T112z-b1-e-d, пункт 1): сцена пустая и SetScene тем
+        /// же входом, каким ставилась, — как при старте набора (E2eRegression.cs:122-123) и в
+        /// образце (PreGameAssumedSceneCheckRegression.cs:175). Печатается строкой
+        /// «e2e: среда восстановлена: ...»; подмены не было (сцены нет) — пусто.</summary>
+        private void RestoreScene()
+        {
+            if (!window.preGame.HasScene)
+            {
+                return; // подмены не было: возвращать нечего
+            }
+
+            window.scene = SceneSettings.Empty;
+            window.preGame.SetScene(window.scene);
+            walk.Say("e2e: среда восстановлена: сцена снята, в среде нет сцены, как до подмены");
         }
     }
 }

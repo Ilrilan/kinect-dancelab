@@ -89,10 +89,11 @@ namespace DanceLab.Player
                 return await RunAttemptToFinal(PreGameScreen.Record, "«Танцевать» карточки: отсчёт попытки");
             }
 
-            var watch = walk.Button("Посмотреть");
+            var watch = walk.RequireButton("Посмотреть", PreGameScreen.PreviewOffer, "«Посмотреть» предложения");
             if (watch == null)
             {
-                walk.StepFact(PreGameScreen.PreviewOffer, "жест", false, "кнопки «Посмотреть» нет");
+                // на предложении кнопка безусловна (PreviewScreens.BuildOffer): FAIL печатает
+                // RequireButton (T112z-b1-e-d, пункт 4); попытка достижима с карточки
                 return await RunAttemptFromOffer();
             }
 
@@ -124,7 +125,21 @@ namespace DanceLab.Player
             var now = walk.Button("Сразу танцевать");
             if (now == null)
             {
-                walk.StepFact(PreGameScreen.PreviewOffer, "жест", false, "кнопки «Сразу танцевать» нет");
+                // вход сюда не гарантирует экран предложения (показ мог не включиться):
+                // на предложении кнопка безусловна (PreviewScreens.BuildOffer) — FAIL,
+                // не на предложении — условный элемент, SKIP с причиной (T112z-b1-e-d, пункт 4)
+                if (window.preGame.CurrentScreen == PreGameScreen.PreviewOffer)
+                {
+                    walk.StepFact(PreGameScreen.PreviewOffer, "жест", false, "«Сразу танцевать» предложения",
+                        "кнопки «Сразу танцевать» нет на экране " + PreGameScreen.PreviewOffer);
+                }
+                else
+                {
+                    walk.SkipFact(PreGameScreen.PreviewOffer, "жест",
+                        "кнопки «Сразу танцевать» нет: экран " + window.preGame.CurrentScreen
+                        + ", попытка ведёт «Танцевать» с карточки");
+                }
+
                 return await ReturnToCardAndAttempt();
             }
 

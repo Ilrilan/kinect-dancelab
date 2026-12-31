@@ -72,7 +72,7 @@ namespace DanceLab.Player
         {
             // Ступень PreGame для входа и всех экранов части до игры: на ней открыт затвор
             // тика входа (LoginEntryStep.cs:151), слой жестов (WindowGestureTick.cs:40) и голос
-            // (VoiceGate.cs:70), по ней же ходит EnsureMenu (E2eWalk.cs:200). Возврат
+            // (VoiceGate.cs:70), по ней же ходит EnsureMenu (E2eWalk.cs:232). Возврат
             // ShowPreGame(false) сразу после входа разорвал бы следующие сегменты: ступень
             // игры ставит сам продукт на «Старте» карточки (RecordCardStart.cs:99).
             ShowPreGame(true);

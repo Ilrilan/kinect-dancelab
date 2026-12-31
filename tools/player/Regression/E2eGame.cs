@@ -109,8 +109,10 @@ namespace DanceLab.Player
                 () => window.startGate && window.paused, 5.0, "суррогат сессии (сенсора нет)");
             if (!started && window.preGame.CurrentScreen == PreGameScreen.PreviewOffer)
             {
-                // предложение показа открылось (история профиля для записи пуста): «Сразу танцевать» ведёт в то же ожидание
-                var now = walk.Button("Сразу танцевать");
+                // предложение показа открылось (история профиля для записи пуста): «Сразу танцевать» ведёт в то же ожидание;
+                // на предложении кнопка безусловна (PreviewScreens.BuildOffer) — нет кнопки FAIL
+                // печатает RequireButton (T112z-b1-e-d, пункт 4), тихого возврата нет
+                var now = walk.RequireButton("Сразу танцевать", PreGameScreen.PreviewOffer, "«Сразу танцевать» предложения");
                 started = now != null && await walk.GesturePressGame(now, "start-gate",
                     "«Сразу танцевать» предложения: ожидание начальной позы",
                     () => window.startGate && window.paused, 5.0, "суррогат сессии (сенсора нет)");

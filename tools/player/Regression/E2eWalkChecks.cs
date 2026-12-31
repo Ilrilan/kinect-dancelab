@@ -36,7 +36,9 @@ namespace DanceLab.Player
             var loaded = window.track != null && !window.carrierState.VideoOk
                 && (!duo || window.preGame.PlayersTwoButton != null);
             StepFact(PreGameScreen.Record, "загрузка напрямую", loaded, detail,
-                loaded ? null : "трек не загружен или признак видео выставлен");
+                loaded ? null : duo
+                    ? "трек не загружен, признак видео выставлен или «Вдвоём» нет"
+                    : "трек не загружен или признак видео выставлен");
             return loaded;
         }
     }

@@ -131,7 +131,7 @@ namespace DanceLab.Player
 
         /// <summary>Покачивание («нет», «‹ Назад»): тишина перед жестом — то же взведение,
         /// что у пресса: покачивание сразу после покачивания не распознаётся — кулдаун 0,8 с
-        /// и база ровной головы 1,5 с от предыдущего жеста (GestureTracker.cs:174, :180;
+        /// и база ровной головы 1,5 с от предыдущего жеста (GestureTracker.cs:180, :174;
         /// прогон 240, шаг 85), стойка остужает кулдаун, покачивание в стороны (образец
         /// PreGameMenuRegression.cs:96-98).</summary>
         internal async Task<bool> GestureShake(PreGameScreen expected, string label)

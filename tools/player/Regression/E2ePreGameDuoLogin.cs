@@ -55,6 +55,7 @@ namespace DanceLab.Player
                 window.preGame.CurrentScreen == PreGameScreen.Profiles && window.duoSlotChoosing == 1,
                 "выбор профиля правого места, место " + (window.duoSlotChoosing?.ToString(inv) ?? "нет"));
 
+            walk.DriveSilence(); // тишина перед жестом: взвод с чистого состояния, как у GestureShake (T112z-b1-e-d, пункт 3)
             walk.DriveShake(); // покачивание с «Кто играет» возвращает на вход вдвоём (Cancel шага DuoSlot, T111f4)
             walk.StepFact(PreGameScreen.Login, "жест",
                 window.preGame.CurrentScreen == PreGameScreen.Login && window.preGame.LoginDuoMode,
@@ -93,13 +94,11 @@ namespace DanceLab.Player
             var profile = window.profiles.Profiles.FirstOrDefault(p =>
                     p.Id != window.duoSlotProfiles[0]?.Id && p.Id != window.duoSlotProfiles[1]?.Id)
                 ?? window.profiles.Profiles.First(); // замечание 6 review-t112zb1b: профиль, свободный для места, как в DuoLoginProfilesRegression.cs:223
-            var card = walk.TargetByFlow(Targets.ProfileCard(profile.Id));
-            if (card == null || !await walk.GesturePress(card, PreGameScreen.Profile, "карточка профиля места"))
-            {
-                return false;
-            }
-
-            return await walk.GesturePressButton("Танцевать", PreGameScreen.Login,
+            // цели нет — FAIL с именем карточки печатает GesturePressTarget (T112z-b1-e-d, пункт 4),
+            // тихого возврата нет
+            return await walk.GesturePressTarget(Targets.ProfileCard(profile.Id), PreGameScreen.Profile,
+                "карточка профиля места")
+                && await walk.GesturePressButton("Танцевать", PreGameScreen.Login,
                 "«Танцевать» закрепляет профиль за местом",
                 () => window.preGame.LoginDuoMode && window.preGame.LoginDuoPlayButton != null);
         }

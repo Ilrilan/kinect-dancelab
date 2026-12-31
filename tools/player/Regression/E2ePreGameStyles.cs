@@ -212,10 +212,10 @@ namespace DanceLab.Player
                 return false;
             }
 
-            await walk.VoiceTab(ui, "базовые", "Базовые", "вкладка базовых");
-            await walk.VoiceTab(ui, "продвинутые", "Продвинутые", "вкладка продвинутых");
-            await walk.VoiceTab(ui, "полные", "Полные", "вкладка полных");
-            await walk.VoiceTab(ui, "базовые", "Базовые", "возврат на базовые");
+            await walk.VoiceTab(ui, "базовые", RecordTabsBuilder.ClassTabNames[0], "вкладка базовых");
+            await walk.VoiceTab(ui, "продвинутые", RecordTabsBuilder.ClassTabNames[1], "вкладка продвинутых");
+            await walk.VoiceTab(ui, "полные", RecordTabsBuilder.ClassTabNames[2], "вкладка полных");
+            await walk.VoiceTab(ui, "базовые", RecordTabsBuilder.ClassTabNames[0], "возврат на базовые");
 
             for (var n = 0; n <= 5; n++)
             {

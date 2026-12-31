@@ -39,6 +39,11 @@ namespace DanceLab.Player
 
         public async Task<bool> Run()
         {
+            // первый шаг сегмента: подмена среды сегмента сцены снята (T112z-b1-e-d, пункт 1);
+            // член тот же, что читает продукт (HasScene => SceneKnown, PreGameChrome.SceneParams.cs:158)
+            var sceneSet = window.preGame.HasScene;
+            walk.StepFact(PreGameScreen.Menu, "среда", !sceneSet, "сцены в среде нет",
+                sceneSet ? "сцена осталась от подмены сегмента сцены" : null);
             if (!walk.EnsureMenu())
             {
                 return false; // SKIP «нет пути в меню» печатает EnsureMenu (T112z-b1-e, пункт Б)
