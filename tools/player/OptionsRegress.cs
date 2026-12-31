@@ -14,17 +14,18 @@ namespace DanceLab.Player
         /// источник поз сама запись (--replay), сенсор не выключается.</summary>
         internal static bool Apply(string[] args, Options o)
         {
-            // --regress media|ui|pregame|music|catalog|duo|capture|stress (T23, S57; S66/T70; sound T91; T96;
-            // duel T107c; replay S126/T111c): сценарий за один запуск окна (лог + скриншот в
+            // --regress media|ui|pregame|music|catalog|duo|capture|stress|e2e (T23, S57; S66/T70; sound T91; T96;
+            // duel T107c; replay S126/T111c; T112y-a; T112z-b1): сценарий за один запуск окна (лог + скриншот в
             // data/preview); media — медиа-quirks MediaElement, ui — переключение оформлений по F4, pregame —
             // ступени PreGame/Play и запуск из карточки, music — музыка записи без видео, catalog — библиотека,
             // карточка связки и ряд исполнений, duo — вход вдвоём, переключатель игроков, solo-вход,
             // capture — протокол игры по записи сенсора; для capture источник поз сама запись (--replay),
             // сенсор не выключается (NoSensor остаётся как в ключах: --replay с --no-sensor уже запрещён парой);
-            // stress — сегменты-стрессы открытий носителя (T112y-a)
+            // stress — сегменты-стрессы открытий носителя (T112y-a); e2e — сквозной путь жестами и голосом (T112z-b1)
             var regress = OptionsParser.Opt(args, "--regress");
             if (regress == "media" || regress == "ui" || regress == "pregame" || regress == "music"
-                || regress == "catalog" || regress == "duo" || regress == "capture" || regress == "stress")
+                || regress == "catalog" || regress == "duo" || regress == "capture" || regress == "stress"
+                || regress == "e2e")
             {
                 o.Regress = regress;
                 if (regress == "capture" && o.Replay == null)

@@ -1,0 +1,186 @@
+// Regression/E2ePreGameCard.cs — часть «до игры» набора e2e: карточка записи и показ
+// (T112z-b1): «лок» голосом к записям «Локинга», карточка жестом, скорость и ракурсы
+// голосом (S92, S93; образец PreGameVoiceSpeedAngleRegression), «Ракурс ›» и «Ракурсы ›»
+// жестом, «назад» голосом, «старт» голосом в предложение показа, «Посмотреть» жестом и
+// остановка показа позой остановки (образец UiPreviewStopRegression.cs:60-64).
+using System;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Threading.Tasks;
+using DanceLab.Core.Canonical;
+using DanceLab.Core.Flow;
+
+namespace DanceLab.Player
+{
+    /// <summary>Сегмент «карточка записи и показ» набора e2e: скорость, «ракурс N»,
+    /// «два/один ракурс», экраны Camera и Views, предложение показа и «Показ закончен».</summary>
+    internal sealed class E2ePreGameCard
+    {
+        private static readonly string[] Angles =
+        {
+            "ракурс один", "ракурс два", "ракурс три", "ракурс четыре", "ракурс пять",
+            "ракурс шесть", "ракурс семь", "ракурс восемь", "ракурс девять",
+            "ракурс спереди", "ракурс сзади", "ракурс слева", "ракурс справа",
+        };
+
+        private static readonly int[] AngleNumbers = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 5, 7, 3 };
+
+        private readonly MainWindow window;
+        private readonly E2eWalk walk;
+        private readonly CultureInfo inv;
+
+        public E2ePreGameCard(MainWindow window, E2eWalk walk, CultureInfo inv)
+        {
+            this.window = window;
+            this.walk = walk;
+            this.inv = inv;
+        }
+
+        public async Task<bool> Run()
+        {
+            if (!walk.EnsureMenu() || !await OpenCard())
+            {
+                return false;
+            }
+
+            await RunVoice();
+            return await RunViewsAndPreview();
+        }
+
+        /// <summary>«Танцевать», «лок» голосом, карточка первой карточки списка жестом.</summary>
+        private async Task<bool> OpenCard()
+        {
+            var dance = walk.Button("Танцевать");
+            if (dance == null || !await walk.GesturePress(dance, PreGameScreen.Styles, "«Танцевать» главного меню"))
+            {
+                return false;
+            }
+
+            if (!await walk.Voice("лок", PreGameScreen.Records, "голос «лок» открывает записи"))
+            {
+                return false;
+            }
+
+            window.shell.UpdateLayout();
+            var inCatalog = window.catalog.Any(e => e.Seq == window.opts.Seq);
+            FrameworkElement? card = inCatalog ? walk.TargetByFlow(Targets.RecordOpen(window.opts.Seq)) : null;
+            if (card == null)
+            {
+                foreach (var t in window.CollectGestureTargets(window.preGame.GestureRoot!))
+                {
+                    var target = FlowDecl.GetTarget(t.Element);
+                    if (FlowDecl.GetKind(t.Element) == CommandKind.Press && target != null
+                        && target.StartsWith(Targets.RecordOpenPrefix, StringComparison.Ordinal))
+                    {
+                        card = t.Element; // первая карточка списка
+                        break;
+                    }
+                }
+            }
+
+            if (card == null || !await walk.GesturePress(card, PreGameScreen.Record, "карточка записи жестом"))
+            {
+                return false;
+            }
+
+            if (inCatalog)
+            {
+                return true;
+            }
+
+            // сочетание с записью без видео: записи нет в каталоге, загрузка по идентификатору —
+            // единственное исключение из запрета внутренних вызовов (бриф T112z-b1, пункт 2)
+            window.LoadRecord(window.opts.Seq);
+            window.shell.UpdateLayout();
+            walk.Say("e2e: запись загружена напрямую");
+            var loaded = window.preGame.CurrentScreen == PreGameScreen.Record && window.track != null
+                && !window.carrierState.VideoOk;
+            walk.StepFact(PreGameScreen.Record, "загрузка", loaded, "запись без видео по идентификатору");
+            return loaded;
+        }
+
+        /// <summary>Голос на карточке: скорость («медленнее», «быстрее», «обычная скорость»),
+        /// «ракурс N» и ориентации, «два ракурса» и «один ракурс» (манифест фикстур).</summary>
+        private async Task RunVoice()
+        {
+            await walk.Voice("медленнее", PreGameScreen.Record, "«медленнее» даёт 0.5",
+                () => Math.Abs(window.speedFactor - 0.5) <= 0.01);
+            await walk.Voice("быстрее", PreGameScreen.Record, "«быстрее» даёт 1.0",
+                () => Math.Abs(window.speedFactor - 1.0) <= 0.01);
+            await walk.Voice("быстрее", PreGameScreen.Record, "«быстрее» даёт 1.5",
+                () => Math.Abs(window.speedFactor - 1.5) <= 0.01);
+            await walk.Voice("обычная скорость", PreGameScreen.Record, "«обычная скорость» даёт 1.0",
+                () => Math.Abs(window.speedFactor - 1.0) <= 0.01);
+
+            for (var i = 0; i < Angles.Length; i++)
+            {
+                var number = AngleNumbers[i];
+                await walk.Voice(Angles[i], PreGameScreen.Record, "положение ракурса",
+                    () => window.preGame.RecordStatusText.Contains("Ракурс " + number.ToString(inv)));
+            }
+
+            // записи манифеста вносит ведущий (data/ вне гита): нет фикстуры — отказ шага,
+            // записи в отчёт «Пробелы ввода» (бриф T112z-b1, пункты 3 и 6)
+            await walk.Voice("два ракурса", PreGameScreen.Record, "«два ракурса» ставит два",
+                () => window.viewsFeature.ViewCount == 2);
+            await walk.Voice("один ракурс", PreGameScreen.Record, "«один ракурс» ставит один",
+                () => window.viewsFeature.ViewCount == 1);
+        }
+
+        /// <summary>«Ракурс ›» и «Ракурсы ›» жестом, «назад» голосом, «старт» голосом в
+        /// предложение показа, «Посмотреть» и остановка позой, «К трекам» с итога показа.</summary>
+        private async Task<bool> RunViewsAndPreview()
+        {
+            await walk.GesturePressButton("Ракурс ›", PreGameScreen.Camera, "«Ракурс ›» открывает экран положений");
+            if (window.preGame.CurrentScreen == PreGameScreen.Camera)
+            {
+                await walk.GesturePressButton("Ракурсы ›", PreGameScreen.Views, "«Ракурсы ›» открывает ракурсы эталона");
+            }
+
+            await walk.Voice("назад", PreGameScreen.Camera, "«назад» с ракурсов эталона");
+            if (window.preGame.CurrentScreen == PreGameScreen.Camera)
+            {
+                await walk.GestureShake(PreGameScreen.Record, "покачивание с положений на карточку");
+            }
+
+            var started = await walk.Voice("старт", PreGameScreen.PreviewOffer, "«старт» открывает предложение показа");
+            if (!started)
+            {
+                walk.EnsureMenu();
+                return false;
+            }
+
+            var watch = walk.Button("Посмотреть");
+            if (watch == null)
+            {
+                walk.StepFact(PreGameScreen.PreviewOffer, "жест", false, "кнопки «Посмотреть» нет");
+                walk.EnsureMenu();
+                return false;
+            }
+
+            window.shell.UpdateLayout();
+            var aim = window.GestureAimAt(watch);
+            var pose = window.GesturePointAt(aim.X, aim.Y);
+            window.DriveGestures(pose, 30);
+            window.DriveGestures(MainWindow.WithHeadShift(pose, 0.0, -0.10), 3);
+            var playing = await MainWindow.WaitFor(() => window.stage == Stage.Play && window.previewMode && !window.paused,
+                TimeSpan.FromSeconds(5));
+            walk.StepFact(PreGameScreen.PreviewOffer, "жест", playing, "«Посмотреть»: показ идёт");
+
+            window.stopPoseDemoFrame = StopPoseDemo.Pose(); // поза остановки завершает показ (T109o2)
+            var done = await MainWindow.WaitFor(() => !window.previewMode
+                && window.preGame.CurrentScreen == PreGameScreen.PreviewDone, TimeSpan.FromSeconds(5));
+            window.stopPoseDemoFrame = null;
+            walk.StepFact(PreGameScreen.PreviewDone, "жест", done, "поза остановки остановила показ");
+
+            if (done)
+            {
+                await walk.GesturePressButton("К трекам", PreGameScreen.Menu, "«К трекам» с «Показа закончен»");
+            }
+
+            walk.EnsureMenu();
+            return true;
+        }
+    }
+}

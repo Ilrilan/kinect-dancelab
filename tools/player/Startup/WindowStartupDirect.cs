@@ -52,6 +52,10 @@ namespace DanceLab.Player
             {
                 await window.RunStressRegression(); // сегменты-стрессы открытий носителя (T112y-a)
             }
+            else if (window.opts.Regress == "e2e")
+            {
+                await window.RunE2eRegression(); // сквозной путь жестами и голосом, часть до игры (T112z-b1)
+            }
             else if (window.opts.Regress == "music")
             {
                 await window.RunMusicRegression();
