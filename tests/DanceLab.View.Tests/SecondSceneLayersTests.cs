@@ -4,10 +4,8 @@
 // рисуются, как в game-duo. Окно в тестовом хосте без Show, поток STA (StaRunner),
 // коллекция MainWindowSerial — как в FlowCameraStepsTests.
 
-using System;
 using System.Windows;
 using DanceLab.Core.Canonical;
-using DanceLab.Core.Flow;
 using DanceLab.Player;
 using Xunit;
 
@@ -16,7 +14,7 @@ namespace DanceLab.View.Tests
     [Collection("MainWindowSerial")]
     public class SecondSceneLayersTests
     {
-        /// <summary>Окно без Show; режим пары ставится поверхностью входа (IDuoEntryHost).</summary>
+        /// <summary>Окно без Show.</summary>
         private static MainWindow CreateWindow()
         {
             var window = new MainWindow(new Options());
@@ -28,7 +26,8 @@ namespace DanceLab.View.Tests
             new double[CanonicalFrame.BoneCount * 3], new bool[CanonicalFrame.BoneCount],
             0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
 
-        /// <summary>Игра вдвоём, вторая сцена показана; кадры игроков — вход правила.</summary>
+        /// <summary>Игра вдвоём, вторая сцена показана; кадры игроков — вход правила.
+        /// Режим пары ставится поверхностью входа (IDuoEntryHost).</summary>
         private static MainWindow CreateDuoWindow(CanonicalFrame? left, CanonicalFrame? right)
         {
             var window = CreateWindow();

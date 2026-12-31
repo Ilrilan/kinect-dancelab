@@ -165,7 +165,6 @@ namespace DanceLab.Player
         CanonicalTrack? IAttemptStopPoseHost.Track => track;
         bool IAttemptStopPoseHost.Paused => flags.Paused;
         bool IAttemptStopPoseHost.FinalShown => flags.FinalShown;
-        bool IAttemptHudHost.CarrierHalted => carrierState.Halted; // «стоит или идёт» (T112z-e5)
         int IAttemptStopPoseHost.CountdownRemaining => countdownRemaining;
         double IAttemptStopPoseHost.SpeedFactor => speedFactor;
         double IAttemptStopPoseHost.ClockSeconds() => ClockSeconds();
@@ -208,6 +207,7 @@ namespace DanceLab.Player
         Options IAttemptHudHost.Opts => opts;
         CanonicalTrack? IAttemptHudHost.Track => track;
         bool IAttemptHudHost.MediaOk => mediaOk;
+        bool IAttemptHudHost.CarrierHalted => carrierState.Halted; // «стоит или идёт» (T112z-e5)
         double IAttemptHudHost.SpeedFactor => speedFactor;
 
         // --- IAttemptCommandsHost: узкая поверхность фичи и окна для AttemptFlowCommands (T111f8af4,

@@ -76,15 +76,12 @@ namespace DanceLab.Player
                 return; // слой ещё не разметлен: рисовать нечего
             }
 
-            var zones = new Zone[targets.Count];
-            for (var i = 0; i < targets.Count; i++)
-            {
-                var bounds = targets[i].Bounds;
-                zones[i] = new Zone(bounds.Left, bounds.Top, bounds.Width, bounds.Height);
-            }
-
-            var built = GestureTargetsMath.Build(zones, width, height);
-            for (var i = 0; i < built.Count; i++)
+            // зоны ореолов — те же, по которым контроллер ведёт выбор (S95, S100): кнопки полосы
+            // (Tag «band-target») по границам кнопки, прочие цели по Build; прежде оверлей считал
+            // все зоны одним GestureTargetsMath.Build, и ореолы расходились с зонами выбора
+            // (T112z-e5-b, снимок gesture-pause: ореолы полосы смещала раздвижка зазора 0,10 H)
+            var built = HaloLayout.Build(targets, width, height);
+            for (var i = 0; i < built.Length; i++)
             {
                 if (halos.Count <= i)
                 {
@@ -108,7 +105,7 @@ namespace DanceLab.Player
                 halo.Height = built[i].Height;
             }
 
-            for (var i = built.Count; i < halos.Count; i++)
+            for (var i = built.Length; i < halos.Count; i++)
             {
                 halos[i].Visibility = Visibility.Collapsed;
             }

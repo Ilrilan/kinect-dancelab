@@ -76,15 +76,24 @@ namespace DanceLab.Player
             return !double.IsNaN(value) && !double.IsInfinity(value) && value > 0;
         }
 
-        /// <summary>Видимость слоёв игроков второй сцены (S137, T109ze-a7, T112a8-a): слои
-        /// видимы, только когда вторая сцена показана и идёт парная игра, иначе скрыты —
-        /// правило окна ShowSecondSceneLayers (tools/player/MainWindow.Startup.cs): пустой
-        /// GhostCanvas закрашивает холст и прячет призрак эталона, а над свёрнутой сценой
-        /// слоёв не остаётся. Решение одно, зовут правило тик второй сцены, отказ файла
-        /// второй камеры и контроллер второго вида после смены показа.</summary>
+        /// <summary>Видимость слоя игрока второй сцены (S137, T109ze-a7, T112a8-a): слой
+        /// видим, только когда вторая сцена показана, идёт парная игра и у игрока есть кадр
+        /// (T112z-e5-b), иначе скрыт — правило окна ShowSecondSceneLayers
+        /// (tools/player/MainWindow.Startup.cs): пустой GhostCanvas закрашивает холст и прячет
+        /// призрак эталона, а над свёрнутой сценой слоёв не остаётся. Решение одно, зовут
+        /// правило тик второй сцены, отказ файла второй камеры и контроллер второго вида
+        /// после смены показа. Старые два входа — слой с кадром.</summary>
         internal static bool UserLayersVisible(bool secondSceneShown, bool duoAttemptOn)
         {
-            return secondSceneShown && duoAttemptOn;
+            return UserLayersVisible(secondSceneShown, duoAttemptOn, playerHasFrame: true);
+        }
+
+        /// <summary>Тот же правило с третьим входом «у игрока есть кадр» (T112z-e5-b): слой
+        /// игрока без кадра скрыт — пустой слой закрашивал вторую сцену непрозрачным фоном
+        /// (ux-game-duo замечание 3).</summary>
+        internal static bool UserLayersVisible(bool secondSceneShown, bool duoAttemptOn, bool playerHasFrame)
+        {
+            return secondSceneShown && duoAttemptOn && playerHasFrame;
         }
     }
 }

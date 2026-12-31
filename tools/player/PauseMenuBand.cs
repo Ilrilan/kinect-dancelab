@@ -136,9 +136,11 @@ namespace DanceLab.Player
         }
 
         /// <summary>Размеры меню паузы от игровой площади (S148 layout-gesture.md,
-        /// редакция 3, T110y1; бывший GameChrome.UpdatePauseMenuLayout): строки в тысячных
-        /// H 33/8/164/62 (строка подсказки 0,023 H, зазор, полоса, нижнее поле), панель по
-        /// нижнему краю; кнопки полосы по StripMath.Slots(4, W, H, false), высота кнопки
+        /// редакция 3, T110y1; бывший GameChrome.UpdatePauseMenuLayout): строки —
+        /// строка подсказки 0,033 H, зазор от полного размера зон (T112z-e5-b: ореол кнопки
+        /// полосы выше кнопки на (0,25 − 0,164)/2 H, S96/S100, плюс запас 0,008 H — строка
+        /// подсказки целиком выше ореолов полосы), полоса, нижнее поле; панель по нижнему
+        /// краю; кнопки полосы по StripMath.Slots(4, W, H, false), высота кнопки
         /// BandHeightFrac · H, шрифт 0,028 H.</summary>
         public void Layout(double width, double height)
         {
@@ -148,8 +150,11 @@ namespace DanceLab.Player
             }
 
             var root = Root;
-            root.Height = 0.267 * height; // строка подсказки, зазор, полоса и нижнее поле
-            var rows = new[] { 0.033, 0.008, 0.164, 0.062 };
+            // зазор над полосой от полного размера зон (S96, T112z-e5-b, снимок gesture-pause:
+            // строка подсказки лежала на верхней кромке ореола первой кнопки полосы)
+            var gap = (GestureTargetsMath.MinZoneFrac - StripMath.BandHeightFrac) / 2.0 + 0.008;
+            root.Height = (0.033 + gap + StripMath.BandHeightFrac + 0.062) * height;
+            var rows = new[] { 0.033, gap, StripMath.BandHeightFrac, 0.062 };
             for (var i = 0; i < rows.Length && i < root.RowDefinitions.Count; i++)
             {
                 root.RowDefinitions[i].Height = new GridLength(rows[i] * height);

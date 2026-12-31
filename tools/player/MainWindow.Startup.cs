@@ -159,19 +159,19 @@ namespace DanceLab.Player
         /// (Media2Failed через ICarrierEventsHost) и контроллер второго вида после смены
         /// показа второй сцены (ShowSecondScene через IViewsHost). Решение о видимости —
         /// чистая функция SecondViewLayout.UserLayersVisible (T109ze-a7): входы «вторая сцена
-        /// показана» и «идёт парная игра», обе ветки под фактом.
+        /// показана», «идёт парная игра» и «у игрока есть кадр» (T112z-e5-b), все ветки под фактом.
         /// </summary>
         internal void ShowSecondSceneLayers()
         {
-            var visibility = SecondViewLayout.UserLayersVisible(
-                secondGhost.Visibility == Visibility.Visible, DuoAttemptOn())
-                ? Visibility.Visible : Visibility.Collapsed;
+            var sceneShown = secondGhost.Visibility == Visibility.Visible;
+            var duo = DuoAttemptOn();
             // слой игрока без тела пустой GhostCanvas закрашивает непрозрачным фоном вторую
-            // сцену целиком (T112z-e5, ux-game-duo замечание 3): у игрока без кадра слой скрыт,
-            // обе части окна второго вида рисуются и после потери игрока (game-duo-lost, S8)
-            secondUserLeft.Visibility = visibility == Visibility.Visible && duoPlayers[0].LastFrame != null
+            // сцену целиком (T112z-e5, ux-game-duo замечание 3): у игрока без кадра слой скрыт
+            // (вход правила, T112z-e5-b), обе части окна второго вида рисуются и после потери
+            // игрока (game-duo-lost, S8)
+            secondUserLeft.Visibility = SecondViewLayout.UserLayersVisible(sceneShown, duo, duoPlayers[0].LastFrame != null)
                 ? Visibility.Visible : Visibility.Collapsed;
-            secondUserRight.Visibility = visibility == Visibility.Visible && duoPlayers[1].LastFrame != null
+            secondUserRight.Visibility = SecondViewLayout.UserLayersVisible(sceneShown, duo, duoPlayers[1].LastFrame != null)
                 ? Visibility.Visible : Visibility.Collapsed;
         }
 

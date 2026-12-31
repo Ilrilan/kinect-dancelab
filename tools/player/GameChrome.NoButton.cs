@@ -55,6 +55,27 @@ namespace DanceLab.Player
             FlowDecl.SetKind(_noButton, CommandKind.Cancel);
             _noButton.Visibility = Visibility.Collapsed; // видимость ведёт UpdateNoButton (S155)
             top.Children.Add(_noButton);
+            // плашка сцены уходит за правый край ореола «Нет» (T112z-e5-b, снимок gesture-pause):
+            // зона «Нет» — 0,25 H на центре кнопки (S96, GestureTargetsMath.MinZoneFrac), правый
+            // край на 0,125 H правее центра, и на ширину окна 1265×713 доходил до x=153, накрывая
+            // плашку сцены с x=125. Отступ плашки = центр кнопки + 0,125 H + зазор 8 px минус
+            // колонка «Нет» (96 px, отступ справа 12 px); высота окна меняется — пересчёт на
+            // SizeChanged. Только игровая шапка (пауза); шапки до игры ведёт NoButtonPlacement
+            var scenePlate = top.Children.Count > 0 ? top.Children[0] as Border : null; // плашка сцены — первый ребёнок BuildTop
+            if (scenePlate != null)
+            {
+                void PlacePlate(double height) => scenePlate.Margin = new Thickness(
+                    Math.Max(12.0, 48.0 + 0.25 * height / 2.0 + 8.0 - 96.0 - 12.0), 0, 0, 0);
+                top.Loaded += (s, e) =>
+                {
+                    var window = Window.GetWindow(top);
+                    if (window != null)
+                    {
+                        window.SizeChanged += (s2, e2) => PlacePlate(e2.NewSize.Height);
+                        PlacePlate(window.ActualHeight);
+                    }
+                };
+            }
         }
 
         /// <summary>Видимость «Нет» (S155, T155b): пауза без отсчёта — включая открытые с

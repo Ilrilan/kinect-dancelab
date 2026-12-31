@@ -78,6 +78,7 @@ namespace DanceLab.View.Tests
             Run((band) =>
             {
                 var plate = Assert.IsType<Border>(band.HintText.Parent);
+                Assert.NotNull(plate.Parent); // плашка стоит в дереве полосы (ревью T112z-e5)
                 var background = Assert.IsType<SolidColorBrush>(plate.Background);
                 Assert.Equal(0x16, background.Color.R);
                 Assert.Equal(0x18, background.Color.G);
