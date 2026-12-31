@@ -196,7 +196,7 @@ namespace DanceLab.View.Tests
             public bool DuoAttemptOn() => false;
             public void StartDuoAttempt() { }
             public double ClockSeconds() => 0;
-            // --- состояние попытки (T112a4-a): только для сборки, факты этого файла их не зовут ---
+            // --- состояние попытки (T112a4-a2): не используется в этих тестах ---
             public void ResetScoreFields(bool closeAttempt) { }
             public void SetTrackScorer(DanceLab.Core.Canonical.CanonicalTrack? track) { }
         }

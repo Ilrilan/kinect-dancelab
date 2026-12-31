@@ -137,5 +137,34 @@ namespace DanceLab.View.Tests
                 Assert.Equal(4, body.CoverageCount);
                 Assert.NotNull(body.Scorer);
             });
+
+        /// <summary>Рестарт с нуля (T112a4-a2): ядро рестарта зовёт общий сброс продукта с флагом
+        /// closeAttempt: false — открытая попытка остаётся открытой, поля оценки сброшены; оценщик
+        /// не создаётся при Track == null и создаётся при Track != null.</summary>
+        [Fact]
+        public void RestartFromZeroCore_OpenAttemptStaysOpen_ResetsScore_ScorerByTrack() =>
+            Run((feature, host, body) =>
+            {
+                body.AttemptOpen = true;
+                body.LastScore = Score();
+                body.LastScoredT = 12.5;
+                body.CoverageSum = 2.5;
+                body.CoverageCount = 4;
+
+                ((IAttemptCoreActions)feature).RestartFromZeroCore(viaStartGate: false); // ядро рестарта продукта, Track == null
+
+                Assert.True(body.AttemptOpen); // рестарт с нуля попытку не закрывает (флаг closeAttempt: false)
+                Assert.Null(body.LastScore);
+                Assert.True(double.IsNaN(body.LastScoredT));
+                Assert.Equal(0, body.CoverageSum);
+                Assert.Equal(0, body.CoverageCount);
+                Assert.Null(body.Scorer); // трека нет — оценщик не создан (преждний оценщик не тронут)
+
+                host.TrackValue = Track(); // тот же рестарт по ядру продукта: оценщик создаётся по треку
+                ((IAttemptCoreActions)feature).RestartFromZeroCore(viaStartGate: false);
+
+                Assert.True(body.AttemptOpen);
+                Assert.NotNull(body.Scorer);
+            });
     }
 }

@@ -160,7 +160,7 @@ namespace DanceLab.Player
         internal readonly Grid duoCenter = new Grid(); // internal: Regression/DuoPlayStartRegression (T111f8sr)
         internal readonly Grid views = new Grid(); // internal: Regression/DuoPlayStartRegression, DuoPlaySoloRegression (T111f8sr)
         internal CanonicalTrack? track; // internal: Regression/PreGamePlaybackRegression (T111f8sr)
-        private GhostLengths ghostLen { get => attemptFeature.ghostLen; set => attemptFeature.ghostLen = value; } // пересылка: поле переехало в AttemptFeature (T111f5b); зовут Duo и Card
+        private GhostLengths ghostLen => attemptFeature.ghostLen; // пересылка: поле переехало в AttemptFeature (T111f5b); читатель — зоны парной игры (duoZone выше, T107e); только чтение (T112a4-a2)
 
         // --- Явная реализация IDuoAttemptHost (T111f8du1): поверхность DuoAttemptRunner, по одной строке на член ---
         bool IDuoAttemptHost.DuoAttemptOn() => DuoAttemptOn();

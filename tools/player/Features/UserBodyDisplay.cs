@@ -23,10 +23,11 @@ namespace DanceLab.Player
 
         // --- личное состояние одиночной игры: пропорции призрака переехали из фичи, начальное
         // значение прежнее ---
-        private GhostLengths ghostLen = GhostLengths.FromLeg(0.8); // пропорции призрака; поле переехало из окна (T111f5b): зовут Duo и Card через пересылку
+        private GhostLengths ghostLen = GhostLengths.FromLeg(0.8); // пропорции призрака; поле переехало из окна (T111f5b); читает Duo через пересылку фичи, только чтение (T112a4-a2)
 
-        /// <summary>Пропорции призрака (S123, T110g): пересылка фичи с прежним именем ghostLen.</summary>
-        internal GhostLengths GhostLen { get => ghostLen; set => ghostLen = value; }
+        /// <summary>Пропорции призрака (S123, T110g): пересылка фичи с прежним именем ghostLen;
+        /// только чтение: длины ставит сам класс (SetTrackGhostLengths, FollowSoloCalibration).</summary>
+        internal GhostLengths GhostLen => ghostLen;
 
         /// <summary>Конструктор запоминает переданное (шаблон выноса, п. 2).</summary>
         internal UserBodyDisplay(IAttemptView game, IAttemptBody soloBody, PlayState state,

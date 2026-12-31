@@ -137,6 +137,8 @@ namespace DanceLab.Player
 
             public string? ProfileId => run.ProfileId;
 
+            // Состояние попытки одного игрока (T107d) живёт в soloBody; окно отдаёт его операциями
+            // и чтениями IAttemptActions фичи попытки (T112a4-a); игрок пары держит те же поля в своём PlayerRun.
             public bool AttemptOpen { get => run.AttemptOpen; set => run.AttemptOpen = value; }
 
             public AttemptScore? LastScore => run.LastScore;
@@ -149,9 +151,6 @@ namespace DanceLab.Player
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
         /// <summary>Данные cams.json записи (камера → CamTrack), как у follower; тур (S34) берёт рамки cur* отсюда.</summary>
         internal Dictionary<string, CamTrack> camTracks = new Dictionary<string, CamTrack>();
-        // Состояние попытки одного игрока (T107d) живёт в soloBody; окно отдаёт его операциями
-        // и чтениями IAttemptActions фичи попытки (T112a4-a); игрок пары держит те же поля в своём PlayerRun.
-                                                    // открывается, подсказка «Войдите в кадр целиком» (регрессия ui, T109zg)
         internal string? previewOfferShownSeq;       // запись, которой предложение показа уже показывали (S106, T109o2) // internal: Regression/UiPreviewOfferRegression.cs (T111f8sr)
     }
 }

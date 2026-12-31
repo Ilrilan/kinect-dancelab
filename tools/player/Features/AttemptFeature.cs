@@ -47,7 +47,7 @@ namespace DanceLab.Player
         // из главного файла окна; поле переезжает, если его пользователи — только файлы этой
         // области и инициализатор не зависит от членов окна) ---
         private readonly PlayState state = new PlayState(); // данные попытки (T111f8t): семь признаков хода с C1c выводятся из шага автомата и данных носителя (AttemptFlags)
-        internal GhostLengths ghostLen { get => parts.UserDisplay.GhostLen; set => parts.UserDisplay.GhostLen = value; } // пропорции призрака; поле переехало в UserBodyDisplay (T111f8sl15): зовут Duo и Card через пересылку
+        internal GhostLengths ghostLen => parts.UserDisplay.GhostLen; // пропорции призрака; поле переехало в UserBodyDisplay (T111f8sl15); читает Duo (duoZone) через пересылку, только чтение (T112a4-a2)
 
         // --- владельцы флагов хода танца (T111f3-lite): семь признаков с C1c только читаются — они выводятся
         // из шага автомата и данных носителя (AttemptFlags); данные носителя пишут команды IAttemptActions ---

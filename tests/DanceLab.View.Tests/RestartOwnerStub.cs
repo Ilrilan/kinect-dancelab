@@ -37,15 +37,10 @@ namespace DanceLab.View.Tests
         public CountingClock Clock { get; } = new CountingClock();
         public IAttemptBody SoloBody { get; } = new StubAttemptBody();
         public IAttemptClock FallbackClock => Clock;
-        // --- состояние попытки (T112a4-a): те же поля сбрасывает, что пишетRestartCore в продукте ---
-        public void ResetScoreFields(bool closeAttempt)
-        {
-            SoloBody.LastScore = null;
-            SoloBody.LastScoredT = double.NaN;
-            SoloBody.CoverageSum = 0;
-            SoloBody.CoverageCount = 0;
-            if (closeAttempt) { SoloBody.AttemptOpen = false; }
-        }
+        // --- состояние попытки (T112a4-a2): тело сброса не повторяем, его пишет продукт
+        // (AttemptOwnerHost.ResetScoreFields); заглушка пишет вызов с флагом в журнал,
+        // как соседние записи; сбрасываемые поля тесты после рестарта не читают ---
+        public void ResetScoreFields(bool closeAttempt) => Calls.Add("ResetScoreFields(" + (closeAttempt ? "true" : "false") + ")");
         public void SetTrackScorer(CanonicalTrack? track) { if (track != null) { SoloBody.Scorer = new AttemptScorer(track, AttemptParams); } }
         public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
         public void SetStatus(string text) => Calls.Add("SetStatus " + text);

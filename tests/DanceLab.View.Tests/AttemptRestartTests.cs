@@ -237,9 +237,8 @@ namespace DanceLab.View.Tests
             restart.CountdownEnd();
             Assert.Contains("SetCountdownOverlay False", view.Calls); Assert.Contains("ShowCountdown null", view.Calls);
             Assert.False(carrier.Halted); // пауза снята
-            Assert.Null(owner.SoloBody.LastScore); // оценка сброшена
-            Assert.True(double.IsNaN(owner.SoloBody.LastScoredT));
-            Assert.Equal(0, owner.SoloBody.CoverageSum); Assert.Equal(0, owner.SoloBody.CoverageCount);
+            Assert.Contains("ResetScoreFields(false)", owner.Calls); // сброс оценки — общий метод продукта с флагом «попытку не трогать» (T112a4-a2)
+            Assert.DoesNotContain("ResetScoreFields(true)", owner.Calls); // рестарт с нуля попытку не закрывает
             Assert.False(owner.MusicEnded);
             Assert.Equal(1, owner.Calls.Count(c => c == "UpdatePlayButton")); // один раз
             Assert.Equal((false, 0.0), owner.AppendAttemptsArgs); Assert.Equal(1, owner.Clock.Restarts); // история до сброса; часы резерва раз
