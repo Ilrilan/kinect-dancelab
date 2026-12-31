@@ -5,6 +5,7 @@
 // ApplySecondViewSource, SetViewCount); состояние viewCount и secondViewCamera живёт здесь, окно
 // и карточка читают его через прежние свойства ViewsFeature.
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -54,8 +55,7 @@ namespace DanceLab.Player
         private MediaElement media => host.Media;
         private MediaElement media2 => host.Media2;
         private GhostCanvas secondGhost => host.SecondGhost;
-        private GhostCanvas secondUserLeft => host.SecondUserLeft;     // слои игроков второй сцены (S137, T109ze-b)
-        private GhostCanvas secondUserRight => host.SecondUserRight;
+        private IReadOnlyList<GhostCanvas> secondSceneCanvases => host.SecondSceneCanvases; // список холстов второй сцены, собран окном (T112a3)
         private bool videoOk => host.VideoOk;
         private bool mediaOk => host.MediaOk;
         private bool paused => host.Paused;
@@ -163,12 +163,13 @@ namespace DanceLab.Player
 
 
         /// <summary>Правило показа второй сцены (призрак эталона и слои игроков, S137,
-        /// T109ze-b2, T109ze-a7): угол второй камеры получают все три холста, видимость —
-        /// только призрак эталона; после смены показа второй сцены контроллер зовёт правило
-        /// окна ShowSecondSceneLayers через свой хост, видимость слоёв игроков сам не пишет.</summary>
+        /// T109ze-b2, T109ze-a7): угол второй камеры получают все холсты списка хоста,
+        /// видимость — только призрак эталона; после смены показа второй сцены контроллер
+        /// зовёт правило окна ShowSecondSceneLayers через свой хост, видимость слоёв игроков
+        /// сам не пишет.</summary>
         private void ShowSecondScene(Visibility visibility, double? yawRad = null)
         {
-            foreach (var canvas in new[] { secondGhost, secondUserLeft, secondUserRight })
+            foreach (var canvas in secondSceneCanvases)
             {
                 canvas.CameraYawRad = yawRad ?? canvas.CameraYawRad; // при одном ракурсе угол холста не трогаем
             }

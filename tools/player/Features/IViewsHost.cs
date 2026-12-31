@@ -38,8 +38,10 @@ namespace DanceLab.Player
         MediaElement Media2 { get; }
         GhostCanvas Ghost { get; }
         GhostCanvas SecondGhost { get; }
-        GhostCanvas SecondUserLeft { get; }   // слои игроков второй сцены парной игры (S6, T109ze-b)
-        GhostCanvas SecondUserRight { get; }
+
+        /// <summary>Холсты второй сцены (T112a3): список собран окном один раз, порядок:
+        /// призрак эталона, слой левого игрока, слой правого игрока.</summary>
+        IReadOnlyList<GhostCanvas> SecondSceneCanvases { get; }
         bool VideoOk { get; }
         bool MediaOk { get; }
         bool Paused { get; }

@@ -50,6 +50,28 @@ namespace DanceLab.View.Tests
             });
         }
 
+        /// <summary>Ракурс второй камеры (S137, T112a3, факт Х2): при показе второй сцены угол
+        /// второй камеры получает каждый холст списка хоста SecondSceneCanvases: призрак эталона
+        /// и оба слоя игроков; поимённых членов слоёв контроллер не читает.</summary>
+        [Fact]
+        public void Show_YawAppliedToEverySecondSceneCanvas()
+        {
+            StaRunner.Run(() =>
+            {
+                var (host, controller, _) = Make();
+                controller.ViewCount = 2;
+
+                controller.ApplySecondViewSource(); // вторая сцена показана с углом камеры c03
+
+                var expected = CameraCodes.YawRad(controller.SecondViewCamera);
+                Assert.Equal(3, host.SecondSceneCanvases.Count);
+                for (var i = 0; i < host.SecondSceneCanvases.Count; i++)
+                {
+                    Assert.Equal(expected, host.SecondSceneCanvases[i].CameraYawRad, 10); // каждый холст списка (T112a3)
+                }
+            });
+        }
+
         private static (ViewsPaneHost Host, SecondViewController Controller, FakeMedia Media) Make()
         {
             var host = new ViewsPaneHost();

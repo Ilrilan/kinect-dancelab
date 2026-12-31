@@ -138,6 +138,9 @@ namespace DanceLab.View.Tests
         public GhostCanvas SecondGhost { get; } = new GhostCanvas();
         public GhostCanvas SecondUserLeft { get; } = new GhostCanvas();   // слои игроков второй сцены (S6, T109ze-b)
         public GhostCanvas SecondUserRight { get; } = new GhostCanvas();
+        /// <summary>Холсты второй сцены одним членом (T112a3): призрак эталона, слой левого
+        /// игрока, слой правого игрока — те же холсты, что заглушка держит поимённо.</summary>
+        public IReadOnlyList<GhostCanvas> SecondSceneCanvases => new GhostCanvas[] { SecondGhost, SecondUserLeft, SecondUserRight };
         public bool VideoOk { get; set; }
         public bool MediaOk { get; set; }
         public bool Paused { get; set; }

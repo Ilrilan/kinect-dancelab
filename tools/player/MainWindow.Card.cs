@@ -75,9 +75,7 @@ namespace DanceLab.Player
         MediaElement IRecordCardHost.Media2 => media2;
         MediaElement IRecordCardHost.SpeedMedia => speedMedia;
         GhostCanvas IRecordCardHost.Ghost => ghost;
-        GhostCanvas IRecordCardHost.SecondGhost => secondGhost;
-        GhostCanvas IRecordCardHost.SecondUserLeft => secondUserLeft;   // слои игроков второй сцены (S6, T109ze-b)
-        GhostCanvas IRecordCardHost.SecondUserRight => secondUserRight;
+        IReadOnlyList<GhostCanvas> IRecordCardHost.SecondSceneCanvases => secondSceneCanvases; // список собран окном один раз (T112a3)
         GhostCanvas IRecordCardHost.ZoneGhostLeft => duoScreen.ZoneGhostLeft;
         GhostCanvas IRecordCardHost.ZoneGhostRight => duoScreen.ZoneGhostRight;
         bool IRecordCardHost.MediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; }

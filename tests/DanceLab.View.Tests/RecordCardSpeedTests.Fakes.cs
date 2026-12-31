@@ -149,9 +149,8 @@ namespace DanceLab.View.Tests
             MediaElement IRecordCardHost.Media2 => Media2Value;
             MediaElement IRecordCardHost.SpeedMedia => new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
             GhostCanvas IRecordCardHost.Ghost => new GhostCanvas();
-            GhostCanvas IRecordCardHost.SecondGhost => new GhostCanvas();
-            GhostCanvas IRecordCardHost.SecondUserLeft => new GhostCanvas();   // слои игроков второй сцены (S6, T109ze-b)
-            GhostCanvas IRecordCardHost.SecondUserRight => new GhostCanvas();
+            /// <summary>Холсты второй сцены одним членом (T112a3): список хранится один раз.</summary>
+            IReadOnlyList<GhostCanvas> IRecordCardHost.SecondSceneCanvases { get; } = new GhostCanvas[] { new GhostCanvas(), new GhostCanvas(), new GhostCanvas() };
             GhostCanvas IRecordCardHost.ZoneGhostLeft => new GhostCanvas();
             GhostCanvas IRecordCardHost.ZoneGhostRight => new GhostCanvas();
             bool IRecordCardHost.MediaOk { get => MediaOkValue; set => MediaOkValue = value; }

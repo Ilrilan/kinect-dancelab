@@ -120,9 +120,8 @@ namespace DanceLab.View.Tests
             MediaElement IRecordCardHost.Media2 => Media2Value;
             MediaElement IRecordCardHost.SpeedMedia => SpeedMediaValue;
             GhostCanvas IRecordCardHost.Ghost => GhostValue;
-            GhostCanvas IRecordCardHost.SecondGhost => SecondGhostValue;
-            GhostCanvas IRecordCardHost.SecondUserLeft => SecondUserLeftValue;       // слои игроков второй сцены (S6, T109ze-b)
-            GhostCanvas IRecordCardHost.SecondUserRight => SecondUserRightValue;
+            /// <summary>Холсты второй сцены одним членом (T112a3): те же холсты, что заглушка держит поимённо.</summary>
+            IReadOnlyList<GhostCanvas> IRecordCardHost.SecondSceneCanvases => new GhostCanvas[] { SecondGhostValue, SecondUserLeftValue, SecondUserRightValue };
             GhostCanvas IRecordCardHost.ZoneGhostLeft => ZoneGhostLeftValue;
             GhostCanvas IRecordCardHost.ZoneGhostRight => ZoneGhostRightValue;
             bool IRecordCardHost.MediaOk { get => MediaOkValue; set => MediaOkValue = value; }

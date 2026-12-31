@@ -60,9 +60,7 @@ namespace DanceLab.Player
         protected MediaElement media => host.Media;
         protected MediaElement media2 => host.Media2;
         protected GhostCanvas ghost => host.Ghost;
-        protected GhostCanvas secondGhost => host.SecondGhost;
-        protected GhostCanvas secondUserLeft => host.SecondUserLeft;     // слои игроков второй сцены (S6, T109ze-b)
-        protected GhostCanvas secondUserRight => host.SecondUserRight;
+        protected IReadOnlyList<GhostCanvas> secondSceneCanvases => host.SecondSceneCanvases; // список холстов второй сцены, собран окном (T112a3)
         protected GhostCanvas zoneGhostLeft => host.ZoneGhostLeft;
         protected GhostCanvas zoneGhostRight => host.ZoneGhostRight;
         protected bool mediaOk { get => host.MediaOk; set => host.MediaOk = value; }
