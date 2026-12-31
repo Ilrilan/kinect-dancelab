@@ -126,9 +126,10 @@ namespace DanceLab.View.Tests
         /// плашек нет; ширина зоны меньше 0,25 высоты площади (или ширины кнопки); зазор до
         /// зон ряда 1 меньше 0,10 высоты; центр ближе 0,125 высоты к боковому краю площади
         /// (T109lb2: расстояние по кнопке); центр плашки не в центре её зоны (допуск
-        /// 2 пикселя, T112z-e4-a); ореолы шапки пересекаются (S95, T112z-e4-a). Правило
+        /// 2 пикселя, T112z-e4-a); ореолы шапки пересекаются (S95, T112z-e4-a) или зазор
+        /// между ними меньше 0,10 H (S141, T112z-e4-c). Правило
         /// ширины, зазора и центра — у всех плашек строки 0, включая «Нет» (T112z-e4-a);
-        /// высота зоны меньше 0,25 H — полоса шапки 0-0,17 H, допустимо.</summary>
+        /// высота зоны — 0,17 H полосы шапки числом (T112z-e4-c, HaloLayout.HeaderZoneFrac).</summary>
         internal static void AppendPlateRuleProblems(LayoutFitsLayout layout, List<string> problems)
         {
             var minSide = GestureTargetsMath.MinZoneFrac * layout.Height;
@@ -144,7 +145,7 @@ namespace DanceLab.View.Tests
             AppendPlateCenterProblems(layout, problems);
             AppendNoButtonProblems(layout, problems);
             AppendPlateZoneCenterProblems(plates, problems);
-            AppendHeaderHaloOverlapProblems(plates, problems);
+            AppendHeaderHaloOverlapProblems(plates, gap, problems);
             foreach (var plate in plates)
             {
                 var name = plate.Name;
@@ -155,10 +156,11 @@ namespace DanceLab.View.Tests
                         + ", кнопка " + Format(plate.Bound) + ", требуется ширина " + FormatNumber(requiredWidth));
                 }
 
-                if (plate.Zone.Height >= minSide + Eps)
+                var headerHeight = 0.17 * layout.Height; // полоса шапки 0-0,17 H (S141; источник HaloLayout.HeaderZoneFrac)
+                if (Math.Abs(plate.Zone.Height - headerHeight) > Eps)
                 {
-                    problems.Add("плашка " + name + " не обрезана верхним краем: зона " + Format(plate.Zone)
-                        + " (ожидалась высота меньше " + FormatNumber(minSide) + ")");
+                    problems.Add("плашка " + name + " вне полосы шапки 0,17 H: зона " + Format(plate.Zone)
+                        + ", ожидалась высота " + FormatNumber(headerHeight));
                 }
 
                 foreach (var target in row1)

@@ -34,18 +34,27 @@ namespace DanceLab.View.Tests
             }
         }
 
-        /// <summary>Ореолы шапки пересекаются (S95, T112z-e4-a): у каждой пары зон строки 0
-        /// разноса меньше нуля — ореол цели накрывает чужой ореол; в отказе обе зоны.</summary>
-        internal static void AppendHeaderHaloOverlapProblems(List<LayoutFitsTargetInfo> plates, List<string> problems)
+        /// <summary>Ореолы шапки пересекаются (S95, T112z-e4-a) или зазор между ними меньше
+        /// 0,10 H (S141, T112z-e4-c): у каждой пары зон строки 0 разнос отрицателен — ореол
+        /// цели накрывает чужой ореол; разнос меньше зазора 0,10 H высоты площади — нарушение
+        /// S141; в отказе обе зоны и число разрыва.</summary>
+        internal static void AppendHeaderHaloOverlapProblems(List<LayoutFitsTargetInfo> plates, double gap, List<string> problems)
         {
             for (var i = 0; i < plates.Count; i++)
             {
                 for (var j = i + 1; j < plates.Count; j++)
                 {
-                    if (Separation(plates[i].Zone, plates[j].Zone) < 0)
+                    var separation = Separation(plates[i].Zone, plates[j].Zone);
+                    if (separation < 0)
                     {
                         problems.Add("ореолы шапки пересекаются: " + plates[i].Name + " ("
                             + Format(plates[i].Zone) + ") и " + plates[j].Name + " (" + Format(plates[j].Zone) + ")");
+                    }
+                    else if (separation < gap - Eps)
+                    {
+                        problems.Add("ореолы шапки ближе 0,10 H: " + plates[i].Name + " ("
+                            + Format(plates[i].Zone) + ") и " + plates[j].Name + " (" + Format(plates[j].Zone)
+                            + "), разнос " + FormatNumber(separation) + ", нужно не меньше " + FormatNumber(gap) + " (S141)");
                     }
                 }
             }

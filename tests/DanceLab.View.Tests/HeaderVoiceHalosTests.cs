@@ -3,7 +3,8 @@
 // цель и не вложен в другой ореол, подпись микрофона не пересекает ореолы. Экран строится
 // без окна (как LayoutFitsScreen), зоны — тот же источник HaloLayout.Build, что у слоя
 // жестов и оверлея. Голос подаётся SetVoice: подпись «нет микрофона» видна на экранах
-// до игры, кроме входа и главного меню (S156).
+// до игры, кроме входа и главного меню (S156). Перечень экранов и узкое окно 990 на 780 —
+// общий помощник регрессии раскладки NarrowScreens, без главного меню (T112z-e4-c).
 
 using System;
 using System.Collections.Generic;
@@ -13,7 +14,6 @@ using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
-using DanceLab.Core.Profiles;
 using DanceLab.Player;
 using Xunit;
 using static DanceLab.View.Tests.LayoutFitsScreen;
@@ -22,21 +22,34 @@ namespace DanceLab.View.Tests
 {
     public class HeaderVoiceHalosTests
     {
-        /// <summary>Размеры окна тестов (окно по умолчанию 1320 на 780, «Считалка»).</summary>
-        private const double RootWidth = 1320.0;
-        private const double RootHeight = 780.0;
-
+        /// <summary>Экраны голоса (T112z-e4-c): перечень общего помощника NarrowScreens
+        /// регрессии раскладки, кроме главного меню (вход и меню без блока голоса, S156);
+        /// две ширины окна — обычная 1320 и узкая 990 на 780 (T109lf).</summary>
         public static IEnumerable<object[]> VoiceScreens()
         {
-            yield return new object[] { "Стили" };
-            yield return new object[] { "Записи" };
+            foreach (var (label, _, _) in LayoutFitsCatalogData.NarrowScreens())
+            {
+                if (label == "Главное меню")
+                {
+                    continue;
+                }
+
+                yield return new object[] { label, false };
+                yield return new object[] { label, true };
+            }
         }
 
-        /// <summary>Экран голоса по метке теории: Show соответствующего экрана.</summary>
-        private static void ShowVoiceScreen(PreGameChrome chrome, string label)
+        /// <summary>Экраны перечня без плашек шапки, поимённо (T112z-e4-c): «Полная
+        /// настройка» в шаге «показы точек» прячет плашки шапки — кнопки получают
+        /// Tag «no-gesture» (tools/player/PreGameChrome.Header.cs:74, T110y3b; шаг строит
+        /// слой точек — tools/player/PreGameChrome.SceneSetup.cs:60-63; регрессия раскладки
+        /// пропускает правило плашек при нуле целей — LayoutFitsNarrowTests.cs:66-71).
+        /// Блок голоса на этом шаге остаётся: микрофон и подпись проверяются наравне,
+        /// вместо ореолов — явное ожидание нуля плашек шапки.</summary>
+        private static readonly string[] NoHeaderPlateScreens =
         {
-            chrome.Show(label == "Стили" ? PreGameScreen.Styles : PreGameScreen.Records);
-        }
+            "Полная настройка: показы точек",
+        };
 
         /// <summary>На экранах голоса (все до игры, кроме входа и меню, S156): значок
         /// микрофона вне ореола «‹ Главное» и прочих ореолов шапки, подпись «нет микрофона»
@@ -44,14 +57,16 @@ namespace DanceLab.View.Tests
         /// в центрах зон (допуск 2 пикселя).</summary>
         [Theory]
         [MemberData(nameof(VoiceScreens))]
-        public void VoiceScreen_MicAndCaption_OutsideHeaderHalos(string label)
+        public void VoiceScreen_MicAndCaption_OutsideHeaderHalos(string label, bool narrow)
         {
+            var width = narrow ? NarrowRootWidth : RootWidth;
+            var source = LayoutFitsCatalogData.NarrowScreens().First(s => s.Label == label);
             var capture = new VoiceCapture();
             StaRunner.Run(() =>
             {
                 var chrome = new PreGameChrome();
-                var (areaWidth, areaHeight, top) = PlayArea.Layout(RootWidth, RootHeight);
-                var window = new Grid { Width = RootWidth, Height = RootHeight };
+                var (areaWidth, areaHeight, top) = PlayArea.Layout(width, RootHeight);
+                var window = new Grid { Width = width, Height = RootHeight };
                 var area = new Grid();
                 window.Children.Add(area);
                 area.Children.Add(chrome.Root);
@@ -59,18 +74,26 @@ namespace DanceLab.View.Tests
                 area.Height = areaHeight;
                 area.VerticalAlignment = VerticalAlignment.Top;
                 area.Margin = new Thickness(0, top, 0, 0);
-                chrome.SetProfiles(DemoProfiles.Build(withDemo: true, demoCurrent: false));
-                ShowVoiceScreen(chrome, label);
+                source.Feed(chrome);
                 chrome.SetVoice(VoiceStatus.NoDevice, 0.0, string.Empty);
-                Arrange(window, RootWidth, RootHeight);
-                Arrange(window, RootWidth, RootHeight); // второй проход: отступы от SizeChanged
+                Arrange(window, width, RootHeight);
+                source.Interact?.Invoke(chrome, (Grid)chrome.Root);
+                Arrange(window, width, RootHeight); // второй проход: отступы от SizeChanged
                 capture.Load(chrome, area, areaWidth, areaHeight);
             });
 
             Assert.True(capture.MicRect != Rect.Empty, "«" + label + "»: значок микрофона не найден");
             Assert.True(capture.CaptionRect != Rect.Empty, "«" + label + "»: подпись микрофона не найдена");
             var halos = capture.HeaderZones;
-            Assert.True(halos.Count >= 2, "«" + label + "»: целей шапки меньше двух: " + halos.Count);
+            if (NoHeaderPlateScreens.Contains(label))
+            {
+                Assert.True(halos.Count == 0, "«" + label + "»: ожидался экран без плашек шапки (целей шапки 0), найдено "
+                    + halos.Count + " (T110y3b, PreGameChrome.Header.cs:74)");
+            }
+            else
+            {
+                Assert.True(halos.Count >= 2, "«" + label + "»: целей шапки меньше двух: " + halos.Count);
+            }
             foreach (var halo in halos)
             {
                 Assert.True(!Intersects(halo, capture.MicRect), "«" + label + "»: ореол шапки " + Describe(halo)
