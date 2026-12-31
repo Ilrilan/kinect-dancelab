@@ -43,6 +43,7 @@ namespace DanceLab.Player
         {
             if (!walk.EnsureMenu())
             {
+                walk.SkipNoMenu();
                 return false;
             }
 
@@ -61,9 +62,10 @@ namespace DanceLab.Player
                 return false;
             }
 
-            // Шаг Point: учебной кнопки в дереве окна нет (шаги «не да» несут полосу без неё,
-            // PreGameChrome.Tutorial.cs:157-168, Band.cs:171) — наведение в центр окна,
-            // как в образце PreGameTutorialStepsRegression.cs:71.
+            // Шаг Point: учебной кнопки в дереве окна нет: Point не шаг «да», полоса несёт
+            // одну «Пропустить» (PreGameChrome.Tutorial.cs:157-168; Band.cs:164 чистит
+            // панель, 170-181 возвращает только переданные кнопки) — наведение в центр
+            // окна, как в образце PreGameTutorialStepsRegression.cs:71.
             var center = window.GesturePointAt(window.shell.ActualWidth / 2.0, window.shell.ActualHeight / 2.0);
             for (var i = 0; i < window.HoldTicks(0.5) && window.preGame.CurrentTutorialStep == TutorialStep.Point
                     && window.preGame.CurrentScreen == PreGameScreen.Tutorial; i++)
@@ -110,16 +112,16 @@ namespace DanceLab.Player
             return window.preGame.CurrentScreen == PreGameScreen.Menu;
         }
 
-        /// <summary>Наведение на учебную кнопку шага «да», подтверждение и строка шага
-        /// (T112z-b1-d): на шагах «не да» полоса снимает кнопку из дерева окна
-        /// (PreGameChrome.Tutorial.cs:157-168, Band.cs:171), и TransformToAncestor падает,
-        /// поэтому координаты считаются только при IsLoaded; нет — строка отказа и false.
-        /// Подтверждение null — удержание курсора из настройки.</summary>
+        /// <summary>Наведение на учебную кнопку шага «да», подтверждение и строка шага:
+        /// координаты считаются только пока кнопка стоит в визуальном дереве окна
+        /// (IsDescendantOf(shell), того же требует TransformToAncestor, Drivers.cs:49;
+        /// причина снятия кнопки: комментарий в RunTutorial); вне дерева: строка отказа
+        /// и false. Подтверждение null — удержание курсора из настройки.</summary>
         private bool AimConfirmStep(Func<ReconstructedPose, ReconstructedPose>? confirm, int ticks,
             TutorialStep next, string nextDetail)
         {
             var practice = window.preGame.TutorialPracticeButton;
-            if (practice == null || !practice.IsLoaded)
+            if (practice == null || !practice.IsDescendantOf(window.shell))
             {
                 walk.StepFact(PreGameScreen.Tutorial, "жест", false, nextDetail, "учебной кнопки в дереве окна нет");
                 return false;

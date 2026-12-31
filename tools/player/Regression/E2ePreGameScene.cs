@@ -26,6 +26,12 @@ namespace DanceLab.Player
 
         public async Task<bool> Run()
         {
+            if (!walk.EnsureMenu())
+            {
+                walk.SkipNoMenu(); // нет пути в меню: SKIP вместо «остановлен» (T112z-b1-d, прогон 235)
+                return false;
+            }
+
             await RunSettings(); // отказ страницы настроек: сцена продолжается с меню (бриф b1-b, пункт 3)
             return await RunScene();
         }

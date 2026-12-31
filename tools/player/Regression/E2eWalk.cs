@@ -192,22 +192,51 @@ namespace DanceLab.Player
             return null;
         }
 
-        /// <summary>Возврат в главное меню покачиваниями (продолжение пути после отказа
-        /// шага, бриф пункт 5): до пяти попыток, ни одна ничего не меняет, false.</summary>
+        /// <summary>Возврат в главное меню реальным вводом (T112z-b1-d, прогон 235): жест
+        /// по кнопке шапки «‹ ...» (подпись по экрану ведёт BackButtonLabels.cs; префикс
+        /// «‹ » с пробелом отличает шапку от кнопок страниц «‹» и «›»), не покачиванием:
+        /// на обучении и прочих экранах покачивание в меню не ведёт. До трёх попыток,
+        /// строка шага «возврат в меню» с исходом; уже в меню: true без ввода и строки.</summary>
         internal bool EnsureMenu()
         {
             window.shell.UpdateLayout();
-            for (var i = 0; i < 5 && window.preGame.CurrentScreen != PreGameScreen.Menu && window.stage == Stage.PreGame; i++)
+            if (window.preGame.CurrentScreen == PreGameScreen.Menu)
             {
-                var before = window.preGame.CurrentScreen;
-                DriveShake();
-                if (window.preGame.CurrentScreen == before)
-                {
-                    break; // покачивание на экране не ведёт дальше: продолжение невозможно
-                }
+                return true;
             }
 
-            return window.preGame.CurrentScreen == PreGameScreen.Menu;
+            var ok = false;
+            var reason = "корня жестов нет (экран " + window.preGame.CurrentScreen + ")";
+            for (var attempt = 0; attempt < 3 && !ok && window.stage == Stage.PreGame; attempt++)
+            {
+                window.shell.UpdateLayout();
+                var root = window.preGame.GestureRoot;
+                var back = root == null ? null : new CatalogUi(window).FindButtonStartingWith(root, "‹ ");
+                if (back == null)
+                {
+                    reason = "кнопки шапки «‹ ...» нет";
+                    continue;
+                }
+
+                var aim = window.GestureAimAt(back);
+                var pose = window.GesturePointAt(aim.X, aim.Y);
+                window.DriveGestures(pose, 30); // курсор на кнопке: кулдаун покачивания остывает
+                window.DriveGestures(MainWindow.WithHeadShift(pose, 0.0, -0.10), 3); // кивок
+                window.shell.UpdateLayout();
+                ok = window.preGame.CurrentScreen == PreGameScreen.Menu;
+                reason = "жест по «" + MainWindow.ButtonContentText(back) + "» не ведёт в меню";
+            }
+
+            StepFact(PreGameScreen.Menu, "жест", ok, string.Empty,
+                ok ? null : reason + ", фактически " + window.preGame.CurrentScreen, "возврат в меню");
+            return ok;
+        }
+
+        /// <summary>Строка шага SKIP «нет пути в меню: экран X» (T112z-b1-d, прогон 235):
+        /// возврат не удался, сегмент не начинается.</summary>
+        internal void SkipNoMenu()
+        {
+            SkipFact(PreGameScreen.Menu, "жест", "нет пути в меню: экран " + window.preGame.CurrentScreen);
         }
     }
 }

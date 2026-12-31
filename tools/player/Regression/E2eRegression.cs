@@ -84,30 +84,14 @@ namespace DanceLab.Player
                 return;
             }
 
-            if (!await new E2ePreGameStyles(this, walk, CultureInfo.InvariantCulture).Run())
-            {
-                say("e2e: стиль и записи остановлены");
-            }
-
-            if (!await new E2ePreGameProfiles(this, walk, CultureInfo.InvariantCulture).Run())
-            {
-                say("e2e: профили остановлены");
-            }
-
-            if (!await new E2ePreGameScene(this, walk).Run())
-            {
-                say("e2e: настройки и сцена остановлены");
-            }
-
-            if (!await new E2ePreGameCard(this, walk, CultureInfo.InvariantCulture).Run())
-            {
-                say("e2e: карточка и показ остановлены");
-            }
-
-            if (!await new E2eGame(this, walk, CultureInfo.InvariantCulture).Run())
-            {
-                say("e2e: игра остановлена");
-            }
+            // Отказ сегмента не строкит «остановлен» (T112z-b1-d, прогон 235): следующий
+            // сегмент сам пробует возврат в меню (EnsureMenu, реальный ввод) и печатает
+            // SKIP «нет пути в меню», если меню недостижимо.
+            await new E2ePreGameStyles(this, walk, CultureInfo.InvariantCulture).Run();
+            await new E2ePreGameProfiles(this, walk, CultureInfo.InvariantCulture).Run();
+            await new E2ePreGameScene(this, walk).Run();
+            await new E2ePreGameCard(this, walk, CultureInfo.InvariantCulture).Run();
+            await new E2eGame(this, walk, CultureInfo.InvariantCulture).Run();
         }
 
         /// <summary>Среда набора: тюнинг по умолчанию (страховка от грязного демо-файла

@@ -39,7 +39,13 @@ namespace DanceLab.Player
 
         public async Task<bool> Run()
         {
-            if (!walk.EnsureMenu() || !await OpenCard())
+            if (!walk.EnsureMenu())
+            {
+                walk.SkipNoMenu(); // нет пути в меню: SKIP вместо «остановлен» (T112z-b1-d, прогон 235)
+                return false;
+            }
+
+            if (!await OpenCard())
             {
                 return false;
             }

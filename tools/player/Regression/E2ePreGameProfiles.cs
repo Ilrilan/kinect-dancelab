@@ -32,6 +32,7 @@ namespace DanceLab.Player
         {
             if (!walk.EnsureMenu())
             {
+                walk.SkipNoMenu();
                 return false;
             }
 
