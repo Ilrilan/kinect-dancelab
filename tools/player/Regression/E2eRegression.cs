@@ -42,6 +42,11 @@ namespace DanceLab.Player
             catch (Exception ex)
             {
                 Say("ASSERT сценарий упал: FAIL (" + ex.GetType().Name + ": " + ex.Message + ")");
+                foreach (var line in ExceptionHead(ex)) // стек в журнал: место падения без отладчика (T112z-b1-d)
+                {
+                    Say("STACK: " + line);
+                }
+
                 failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
             }
 
@@ -124,6 +129,18 @@ namespace DanceLab.Player
             profiles = DemoProfiles.Build(withDemo: true, demoCurrent: false);
             Profiles.appliedProfileId = profiles.CurrentId;
             preGame.SetProfiles(profiles);
+        }
+
+        /// <summary>Первые строки исключения с стеком (T112z-b1-d): ToString несёт сообщение
+        /// и кадры; не меньше шести строк (бриф T112z-b1-d, пункт 1), длинный стек режется
+        /// на двенадцати.</summary>
+        private static IEnumerable<string> ExceptionHead(Exception ex)
+        {
+            var lines = ex.ToString().Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+            for (var i = 0; i < lines.Length && i < 12; i++)
+            {
+                yield return lines[i];
+            }
         }
 
         /// <summary>Проверка «переходы без расхождений» (T111f2b3): в журнале нет строки flow

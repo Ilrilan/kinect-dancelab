@@ -13,6 +13,7 @@ using System.Windows;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
+using DanceLab.Core.Reconstruction;
 
 namespace DanceLab.Player
 {
@@ -60,20 +61,14 @@ namespace DanceLab.Player
                 return false;
             }
 
-            window.shell.UpdateLayout();
-            var practice = window.preGame.TutorialPracticeButton;
-            if (practice == null)
-            {
-                walk.StepFact(PreGameScreen.Tutorial, "жест", false, "учебная кнопка не найдена", "учебной кнопки нет");
-                return false;
-            }
-
-            var aim = window.GestureAimAt(practice);
-            var pose = window.GesturePointAt(aim.X, aim.Y);
+            // Шаг Point: учебной кнопки в дереве окна нет (шаги «не да» несут полосу без неё,
+            // PreGameChrome.Tutorial.cs:157-168, Band.cs:171) — наведение в центр окна,
+            // как в образце PreGameTutorialStepsRegression.cs:71.
+            var center = window.GesturePointAt(window.shell.ActualWidth / 2.0, window.shell.ActualHeight / 2.0);
             for (var i = 0; i < window.HoldTicks(0.5) && window.preGame.CurrentTutorialStep == TutorialStep.Point
                     && window.preGame.CurrentScreen == PreGameScreen.Tutorial; i++)
             {
-                window.DriveGestures(pose, 1); // рука поднята: курсор дольше удержания из настроек
+                window.DriveGestures(center, 1); // рука поднята: курсор дольше удержания из настроек
                 window.StepTutorial(1.0 / 30.0);
             }
 
@@ -81,40 +76,18 @@ namespace DanceLab.Player
                 window.preGame.CurrentScreen == PreGameScreen.Tutorial && window.preGame.CurrentTutorialStep == TutorialStep.Nod,
                 "наведение засчитано, шаг кивка");
 
-            window.shell.UpdateLayout();
-            aim = window.GestureAimAt(window.preGame.TutorialPracticeButton);
-            pose = window.GesturePointAt(aim.X, aim.Y);
-            window.DriveGestures(pose, 12);
-            window.DriveGestures(MainWindow.WithHeadShift(pose, 0.0, -0.10), 1); // кивок одним тиком
-            walk.StepFact(PreGameScreen.Tutorial, "жест",
-                window.preGame.CurrentScreen == PreGameScreen.Tutorial && window.preGame.CurrentTutorialStep == TutorialStep.SideArm,
-                "кивок на учебной кнопке, шаг второй руки");
-
-            window.shell.UpdateLayout();
-            aim = window.GestureAimAt(window.preGame.TutorialPracticeButton);
-            pose = window.GesturePointAt(aim.X, aim.Y);
-            window.DriveGestures(pose, 12);
-            window.DriveGestures(GestureDemo.WithSideArm(pose, 90.0), 20); // вторая рука в стороне
-            walk.StepFact(PreGameScreen.Tutorial, "жест",
-                window.preGame.CurrentScreen == PreGameScreen.Tutorial && window.preGame.CurrentTutorialStep == TutorialStep.Foot,
-                "вторая рука засчитана, шаг ноги");
-
-            window.shell.UpdateLayout();
-            aim = window.GestureAimAt(window.preGame.TutorialPracticeButton);
-            pose = window.GesturePointAt(aim.X, aim.Y);
-            window.DriveGestures(pose, 12);
-            window.DriveGestures(GestureDemo.WithFootOut(pose, FootSide.Right, 0.30), 45); // правая нога вперёд
-            walk.StepFact(PreGameScreen.Tutorial, "жест",
-                window.preGame.CurrentScreen == PreGameScreen.Tutorial && window.preGame.CurrentTutorialStep == TutorialStep.Hold,
-                "нога засчитана, шаг удержания");
-
-            window.shell.UpdateLayout();
-            aim = window.GestureAimAt(window.preGame.TutorialPracticeButton);
-            pose = window.GesturePointAt(aim.X, aim.Y);
-            window.DriveGestures(pose, window.HoldTicks(1.5)); // удержание курсора из настройки
-            walk.StepFact(PreGameScreen.Tutorial, "жест",
-                window.preGame.CurrentScreen == PreGameScreen.Tutorial && window.preGame.CurrentTutorialStep == TutorialStep.Shake,
-                "удержание засчитано, шаг покачивания");
+            var aimed = AimConfirmStep(p => MainWindow.WithHeadShift(p, 0.0, -0.10), 1,
+                TutorialStep.SideArm, "кивок на учебной кнопке, шаг второй руки")
+                && AimConfirmStep(p => GestureDemo.WithSideArm(p, 90.0), 20,
+                TutorialStep.Foot, "вторая рука засчитана, шаг ноги")
+                && AimConfirmStep(p => GestureDemo.WithFootOut(p, FootSide.Right, 0.30), 45,
+                TutorialStep.Hold, "нога засчитана, шаг удержания")
+                && AimConfirmStep(null, window.HoldTicks(1.5),
+                TutorialStep.Shake, "удержание засчитано, шаг покачивания");
+            if (!aimed)
+            {
+                return false; // строка отказа уже в журнале (AimConfirmStep)
+            }
 
             window.DriveGestures(GestureDemo.Stance(), 3);
             window.DriveGestures(GestureDemo.Shake(0.10), 5);
@@ -135,6 +108,40 @@ namespace DanceLab.Player
             walk.StepFact(PreGameScreen.Menu, "жест", window.preGame.CurrentScreen == PreGameScreen.Menu,
                 "обучение пройдено, главное меню");
             return window.preGame.CurrentScreen == PreGameScreen.Menu;
+        }
+
+        /// <summary>Наведение на учебную кнопку шага «да», подтверждение и строка шага
+        /// (T112z-b1-d): на шагах «не да» полоса снимает кнопку из дерева окна
+        /// (PreGameChrome.Tutorial.cs:157-168, Band.cs:171), и TransformToAncestor падает,
+        /// поэтому координаты считаются только при IsLoaded; нет — строка отказа и false.
+        /// Подтверждение null — удержание курсора из настройки.</summary>
+        private bool AimConfirmStep(Func<ReconstructedPose, ReconstructedPose>? confirm, int ticks,
+            TutorialStep next, string nextDetail)
+        {
+            var practice = window.preGame.TutorialPracticeButton;
+            if (practice == null || !practice.IsLoaded)
+            {
+                walk.StepFact(PreGameScreen.Tutorial, "жест", false, nextDetail, "учебной кнопки в дереве окна нет");
+                return false;
+            }
+
+            window.shell.UpdateLayout();
+            var aim = window.GestureAimAt(practice);
+            var pose = window.GesturePointAt(aim.X, aim.Y);
+            if (confirm != null)
+            {
+                window.DriveGestures(pose, 12);
+                window.DriveGestures(confirm(pose), ticks); // кивок, вторая рука или нога
+            }
+            else
+            {
+                window.DriveGestures(pose, ticks); // удержание курсора из настройки
+            }
+
+            walk.StepFact(PreGameScreen.Tutorial, "жест",
+                window.preGame.CurrentScreen == PreGameScreen.Tutorial && window.preGame.CurrentTutorialStep == next,
+                nextDetail);
+            return true;
         }
 
         /// <summary>«Танцевать» в стиль; страницы и стили голосом, между стилями возврат
