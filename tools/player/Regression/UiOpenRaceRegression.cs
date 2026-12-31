@@ -2,7 +2,9 @@
 // specs/player/arch-critic-t109-change.md, решение ведущего 1): воспроизведение гонок
 // открытий носителя циклами повторов в одном запуске. Два сегмента в этом файле: корень
 // прогона RunStressRegression и Р2 «отмотка на ноль»; Р1 и Р3 — в соседних файлах
-// UiOpenRaceAngleRegression.cs и UiOpenRaceViewsRegression.cs. Ожидания только факты
+// UiOpenRaceAngleRegression.cs и UiOpenRaceViewsRegression.cs; «одна смена во время
+// незавершённого открытия» и Р4 «две смены во время незавершённого открытия» — в
+// UiOpenRaceOpeningRegression.cs (T112y-b1). Ожидания только факты
 // (MediaPositionWait.Until, PollWait для посадки по образцу StopPoseRunwayAsync),
 // без фиксированных пауз; диагностика продукта («музыка-открыта», «второй-вид-открыт»)
 // держится включённой на время каждого сегмента (DiagForced, SW8) и сливается в журнал
@@ -100,6 +102,13 @@ namespace DanceLab.Player
                 // Р3: число видов два-один-два (T112y-a)
                 var views = new UiOpenRaceViewsRegression(this, checks, inv);
                 await RunForcedAsync(() => views.Run(EnsurePlayingAsync, StopPoseRunwayAsync));
+
+                // одна смена во время незавершённого открытия и Р4 «две смены во время
+                // незавершённого открытия» (T112y-b1, решение ведущего по T112y-b, пункт 1):
+                // порядок набора Р1, Р2, Р3, «одна смена во время открытия», Р4
+                var opening = new UiOpenRaceOpeningRegression(this, checks, inv);
+                await RunForcedAsync(() => opening.RunOne(EnsurePlayingAsync, StopPoseRunwayAsync));
+                await RunForcedAsync(() => opening.RunTwice(EnsurePlayingAsync, StopPoseRunwayAsync));
             }
             catch (Exception ex)
             {
