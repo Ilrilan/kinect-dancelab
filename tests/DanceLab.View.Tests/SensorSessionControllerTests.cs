@@ -70,19 +70,19 @@ namespace DanceLab.View.Tests
             SceneActionsValue = new CountingSceneActions((ISceneActions)SceneValue);
         }
 
-        public ComboBox modeBox => ModeBoxValue;
-        public ComboBox trackerBox => TrackerBoxValue;
-        public Button sensorButton => SensorButtonValue;
-        public Grid views => ViewsValue;
-        public Grid sceneView => SceneViewValue;
+        public ComboBox ModeBox => ModeBoxValue;
+        public ComboBox TrackerBox => TrackerBoxValue;
+        public Button SensorButton => SensorButtonValue;
+        public Grid Views => ViewsValue;
+        public Grid SceneView => SceneViewValue;
 
-        public bool sceneMode { get; set; }
-        public PlayerSession? session { get; set; }
+        public bool SceneMode { get; set; }
+        public PlayerSession? Session { get; set; }
         public string SelectedKey => "kinect-sdk";
-        public Options opts => OptsValue;
-        public SessionJournal? journal => null;
-        public LiveRecorder? sessionRecorder { set { } }
-        public DateTime lastSensorFrameUtc { set { } }
+        public Options Opts => OptsValue;
+        public SessionJournal? Journal => null;
+        public LiveRecorder? SessionRecorder { set { } }
+        public DateTime LastSensorFrameUtc { set { } }
 
         public void SetStatus(string text) { Log.Add("SetStatus"); }
         public void ResetBodyCalibration() { Log.Add("ResetBodyCalibration"); }
@@ -92,7 +92,7 @@ namespace DanceLab.View.Tests
         public void StopSessionRecorder() { Log.Add("StopSessionRecorder"); }
         public int StopRecorder() { Log.Add("StopRecorder"); return 0; }
         public void SetSensorIndicator(bool running) { SensorIndicatorCalls.Add(running); }
-        public ISceneActions sceneActions => SceneActionsValue;
+        public ISceneActions SceneActions => SceneActionsValue;
         public void SetGhostUser(CanonicalFrame? frame, double[]? deviationRad)
         {
             Log.Add("SetGhostUser " + (frame == null ? "кадр пуст" : "кадр есть") + ", отклонения " + (deviationRad == null ? "пусты" : "есть"));
@@ -170,7 +170,7 @@ namespace DanceLab.View.Tests
                     }
                     finally
                     {
-                        host.session?.Dispose(); // источник записи останавливается: перекачка не переживёт тест
+                        host.Session?.Dispose(); // источник записи останавливается: перекачка не переживёт тест
                     }
                 });
             }
@@ -207,7 +207,7 @@ namespace DanceLab.View.Tests
             {
                 var call = Assert.Single(host.SensorIndicatorCalls);
                 Assert.False(call);
-                Assert.Null(host.session);
+                Assert.Null(host.Session);
             });
         }
 

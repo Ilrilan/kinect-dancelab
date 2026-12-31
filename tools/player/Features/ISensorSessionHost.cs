@@ -14,22 +14,22 @@ namespace DanceLab.Player
     internal interface ISensorSessionHost
     {
         // элементы окна: боксы режима и трекера, кнопка сенсора, панели видов и сцены
-        ComboBox modeBox { get; }
-        ComboBox trackerBox { get; }
-        Button sensorButton { get; }
-        Grid views { get; }
-        Grid sceneView { get; }
+        ComboBox ModeBox { get; }
+        ComboBox TrackerBox { get; }
+        Button SensorButton { get; }
+        Grid Views { get; }
+        Grid SceneView { get; }
 
         // режим окна (S16: игра либо сцена сенсора; AppMode — внутренний тип в AppMode.cs (T111f8mw10),
-        // поэтому наружу идёт узкий флаг), сеанс сенсора, ключ трекера, opts, журнал,
+        // поэтому наружу идёт узкий флаг), сеанс сенсора, ключ трекера, Opts, журнал,
         // запись скелета сеанса, время последнего кадра сенсора
-        bool sceneMode { get; set; }
-        PlayerSession? session { get; set; } // окно держит сеанс полем: прежний читатель отражением (FlowTutorialStepsTests)
+        bool SceneMode { get; set; }
+        PlayerSession? Session { get; set; } // окно держит сеанс полем: прежний читатель отражением (FlowTutorialStepsTests)
         string SelectedKey { get; }
-        Options opts { get; }
-        SessionJournal? journal { get; }
-        LiveRecorder? sessionRecorder { set; }
-        DateTime lastSensorFrameUtc { set; }
+        Options Opts { get; }
+        SessionJournal? Journal { get; }
+        LiveRecorder? SessionRecorder { set; }
+        DateTime LastSensorFrameUtc { set; }
 
         // операции окна: строка состояния, калибровка тела, часы воспроизведения, подписки кадров,
         // запись скелета сеанса, запись кнопкой, индикатор сенсора, поверхность сцены
@@ -45,7 +45,7 @@ namespace DanceLab.Player
         void SetSensorIndicator(bool running);
         /// <summary>Узкая поверхность фичи сцены: реализует SceneFeature явно; контроллер
         /// сбрасывает сырой пол при остановке сенсора (T112a2-a).</summary>
-        ISceneActions sceneActions { get; }
+        ISceneActions SceneActions { get; }
 
         // фигура человека у призрака и второй сцены (S135, T109ze-a2): тот же канал, каким
         // фича попытки кормит холсты (game.SetGhostUser), чтобы человек исчезал в обеих сценах

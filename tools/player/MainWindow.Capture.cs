@@ -260,18 +260,18 @@ namespace DanceLab.Player
         }
 
         // --- T111f8cv1: явные реализации поверхностей вынесенных типов, по одной строке на член ---
-        ComboBox ISensorSessionHost.modeBox => debugPanel.ModeBox;
-        ComboBox ISensorSessionHost.trackerBox => debugPanel.TrackerBox;
-        Button ISensorSessionHost.sensorButton => sensorButton;
-        Grid ISensorSessionHost.views => views;
-        Grid ISensorSessionHost.sceneView => sensorPanel.SceneView;
-        bool ISensorSessionHost.sceneMode { get => mode == AppMode.Scene; set => mode = value ? AppMode.Scene : AppMode.Probe; }
-        PlayerSession? ISensorSessionHost.session { get => session; set => session = value; }
+        ComboBox ISensorSessionHost.ModeBox => debugPanel.ModeBox;
+        ComboBox ISensorSessionHost.TrackerBox => debugPanel.TrackerBox;
+        Button ISensorSessionHost.SensorButton => sensorButton;
+        Grid ISensorSessionHost.Views => views;
+        Grid ISensorSessionHost.SceneView => sensorPanel.SceneView;
+        bool ISensorSessionHost.SceneMode { get => mode == AppMode.Scene; set => mode = value ? AppMode.Scene : AppMode.Probe; }
+        PlayerSession? ISensorSessionHost.Session { get => session; set => session = value; }
         string ISensorSessionHost.SelectedKey => SelectedKey;
-        Options ISensorSessionHost.opts => opts;
-        SessionJournal? ISensorSessionHost.journal => journal;
-        LiveRecorder? ISensorSessionHost.sessionRecorder { set => sessionRecorder = value; }
-        DateTime ISensorSessionHost.lastSensorFrameUtc { set => lastSensorFrameUtc = value; }
+        Options ISensorSessionHost.Opts => opts;
+        SessionJournal? ISensorSessionHost.Journal => journal;
+        LiveRecorder? ISensorSessionHost.SessionRecorder { set => sessionRecorder = value; }
+        DateTime ISensorSessionHost.LastSensorFrameUtc { set => lastSensorFrameUtc = value; }
         void ISensorSessionHost.SetStatus(string text) => SetStatus(text);
         void ISensorSessionHost.ResetBodyCalibration() => ResetBodyCalibration();
         void ISensorSessionHost.ResetReplayClock() => replayClock.Reset();
@@ -281,7 +281,7 @@ namespace DanceLab.Player
         int ISensorSessionHost.StopRecorder() => StopRecorder();
         void ISensorSessionHost.SetSensorIndicator(bool running) => preGame.SetSensor(running); // индикатор сенсора и «Перезаписать мерки» остаются у окна (T112a2-a)
         void ISensorSessionHost.SetGhostUser(CanonicalFrame? frame, double[]? deviationRad) => game.SetGhostUser(frame, deviationRad); // обе сцены (S135, T109ze-a2)
-        ISceneActions ISensorSessionHost.sceneActions => sceneFeature; // контроллеру отдаётся узкая поверхность сцены (T112a2-a)
+        ISceneActions ISensorSessionHost.SceneActions => sceneFeature; // контроллеру отдаётся узкая поверхность сцены (T112a2-a)
         PlayerSession? ISessionRecorderHost.session => session;
         string ISessionRecorderHost.Seq => opts.Seq;
         void ISessionRecorderHost.SetStatus(string text) => SetStatus(text);

@@ -1,7 +1,7 @@
 // Контроллер сеанса сенсора — вынесен из MainWindow.Capture.cs при дроблении по правилу
 // размеров владельца (T111f8cv1, один тип в файле). Тела OnModeChanged, OnTrackerChanged,
 // OnSensorButton, StartAsync, StopAsync и RestartAttemptSessionAsync перенесены слово в слово;
-// личные данные сеанса (session, busy, wantRunning) живут здесь. Нужное от окна приходит
+// личные данные сеанса (Session, busy, wantRunning) живут здесь. Нужное от окна приходит
 // через ISensorSessionHost, хост подаётся параметром метода (как solver.Solve(this)).
 // Сторож Nuitrack-триала (T19) — отдельный тип AttemptSessionWatchdog, рестарт контроллер
 // даёт ему делегатом.
@@ -16,7 +16,7 @@ namespace DanceLab.Player
 {
     /// <summary>Жизненный цикл сеанса сенсора и воспроизведения (B3): старт и остановка
     /// PlayerSession, кнопка сенсора, смена трекера, режим сцены (S16). Состояние сеанса
-    /// (session, busy, wantRunning) здесь; окно отдаёт его своим частям через переходники
+    /// (Session, busy, wantRunning) здесь; окно отдаёт его своим частям через переходники
     /// с прежними именами (session, wantRunning).</summary>
     internal sealed class SensorSessionController
     {
@@ -36,18 +36,18 @@ namespace DanceLab.Player
         /// <summary>Переключение режима мгновенное (S16): сессия сенсора не трогается, видео продолжает играть.</summary>
         internal void OnModeChanged(ISensorSessionHost host)
         {
-            var scene = host.modeBox.SelectedIndex == 1;
-            if (scene == host.sceneMode)
+            var scene = host.ModeBox.SelectedIndex == 1;
+            if (scene == host.SceneMode)
             {
                 return;
             }
 
-            host.sceneMode = scene;
-            host.views.Visibility = scene ? Visibility.Collapsed : Visibility.Visible;
-            host.sceneView.Visibility = scene ? Visibility.Visible : Visibility.Collapsed;
+            host.SceneMode = scene;
+            host.Views.Visibility = scene ? Visibility.Collapsed : Visibility.Visible;
+            host.SceneView.Visibility = scene ? Visibility.Visible : Visibility.Collapsed;
             host.SetStatus(scene
                 ? "Режим сцены сенсора: скелеты всех людей, вид спереди и сверху."
-                : "Режим игры: " + host.opts.Seq + ".");
+                : "Режим игры: " + host.Opts.Seq + ".");
         }
 
         internal async Task OnTrackerChanged(ISensorSessionHost host)
@@ -116,7 +116,7 @@ namespace DanceLab.Player
                 }
                 await StopAsync(host);
                 await StartAsync(host);
-                if (host.session != null)
+                if (host.Session != null)
                 {
                     host.SetStatus("Nuitrack-триал: перезапуск сессии (" + attempt.ToString(CultureInfo.InvariantCulture) + ") выполнен.");
                 }
@@ -134,8 +134,8 @@ namespace DanceLab.Player
         internal async Task StartAsync(ISensorSessionHost host)
         {
             Busy = true;
-            host.trackerBox.IsEnabled = false;
-            host.sensorButton.IsEnabled = false;
+            host.TrackerBox.IsEnabled = false;
+            host.SensorButton.IsEnabled = false;
             var key = host.SelectedKey;
             host.SetStatus(key == "nuitrack-ai" ? "Запускаю Nuitrack AI (загрузка нейросети, несколько секунд)..." : key == "nuitrack-native" ? "Запускаю Nuitrack нативный..." : "Запускаю Kinect SDK...");
             PlayerSession? created = null;
@@ -146,8 +146,8 @@ namespace DanceLab.Player
                 {
                     // --replay (specs/player/replay.md, раздел «Игра», T111b): источник кадров —
                     // запись, не сенсор; ошибка чтения записи показывается здесь же, как ошибка сенсора
-                    created = host.opts.Replay != null
-                        ? PlayerSession.CreateReplay(host.opts.Replay, host.opts.ReplaySpeed, host.opts.ReplayLoop)
+                    created = host.Opts.Replay != null
+                        ? PlayerSession.CreateReplay(host.Opts.Replay, host.Opts.ReplaySpeed, host.Opts.ReplayLoop)
                         : PlayerSession.Create(key);
                     created.Start();
                 }
@@ -169,56 +169,56 @@ namespace DanceLab.Player
             if (error != null || created == null)
             {
                 WantRunning = false;
-                host.session = null;
+                host.Session = null;
                 host.SetSensorIndicator(false); // «Перезаписать мерки» недоступна (S67, T71)
                 host.SetStatus("Сенсор не запустился: " + (error ?? "неизвестная ошибка") + " (видео и эталон-призрак продолжают идти)");
-                host.sensorButton.Content = "Старт сенсора";
+                host.SensorButton.Content = "Старт сенсора";
             }
             else
             {
-                host.session = created;
+                host.Session = created;
                 created.Source.FrameReceived += host.TrackFloorY; // T17: FloorY с сырых кадров сенсора
                 created.Source.FrameReceived += host.TrackReplayFrame; // строка отладки --replay (T111b)
-                created.Source.FrameReceived += t => host.lastSensorFrameUtc = DateTime.UtcNow; // время кадра для строки gap (S5, T110ad2)
-                if (host.journal != null && host.opts.Replay == null && !host.opts.NoSensor)
+                created.Source.FrameReceived += t => host.LastSensorFrameUtc = DateTime.UtcNow; // время кадра для строки gap (S5, T110ad2)
+                if (host.Journal != null && host.Opts.Replay == null && !host.Opts.NoSensor)
                 {
                     // запись скелета сеанса (S2, T110ad2): тот же писатель, что кнопка «Запись»
                     // (ToggleRecord), каталог — папка сеанса, сценарий «session»; рестарт сенсора
                     // (T19) продолжает запись новой сессией в ту же папку
                     host.StopSessionRecorder();
-                    host.sessionRecorder = LiveRecorder.Start(created.Source, host.journal.SessionDir, "session",
+                    host.SessionRecorder = LiveRecorder.Start(created.Source, host.Journal.SessionDir, "session",
                         created.Version, created.Key == "nuitrack-ai" ? "CNN_HPE" : null);
                 }
                 host.ResetReplayClock(); // новый запуск записи — секунда с первого кадра
                 host.SetSensorIndicator(true); // «Перезаписать мерки» доступна (S67, T71)
-                host.sensorButton.Content = "Стоп сенсора";
+                host.SensorButton.Content = "Стоп сенсора";
                 // S29: статус описывает текущий режим окна, а не всегда «игру»
-                host.SetStatus(host.sceneMode
+                host.SetStatus(host.SceneMode
                     ? "Сцена сенсора: трекер " + key + ". Скелеты всех людей, виды спереди и сверху."
-                    : "Идёт игра: " + host.opts.Seq + ", трекер " + key + ".");
+                    : "Идёт игра: " + host.Opts.Seq + ", трекер " + key + ".");
             }
 
             Busy = false;
-            host.trackerBox.IsEnabled = true;
-            host.sensorButton.IsEnabled = true;
+            host.TrackerBox.IsEnabled = true;
+            host.SensorButton.IsEnabled = true;
         }
 
         internal async Task StopAsync(ISensorSessionHost host)
         {
             Busy = true;
-            host.trackerBox.IsEnabled = false;
-            host.sensorButton.IsEnabled = false;
+            host.TrackerBox.IsEnabled = false;
+            host.SensorButton.IsEnabled = false;
             host.SetStatus("Останавливаю сенсор...");
             host.StopRecorder();
-            var old = host.session;
-            host.session = null;
+            var old = host.Session;
+            host.Session = null;
             host.SetSensorIndicator(false); // «Перезаписать мерки» недоступна (S67, T71)
             if (old != null)
             {
                 old.Source.FrameReceived -= host.TrackFloorY;
             }
 
-            host.sceneActions.ClearRawFloor(); // сенсор остановлен — пол снова от лодыжек или «оцениваю»
+            host.SceneActions.ClearRawFloor(); // сенсор остановлен — пол снова от лодыжек или «оцениваю»
             await Task.Run(() =>
             {
                 try
@@ -231,15 +231,15 @@ namespace DanceLab.Player
                 }
             });
             host.SetGhostUser(null, null); // канал фичи попытки: человек уходит и из второй сцены (S135, T109ze-a2)
-            host.sensorButton.Content = "Старт сенсора";
+            host.SensorButton.Content = "Старт сенсора";
             if (!WantRunning)
             {
                 host.SetStatus("Сенсор остановлен.");
             }
 
             Busy = false;
-            host.trackerBox.IsEnabled = true;
-            host.sensorButton.IsEnabled = true;
+            host.TrackerBox.IsEnabled = true;
+            host.SensorButton.IsEnabled = true;
         }
     }
 }

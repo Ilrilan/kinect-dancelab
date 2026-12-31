@@ -1,7 +1,7 @@
 // Сторож сессии Nuitrack-триала (T19) — вынесен из MainWindow.Capture.cs при дроблении по
 // правилу размеров владельца (T111f8cv1, один тип в файле; тело WatchAttemptSession перенесено
 // слово в слово). Рестарт умершей сессии сторож зовёт делегатом, который ему даёт контроллер;
-// состояние сеанса (busy, wantRunning, session) читает у контроллера.
+// состояние сеанса (busy, wantRunning, Session) читает у контроллера.
 using System;
 using System.Threading.Tasks;
 
@@ -52,15 +52,15 @@ namespace DanceLab.Player
         /// эталон-призрак продолжают жить.</summary>
         internal void Watch(ISensorSessionHost host)
         {
-            if (attemptRestarting || attemptRestartLimitHit || controller.Busy || !controller.WantRunning || host.session == null ||
-                    host.opts.Replay != null || // конец записи (--replay, T111b) — не смерть сенсора, без рестарта
+            if (attemptRestarting || attemptRestartLimitHit || controller.Busy || !controller.WantRunning || host.Session == null ||
+                    host.Opts.Replay != null || // конец записи (--replay, T111b) — не смерть сенсора, без рестарта
                     host.SelectedKey.IndexOf("nuitrack", StringComparison.Ordinal) < 0)
             {
                 attemptDeadSince = null;
                 return;
             }
 
-            var s = host.session;
+            var s = host.Session;
             if (s.SkeletonFps >= AttemptDeadFps || s.Elapsed.TotalSeconds <= AttemptStartupGraceSec)
             {
                 attemptDeadSince = null; // поток жив либо ещё идёт стартовый грейс
