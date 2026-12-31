@@ -13,6 +13,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using DanceLab.Core.Canonical;
 using DanceLab.Core.Profiles;
 using DanceLab.Player;
 using Xunit;
@@ -144,6 +145,21 @@ namespace DanceLab.View.Tests
 
         public List<string> Calls { get; } = new List<string>();
         public bool PausedState;
+
+        // --- состояние попытки (T112a4-a): чтения — поля заглушки, операции пишут в журнал ---
+        public bool AttemptOpenValue;
+        public AttemptScore? LastScoreValue { get; set; }
+        public double CoverageSumValue { get; set; }
+        public int CoverageCountValue { get; set; }
+        public CanonicalTrack? SetAttemptTrackValue;
+
+        public bool AttemptOpen => AttemptOpenValue;
+        public AttemptScore? LastScore => LastScoreValue;
+        public double CoverageSum => CoverageSumValue;
+        public int CoverageCount => CoverageCountValue;
+        public void CloseAttempt() { AttemptOpenValue = false; Calls.Add("CloseAttempt"); }
+        public void ResetAttemptState() => Calls.Add("ResetAttemptState");
+        public GhostLengths SetAttemptTrack(CanonicalTrack track) { SetAttemptTrackValue = track; Calls.Add("SetAttemptTrack"); return GhostLengths.FromLeg(track.LegLengthM); }
 
         public bool CarrierHalted => PausedState;
         public void Hold() { PausedState = true; Calls.Add("Hold"); }

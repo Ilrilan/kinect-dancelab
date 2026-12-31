@@ -125,7 +125,7 @@ namespace DanceLab.Player
             public AttemptScorer? Scorer { get => body.Scorer; set => body.Scorer = value; }
             public AttemptScore? LastScore { get => body.LastScore; set => body.LastScore = value; }
             public double LastScoredT { get => body.LastScoredT; set => body.LastScoredT = value; }
-            public bool AttemptOpen { set => body.AttemptOpen = value; }
+            public bool AttemptOpen { get => body.AttemptOpen; set => body.AttemptOpen = value; }
             public double CoverageSum { get => body.CoverageSum; set => body.CoverageSum = value; }
             public int CoverageCount { get => body.CoverageCount; set => body.CoverageCount = value; }
             public CanonicalFrame? LastFrame { get => body.LastFrame; set => body.LastFrame = value; }

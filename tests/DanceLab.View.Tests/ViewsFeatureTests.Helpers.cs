@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Windows.Controls;
 using System.Windows.Media;
+using DanceLab.Core.Canonical;
 using DanceLab.Player;
 using Xunit;
 
@@ -159,6 +160,21 @@ namespace DanceLab.View.Tests
     internal sealed class FakeAttempt : IAttemptActions
     {
         public List<string> Calls { get; } = new List<string>();
+        // --- состояние попытки (T112a4-a): чтения — поля заглушки, операции пишут в журнал ---
+        public bool AttemptOpenValue;
+        public AttemptScore? LastScoreValue { get; set; }
+        public double CoverageSumValue { get; set; }
+        public int CoverageCountValue { get; set; }
+        public CanonicalTrack? SetAttemptTrackValue;
+
+        public bool AttemptOpen => AttemptOpenValue;
+        public AttemptScore? LastScore => LastScoreValue;
+        public double CoverageSum => CoverageSumValue;
+        public int CoverageCount => CoverageCountValue;
+        public void CloseAttempt() { AttemptOpenValue = false; Calls.Add("CloseAttempt"); }
+        public void ResetAttemptState() => Calls.Add("ResetAttemptState");
+        public GhostLengths SetAttemptTrack(CanonicalTrack track) { SetAttemptTrackValue = track; Calls.Add("SetAttemptTrack"); return GhostLengths.FromLeg(track.LegLengthM); }
+
         public bool CarrierHalted => false;
         public void Hold() { }
         public void ResetForNewRecord() { }

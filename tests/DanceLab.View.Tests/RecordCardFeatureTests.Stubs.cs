@@ -68,6 +68,21 @@ namespace DanceLab.View.Tests
                 shared?.Add("attempt:" + entry);
             }
 
+            // --- состояние попытки (T112a4-a): чтения — поля заглушки, операции пишут в журнал ---
+            public bool AttemptOpenValue;
+            public AttemptScore? LastScoreValue { get; set; }
+            public double CoverageSumValue { get; set; }
+            public int CoverageCountValue { get; set; }
+            public CanonicalTrack? SetAttemptTrackValue;
+
+            public bool AttemptOpen => AttemptOpenValue;
+            public AttemptScore? LastScore => LastScoreValue;
+            public double CoverageSum => CoverageSumValue;
+            public int CoverageCount => CoverageCountValue;
+            public void CloseAttempt() { AttemptOpenValue = false; Note("CloseAttempt"); }
+            public void ResetAttemptState() => Note("ResetAttemptState");
+            public GhostLengths SetAttemptTrack(CanonicalTrack track) { SetAttemptTrackValue = track; Note("SetAttemptTrack"); return GhostLengths.FromLeg(track.LegLengthM); }
+
             public bool CarrierHalted => PausedState;
             public bool PausedState;
             public void Hold() { PausedState = true; Note("Hold"); }

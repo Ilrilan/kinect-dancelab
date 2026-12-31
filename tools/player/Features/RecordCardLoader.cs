@@ -61,14 +61,9 @@ namespace DanceLab.Player
             currentMusicFile = null;
             mediaGeneration++;
             track = null;
-            scorer = null;
+            Attempt.ResetAttemptState(); // сброс прежней оценки одной операцией фичи попытки (T112a4-a): оценщик, оценка, время, покрытие, попытка
             camTracks = new Dictionary<string, CamTrack>();
             follower = new FrameFollower(camTracks);
-            lastScore = null;
-            lastScoredT = double.NaN;
-            attemptOpen = false; // новая запись — прежняя попытка не в ходу (history, раздел 2)
-            coverageSum = 0;
-            coverageCount = 0;
             fallbackClock.Restart();
             lastVideoSeconds = 0;
             Attempt.ResetForNewRecord(); // новая запись: пауза снята, меню, отметка отката и отсчёт сброшены (T111f3-lite)
@@ -85,8 +80,7 @@ namespace DanceLab.Player
             try
             {
                 track = CanonicalTrack.Load(canonicalPath);
-                scorer = new AttemptScorer(track, attemptParams);
-                ghostLen = GhostLengths.FromLeg(track.LegLengthM);
+                var ghostLen = Attempt.SetAttemptTrack(track); // оценщик и длины призрака по эталону одной операцией фичи попытки (T112a4-a)
                 ghost.SetLengths(ghostLen);
                 // призрак второго вида и слои игроков второй сцены тех же пропорций (T109zb, T109ze-b):
                 // список холстов второй сцены отдаёт хост окна (T112a3)

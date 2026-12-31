@@ -248,14 +248,8 @@ namespace DanceLab.Player
                 carrier.Halted = false;
             }
 
-            owner.SoloBody.LastScore = null;
-            owner.SoloBody.LastScoredT = double.NaN;
-            owner.SoloBody.CoverageSum = 0;
-            owner.SoloBody.CoverageCount = 0;
-            if (owner.Track != null)
-            {
-                owner.SoloBody.Scorer = new AttemptScorer(owner.Track, owner.AttemptParams);
-            }
+            owner.ResetScoreFields(closeAttempt: false); // сброс оценки прерванной попытки (T112a4-a): единый метод со сменой записи
+            owner.SetTrackScorer(owner.Track); // оценщик по треку: трека нет — прежний оценщик (поведение прежнее)
 
             owner.SoloBody.Heading.Reset(); // разворот взгляда живой позы (S39) начинается заново
 

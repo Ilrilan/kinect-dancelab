@@ -1,6 +1,7 @@
 // T111f8p (T111f8, specs/player/architecture.md): контракт IAttemptActions фичи попытки — вынесен из AttemptFeature.cs слово в слово.
 
 using System.Collections.Generic;
+using DanceLab.Core.Canonical;
 
 namespace DanceLab.Player
 {
@@ -94,5 +95,36 @@ namespace DanceLab.Player
 
         /// <summary>Сброс калибровки тела при смене профиля (S67; T111f5b3-2).</summary>
         void ResetBodyCalibration();
+
+        // --- Состояние попытки (T112a4-a): владелец — фича попытки; хранилище прежнее
+        // (soloBody, GhostLen у UserBodyDisplay, AttemptParams через IAttemptHost). Зовут
+        // загрузчик карточки (RecordCardLoader) и фича истории (HistoryFeature) ---
+
+        /// <summary>Сброс прежней оценки при смене записи (T112a4-a): оценщик null, оценка null,
+        /// время оценки NaN, накопители покрытия 0 и 0, попытка закрыта. Единый метод сброса полей
+        /// оценки фичи; от сброса при рестарте с нуля отличается закрытием попытки и null-оценщиком.</summary>
+        void ResetAttemptState();
+
+        /// <summary>Оценщик по эталону и параметрам попытки, длины костей призрака по эталону
+        /// (T112a4-a); операция возвращает эти длины — их получают призрак и холсты второй сцены.
+        /// Зовёт загрузчик карточки после загрузки эталона; эталон не загрузился — операция не зовётся.</summary>
+        GhostLengths SetAttemptTrack(CanonicalTrack track);
+
+        /// <summary>Попытка в ходу (history, раздел 2): те же значения, что окно возвращало
+        /// через IRecordCardHost и IHistoryHost (T112a4-a).</summary>
+        bool AttemptOpen { get; }
+
+        /// <summary>Последняя оценка одного игрока: чтение состояния попытки (T112a4-a).</summary>
+        AttemptScore? LastScore { get; }
+
+        /// <summary>Накопитель покрытия одного игрока: чтение состояния попытки (T112a4-a).</summary>
+        double CoverageSum { get; }
+
+        /// <summary>Счётчик покрытия одного игрока: чтение состояния попытки (T112a4-a).</summary>
+        int CoverageCount { get; }
+
+        /// <summary>Попытка закрыта (T112a4-a): AttemptOpen = false, остальные поля состояния
+        /// не тронуты. Зовёт фича истории при записи попытки в историю.</summary>
+        void CloseAttempt();
     }
 }

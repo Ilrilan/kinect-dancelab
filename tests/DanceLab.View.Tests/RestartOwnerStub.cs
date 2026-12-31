@@ -37,6 +37,16 @@ namespace DanceLab.View.Tests
         public CountingClock Clock { get; } = new CountingClock();
         public IAttemptBody SoloBody { get; } = new StubAttemptBody();
         public IAttemptClock FallbackClock => Clock;
+        // --- состояние попытки (T112a4-a): те же поля сбрасывает, что пишетRestartCore в продукте ---
+        public void ResetScoreFields(bool closeAttempt)
+        {
+            SoloBody.LastScore = null;
+            SoloBody.LastScoredT = double.NaN;
+            SoloBody.CoverageSum = 0;
+            SoloBody.CoverageCount = 0;
+            if (closeAttempt) { SoloBody.AttemptOpen = false; }
+        }
+        public void SetTrackScorer(CanonicalTrack? track) { if (track != null) { SoloBody.Scorer = new AttemptScorer(track, AttemptParams); } }
         public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
         public void SetStatus(string text) => Calls.Add("SetStatus " + text);
         public string AttemptPlayersText() => "игроки"; public void HideFinalOverlayCore() => Calls.Add("HideFinalOverlayCore");

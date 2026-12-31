@@ -47,13 +47,6 @@ namespace DanceLab.Player
         }
         Options IRecordCardHost.Opts { get => opts; set => opts = value; }
         List<RecordEntry> IRecordCardHost.Catalog { get => catalog; set => catalog = value; }
-        AttemptScorer? IRecordCardHost.Scorer { get => scorer; set => scorer = value; }
-        AttemptScore? IRecordCardHost.LastScore { get => lastScore; set => lastScore = value; }
-        bool IRecordCardHost.AttemptOpen { get => attemptOpen; set => attemptOpen = value; }
-        double IRecordCardHost.CoverageSum { get => soloBody.CoverageSum; set => soloBody.CoverageSum = value; }
-        int IRecordCardHost.CoverageCount { get => soloBody.CoverageCount; set => soloBody.CoverageCount = value; }
-        double IRecordCardHost.LastScoredT { get => lastScoredT; set => lastScoredT = value; }
-        GhostLengths IRecordCardHost.GhostLen { get => ghostLen; set => ghostLen = value; }
         string IRecordCardHost.CardSeq { get => cardSeq; set => cardSeq = value; }
         double IRecordCardHost.SpeedFactor { get => speedFactor; set => speedFactor = value; }
         string? IRecordCardHost.PreviewOfferShownSeq { get => previewOfferShownSeq; set => previewOfferShownSeq = value; }
@@ -66,7 +59,6 @@ namespace DanceLab.Player
         CanonicalTrack? IRecordCardHost.Track { get => track; set => track = value; }
         Dictionary<string, CamTrack> IRecordCardHost.CamTracks { get => camTracks; set => camTracks = value; }
         FrameFollower IRecordCardHost.Follower { get => follower; set => follower = value; }
-        ScoringParams IRecordCardHost.AttemptParams => settingsState.AttemptParams;
         string? IRecordCardHost.CurrentMusicFile { get => carrierState.CurrentMusicFile; set => carrierState.CurrentMusicFile = value; }
         bool IRecordCardHost.MusicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
         int IRecordCardHost.MediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
@@ -157,12 +149,8 @@ namespace DanceLab.Player
         // --- T111f8mw: члены перенесены сюда из MainWindow.cs по основному месту использования, текст без изменений ---
         /// <summary>Данные cams.json записи (камера → CamTrack), как у follower; тур (S34) берёт рамки cur* отсюда.</summary>
         internal Dictionary<string, CamTrack> camTracks = new Dictionary<string, CamTrack>();
-        // Счётчик оценки и последняя оценка одного игрока (T107d): состояние живёт в soloBody,
-        // у окна прежние имена полей; игрок пары держит те же поля в своём PlayerRun.
-        private AttemptScorer? scorer { get => soloBody.Scorer; set => soloBody.Scorer = value; }
-        // время трека последней оценки одного игрока (пауза и повторный кадр оценку не повторяют, T107d):
-        // соло — из soloBody, игрок пары держит своё
-        private double lastScoredT { get => soloBody.LastScoredT; set => soloBody.LastScoredT = value; }
+        // Состояние попытки одного игрока (T107d) живёт в soloBody; окно отдаёт его операциями
+        // и чтениями IAttemptActions фичи попытки (T112a4-a); игрок пары держит те же поля в своём PlayerRun.
                                                     // открывается, подсказка «Войдите в кадр целиком» (регрессия ui, T109zg)
         internal string? previewOfferShownSeq;       // запись, которой предложение показа уже показывали (S106, T109o2) // internal: Regression/UiPreviewOfferRegression.cs (T111f8sr)
     }

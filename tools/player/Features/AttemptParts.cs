@@ -72,6 +72,7 @@ namespace DanceLab.Player
         private readonly AttemptHudOps hudOps; // надписи экрана (T111f8af3): табло отладки и паузы, игровой экран, строка ног
         private readonly AttemptFlowCommands commands; // команды автомата (T111f8af4): явные реализации IAttemptActions — сущность
         private readonly AttemptStageOps stageOps; // входы попытки (T111f8af5): StagePlay, StartAttempt, RestartFromEnd, PauseByStopPose — сущность
+        private readonly AttemptOwnerHost ownerHost; // держатель поверхностей владельца (T111f8af5): состояние попытки (T112a4-a)
 
         /// <summary>Данные попытки и сущности хода танца: фича читает их свойствами (T111f8af6).</summary>
         internal PlayState State => state;
@@ -88,6 +89,7 @@ namespace DanceLab.Player
         internal AttemptHudOps HudOps => hudOps;
         internal AttemptFlowCommands Commands => commands;
         internal AttemptStageOps StageOps => stageOps;
+        internal AttemptOwnerHost Owner => ownerHost;
 
         /// <summary>Конструктор строит граф объектов — прежние строки конструктора AttemptFeature
         /// слово в слово (T111f8af6); принимает те же объекты, что фича, плюс core.</summary>
@@ -117,7 +119,7 @@ namespace DanceLab.Player
         {
             this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
             flags = new AttemptFlags(flow, carrierState); // читальщик признаков хода над поверхностью хода и данным носителя (C1c-1, C1c-2)
-            var ownerHost = new AttemptOwnerHost(host, restartState, carrierState, state, soloBody, card, mediaActions, history, views, // держатель поверхностей владельца (T111f8af5); лямбды зовут ядро фичи core в момент вызова
+            ownerHost = new AttemptOwnerHost(host, restartState, carrierState, state, soloBody, card, mediaActions, history, views, // держатель поверхностей владельца (T111f8af5); лямбды зовут ядро фичи core в момент вызова
                 viaStartGate => core.RestartFromZeroCore(viaStartGate), fromStep => restart!.Restart(fromStep), // поле присвоится ниже; лямбда читает его в момент вызова
                 () => core.ClosePauseCameraScreensCore(), () => core.ShowFinalOverlayByMode(), () => core.HideFinalOverlayCore(),
                 open => core.SetPauseMenuCore(open), () => core.UpdatePlayButton(), () => core.StartGateWanted(), () => core.TogglePlay(),

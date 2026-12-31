@@ -99,10 +99,6 @@ namespace DanceLab.View.Tests
         public double SpeedFactor => SpeedFactorValue;
         public bool AdvisorAutoEnabled => AdvisorAutoEnabledValue;
         public AdvisorClient? Advisor => AdvisorValue;
-        public bool AttemptOpen { get; set; }
-        public AttemptScore? LastScore { get; set; }
-        public double CoverageSum { get; set; }
-        public int CoverageCount { get; set; }
         public IRecordCardDuoRun[] DuoPlayers => DuoPlayersValue;
         public Dispatcher Dispatcher => DispatcherValue;
     }
@@ -156,6 +152,43 @@ namespace DanceLab.View.Tests
         public int CoverageCount { get; set; }
     }
 
+    /// <summary>Заглушка фичи попытки для фичи истории (T112a4-a): состояние попытки — простые
+    /// поля, CloseAttempt гасит попытку и пишет вызов в журнал.</summary>
+    internal sealed class StubHistoryAttempt : IAttemptActions
+    {
+        public List<string> Calls { get; } = new List<string>();
+        public bool AttemptOpenValue;
+        public AttemptScore? LastScoreValue;
+        public double CoverageSumValue;
+        public int CoverageCountValue;
+
+        public bool AttemptOpen => AttemptOpenValue;
+        public AttemptScore? LastScore => LastScoreValue;
+        public double CoverageSum => CoverageSumValue;
+        public int CoverageCount => CoverageCountValue;
+        public void CloseAttempt() { AttemptOpenValue = false; Calls.Add("CloseAttempt"); }
+        public void ResetAttemptState() => Calls.Add("ResetAttemptState");
+        public GhostLengths SetAttemptTrack(CanonicalTrack track) => GhostLengths.FromLeg(track.LegLengthM);
+        public bool CarrierHalted => false;
+        public void Hold() { }
+        public void ResetForNewRecord() { }
+        public void LeaveToPreGame() { }
+        public void BeginPreview() { }
+        public void PreviewEnded() { }
+        public void ResumeOrHold(bool resume) { }
+        public bool HoldAtZero(bool previewScreenOpen) => false;
+        public bool ApplyStepToCarrier() => false;
+        public void UpdatePlayButton() { }
+        public void StartAttempt() { }
+        public void HideFinalOverlay() { }
+        public void RecomputeStopPoseIntervals() { }
+        public IReadOnlyList<(double FromSec, double ToSec)> StopPoseIntervals => Array.Empty<(double FromSec, double ToSec)>();
+        public void SetStopPoseIntervals(IReadOnlyList<(double FromSec, double ToSec)> intervals) { }
+        public void RestartFromZero() { }
+        public void ClosePauseCameraScreens() { }
+        public void ResetBodyCalibration() { }
+    }
+
     /// <summary>Заглушка фичи карточки записи (правило 9, T111f5b3-2): запись для заголовка
     /// строки истории.</summary>
     internal sealed class StubHistoryCard : IRecordCardActions
@@ -179,6 +212,7 @@ namespace DanceLab.View.Tests
         private readonly StubHistorySceneSetupActions sceneSetup;
         private readonly StubHistorySceneCheckActions sceneCheck;
         private readonly StubHistoryCard card;
+        private readonly StubHistoryAttempt attempt;
         private readonly HistoryFeature feature;
 
         public HistoryFeatureTests()
@@ -190,7 +224,8 @@ namespace DanceLab.View.Tests
             sceneSetup = new StubHistorySceneSetupActions();
             sceneCheck = new StubHistorySceneCheckActions();
             card = new StubHistoryCard();
-            feature = new HistoryFeature(host, view, sceneSetup, sceneCheck, () => card); // правило 9, T111f5b3 (+ T111f5b3-2)
+            attempt = new StubHistoryAttempt();
+            feature = new HistoryFeature(host, view, sceneSetup, sceneCheck, () => attempt, () => card); // правило 9, T111f5b3 (+ T111f5b3-2)
         }
 
         public void Dispose()

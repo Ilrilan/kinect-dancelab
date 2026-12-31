@@ -31,14 +31,6 @@ namespace DanceLab.Player
 
         UiMode UiMode { get; }
 
-        bool AttemptOpen { get; set; }
-
-        AttemptScore? LastScore { get; }
-
-        double CoverageSum { get; }
-
-        int CoverageCount { get; }
-
         bool DuoAttemptOn();
 
         /// <summary>Игроки пары: адаптеры над вложенным типом окна (IRecordCardDuoRun), тот же

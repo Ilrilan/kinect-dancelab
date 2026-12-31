@@ -78,9 +78,16 @@ namespace DanceLab.Player
             Scene.ResetFloor();
             if (track != null)
             {
-                ghostLen = GhostLengths.FromLeg(track.LegLengthM);
-                game.SetGhostLengths(ghostLen);
+                game.SetGhostLengths(SetTrackGhostLengths(track));
             }
+        }
+
+        /// <summary>Длины призрака по треку (T112a4-a): то же выражение, что ставит ResetBodyCalibration;
+        /// возвращённые длины идут призраку и холстам второй сцены (IAttemptActions.SetAttemptTrack).</summary>
+        internal GhostLengths SetTrackGhostLengths(CanonicalTrack track)
+        {
+            ghostLen = GhostLengths.FromLeg(track.LegLengthM);
+            return ghostLen;
         }
     }
 }

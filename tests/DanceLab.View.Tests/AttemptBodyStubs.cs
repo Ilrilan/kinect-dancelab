@@ -16,7 +16,7 @@ namespace DanceLab.View.Tests
         public AttemptScorer? Scorer { get; set; }
         public AttemptScore? LastScore { get; set; }
         public double LastScoredT { get; set; } = double.NaN;
-        public bool AttemptOpen { set { } }
+        public bool AttemptOpen { get; set; }
         public double CoverageSum { get; set; }
         public int CoverageCount { get; set; }
         public CanonicalFrame? LastFrame { get; set; }

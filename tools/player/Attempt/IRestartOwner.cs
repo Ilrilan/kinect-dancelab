@@ -45,6 +45,11 @@ namespace DanceLab.Player
         // --- данные попытки ---
         IAttemptBody SoloBody { get; }
 
+        // --- состояние попытки (T112a4-a): единые методы сброса полей оценки и создания
+        // оценщика; их же зовут операции IAttemptActions фичи (ResetAttemptState, SetAttemptTrack) ---
+        void ResetScoreFields(bool closeAttempt);
+        void SetTrackScorer(CanonicalTrack? track);
+
         // --- действия фичи и узла ---
         void RestartDiag(string who, string extra);
         void SetStatus(string text);

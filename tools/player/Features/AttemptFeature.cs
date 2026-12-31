@@ -546,6 +546,26 @@ namespace DanceLab.Player
 
         void IAttemptActions.ResetBodyCalibration() => ResetBodyCalibration();
 
+        // --- Состояние попытки (T112a4-a): владелец — фича попытки; зовут загрузчик карточки
+        // и фича истории; тела — в сущностях AttemptOwnerHost и UserBodyDisplay ---
+        void IAttemptActions.ResetAttemptState() => parts.Owner.ResetAttemptState();
+
+        GhostLengths IAttemptActions.SetAttemptTrack(CanonicalTrack track)
+        {
+            parts.Owner.SetTrackScorer(track); // оценщик по эталону и параметрам попытки
+            return parts.UserDisplay.SetTrackGhostLengths(track); // длины призрака по эталону — призраку и холстам второй сцены
+        }
+
+        bool IAttemptActions.AttemptOpen => parts.Owner.AttemptOpen;
+
+        AttemptScore? IAttemptActions.LastScore => parts.Owner.LastScore;
+
+        double IAttemptActions.CoverageSum => parts.Owner.CoverageSum;
+
+        int IAttemptActions.CoverageCount => parts.Owner.CoverageCount;
+
+        void IAttemptActions.CloseAttempt() => parts.Owner.CloseAttempt();
+
         // --- IAttemptCoreActions: ядро хода танца для держателей поверхностей (T111f8af6):
         // AttemptParts передаёт их держателям лямбдами core.X; по одной строке на член ---
         void IAttemptCoreActions.RestartFromZeroCore(bool viaStartGate) => RestartFromZeroCore(viaStartGate);

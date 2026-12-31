@@ -48,13 +48,6 @@ namespace DanceLab.Player
         // состояние окна вне области, чьё значение даёт окно (инициализатор зависит от окна)
         Options Opts { get; set; }
         List<RecordEntry> Catalog { get; set; }
-        AttemptScorer? Scorer { get; set; }
-        AttemptScore? LastScore { get; set; }
-        bool AttemptOpen { get; set; }
-        double CoverageSum { get; set; }
-        int CoverageCount { get; set; }
-        double LastScoredT { get; set; }
-        GhostLengths GhostLen { get; set; }
         string CardSeq { get; set; }
         double SpeedFactor { get; set; }
         string? PreviewOfferShownSeq { get; set; }
@@ -67,7 +60,6 @@ namespace DanceLab.Player
         CanonicalTrack? Track { get; set; }
         Dictionary<string, CamTrack> CamTracks { get; set; }
         FrameFollower Follower { get; set; }
-        ScoringParams AttemptParams { get; }
         string? CurrentMusicFile { get; set; }
         bool MusicEnded { get; set; }
         int MediaGeneration { get; set; }

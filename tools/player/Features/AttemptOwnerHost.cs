@@ -170,6 +170,8 @@ namespace DanceLab.Player
         // --- IRestartOwner, группа «отсчёт и рестарт» (T111f8x2, правило 9 шаблона выноса):
         // члены AttemptRestart — каждая строка через существующие пересылки фичи ---
         bool IRestartOwner.MusicEnded { get => musicEnded; set => musicEnded = value; }
+        void IRestartOwner.ResetScoreFields(bool closeAttempt) => ResetScoreFields(closeAttempt);
+        void IRestartOwner.SetTrackScorer(CanonicalTrack? track) => SetTrackScorer(track);
         int IRestartOwner.CountdownIndex => countdownIndex;
         CanonicalTrack? IRestartOwner.Track => track;
         string IRestartOwner.Seq => opts.Seq;
@@ -193,5 +195,52 @@ namespace DanceLab.Player
         bool IRestartOwner.DuoAttemptOn() => DuoAttemptOn();
         void IRestartOwner.StartDuoAttempt() => StartDuoAttempt();
         double IRestartOwner.ClockSeconds() => ClockSeconds();
+
+        // --- Состояние попытки одного игрока (T112a4-a): владелец — soloBody. Единые методы
+        // сброса полей оценки и создания оценщика зовут RestartCore (через IRestartOwner) и
+        // явные реализации IAttemptActions фичи; чтения и закрытие — та же поверхность ---
+        /// <summary>Сброс полей оценки одного игрока (T112a4-a): оценка null, время оценки NaN,
+        /// накопители покрытия 0 и 0; closeAttempt закрывает попытку (смена записи). Рестарт с нуля
+        /// попытку не трогает: различие вызовов — параметром.</summary>
+        internal void ResetScoreFields(bool closeAttempt)
+        {
+            soloBody.LastScore = null;
+            soloBody.LastScoredT = double.NaN;
+            soloBody.CoverageSum = 0;
+            soloBody.CoverageCount = 0;
+            if (closeAttempt)
+            {
+                soloBody.AttemptOpen = false;
+            }
+        }
+
+        /// <summary>Оценщик по треку и параметрам попытки (T112a4-a); трека нет — оценщика нет:
+        /// рестарт с нуля при незагруженном эталоне держит прежний оценщик, поведение прежнее.</summary>
+        internal void SetTrackScorer(CanonicalTrack? track)
+        {
+            if (track != null)
+            {
+                soloBody.Scorer = new AttemptScorer(track, attemptParams);
+            }
+        }
+
+        /// <summary>Сброс прежней оценки при смене записи (T112a4-a): те же поля, что у рестарта,
+        /// плюс оценщик null и попытка закрыта; тело IAttemptActions.ResetAttemptState.</summary>
+        internal void ResetAttemptState()
+        {
+            ResetScoreFields(closeAttempt: true);
+            soloBody.Scorer = null;
+        }
+
+        /// <summary>Чтение состояния попытки (T112a4-a): те же значения, что окно возвращало
+        /// через IRecordCardHost и IHistoryHost.</summary>
+        internal bool AttemptOpen => soloBody.AttemptOpen;
+        internal AttemptScore? LastScore => soloBody.LastScore;
+        internal double CoverageSum => soloBody.CoverageSum;
+        internal int CoverageCount => soloBody.CoverageCount;
+
+        /// <summary>Попытка закрыта (T112a4-a): только AttemptOpen = false, тело
+        /// IAttemptActions.CloseAttempt.</summary>
+        internal void CloseAttempt() => soloBody.AttemptOpen = false;
     }
 }

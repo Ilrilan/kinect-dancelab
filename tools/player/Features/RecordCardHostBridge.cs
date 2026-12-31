@@ -37,13 +37,6 @@ namespace DanceLab.Player
         // --- члены окна вне области, чьи имена зовёт перенесённый код (через host) ---
         protected TextBlock status => host.Status;
         protected Options opts { get => host.Opts; set => host.Opts = value; }
-        protected AttemptScorer? scorer { get => host.Scorer; set => host.Scorer = value; }
-        protected AttemptScore? lastScore { get => host.LastScore; set => host.LastScore = value; }
-        protected bool attemptOpen { get => host.AttemptOpen; set => host.AttemptOpen = value; }
-        protected double coverageSum { get => host.CoverageSum; set => host.CoverageSum = value; }
-        protected int coverageCount { get => host.CoverageCount; set => host.CoverageCount = value; }
-        protected double lastScoredT { get => host.LastScoredT; set => host.LastScoredT = value; }
-        protected GhostLengths ghostLen { get => host.GhostLen; set => host.GhostLen = value; }
         protected IRecordCardClock fallbackClock => host.FallbackClock;
         protected int secondViewCorrections { get => host.SecondViewCorrections; set => host.SecondViewCorrections = value; }
         protected string? currentVideoFile2 { get => host.CurrentVideoFile2; set => host.CurrentVideoFile2 = value; }
@@ -52,7 +45,6 @@ namespace DanceLab.Player
         protected CanonicalTrack? track { get => host.Track; set => host.Track = value; }
         protected Dictionary<string, CamTrack> camTracks { get => host.CamTracks; set => host.CamTracks = value; }
         protected FrameFollower follower { get => host.Follower; set => host.Follower = value; }
-        protected ScoringParams attemptParams => host.AttemptParams;
         protected string? currentMusicFile { get => host.CurrentMusicFile; set => host.CurrentMusicFile = value; }
         protected bool musicEnded { get => host.MusicEnded; set => host.MusicEnded = value; }
         protected int mediaGeneration { get => host.MediaGeneration; set => host.MediaGeneration = value; }

@@ -36,7 +36,7 @@ namespace DanceLab.Player
         public AttemptScorer? Scorer { get => inner.Scorer; set => inner.Scorer = value; }
         public AttemptScore? LastScore { get => inner.LastScore; set => inner.LastScore = value; }
         public double LastScoredT { get => inner.LastScoredT; set => inner.LastScoredT = value; }
-        public bool AttemptOpen { set => inner.AttemptOpen = value; }
+        public bool AttemptOpen { get => inner.AttemptOpen; set => inner.AttemptOpen = value; }
         public double CoverageSum { get => inner.CoverageSum; set => inner.CoverageSum = value; }
         public int CoverageCount { get => inner.CoverageCount; set => inner.CoverageCount = value; }
         public CanonicalFrame? LastFrame { get => demoFrame() ?? inner.LastFrame; set => inner.LastFrame = value; }

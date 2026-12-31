@@ -30,7 +30,7 @@ namespace DanceLab.View.Tests
             view = new StubHistoryView();
             host = new StubHistoryHost(root);
             feature = new HistoryFeature(host, view, new StubHistorySceneSetupActions(), new StubHistorySceneCheckActions(),
-                () => new StubHistoryCard());
+                () => new StubHistoryAttempt(), () => new StubHistoryCard());
             advisor = new NextUpAdvisor(host, view, feature);
         }
 

@@ -41,48 +41,77 @@ namespace DanceLab.View.Tests
         [Fact]
         public void LoadRecord_ResetsCarrierAndState_ForNewRecord()
         {
-            var state = InSta(rig =>
+            // каноническая фикстура: эталон загружается, оценщик и длины призрака ставит операция
+            // SetAttemptTrack фичи попытки (T112a4-a), как в факте Х3 (RecordCardLoaderSecondSceneTests)
+            var root = Path.Combine(Path.GetTempPath(), "record-card-loader-t112a4a-" + Guid.NewGuid().ToString("N"));
+            var dir = Path.Combine(root, "data", "derived", "trial");
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "zz.canonical.json"), CanonicalJson);
+            try
             {
-                rig.Host.MediaOkValue = true;
-                rig.Host.Media2OkValue = true;
-                rig.Host.VideoOkValue = true;
-                rig.Host.MusicEndedValue = true;
-                rig.Host.AttemptOpenValue = true;
-                rig.Host.CoverageSumValue = 5;
-                rig.Host.CoverageCountValue = 3;
-                rig.Host.LastScoredTValue = 0.5;
-                rig.Host.MediaGenerationValue = 2;
-                rig.Host.CurrentMusicFileValue = "old";
-                rig.Loader.LoadRecord("zz");
-                return (rig.Host.Media2Value.Source, rig.Host, rig.Attempt.Log.ToArray(),
-                    rig.Media.Log.ToArray(), rig.Views.Log.ToArray(), rig.Game.Log.ToArray(),
-                    rig.Host.Fallback.Log.ToArray());
-            });
-            var host = state.Item2;
-            Assert.Null(state.Item1);
-            Assert.False(host.MediaOkValue);
-            Assert.False(host.Media2OkValue);
-            Assert.False(host.VideoOkValue);
-            Assert.False(host.MusicEndedValue);
-            Assert.False(host.AttemptOpenValue);
-            Assert.Equal(0, host.CoverageSumValue);
-            Assert.Equal(0, host.CoverageCountValue);
-            Assert.True(double.IsNaN(host.LastScoredTValue));
-            Assert.Equal(3, host.MediaGenerationValue);
-            Assert.Null(host.CurrentMusicFileValue);
-            Assert.Contains("ResetForNewRecord", state.Item3);
-            Assert.Contains("RestartFromZero", state.Item3);
-            Assert.Contains("HideFinalOverlay", state.Item3);
-            Assert.Contains("RecomputeStopPoseIntervals", state.Item3);
-            Assert.Contains("UpdatePlayButton", state.Item3);
-            Assert.Contains("RemoveSpeedSound", state.Item4);
-            Assert.Contains("ApplyVideoLayout", state.Item4);
-            Assert.Contains("ApplySpeedSound", state.Item4);
-            Assert.Contains("ApplySecondViewSource", state.Item5);
-            Assert.Contains("PopulateAngles null", state.Item5);
-            Assert.Contains("HideAllOverlays", state.Item6);
-            Assert.Contains("Restart", state.Item7);
+                var state = InSta(rig =>
+                {
+                    rig.Host.RepoRootValue = root;
+                    rig.Host.MediaOkValue = true;
+                    rig.Host.Media2OkValue = true;
+                    rig.Host.VideoOkValue = true;
+                    rig.Host.MusicEndedValue = true;
+                    rig.Host.MediaGenerationValue = 2;
+                    rig.Host.CurrentMusicFileValue = "old";
+                    rig.Loader.LoadRecord("zz");
+                    return (rig.Host.Media2Value.Source, rig.Host, rig.Attempt.Log.ToArray(),
+                        rig.Media.Log.ToArray(), rig.Views.Log.ToArray(), rig.Game.Log.ToArray(),
+                        rig.Host.Fallback.Log.ToArray());
+                });
+                var host = state.Item2;
+                Assert.Null(state.Item1);
+                Assert.False(host.MediaOkValue);
+                Assert.False(host.Media2OkValue);
+                Assert.False(host.VideoOkValue);
+                Assert.False(host.MusicEndedValue);
+                Assert.Equal(3, host.MediaGenerationValue);
+                Assert.Null(host.CurrentMusicFileValue);
+                // сброс прежней оценки и оценщик новой записи — операции фичи попытки (T112a4-a)
+                var attemptLog = state.Item3;
+                Assert.Contains("ResetAttemptState", attemptLog);
+                Assert.Contains("SetAttemptTrack", attemptLog);
+                Assert.True(Array.IndexOf(attemptLog, "ResetAttemptState") < Array.IndexOf(attemptLog, "ResetForNewRecord")); // сброс до команды хода
+                Assert.True(Array.IndexOf(attemptLog, "SetAttemptTrack") > Array.IndexOf(attemptLog, "ResetForNewRecord")); // оценщик после сброса
+                Assert.True(Array.IndexOf(attemptLog, "SetAttemptTrack") < Array.IndexOf(attemptLog, "RecomputeStopPoseIntervals")); // и до пересчёта интервалов
+                Assert.Contains("ResetForNewRecord", attemptLog);
+                Assert.Contains("RestartFromZero", attemptLog);
+                Assert.Contains("HideFinalOverlay", attemptLog);
+                Assert.Contains("RecomputeStopPoseIntervals", attemptLog);
+                Assert.Contains("UpdatePlayButton", attemptLog);
+                Assert.Contains("RemoveSpeedSound", state.Item4);
+                Assert.Contains("ApplyVideoLayout", state.Item4);
+                Assert.Contains("ApplySpeedSound", state.Item4);
+                Assert.Contains("ApplySecondViewSource", state.Item5);
+                Assert.Contains("PopulateAngles null", state.Item5);
+                Assert.Contains("HideAllOverlays", state.Item6);
+                Assert.Contains("Restart", state.Item7);
+            }
+            finally
+            {
+                Directory.Delete(root, recursive: true);
+            }
         }
+
+        /// <summary>Каноническая фикстура факта (та же, что в факте Х3): нога 71,3 см.</summary>
+        private const string CanonicalJson = @"{
+  ""formatVersion"": 2,
+  ""sequence"": ""zz"",
+  ""video"": ""v.mp4"",
+  ""fps"": 60,
+  ""frameCount"": 1,
+  ""legLengthCm"": 71.3,
+  ""frames"": [
+    { ""t"": 0.0,
+      ""bones"": { ""uArmL"": [0,0,1], ""uArmR"": [0,0,1], ""lArmL"": [0,0,1], ""lArmR"": [0,0,1], ""thighL"": [0,1,0], ""thighR"": [0,1,0], ""shinL"": [0,1,0], ""shinR"": [0,1,0] },
+      ""torso"": { ""lean"": 0.0, ""turn"": 0.0, ""roll"": 0, ""basis"": [1,0,0, 0,1,0, 0,0,1] }, ""head"": { ""tilt"": 0.0 },
+      ""root"": { ""forward"": 0.0, ""side"": 0.0, ""height"": 0.9, ""heading"": 0.0 } }
+  ]
+}";
 
         [Fact]
         public void LoadRecord_MissingCanonical_TrackStaysNull_VideoNotFoundStatus()
@@ -90,10 +119,11 @@ namespace DanceLab.View.Tests
             var state = InSta(rig =>
             {
                 rig.Loader.LoadRecord("zz");
-                return (rig.Host.TrackValue, rig.Host.StatusBlock.Text);
+                return (rig.Host.TrackValue, rig.Host.StatusBlock.Text, rig.Attempt.Log.ToArray());
             });
             Assert.Null(state.Item1);
             Assert.StartsWith("Видео ? не найдено в data/aist/video", state.Item2);
+            Assert.DoesNotContain("SetAttemptTrack", state.Item3); // эталон не загрузился: оценщик и длины не создаются (К2, T112a4-a)
         }
 
         [Fact]

@@ -22,8 +22,9 @@ namespace DanceLab.Player
         AttemptScore? LastScore { get; set; }
         double LastScoredT { get; set; }
 
-        /// <summary>Попытка в ходу (history, раздел 2): фича только поднимает, читают окно и карточка.</summary>
-        bool AttemptOpen { set; }
+        /// <summary>Попытка в ходу (history, раздел 2): фича поднимает и закрывает, чтение —
+        /// операции IAttemptActions (T112a4-a).</summary>
+        bool AttemptOpen { get; set; }
 
         double CoverageSum { get; set; }
         int CoverageCount { get; set; }

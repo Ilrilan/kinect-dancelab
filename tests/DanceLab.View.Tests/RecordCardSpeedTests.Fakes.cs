@@ -56,6 +56,21 @@ namespace DanceLab.View.Tests
 
             private void Note(string entry) => Log.Add(entry);
 
+            // --- состояние попытки (T112a4-a): чтения — поля заглушки, операции пишут в журнал ---
+            public bool AttemptOpenValue;
+            public AttemptScore? LastScoreValue { get; set; }
+            public double CoverageSumValue { get; set; }
+            public int CoverageCountValue { get; set; }
+            public CanonicalTrack? SetAttemptTrackValue;
+
+            public bool AttemptOpen => AttemptOpenValue;
+            public AttemptScore? LastScore => LastScoreValue;
+            public double CoverageSum => CoverageSumValue;
+            public int CoverageCount => CoverageCountValue;
+            public void CloseAttempt() { AttemptOpenValue = false; Note("CloseAttempt"); }
+            public void ResetAttemptState() => Note("ResetAttemptState");
+            public GhostLengths SetAttemptTrack(CanonicalTrack track) { SetAttemptTrackValue = track; Note("SetAttemptTrack"); return GhostLengths.FromLeg(track.LegLengthM); }
+
             public bool CarrierHalted => PausedState;
             public void Hold() { PausedState = true; Note("Hold"); }
             public void ResetForNewRecord() { PausedState = false; Note("ResetForNewRecord"); }
@@ -121,13 +136,6 @@ namespace DanceLab.View.Tests
             }
             Options IRecordCardHost.Opts { get => new Options(); set { } }
             List<RecordEntry> IRecordCardHost.Catalog { get => CatalogValue; set => CatalogValue = value; }
-            AttemptScorer? IRecordCardHost.Scorer { get => null; set { } }
-            AttemptScore? IRecordCardHost.LastScore { get => null; set { } }
-            bool IRecordCardHost.AttemptOpen { get => false; set { } }
-            double IRecordCardHost.CoverageSum { get => 0; set { } }
-            int IRecordCardHost.CoverageCount { get => 0; set { } }
-            double IRecordCardHost.LastScoredT { get => 0; set { } }
-            GhostLengths IRecordCardHost.GhostLen { get => GhostLengths.FromLeg(0.8); set { } }
             string IRecordCardHost.CardSeq { get => CardSeqValue; set => CardSeqValue = value; }
             double IRecordCardHost.SpeedFactor { get => SpeedFactorValue; set => SpeedFactorValue = value; }
             string? IRecordCardHost.PreviewOfferShownSeq { get => null; set { } }
@@ -140,7 +148,6 @@ namespace DanceLab.View.Tests
             CanonicalTrack? IRecordCardHost.Track { get => null; set { } }
             Dictionary<string, CamTrack> IRecordCardHost.CamTracks { get => new Dictionary<string, CamTrack>(); set { } }
             FrameFollower IRecordCardHost.Follower { get => new FrameFollower(new Dictionary<string, CamTrack>()); set { } }
-            ScoringParams IRecordCardHost.AttemptParams => new ScoringParams();
             string? IRecordCardHost.CurrentMusicFile { get => null; set { } }
             bool IRecordCardHost.MusicEnded { get => MusicEndedValue; set => MusicEndedValue = value; }
             int IRecordCardHost.MediaGeneration { get => MediaGenerationValue; set => MediaGenerationValue = value; }

@@ -32,10 +32,10 @@ namespace DanceLab.View.Tests
         public void AppendAttempt_Done_WritesRowToHistoryFileAndClosesAttempt()
         {
             var pid = SetCurrentProfile("Игрок один");
-            host.AttemptOpen = true;
-            host.LastScore = Score(0.9);
-            host.CoverageSum = 1.5;
-            host.CoverageCount = 2;
+            attempt.AttemptOpenValue = true;
+            attempt.LastScoreValue = Score(0.9);
+            attempt.CoverageSumValue = 1.5;
+            attempt.CoverageCountValue = 2;
 
             feature.AppendAttempt(done: true, sec: 60.0);
 
@@ -49,7 +49,8 @@ namespace DanceLab.View.Tests
             Assert.Equal(60.0, rows[0].Sec, 5);
             Assert.Equal(1.0, rows[0].Speed, 5);
             Assert.True(rows[0].Done);
-            Assert.False(host.AttemptOpen); // вызов означает конец попытки
+            Assert.False(attempt.AttemptOpenValue); // вызов означает конец попытки
+            Assert.Contains("CloseAttempt", attempt.Calls); // попытка закрыта операцией фичи попытки (T112a4-a)
             Assert.Empty(view.SetHistoryArgs); // список чужого владельца не трогается (владелец ещё не читал)
         }
 
@@ -58,8 +59,8 @@ namespace DanceLab.View.Tests
         public void AppendAttempt_NotOpen_WritesNothing()
         {
             var pid = SetCurrentProfile("Игрок один");
-            host.AttemptOpen = false;
-            host.LastScore = Score();
+            attempt.AttemptOpenValue = false;
+            attempt.LastScoreValue = Score();
 
             feature.AppendAttempt(done: true, sec: 60.0);
 
@@ -77,12 +78,12 @@ namespace DanceLab.View.Tests
             var frame = new CanonicalFrame(30.0, new double[24], new bool[8], 0, 0, 0, 0, 0, 0, 0);
             host.TrackValue = new CanonicalTrack(30.0, 0.9, new[] { frame }); // треть танца: 10 с
 
-            host.AttemptOpen = true;
-            host.LastScore = Score(0.4);
+            attempt.AttemptOpenValue = true;
+            attempt.LastScoreValue = Score(0.4);
             feature.AppendAttempt(done: false, sec: 5.0); // раньше трети — не пишется
             Assert.False(File.Exists(host.HistoryFile(pid)));
 
-            host.AttemptOpen = true; // попытка в ходу не гасилась: записи не было
+            attempt.AttemptOpenValue = true; // попытка в ходу не гасилась: записи не было
             feature.AppendAttempt(done: false, sec: 20.0); // две трети — пишется
             var rows = AttemptHistory.Load(host.HistoryFile(pid));
             Assert.Single(rows);
@@ -123,10 +124,16 @@ namespace DanceLab.View.Tests
             Assert.False(File.Exists(host.HistoryFile(pid))); // сольная запись не пишется
 
             host.DuoAttemptOnValue = false;
-            host.AttemptOpen = true;
-            host.LastScore = Score(0.8);
+            attempt.AttemptOpenValue = true;
+            attempt.LastScoreValue = Score(0.8);
+            attempt.CoverageSumValue = 1.0;
+            attempt.CoverageCountValue = 4;
             feature.AppendAttemptsForAll(done: true, sec: 45.0);
-            Assert.Single(AttemptHistory.Load(host.HistoryFile(pid)));
+            var soloRows = AttemptHistory.Load(host.HistoryFile(pid));
+            Assert.Single(soloRows);
+            Assert.Equal(0.8, soloRows[0].Total01, 5);
+            Assert.Equal(0.25, soloRows[0].Coverage01, 5); // 1.0 / 4
+            Assert.Contains("CloseAttempt", attempt.Calls); // сольная попытка закрыта операцией (T112a4-a)
         }
 
         /// <summary>Факт: демо-история в состоянии снимков не пишется в файл (S12).</summary>
@@ -135,13 +142,14 @@ namespace DanceLab.View.Tests
         {
             var pid = SetCurrentProfile("Игрок один");
             feature.demoHistory = true;
-            host.AttemptOpen = true;
-            host.LastScore = Score();
+            attempt.AttemptOpenValue = true;
+            attempt.LastScoreValue = Score();
 
             feature.AppendAttempt(done: true, sec: 60.0);
 
             Assert.False(File.Exists(host.HistoryFile(pid)));
-            Assert.False(host.AttemptOpen); // признак гасится до проверки демо-режима (как в коде окна)
+            Assert.False(attempt.AttemptOpenValue); // признак гасится до проверки демо-режима (как в коде окна)
+            Assert.Contains("CloseAttempt", attempt.Calls);
         }
     }
 }

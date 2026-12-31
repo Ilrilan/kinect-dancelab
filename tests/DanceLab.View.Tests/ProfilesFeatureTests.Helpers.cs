@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
 using DanceLab.Player;
@@ -118,6 +119,20 @@ namespace DanceLab.View.Tests
         private sealed class ProfilesAttemptStub : IAttemptActions
         {
             public int ResetBodyCalibrationCalls;
+
+            // --- состояние попытки (T112a4-a): чтения — поля заглушки, журнала нет ---
+            public bool AttemptOpenValue;
+            public AttemptScore? LastScoreValue { get; set; }
+            public double CoverageSumValue { get; set; }
+            public int CoverageCountValue { get; set; }
+
+            public bool AttemptOpen => AttemptOpenValue;
+            public AttemptScore? LastScore => LastScoreValue;
+            public double CoverageSum => CoverageSumValue;
+            public int CoverageCount => CoverageCountValue;
+            public void CloseAttempt() => AttemptOpenValue = false;
+            public void ResetAttemptState() { }
+            public GhostLengths SetAttemptTrack(CanonicalTrack track) => GhostLengths.FromLeg(track.LegLengthM);
 
             public bool CarrierHalted => false;
             public void Hold() { }

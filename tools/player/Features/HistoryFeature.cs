@@ -33,6 +33,7 @@ namespace DanceLab.Player
         private readonly ISceneSetupActions sceneSetup; // фича настройки сцены: признак и выход без сохранения (T111f5b3)
         private readonly ISceneCheckActions sceneCheck; // фича быстрой проверки: признаки проверки и итога (T111f5b3)
         private readonly Func<IRecordCardActions> cardFactory; // лениво: карточка зовёт историю в ответ (правило 9, T111f5b3-2)
+        private readonly Func<IAttemptActions> attemptFactory; // лениво: состояние попытки читают и закрывают операции (T112a4-a)
         private readonly DanceRefCatalog danceRefCatalog = new DanceRefCatalog(); // кеш танцев каталога (T111f8sd7)
         private readonly NextUpAdvisor advisorFlow; // раздел «Что потренировать дальше» (T111f8sd7)
 
@@ -42,12 +43,13 @@ namespace DanceLab.Player
 
         internal HistoryFeature(IHistoryHost host, IHistoryView view,
             ISceneSetupActions sceneSetup, ISceneCheckActions sceneCheck,
-            Func<IRecordCardActions> card)
+            Func<IAttemptActions> attempt, Func<IRecordCardActions> card)
         {
             this.host = host;
             this.view = view;
             this.sceneSetup = sceneSetup;
             this.sceneCheck = sceneCheck;
+            this.attemptFactory = attempt;
             this.cardFactory = card;
             advisorFlow = new NextUpAdvisor(host, view, this);
         }
@@ -168,9 +170,10 @@ namespace DanceLab.Player
         /// те же поля окна, что были — оценка, профиль и накопители soloBody (T107d).</summary>
         internal void AppendAttempt(bool done, double sec)
         {
-            var open = host.AttemptOpen;
-            host.AttemptOpen = false; // вызов означает конец попытки (итог, уход, рестарт, закрытие)
-            AppendAttemptCore(done, sec, host.Profiles.CurrentId, host.LastScore, host.CoverageSum, host.CoverageCount, open);
+            var attempt = attemptFactory(); // состояние попытки — операции фичи попытки (T112a4-a)
+            var open = attempt.AttemptOpen;
+            attempt.CloseAttempt(); // вызов означает конец попытки (итог, уход, рестарт, закрытие)
+            AppendAttemptCore(done, sec, host.Profiles.CurrentId, attempt.LastScore, attempt.CoverageSum, attempt.CoverageCount, open);
         }
 
         /// <summary>Запись попытки игрока пары (duel, раздел 4 «История», T107d): его профиль,
