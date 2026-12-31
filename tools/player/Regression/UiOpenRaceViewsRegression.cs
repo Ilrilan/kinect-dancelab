@@ -1,16 +1,19 @@
 // Regression/UiOpenRaceViewsRegression.cs — сегмент Р3 «число видов два-один-два» прогона
-// stress (T112y-a, specs/player/arch-critic-t109-change.md): SetViewCount(2), SetViewCount(1),
-// SetViewCount(2) подряд при идущем треке (вызовы по образцу MediaRegression.cs:176 и
-// UiPauseVoiceViewsRegression.cs:71), после каждого шага ожидание факта. Проверка: носитель
-// второго вида открыт тогда и только тогда, когда число видов равно двум (состояние второго
-// вида читается как у соседних сегментов: carrierState.Media2Ok, media2.Source), основной
-// носитель растёт (факт первого роста). Гонка (факты-t112y, окно 2): Media2Opened не
-// проверяет поколение и может открыть уже закрытый носитель второго вида после
-// SetViewCount(1) (SecondViewController.cs:273-277, CarrierEvents.cs:138-155); отложенное
-// устаревшее открытие читается повторным чтением состояния после факта роста. Ожидания
-// факты (MediaPositionWait.Until, PollWait для фактов второго носителя — как в соседних
-// сегментах), без фиксированных пауз; перед каждым повтором посадка на полосу seek без
-// паузы (по образцу StopPoseRunwayAsync), чтобы цикл не упирался в конец записи (T109li).
+// stress (T112y-a, specs/player/arch-critic-t109-change.md): в каждом повторе два прохода.
+// Проход «два-один-два»: SetViewCount(2), SetViewCount(1), SetViewCount(2) подряд при идущем
+// треке (вызовы по образцу MediaRegression.cs:176 и UiPauseVoiceViewsRegression.cs:71), после
+// каждого шага ожидание факта; закрытое состояние второго носителя читается обоими членами,
+// как у соседа MediaRegression.cs:182: carrierState.Media2Ok ложь и media2.Source == null
+// (ревью T112y-a, замечание 2). Проход «быстрое открытие-закрытие второго вида» (ревью
+// T112y-a, замечание 1): при идущем треке и одном виде SetViewCount(2) и сразу, в том же
+// обороте диспетчера, SetViewCount(1); затем факт роста основного носителя не меньше 0.2 с
+// за окно контроля и чтение состояния после факта: отложенное устаревшее Media2Opened,
+// открытое уже после закрытия (CarrierEvents.cs:138-155 без проверки поколения), проявилось
+// бы здесь как Media2Ok истина при одном виде. Закрытие синхронное (SecondViewController.cs:
+// 273-277). Ожидания факты (MediaPositionWait.Until, PollWait для фактов второго носителя —
+// как в соседних сегментах), без фиксированных пауз; перед каждым повтором посадка на полосу
+// seek без паузы (по образцу StopPoseRunwayAsync), чтобы цикл не упирался в конец записи
+// (T109li).
 using System;
 using System.Globalization;
 using System.Threading.Tasks;
@@ -18,9 +21,10 @@ using System.Threading.Tasks;
 namespace DanceLab.Player
 {
     /// <summary>Сегмент Р3 «число видов два-один-два» прогона stress (T112y-a): цикл
-    /// 10 повторов, каждый повтор — посадка на полосу, число видов два-один-два с фактом
-    /// после каждого шага, второй вид открыт только при двух видах, основной носитель растёт;
-    /// в конце число видов возвращается к исходному.</summary>
+    /// 10 повторов, каждый повтор — посадка на полосу и два прохода: «два-один-два»
+    /// (второй вид открыт только при двух видах) и «быстрое открытие-закрытие второго
+    /// вида» (второй носитель закрыт при одном виде, основной носитель растёт); в конце
+    /// число видов возвращается к исходному.</summary>
     internal sealed class UiOpenRaceViewsRegression
     {
         private readonly MainWindow window;
@@ -34,39 +38,63 @@ namespace DanceLab.Player
             this.inv = inv;
         }
 
-        // число видов и открытость второго носителя одним чтением (как читают соседние
-        // сегменты: viewsFeature.ViewCount, carrierState.Media2Ok)
-        private (int Vc, bool Ok) View2State() => (window.viewsFeature.ViewCount, window.carrierState.Media2Ok);
-
-        private string Mark((int Vc, bool Ok) state)
+        // число видов, открытость второго носителя и его источник одним чтением (те же члены,
+        // что читают соседи: viewsFeature.ViewCount, carrierState.Media2Ok, media2.Source)
+        private (int Vc, bool Ok, Uri? Src) View2State()
         {
-            return state.Vc.ToString(inv) + "/" + (state.Ok ? "да" : "нет");
+            return (window.viewsFeature.ViewCount, window.carrierState.Media2Ok, window.media2.Source);
         }
 
-        public async Task Run(Func<string, Task> EnsurePlayingAsync, Func<string, double, Task> StopPoseRunwayAsync)
+        private string Mark((int Vc, bool Ok, Uri? Src) state)
+        {
+            return state.Vc.ToString(inv) + "/" + (state.Ok ? "да" : "нет") + "/" + (state.Src == null ? "нет" : "есть");
+        }
+
+        // слив строк диагностики продукта в журнал рядом со своим повтором (ревью T112y-a, замечание 4)
+        private void FlushDiagLines()
+        {
+            foreach (var line in window.restartState.DiagLines)
+            {
+                checks.Say(line);
+            }
+
+            window.restartState.DiagLines.Clear();
+        }
+
+        public async Task Run(Func<string, Task<bool>> EnsurePlayingAsync, Func<string, double, Task> StopPoseRunwayAsync)
         {
             const string checkName = "число видов два-один-два: второй вид открыт только при двух видах";
+            const string quickName = "быстрое открытие-закрытие второго вида: второй носитель закрыт при одном виде";
             var viewsBefore = window.viewsFeature.ViewCount;
             var failures = 0;
+            var quickFailures = 0;
             for (var n = 1; n <= 10; n++)
             {
-                await EnsurePlayingAsync("Р3 проход " + n.ToString(inv) + ": возвращение в идущее состояние");
+                var playing = await EnsurePlayingAsync("Р3 проход " + n.ToString(inv) + ": возвращение в идущее состояние");
+                if (!playing)
+                {
+                    failures++; // отказ возвращения — отказ повтора (ревью T112y-a, заметка 4)
+                }
+
                 await StopPoseRunwayAsync("смена числа видов (Р3)", 0.5);
                 var posBefore = window.media.Position.TotalSeconds;
+
+                // проход «два-один-два»
                 window.SetViewCount(2);
                 var opened = await MainWindow.WaitFor(() => window.viewsFeature.ViewCount == 2 && window.carrierState.Media2Ok, TimeSpan.FromSeconds(15));
                 var stateA = View2State();
-                window.SetViewCount(1); // второй носитель закрывается (SecondViewController.cs:273-277)
-                var closed = await MainWindow.WaitFor(() => window.viewsFeature.ViewCount == 1 && !window.carrierState.Media2Ok, TimeSpan.FromSeconds(8));
+                window.SetViewCount(1); // второй носитель закрывается синхронно (SecondViewController.cs:273-277)
+                var closed = await MainWindow.WaitFor(() => window.viewsFeature.ViewCount == 1
+                    && !window.carrierState.Media2Ok && window.media2.Source == null, TimeSpan.FromSeconds(8));
                 var stateB = View2State();
                 window.SetViewCount(2);
                 var reopened = await MainWindow.WaitFor(() => window.viewsFeature.ViewCount == 2 && window.carrierState.Media2Ok, TimeSpan.FromSeconds(15));
                 var stateC = View2State();
                 var growth = await MediaPositionWait.Until(window, MediaPositionFactKind.FirstGrowth, 0.0, TimeSpan.FromSeconds(8));
-                var stateEnd = View2State(); // отложенное устаревшее Media2Opened проявилось бы здесь (T112y)
+                var stateEnd = View2State();
                 var posAfter = window.media.Position.TotalSeconds;
                 var ok = opened && closed && reopened
-                    && stateA.Vc == 2 && stateA.Ok && stateB.Vc == 1 && !stateB.Ok
+                    && stateA.Vc == 2 && stateA.Ok && stateB.Vc == 1 && !stateB.Ok && stateB.Src == null
                     && stateC.Vc == 2 && stateC.Ok && stateEnd.Vc == 2 && stateEnd.Ok
                     && growth.Achieved && window.carrierState.MediaOk;
                 if (!ok)
@@ -78,12 +106,51 @@ namespace DanceLab.Player
                     ? string.Empty
                     : ", роста нет: макс=" + growth.PrevPosition.ToString("0.000", inv) + "s, pos=" + growth.Position.ToString("0.000", inv) + "s";
                 checks.Assert(ok, checkName,
-                    "проход " + n.ToString(inv) + " из 10: " + Mark(stateA) + " → " + Mark(stateB) + " → " + Mark(stateC)
-                    + ", в конце " + Mark(stateEnd)
-                    + ", файл2=" + (window.media2.Source == null ? "нет" : "есть")
+                    "проход " + n.ToString(inv) + " из 10 (два-один-два): " + Mark(stateA) + " → " + Mark(stateB)
+                    + " → " + Mark(stateC) + ", в конце " + Mark(stateEnd)
                     + ", до=" + posBefore.ToString("0.000", inv) + "s, после=" + posAfter.ToString("0.000", inv)
                     + "s, прирост=" + (posAfter - posBefore).ToString("0.000", inv)
                     + "s, mediaOk=" + window.carrierState.MediaOk + ", paused=" + window.paused + growthReason);
+
+                // проход «быстрое открытие-закрытие второго вида»: трек идёт, число видов один
+                // (после прохода выше их два: закрываем и ждём факт закрытия обоими членами)
+                window.SetViewCount(1);
+                var closedBefore = await MainWindow.WaitFor(() => window.viewsFeature.ViewCount == 1
+                    && !window.carrierState.Media2Ok && window.media2.Source == null, TimeSpan.FromSeconds(8));
+                var posQuick = window.media.Position.TotalSeconds;
+                window.SetViewCount(2); // обе смены в одном обороте диспетчера, без ожидания между ними (T112y)
+                window.SetViewCount(1);
+                var growthQuick = await MediaPositionWait.Until(window, MediaPositionFactKind.Threshold,
+                    posQuick + 0.2, TimeSpan.FromSeconds(1.5), () => !window.paused);
+                var stateQuick = View2State(); // чтение после факта: отложенное устаревшее Media2Opened проявилось бы здесь
+                var posQuickAfter = window.media.Position.TotalSeconds;
+                var okQuick = closedBefore && growthQuick.Achieved
+                    && stateQuick.Vc == 1 && !stateQuick.Ok && stateQuick.Src == null
+                    && window.carrierState.MediaOk;
+                if (!okQuick)
+                {
+                    quickFailures++;
+                }
+
+                var quickReason = string.Empty;
+                if (!growthQuick.Achieved)
+                {
+                    quickReason = growthQuick.RolledBack
+                        ? ", откат: макс=" + growthQuick.PrevPosition.ToString("0.000", inv) + "s, pos=" + growthQuick.Position.ToString("0.000", inv) + "s"
+                        : (growthQuick.PausedAgain ? ", повторная пауза" : ", порог не достигнут")
+                            + ": макс=" + growthQuick.PrevPosition.ToString("0.000", inv) + "s, pos=" + growthQuick.Position.ToString("0.000", inv) + "s";
+                }
+                else if (!closedBefore || stateQuick.Ok || stateQuick.Src != null)
+                {
+                    quickReason = ", второй носитель не закрыт: виды/открыт/источник=" + Mark(stateQuick);
+                }
+
+                checks.Assert(okQuick, quickName,
+                    "проход " + n.ToString(inv) + " из 10 (быстрое открытие-закрытие): виды/открыт/источник=" + Mark(stateQuick)
+                    + ", до=" + posQuick.ToString("0.000", inv) + "s, после=" + posQuickAfter.ToString("0.000", inv)
+                    + "s, прирост=" + (posQuickAfter - posQuick).ToString("0.000", inv)
+                    + "s, mediaOk=" + window.carrierState.MediaOk + ", paused=" + window.paused + quickReason);
+                FlushDiagLines();
             }
 
             // возврат числа видов к исходному (образец UiPauseVoiceViewsRegression.cs:71)
@@ -96,7 +163,8 @@ namespace DanceLab.Player
                 }
             }
 
-            checks.Say("сегмент число видов два-один-два: повторов 10, отказов " + failures.ToString(inv));
+            checks.Say("сегмент число видов два-один-два: повторов 10, отказов прохода два-один-два "
+                + failures.ToString(inv) + ", отказов прохода быстрое открытие-закрытие " + quickFailures.ToString(inv));
         }
     }
 }
