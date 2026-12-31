@@ -1,0 +1,34 @@
+// IRecordCardFeatureHost.cs — поверхность окна для фичи карточки записи (T112a4-b,
+// specs/player/arch-critic-t109-change.md, К6): ровно члены, которые читает и пишет
+// RecordCardFeature; установщик там, где фича пишет. IRecordCardHost остаётся объединением.
+
+using System.Collections.Generic;
+using System.Windows.Controls;
+
+namespace DanceLab.Player
+{
+    /// <summary>Поверхность окна для фичи карточки записи (RecordCardFeature, T112a4-b):
+    /// члены, которые она читает; установщики у CardSeq и MediaGeneration, которые она пишет.</summary>
+    internal interface IRecordCardFeatureHost
+    {
+        // показ
+        TextBlock Status { get; }
+
+        // состояние окна вне области, чьё значение даёт окно
+        List<RecordEntry> Catalog { get; }
+        string CardSeq { get; set; }
+        double SpeedFactor { get; }
+        int ViewCount { get; }
+        int MediaGeneration { get; set; }
+        MediaElement Media { get; }
+        MediaElement Media2 { get; }
+        MediaElement SpeedMedia { get; }
+        bool MediaOk { get; }
+        bool Media2Ok { get; }
+        string? SpeedSoundFile { get; }
+
+        // методы окна вне области
+        double ClockSeconds();
+        string RepoRoot();
+    }
+}

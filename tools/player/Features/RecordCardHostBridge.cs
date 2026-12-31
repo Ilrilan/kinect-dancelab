@@ -16,12 +16,12 @@ namespace DanceLab.Player
     /// T111f7f-c2).</summary>
     internal class RecordCardHostBridge
     {
-        protected readonly IRecordCardHost host;
+        protected readonly IRecordCardLoaderHost host;
         protected readonly Func<IAttemptActions> attemptFactory;
         protected readonly Func<IMediaActions> mediaFactory;
         protected readonly Func<IViewsActions> viewsFactory;
 
-        protected RecordCardHostBridge(IRecordCardHost host,
+        protected RecordCardHostBridge(IRecordCardLoaderHost host,
             Func<IAttemptActions> attemptFactory, Func<IMediaActions> mediaFactory, Func<IViewsActions> viewsFactory)
         {
             this.host = host;
@@ -36,7 +36,7 @@ namespace DanceLab.Player
 
         // --- члены окна вне области, чьи имена зовёт перенесённый код (через host) ---
         protected TextBlock status => host.Status;
-        protected Options opts { get => host.Opts; set => host.Opts = value; }
+        protected Options opts => host.Opts; // загрузчик Opts только читает (T112a4-b)
         protected IRecordCardClock fallbackClock => host.FallbackClock;
         protected int secondViewCorrections { get => host.SecondViewCorrections; set => host.SecondViewCorrections = value; }
         protected string? currentVideoFile2 { get => host.CurrentVideoFile2; set => host.CurrentVideoFile2 = value; }

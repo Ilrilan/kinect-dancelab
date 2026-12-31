@@ -20,7 +20,7 @@ namespace DanceLab.Player
     /// попытка выходит из окна.</summary>
     internal sealed class RecordCardStart
     {
-        private readonly IRecordCardHost host;
+        private readonly IRecordCardStartHost host;
         private readonly IRecordCardView preGame;
         private readonly Func<IAttemptActions> attemptFactory;
         private readonly Func<IHistoryActions> historyFactory;
@@ -31,7 +31,7 @@ namespace DanceLab.Player
         private IHistoryActions History => historyFactory();
         private ILoginActions Login => loginFactory();
 
-        public RecordCardStart(IRecordCardHost host, IRecordCardView preGame,
+        public RecordCardStart(IRecordCardStartHost host, IRecordCardView preGame,
             Func<IAttemptActions> attempt, Func<IHistoryActions> history, Func<ILoginActions> login,
             Action<string> loadRecord)
         {
@@ -44,13 +44,13 @@ namespace DanceLab.Player
         }
 
         // --- члены окна вне области, чьи имена зовёт перенесённый код (через host) ---
-        private string cardSeq { get => host.CardSeq; set => host.CardSeq = value; }
+        private string cardSeq => host.CardSeq; // старт попытки CardSeq только читает (T112a4-b)
         private Options opts { get => host.Opts; set => host.Opts = value; }
         private string? previewOfferShownSeq { get => host.PreviewOfferShownSeq; set => host.PreviewOfferShownSeq = value; }
-        private bool mediaOk { get => host.MediaOk; set => host.MediaOk = value; }
+        private bool mediaOk => host.MediaOk; // старт попытки MediaOk только читает (T112a4-b)
         private MediaElement media => host.Media;
         private int viewCount => host.ViewCount;
-        private bool media2Ok { get => host.Media2Ok; set => host.Media2Ok = value; }
+        private bool media2Ok => host.Media2Ok; // старт попытки Media2Ok только читает (T112a4-b)
         private MediaElement media2 => host.Media2;
         private string? speedSoundFile => host.SpeedSoundFile;
         private MediaElement speedMedia => host.SpeedMedia;

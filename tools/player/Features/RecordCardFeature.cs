@@ -47,7 +47,7 @@ namespace DanceLab.Player
     /// с ней через поверхности IRecordCardHost и IRecordCardView / IRecordCardGameView.</summary>
     internal sealed class RecordCardFeature : IRecordCardActions
     {
-        private readonly IRecordCardHost host;
+        private readonly IRecordCardFeatureHost host;
         private readonly IRecordCardView preGame;
         private readonly IRecordCardGameView game;
         private readonly Func<IAttemptActions> attemptFactory; // лениво: ход танца зовёт карточку в ответ (правило 9, T111f3-lite)
@@ -72,7 +72,7 @@ namespace DanceLab.Player
         private ILoginActions Login => loginFactory();
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса фичи).</summary>
-        public RecordCardFeature(IRecordCardHost host, IRecordCardView preGame, IRecordCardGameView game,
+        public RecordCardFeature(IRecordCardFeatureHost host, IRecordCardView preGame, IRecordCardGameView game,
             Func<IAttemptActions> attempt, Func<IMediaActions> media, Func<IHistoryActions> history,
             Func<IViewsActions> views, Func<ILoginActions> login)
         {
@@ -85,9 +85,9 @@ namespace DanceLab.Player
             this.viewsFactory = views;
             this.loginFactory = login;
             takes = new RecordCardTakes(() => host.Catalog);
-            loader = new RecordCardLoader(host, game, attempt, media, views, TitleEntry);
-            start = new RecordCardStart(host, preGame, attempt, history, login, LoadRecord);
-            speed = new RecordCardSpeed(host, preGame, game, attempt, media);
+            loader = new RecordCardLoader((IRecordCardLoaderHost)host, game, attempt, media, views, TitleEntry);
+            start = new RecordCardStart((IRecordCardStartHost)host, preGame, attempt, history, login, LoadRecord);
+            speed = new RecordCardSpeed((IRecordCardSpeedHost)host, preGame, game, attempt, media);
             titleLookup = new RecordCardTitleLookup(() => host.Catalog, host.RepoRoot);
         }
 
@@ -103,19 +103,19 @@ namespace DanceLab.Player
         // члены для сущностей «ряд исполнений», «старт попытки», «чтение записи», «смена
         // скорости» переехали в свои типы (T111f8sl3, T111f8sl23) ---
         private TextBlock status => host.Status;
-        private List<RecordEntry> catalog { get => host.Catalog; set => host.Catalog = value; }
+        private List<RecordEntry> catalog => host.Catalog; // фича Catalog только читает (T112a4-b)
 
         // --- поля окна вне области, чьи имена зовёт перенесённый код (через host) ---
         private string cardSeq { get => host.CardSeq; set => host.CardSeq = value; }
-        private double speedFactor { get => host.SpeedFactor; set => host.SpeedFactor = value; }
+        private double speedFactor => host.SpeedFactor; // фича SpeedFactor только читает (T112a4-b)
         private int viewCount => host.ViewCount;
         private int mediaGeneration { get => host.MediaGeneration; set => host.MediaGeneration = value; }
         private MediaElement media => host.Media;
         private MediaElement media2 => host.Media2;
         private MediaElement speedMedia => host.SpeedMedia;
         private bool carrierHalted => Attempt.CarrierHalted; // данные носителя «стоит или идёт» у владельца — AttemptFeature (C1c-2), только чтение: охраны носителя и часы хвоста музыки
-        private bool mediaOk { get => host.MediaOk; set => host.MediaOk = value; }
-        private bool media2Ok { get => host.Media2Ok; set => host.Media2Ok = value; }
+        private bool mediaOk => host.MediaOk; // фича MediaOk только читает (T112a4-b)
+        private bool media2Ok => host.Media2Ok; // фича Media2Ok только читает (T112a4-b)
         private string? speedSoundFile => host.SpeedSoundFile;
 
         // --- методы окна вне области, чьи имена зовёт перенесённый код (через host) ---

@@ -42,7 +42,7 @@ namespace DanceLab.Player
     /// часов, действует и во время воспроизведения (вынесено из RecordCardFeature, T111f8sl23).</summary>
     internal sealed class RecordCardSpeed
     {
-        private readonly IRecordCardHost host;
+        private readonly IRecordCardSpeedHost host;
         private readonly IRecordCardView preGame;
         private readonly IRecordCardGameView game;
         private readonly Func<IAttemptActions> attemptFactory; // лениво: носитель «стоит или идёт» — владелец AttemptFeature
@@ -52,7 +52,7 @@ namespace DanceLab.Player
         private IMediaActions Media => mediaFactory();
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса фичи).</summary>
-        public RecordCardSpeed(IRecordCardHost host, IRecordCardView preGame, IRecordCardGameView game,
+        public RecordCardSpeed(IRecordCardSpeedHost host, IRecordCardView preGame, IRecordCardGameView game,
             Func<IAttemptActions> attempt, Func<IMediaActions> media)
         {
             this.host = host;
@@ -65,12 +65,12 @@ namespace DanceLab.Player
         // --- члены окна, чьи имена зовёт перенесённый код (через host) ---
         private double speedFactor { get => host.SpeedFactor; set => host.SpeedFactor = value; }
         private int viewCount => host.ViewCount;
-        private bool musicEnded { get => host.MusicEnded; set => host.MusicEnded = value; }
+        private bool musicEnded => host.MusicEnded; // смена скорости MusicEnded только читает (T112a4-b)
         private MediaElement media => host.Media;
         private MediaElement media2 => host.Media2;
         private bool carrierHalted => Attempt.CarrierHalted; // данные носителя «стоит или идёт» у владельца — AttemptFeature (C1c-2), только чтение
-        private bool mediaOk { get => host.MediaOk; set => host.MediaOk = value; }
-        private bool media2Ok { get => host.Media2Ok; set => host.Media2Ok = value; }
+        private bool mediaOk => host.MediaOk; // смена скорости MediaOk только читает (T112a4-b)
+        private bool media2Ok => host.Media2Ok; // смена скорости Media2Ok только читает (T112a4-b)
         private DateTime restartClockGuardUtc { get => host.RestartClockGuardUtc; set => host.RestartClockGuardUtc = value; }
         private void RecomputeStopPoseIntervals() => Attempt.RecomputeStopPoseIntervals();
         private void ApplySpeedSound() => Media.ApplySpeedSound();

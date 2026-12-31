@@ -38,53 +38,79 @@ namespace DanceLab.Player
         internal RecordEntry? TitleEntry(string seq) => recordCard.TitleEntry(seq); // internal: InputWindowHost (T111f8in4)
         internal void OnSpeedChanged(double value) => recordCard.SetSpeed(value); // вход ползка скорости отладочной панели и стартовое значение, WindowChromeSetup (T111f12d)
 
-        // --- IRecordCardHost: члены окна вне области, которые зовёт перенесённый код фичи ---
-        TextBlock IRecordCardHost.Status => status;
-        void IRecordCardHost.ShowSpeed(double value, string text)
+        // --- поверхности окна (T112a4-b): члены окна вне области, которые зовёт перенесённый
+        // код фичи; реализация называется по объявившему интерфейсу, у члена в нескольких
+        // поверхностях тело одно, остальные переходят к нему строкой ---
+        TextBlock IRecordCardFeatureHost.Status => status;
+        TextBlock IRecordCardLoaderHost.Status => ((IRecordCardFeatureHost)this).Status;
+        void IRecordCardSpeedHost.ShowSpeed(double value, string text)
         {
             debugPanel.SpeedSlider.Value = value;
             debugPanel.SpeedValue.Text = text;
         }
-        Options IRecordCardHost.Opts { get => opts; set => opts = value; }
-        List<RecordEntry> IRecordCardHost.Catalog { get => catalog; set => catalog = value; }
-        string IRecordCardHost.CardSeq { get => cardSeq; set => cardSeq = value; }
-        double IRecordCardHost.SpeedFactor { get => speedFactor; set => speedFactor = value; }
-        string? IRecordCardHost.PreviewOfferShownSeq { get => previewOfferShownSeq; set => previewOfferShownSeq = value; }
-        int IRecordCardHost.SecondViewCorrections { get => secondViewCorrections; set => secondViewCorrections = value; }
-        string? IRecordCardHost.CurrentVideoFile2 { get => carrierState.CurrentVideoFile2; set => carrierState.CurrentVideoFile2 = value; }
-        string? IRecordCardHost.CurrentVideoFile { get => carrierState.CurrentVideoFile; set => carrierState.CurrentVideoFile = value; }
-        int IRecordCardHost.ViewCount => viewsFeature.ViewCount;
-        double IRecordCardHost.ReferenceGroundShift { get => referenceGroundShift; set => referenceGroundShift = value; }
-        IReadOnlyList<AttemptRecord> IRecordCardHost.History => history;
-        CanonicalTrack? IRecordCardHost.Track { get => track; set => track = value; }
-        Dictionary<string, CamTrack> IRecordCardHost.CamTracks { get => camTracks; set => camTracks = value; }
-        FrameFollower IRecordCardHost.Follower { get => follower; set => follower = value; }
-        string? IRecordCardHost.CurrentMusicFile { get => carrierState.CurrentMusicFile; set => carrierState.CurrentMusicFile = value; }
-        bool IRecordCardHost.MusicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
-        int IRecordCardHost.MediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
-        double IRecordCardHost.LastVideoSeconds { get => lastVideoSeconds; set => lastVideoSeconds = value; }
-        MediaElement IRecordCardHost.Media => media;
-        MediaElement IRecordCardHost.Media2 => media2;
-        MediaElement IRecordCardHost.SpeedMedia => speedMedia;
-        GhostCanvas IRecordCardHost.Ghost => ghost;
-        IReadOnlyList<GhostCanvas> IRecordCardHost.SecondSceneCanvases => secondSceneCanvases; // список собран окном один раз (T112a3)
-        GhostCanvas IRecordCardHost.ZoneGhostLeft => duoScreen.ZoneGhostLeft;
-        GhostCanvas IRecordCardHost.ZoneGhostRight => duoScreen.ZoneGhostRight;
-        bool IRecordCardHost.MediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; }
-        bool IRecordCardHost.VideoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; }
-        bool IRecordCardHost.Media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; }
-        string? IRecordCardHost.SpeedSoundFile => carrierState.SpeedSoundFile;
-        string? IRecordCardHost.CurrentCamera { get => viewsFeature.CurrentCamera; set => viewsFeature.CurrentCamera = value; }
-        string? IRecordCardHost.ViewCamera => viewCamera;
-        UiMode IRecordCardHost.UiMode => settingsState.UiMode;
-        DateTime IRecordCardHost.RestartClockGuardUtc { get => restartState.ClockGuardUtc; set => restartState.ClockGuardUtc = value; }
-        IRecordCardClock IRecordCardHost.FallbackClock => fallbackClockForward;
-        IRecordCardClock IRecordCardHost.MusicTailClock => musicTailClockForward;
-        IRecordCardDuoRun[] IRecordCardHost.DuoPlayers => duoPlayersForward;
-        double IRecordCardHost.ClockSeconds() => ClockSeconds();
-        Dictionary<string, CamTrack> IRecordCardHost.LoadCamRoot(string path) => LoadCamRoot(path);
-        string IRecordCardHost.RepoRoot() => RepoRoot();
-        bool IRecordCardHost.DuoAttemptOn() => DuoAttemptOn();
+        Options IRecordCardStartHost.Opts { get => opts; set => opts = value; }
+        Options IRecordCardLoaderHost.Opts => ((IRecordCardStartHost)this).Opts;
+        List<RecordEntry> IRecordCardFeatureHost.Catalog => catalog;
+        string IRecordCardFeatureHost.CardSeq { get => cardSeq; set => cardSeq = value; }
+        string IRecordCardStartHost.CardSeq => ((IRecordCardFeatureHost)this).CardSeq;
+        double IRecordCardSpeedHost.SpeedFactor { get => speedFactor; set => speedFactor = value; }
+        double IRecordCardFeatureHost.SpeedFactor => ((IRecordCardSpeedHost)this).SpeedFactor;
+        string? IRecordCardStartHost.PreviewOfferShownSeq { get => previewOfferShownSeq; set => previewOfferShownSeq = value; }
+        int IRecordCardLoaderHost.SecondViewCorrections { get => secondViewCorrections; set => secondViewCorrections = value; }
+        string? IRecordCardLoaderHost.CurrentVideoFile2 { get => carrierState.CurrentVideoFile2; set => carrierState.CurrentVideoFile2 = value; }
+        string? IRecordCardLoaderHost.CurrentVideoFile { get => carrierState.CurrentVideoFile; set => carrierState.CurrentVideoFile = value; }
+        int IRecordCardFeatureHost.ViewCount => viewsFeature.ViewCount;
+        int IRecordCardSpeedHost.ViewCount => ((IRecordCardFeatureHost)this).ViewCount;
+        int IRecordCardStartHost.ViewCount => ((IRecordCardFeatureHost)this).ViewCount;
+        double IRecordCardLoaderHost.ReferenceGroundShift { get => referenceGroundShift; set => referenceGroundShift = value; }
+        IReadOnlyList<AttemptRecord> IRecordCardStartHost.History => history;
+        CanonicalTrack? IRecordCardLoaderHost.Track { get => track; set => track = value; }
+        Dictionary<string, CamTrack> IRecordCardLoaderHost.CamTracks { get => camTracks; set => camTracks = value; }
+        FrameFollower IRecordCardLoaderHost.Follower { get => follower; set => follower = value; }
+        string? IRecordCardLoaderHost.CurrentMusicFile { get => carrierState.CurrentMusicFile; set => carrierState.CurrentMusicFile = value; }
+        bool IRecordCardLoaderHost.MusicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
+        bool IRecordCardSpeedHost.MusicEnded => ((IRecordCardLoaderHost)this).MusicEnded;
+        int IRecordCardFeatureHost.MediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
+        int IRecordCardLoaderHost.MediaGeneration { get => ((IRecordCardFeatureHost)this).MediaGeneration; set => ((IRecordCardFeatureHost)this).MediaGeneration = value; }
+        double IRecordCardLoaderHost.LastVideoSeconds { get => lastVideoSeconds; set => lastVideoSeconds = value; }
+        MediaElement IRecordCardFeatureHost.Media => media;
+        MediaElement IRecordCardLoaderHost.Media => ((IRecordCardFeatureHost)this).Media;
+        MediaElement IRecordCardSpeedHost.Media => ((IRecordCardFeatureHost)this).Media;
+        MediaElement IRecordCardStartHost.Media => ((IRecordCardFeatureHost)this).Media;
+        MediaElement IRecordCardFeatureHost.Media2 => media2;
+        MediaElement IRecordCardLoaderHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
+        MediaElement IRecordCardSpeedHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
+        MediaElement IRecordCardStartHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
+        MediaElement IRecordCardFeatureHost.SpeedMedia => speedMedia;
+        MediaElement IRecordCardStartHost.SpeedMedia => ((IRecordCardFeatureHost)this).SpeedMedia;
+        GhostCanvas IRecordCardLoaderHost.Ghost => ghost;
+        IReadOnlyList<GhostCanvas> IRecordCardLoaderHost.SecondSceneCanvases => secondSceneCanvases; // список собран окном один раз (T112a3)
+        GhostCanvas IRecordCardLoaderHost.ZoneGhostLeft => duoScreen.ZoneGhostLeft;
+        GhostCanvas IRecordCardLoaderHost.ZoneGhostRight => duoScreen.ZoneGhostRight;
+        bool IRecordCardLoaderHost.MediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; }
+        bool IRecordCardFeatureHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
+        bool IRecordCardSpeedHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
+        bool IRecordCardStartHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
+        bool IRecordCardLoaderHost.VideoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; }
+        bool IRecordCardLoaderHost.Media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; }
+        bool IRecordCardFeatureHost.Media2Ok => ((IRecordCardLoaderHost)this).Media2Ok;
+        bool IRecordCardSpeedHost.Media2Ok => ((IRecordCardLoaderHost)this).Media2Ok;
+        bool IRecordCardStartHost.Media2Ok => ((IRecordCardLoaderHost)this).Media2Ok;
+        string? IRecordCardFeatureHost.SpeedSoundFile => carrierState.SpeedSoundFile;
+        string? IRecordCardStartHost.SpeedSoundFile => ((IRecordCardFeatureHost)this).SpeedSoundFile;
+        string? IRecordCardLoaderHost.CurrentCamera { get => viewsFeature.CurrentCamera; set => viewsFeature.CurrentCamera = value; }
+        string? IRecordCardLoaderHost.ViewCamera => viewCamera;
+        UiMode IRecordCardLoaderHost.UiMode => settingsState.UiMode;
+        DateTime IRecordCardSpeedHost.RestartClockGuardUtc { get => restartState.ClockGuardUtc; set => restartState.ClockGuardUtc = value; }
+        IRecordCardClock IRecordCardLoaderHost.FallbackClock => fallbackClockForward;
+        IRecordCardClock IRecordCardSpeedHost.FallbackClock => ((IRecordCardLoaderHost)this).FallbackClock;
+        IRecordCardClock IRecordCardSpeedHost.MusicTailClock => musicTailClockForward;
+        IRecordCardDuoRun[] IRecordCardStartHost.DuoPlayers => duoPlayersForward;
+        double IRecordCardFeatureHost.ClockSeconds() => ClockSeconds();
+        Dictionary<string, CamTrack> IRecordCardLoaderHost.LoadCamRoot(string path) => LoadCamRoot(path);
+        string IRecordCardFeatureHost.RepoRoot() => RepoRoot();
+        string IRecordCardLoaderHost.RepoRoot() => ((IRecordCardFeatureHost)this).RepoRoot();
+        bool IRecordCardStartHost.DuoAttemptOn() => DuoAttemptOn();
 
         /// <summary>Часы носителя: StopwatchLike — закрытый вложенный тип окна, фича зовёт Restart/SetRate
         /// через IRecordCardClock; адаптер пересылает к полю окна (поведение то же).</summary>
