@@ -47,3 +47,41 @@
 8. Ручные проверки вместо RequireButton, печатают FAIL, не тихие: E2eGame.cs:101-105 «Старт», E2ePreGameCard.cs:176-181 «Посмотреть», E2ePreGameDuoAsk.cs:61-66 «Да, вдвоём».
 
 Просмотрено: дифф ba6d3897..653fe631 целиком (12 файлов); полностью E2eWalk.cs, E2ePreGameDuoLogin.cs, E2eWalkVoice.cs, отчёт задачи; grep: GestureTracker.cs, Regression/*.cs, MainWindow.Flow.Scene.cs, PreGameChrome.SceneParams.cs, PreGameChrome.Menu.cs, PreGameChrome.Styles.cs, Features/CarrierState.cs, MainWindow.Card.cs, RecordsLibrary.cs, PreGameAssumedSceneCheckRegression.cs, E2eRegression.cs; брифы t112zb1ec.md и review-t112zb1ec.md. Вызовов инструментов: 15.
+
+## Довесок T112z-b1-e-d (01.01.2026)
+
+Вердикт: блокирующего нет
+
+Коммит 55fb0463 относительно 653fe631, 12 файлов, инкремент прочитан целиком.
+
+Замечание: снято или нет
+
+| Замечание первого отчёта | Статус | Доказательство (tools/player/Regression) |
+|---|---|---|
+| Блокирует 1, подмена среды не снимается | снято | E2ePreGameScene.cs:118-128 try/finally, :202-212 RestoreScene; E2ePreGameCard.cs:44-46 |
+| Стоит поправить 1, проверка не ждёт команду | снято | E2eWalkVoice.cs:71-108 VoiceStays, :24 VoiceSettleTicks; вызов E2ePreGameScene.cs:162-163 |
+| Стоит поправить 2, жест без тишины | снято | E2ePreGameDuoLogin.cs:58-59 |
+| Стоит поправить 3a и 3b, «Сразу танцевать» | снято | E2eGame.cs:115, E2eGameDuo.cs:101 |
+| Стоит поправить 3c, карточка профиля места | снято | E2ePreGameDuoLogin.cs:99-102 |
+| Стоит поправить 3, E2eGamePreview.cs:92 и :124 | снято | E2eGamePreview.cs:92, :125-143 |
+| Стоит поправить 4, ссылка 23-35 | снято | E2eWalkVoice.cs:149 |
+| Стоит поправить 5, литералы имён вкладок | снято | E2ePreGameStyles.cs:215-218, grep по tools/player/Regression пуст |
+| Заметки 2, 3, 4, 5, 7 | снято | E2eWalkChecks.cs:39-41; E2eWalkVoice.cs:59-60, :191-193; E2eWalk.cs:134; E2eRegression.cs:75 |
+| Заметки 1, 6, 8 | не правились, причина названа исполнителем (T112z-b1-e-d.md:40-44) | избыточная, но безвредная тишина; правка продукта; рефакторинг без дефекта |
+
+По пунктам проверки
+
+1. Снятие подмены. E2ePreGameScene.cs:118-128: `try` вокруг RunSceneVoice, в `finally` стоит `RestoreScene();` (:127), срабатывает и на `return false;` (:122), и на исключении. RestoreScene (:202-212): `window.scene = SceneSettings.Empty;`, `window.preGame.SetScene(window.scene);`, затем `walk.Say("e2e: среда восстановлена: ...");`. Совпадение со стартом набора: E2eRegression.cs:122-123 `scene = SceneSettings.Empty;` и `preGame.SetScene(scene);`, тот же метод с тем же значением, других представлений «без сцены» нет. Член, который читает продукт: MainWindow.Flow.Scene.cs:126 `preGame.HasScene`; PreGameChrome.SceneParams.cs:158 `internal bool HasScene => SceneKnown;`, :232 `private bool SceneKnown => SceneParamsKnown.HasData(sceneData);`, а sceneData ставит только SetScene (PreGameChrome.Scene.cs:33 `sceneData = scene ?? SceneSettings.Empty;`). Проверка первым шагом сегмента карточки: E2ePreGameCard.cs:44-46 `var sceneSet = window.preGame.HasScene;` и `walk.StepFact(PreGameScreen.Menu, "среда", !sceneSet, "сцены в среде нет",` с причиной «сцена осталась от подмены сегмента сцены»; при оставшейся сцене это FAIL, при норме OK без требования экрана (E2eWalk.cs:60-64).
+2. Ожидание голоса. E2eWalkVoice.cs:98-101 `for (var tick = 0; tick < VoiceSettleTicks; tick++)` с `await Task.Delay(50);`, затем :104-106 `var ok = window.preGame.CurrentScreen == expected;` и FAIL «команда сменила экран». Ожидание идёт по часам (шеь таймеров по 50 мс, около 0,3 с), не тиками жестов. По коду продукта распознавание синхронно на подаче, не по таймеру: VoiceController.cs:116-133 FeedFixture в потоке окна зовёт `listener.Feed(pcm16kMono, length);` и `listener.Stop();`; VoiceListener.cs:138-158 Feed синхронный (в файле нет Task, Thread, Timer), событие поднимается там же (VoiceListener.cs:252 `Command?.Invoke(command);`); VoiceController.cs:212-216 и :221-223 ставит его в очередь: `dispatcher.BeginInvoke(DispatcherPriority.Background, action);`. Команда лежит в очереди диспетчера ещё до начала ожидания и обрабатывается на первой же уступке; остальные пять тиков это запас. Синхронно ли единый вход меняет экран, не трассировал, 250 мс закрывают несколько тиков окна. Дефект «Confirm с сценой открывает полную настройку» даёт FAIL (:105-106).
+3. E2ePreGameDuoLogin.cs:58 `walk.DriveSilence();`, :59 `walk.DriveShake();`. Двойной тишины нет: перед :58 тишины нет (DuoShake(1) на :53 это DriveDuoHead, другой драйвер), после покачивания хвостовой тишины нет, следующая головная у GesturePress внутри ChooseSlotProfile.
+4. Безусловные кнопки. E2eGame.cs:115 и E2eGameDuo.cs:101 `walk.RequireButton("Сразу танцевать", PreGameScreen.PreviewOffer, ...)`: внутри ветки, где экран PreviewOffer, нет кнопки это FAIL с именем и экраном (E2eWalkChecks.cs:16-25). E2eGamePreview.cs:92 `walk.RequireButton("Посмотреть", PreGameScreen.PreviewOffer, ...)`, ставится после подтверждённого предложения (:84-86). RunAttemptFromOffer (:123-144): на предложении FAIL (:131-135), не на предложении SKIP с именем экрана (:137-141). SKIP законный: обе кнопки строит только экран предложения, PreviewScreens.cs:41-42 `new BandItem("Посмотреть", CommandKind.Press, Targets.PreviewWatch, selected: true),` и `new BandItem("Сразу танцевать", CommandKind.Press, Targets.PreviewDance));` без условий; вне предложения кнопки быть не может. Входы в метод: :97 (экран предложения, RequireButton только что отказал) и :104 (показ не включился, отказ уже напечатан прессом на :100-101). Обхода нет: попытка всё равно идёт через ReturnToCardAndAttempt. Тихих возвратов по отсутствию элемента в четырёх файлах не осталось: E2eGameDuo.cs:70-75 печатает StepGame до возврата, E2eGame.cs:121 и E2eGameDuo.cs:107 идут после прессов с строкой шага, E2ePreGameDuoLogin.cs:99-102 идёт через GesturePressTarget (FAIL «цели ... нет», E2eWalk.cs:194-197).
+5. E2eWalkVoice.cs:149 «(RecordTabsBuilder.cs:27-41)» верна (tabs.Add на :29, :34, :39). E2ePreGameStyles.cs:215-218 вторым аргументом передают `RecordTabsBuilder.ClassTabNames[0]`, `[1]`, `[2]`, `[0]`. Grep `"Базовые"\|"Продвинутые"\|"Полные"` по tools/player/Regression пуст.
+6. Общее. Запрещённого ввода нет: в инкременте только RequireButton, GesturePressTarget, VoiceStays (FeedFixture) и DriveSilence. Команды продукта напрямую не зовутся; SetScene в RestoreScene это вход среды, названный брифом. Тесты не тронуты (в диффе только Regression/*.cs и отчёт задачи). Строк кода: E2ePreGameStyles.cs 198, E2eWalk.cs 193, E2eGamePreview.cs 183, E2eWalkVoice.cs 165, E2ePreGameCard.cs 165, E2eGame.cs 149, E2ePreGameScene.cs 147, E2eRegression.cs 130, E2eGameDuo.cs 93, E2ePreGameDuoLogin.cs 104, E2eWalkChecks.cs 28, максимум 198. Тронутые методы: VoiceStays 38 строк (E2eWalkVoice.cs:71-108), RestoreScene 11, RunAttemptFromOffer 30 (:123-152), RunScene около 58, короче 80. Отчёт T112z-b1-e-d.md входит в коммит (новый файл, 67 строк), статус «Выполнено», пунктам 1-6 соответствует диффу. Тесты View 2616 из 2616 и COPY TEST RESULT: OK по отчёту (T112z-b1-e-d.md:3, :65-67), сам не гонял.
+
+Новые замечания (заметки, блокирующего и обязательного нет)
+
+1. E2eGamePreview.cs:92-97 и :125-135: если полоса на предложении не построена, одна причина даёт две строки FAIL (RequireButton для «Посмотреть», затем для «Сразу танцевать»). Дефекта нет, в журнале двойной счёт.
+2. T112z-b1-e-d.md:10-11: оборванная строка «(200 10)», строка журнала восстановлена на E2ePreGameScene.cs:211.
+3. RestoreScene не зовёт SaveScene(), старт зовёт (E2eRegression.cs:124). Для члена, который читает продукт, это ничего не меняет (сцена берётся из sceneData); пишет ли вход и выход полной настройки хранилище, не проверял.
+
+Просмотрено (довесок): инкремент 653fe631..55fb0463 целиком (12 файлов, отчёт задачи отдельно); E2eGamePreview.cs:84-149 и VoiceController.cs:100-227 полностью по диапазону; grep: PreGameChrome.Scene.cs, PreGameChrome.SceneParams.cs, E2eRegression.cs, PreviewScreens.cs, VoiceListener.cs, E2eGame.cs, E2eGameDuo.cs, E2eGamePreview.cs, tools/player/Regression (литералы); бриф t112zb1ed.md и отчёт T112z-b1-e-d.md. Вызовов инструментов: 10.
