@@ -45,17 +45,18 @@ namespace DanceLab.Player
                 failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
             }
 
+            CheckE2eFlowJournal(checks, inv); // отказ журнала попадает и в строку итогов (заметка 6 review-t112zb1c)
             Say("e2e всего: шагов " + walk.Steps.ToString(inv) + ", отказов " + walk.Fails.ToString(inv)
                 + ", пропусков " + walk.Skips.ToString(inv));
-            CheckE2eFlowJournal(checks, inv);
             ApplyTuning(TuningSettings.Default);
             failures.AddRange(checks.Failures);
             checks.Failures.Clear();
-            log.Dispose();
+            // RESULT до Dispose: строка попадает в файл журнала (заметка 7 review-t112zb1c)
             Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
             SetStatus(failures.Count == 0
                 ? "Регресс e2e: PASS."
                 : "Регресс e2e: FAIL — " + failures[0]);
+            log.Dispose();
             Close();
         }
 

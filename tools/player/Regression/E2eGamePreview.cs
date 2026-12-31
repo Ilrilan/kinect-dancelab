@@ -8,7 +8,8 @@
 // путь продолжается с достижимого состояния (замечание 4 review-t112zb2): с предложения
 // показа возврат на карточку покачиванием (замечание 1 review-t112zb2c), карточка
 // «Танцевать», показ позой остановки, после отказа RunPlayStep путь продолжается в паузу
-// и дальше к итогам, как в фазе игры; false только там, где продолжение невозможно
+// и фазу показа, как в фазе игры; повторный проход показа остановлен ограничителем
+// (блокирующее 1 review-t112zb1c); false и там, где продолжение невозможно
 // (строка отказа уже напечатана). Подмена среды (временный профиль, сброс предложения,
 // суррогат сессии, демо-кадры начальной позы и позы остановки) печатается строкой журнала
 // «e2e: подмена среды: ...» и пометкой в строке шага (замечание 2 review-t112zb2c,
@@ -35,11 +36,20 @@ namespace DanceLab.Player
         private string? savedProfilesPath;
         private ProfileStoreState? savedProfiles;
         private string? savedAppliedProfileId;
+        private int previewPasses; // ограничитель: отказ RunPlayStep ведёт по кругу в показ (блокирующее 1 review-t112zb1c)
 
-        /// <summary>Фаза показа: выход из попытки, карточка заново, показ и итоги. Профиль
-        /// возвращается в конце при любом исходе.</summary>
+        /// <summary>Фаза показа: выход из попытки, карточка заново, показ и итогы. Профиль
+        /// возвращается в finally при одном проходе; повторный проход остановлен ограничителем,
+        /// вложенной подмены профиля не возникает (замечание 2 review-t112zb1c).</summary>
         private async Task<bool> RunPreviewPhase()
         {
+            previewPasses++;
+            if (previewPasses > 1)
+            {
+                walk.Say("e2e: фаза показа повторяется, останов");
+                return false; // отказ RunPlayStep крутит круг пауза-показ: второй проход путь не продолжается
+            }
+
             if (window.stage == Stage.Play)
             {
                 if (!await walk.Voice("к трекам", PreGameScreen.Menu, "«к трекам» голосом выходит из попытки"))
@@ -87,7 +97,7 @@ namespace DanceLab.Player
             }
 
             if (!await walk.GesturePressGame(watch, "preview", "«Посмотреть» включает показ",
-                () => window.stage == Stage.Play && window.previewMode && !window.paused))
+                () => window.stage == Stage.Play && window.previewMode && !window.paused, 5.0, NoteEnvironment))
             {
                 // показ не включился: попытка достижима «Сразу танцевать» с предложения
                 return await RunAttemptFromOffer();
@@ -161,8 +171,9 @@ namespace DanceLab.Player
         }
 
         /// <summary>Хвост попытки: отсчёт кончился, доигрывание до итогов, «к трекам» с итогов.
-        /// После отказа RunPlayStep путь продолжается, как в фазе игры: в паузу и дальше
-        /// к итогам (замечание 2 review-t112zb2), а не возвратом false.</summary>
+        /// После отказа RunPlayStep путь продолжается, как в фазе игры: в паузу и фазу
+        /// показа (замечание 2 review-t112zb2); повторный проход показа остановлен
+        /// ограничителем RunPreviewPhase (блокирующее 1 review-t112zb1c).</summary>
         private async Task<bool> RunFinalTail()
         {
             if (!await RunPlayStep())

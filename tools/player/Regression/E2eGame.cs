@@ -181,7 +181,7 @@ namespace DanceLab.Player
                 return true;
             }
 
-            if (window.catalog.Any(e => e.Seq == window.opts.Seq))
+            if (card == null && window.catalog.Any(e => e.Seq == window.opts.Seq))
             {
                 walk.StepFact(PreGameScreen.Record, "жест", false, "карточка записи жестом",
                     "запись в каталоге есть, карточки жестом нет");
