@@ -79,15 +79,18 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Неудачное открытие завершает цепочку (T112y-b2-b): слот и намерение
-        /// очищаются вместе со SwitchingCamera, следующее открытие уходит в open, не в restore.</summary>
+        /// <summary>Неудачное открытие завершает цепочку (T112y-b2-b): отказ подаётся при
+        /// занятом слоте первой смены (восстановления до MediaFailed нет), слот и намерение
+        /// очищаются вместе со SwitchingCamera; следующее открытие уходит в open, не в
+        /// restore — на коде без очистки слота сработала бы ветка restore.</summary>
         [Fact]
         public void MediaFailed_AfterChain_ClearsSlot_NextOpenIsOpenBranch()
         {
             var host = new StubCarrierEventsHost
             {
-                PendingRestoreValue = TimeSpan.FromSeconds(1.0),
+                PendingRestoreValue = TimeSpan.FromSeconds(1.0), // слот занят первой сменой
                 PendingResumeValue = true,
+                SwitchingCameraValue = true,
                 MediaOkValue = true,
                 StageValue = Stage.Play,
             };
@@ -97,10 +100,7 @@ namespace DanceLab.View.Tests
                 host.SetupWpf();
                 var events = new CarrierEvents(host, () => attempt);
 
-                events.MediaOpened(); // восстановление цепочки: слот израсходован
-                host.MediaValue.Position = TimeSpan.FromSeconds(1.2); // трек пошёл дальше
-
-                events.MediaFailed("файл ракурса не открылся");
+                events.MediaFailed("файл ракурса не открылся"); // отказ при занятом слоте
 
                 Assert.Null(host.PendingRestoreValue);
                 Assert.False(host.PendingResumeValue);
@@ -111,7 +111,6 @@ namespace DanceLab.View.Tests
 
                 Assert.Contains("ветка=open", host.DiagCalls[host.DiagCalls.Count - 1]); // не restore
                 Assert.Null(host.PendingRestoreValue);
-                Assert.Equal(TimeSpan.FromSeconds(1.2), host.MediaValue.Position); // позиция новой записи не тронута
             });
         }
 

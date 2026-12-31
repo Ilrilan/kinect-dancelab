@@ -1,7 +1,8 @@
 // Regression/UiOpenRaceOpeningRegression.cs — сегменты «одна смена на открытом носителе
 // (контроль)» и Р4 «две смены во время незавершённого открытия» прогона stress (T112y-b1,
 // переименование и правки формы T112y-b1-b; specs/player/arch-critic-t109-change.md,
-// решение ведущего по T112y-b, пункт 1): посадка на полосу 1,0 с, затем сразу, не дожидаясь
+// решение ведущего по T112y-b, пункт 1; Р4 тем же кодом одним повтором — разовый проход
+// набора ui, T112y-c): посадка на полосу 1,0 с, затем сразу, не дожидаясь
 // mediaOk истины, одна или две смены SwitchAngle (две — в одном обороте диспетчера, как
 // в Р1); позиция до смены (posBefore) читается до первой. Ожидание mediaOk и строки
 // «музыка-открыта» снято (T112y-b1-b, пункт 3): mediaOk в наборе истинен с первого открытия
@@ -19,7 +20,8 @@
 // Ракурс читается после первого вызова и до второго: молчаливый выход без смены
 // (ViewsFeature.cs:221-223) отказывает повтор «смена не прошла» без второй смены (ревью
 // T112y-b1, стоит поправить 1). Ожидания только факты (MediaPositionWait.Until), без
-// фиксированных пауз; цикл 10 повторов, признак отказавшего повтора один на повтор (ревью
+// фиксированных пауз; цикл повторов (десять в наборе stress, один в проходе ui), признак
+// отказавшего повтора один на повтор (ревью
 // T112y-a-b, замечание 2), между повторами носитель возвращается в идущее состояние,
 // диагностика продукта сливается в журнал рядом со своим повтором (ревью T112y-a,
 // замечание 4), как в остальных сегментах.
@@ -30,9 +32,10 @@ using System.Threading.Tasks;
 namespace DanceLab.Player
 {
     /// <summary>Сегменты «одна смена на открытом носителе (контроль)» и Р4 «две смены во
-    /// время незавершённого открытия» прогона stress (T112y-b1, T112y-b1-b): цикл 10
-    /// повторов, посадка на полосу 1,0 с, смена ракурса без ожидания mediaOk, факт первого
-    /// роста, позиция после него не меньше позиции до смены минус 0,3 с.</summary>
+    /// время незавершённого открытия» прогона stress (T112y-b1, T112y-b1-b; один повтор —
+    /// разовый проход набора ui, T112y-c): цикл повторов, посадка на полосу 1,0 с, смена
+    /// ракурса без ожидания mediaOk, факт первого роста, позиция после него не меньше
+    /// позиции до смены минус 0,3 с.</summary>
     internal sealed class UiOpenRaceOpeningRegression
     {
         private readonly MainWindow window;
@@ -50,14 +53,24 @@ namespace DanceLab.Player
         {
             return RunCore("Р-контроль", "одной сменой на открытом носителе", "одна смена на открытом носителе (контроль)",
                 "одна смена на открытом носителе (контроль): носитель продолжает с позиции смены",
-                1, EnsurePlayingAsync, StopPoseRunwayAsync);
+                1, 10, EnsurePlayingAsync, StopPoseRunwayAsync);
         }
 
         public Task RunTwice(Func<string, Task<bool>> EnsurePlayingAsync, Func<string, double, Task<bool>> StopPoseRunwayAsync)
         {
             return RunCore("Р4", "двумя сменами во время незавершённого открытия (Р4)", "две смены во время незавершённого открытия",
                 "две смены во время незавершённого открытия: носитель продолжает с позиции смены",
-                2, EnsurePlayingAsync, StopPoseRunwayAsync);
+                2, 10, EnsurePlayingAsync, StopPoseRunwayAsync);
+        }
+
+        // разовый проход Р4 в наборе ui (T112y-c): один повтор с ожиданиями набора stress,
+        // имя проверки у прохода своё («две смены во время незавершённого открытия не
+        // откатывают позицию»)
+        public Task RunTwiceOnce(string checkName, Func<string, Task<bool>> EnsurePlayingAsync,
+            Func<string, double, Task<bool>> StopPoseRunwayAsync)
+        {
+            return RunCore("Р4", "двумя сменами во время незавершённого открытия (Р4)", "две смены во время незавершённого открытия",
+                checkName, 2, 1, EnsurePlayingAsync, StopPoseRunwayAsync);
         }
 
         // слив строк диагностики продукта в журнал рядом со своим повтором (ревью T112y-a, замечание 4);
@@ -73,11 +86,12 @@ namespace DanceLab.Player
         }
 
         private async Task RunCore(string label, string runwayLabel, string segmentName, string checkName,
-            int switches, Func<string, Task<bool>> EnsurePlayingAsync, Func<string, double, Task<bool>> StopPoseRunwayAsync)
+            int switches, int repeats, Func<string, Task<bool>> EnsurePlayingAsync, Func<string, double, Task<bool>> StopPoseRunwayAsync)
         {
             var failedRepeats = 0;
-            for (var n = 1; n <= 10; n++)
+            for (var n = 1; n <= repeats; n++)
             {
+                var passSuffix = " из " + repeats.ToString(inv); // «проход N из 10» у stress, «из 1» у прохода ui
                 var failed = false; // повтор отказал, если отказала хотя бы одна его проверка (ревью T112y-a-b, замечание 2)
                 var playing = await EnsurePlayingAsync(label + " проход " + n.ToString(inv) + ": возвращение в идущее состояние");
                 if (!playing)
@@ -105,7 +119,7 @@ namespace DanceLab.Player
                 {
                     failed = true;
                     checks.Assert(false, "смена не прошла",
-                        "проход " + n.ToString(inv) + " из 10: ракурс=" + (window.viewsFeature.CurrentCamera ?? "null")
+                        "проход " + n.ToString(inv) + passSuffix + ": ракурс=" + (window.viewsFeature.CurrentCamera ?? "null")
                         + ", ждали=" + camA + ", было=" + cam);
                 }
                 else if (switches == 2)
@@ -148,7 +162,7 @@ namespace DanceLab.Player
                 }
 
                 checks.Assert(ok, checkName,
-                    "проход " + n.ToString(inv) + " из 10: до=" + posBefore.ToString("0.000", inv)
+                    "проход " + n.ToString(inv) + passSuffix + ": до=" + posBefore.ToString("0.000", inv)
                     + "s, после-смен=" + posCalls.ToString("0.000", inv)
                     + "s, после=" + posAfter.ToString("0.000", inv)
                     + "s, прирост=" + (posAfter - posBefore).ToString("0.000", inv)
@@ -160,7 +174,8 @@ namespace DanceLab.Player
                 }
             }
 
-            checks.Say("сегмент " + segmentName + ": повторов 10, отказавших повторов " + failedRepeats.ToString(inv));
+            checks.Say("сегмент " + segmentName + ": повторов " + repeats.ToString(inv)
+                + ", отказавших повторов " + failedRepeats.ToString(inv));
         }
     }
 }

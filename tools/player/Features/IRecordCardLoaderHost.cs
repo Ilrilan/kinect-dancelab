@@ -1,6 +1,7 @@
 // IRecordCardLoaderHost.cs — поверхность окна для ветки мост-загрузчик (T112a4-b,
-// specs/player/arch-critic-t109-change.md, К6): 26 линз RecordCardHostBridge после снятия
-// состояния попытки (T112a4-a) плюс RepoRoot и LoadCamRoot; установщик у линзы только там,
+// specs/player/arch-critic-t109-change.md, К6): 28 линз RecordCardHostBridge после снятия
+// состояния попытки (T112a4-a) и слота с намерением (T112y-b2-b) плюс RepoRoot и
+// LoadCamRoot, всего 30 членов; установщик у линзы только там,
 // где RecordCardLoader пишет через неё (записи сверены по коду RecordCardLoader.cs).
 
 using System;

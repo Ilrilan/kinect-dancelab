@@ -1,6 +1,7 @@
 // Regression/UiOpenRaceAngleRegression.cs — сегмент Р1 «две быстрые смены ракурса» прогона
 // stress (T112y-a, specs/player/arch-critic-t109-change.md; правки T112y-b1 и T112y-b1-b,
-// решение ведущего по T112y-b, пункт 1): посадка на полосу seek без паузы, затем факт
+// решение ведущего по T112y-b, пункт 1; тот же код одним повтором — разовый проход набора
+// ui, T112y-c): посадка на полосу seek без паузы, затем факт
 // открытого носителя (mediaOk истина и первый рост позиции, MediaPositionWait.Until
 // FirstGrowth, предел 5 с, по образцу UiGameScreensRegression.cs:224); позиция до первой
 // смены (posBefore) читается после факта. Два вызова window.SwitchAngle подряд в одной
@@ -31,7 +32,8 @@ using System.Threading.Tasks;
 namespace DanceLab.Player
 {
     /// <summary>Сегмент Р1 «две быстрые смены ракурса» прогона stress (T112y-a, T112y-b1,
-    /// T112y-b1-b): цикл 10 повторов, каждый повтор — посадка на полосу, затем факт
+    /// T112y-b1-b; один повтор — разовый проход набора ui, T112y-c): цикл повторов (десять
+    /// в наборе stress, один в проходе ui), каждый повтор — посадка на полосу, затем факт
     /// открытого носителя, две смены ракурса подряд, факт первого роста и проверка отката
     /// позиции после него, факт роста 0,5 с от позиции до первой смены за окно контроля
     /// 1,5 с и MediaOk.</summary>
@@ -59,24 +61,37 @@ namespace DanceLab.Player
             window.restartState.DiagLines.Clear();
         }
 
-        public async Task Run(Func<string, Task<bool>> EnsurePlayingAsync, Func<string, double, Task<bool>> StopPoseRunwayAsync)
+        public Task Run(Func<string, Task<bool>> EnsurePlayingAsync, Func<string, double, Task<bool>> StopPoseRunwayAsync)
         {
-            const string checkName = "две быстрые смены ракурса: носитель продолжает с позиции до первой смены";
+            // набор stress: десять повторов со своим именем проверки (T112y-a)
+            return Run(10, "две быстрые смены ракурса: носитель продолжает с позиции до первой смены",
+                EnsurePlayingAsync, StopPoseRunwayAsync);
+        }
+
+        // цикл повторов: десять в наборе stress, один в разовом проходе набора ui (T112y-c);
+        // имя проверки — параметр: у прохода ui своё («две быстрые смены ракурса не откатывают
+        // позицию»); итог печатается всегда, зависать сегмент не должен (все ожидания с пределами)
+        public async Task Run(int repeats, string checkName, Func<string, Task<bool>> EnsurePlayingAsync,
+            Func<string, double, Task<bool>> StopPoseRunwayAsync)
+        {
             var failedRepeats = 0;
-            for (var n = 1; n <= 10; n++)
+            for (var n = 1; n <= repeats; n++)
             {
-                if (await RepeatAsync(n, checkName, EnsurePlayingAsync, StopPoseRunwayAsync))
+                var passSuffix = " из " + repeats.ToString(inv); // «проход N из 10» у stress, «из 1» у прохода ui
+                if (await RepeatAsync(n, passSuffix, checkName, EnsurePlayingAsync, StopPoseRunwayAsync))
                 {
                     failedRepeats++; // повтор отказал, если отказала хотя бы одна его проверка (ревью T112y-a-b, замечание 2)
                 }
             }
 
-            checks.Say("сегмент две быстрые смены ракурса: повторов 10, отказавших повторов " + failedRepeats.ToString(inv));
+            checks.Say("сегмент две быстрые смены ракурса: повторов " + repeats.ToString(inv)
+                + ", отказавших повторов " + failedRepeats.ToString(inv));
         }
 
         // один повтор Р1, возвращает признак отказавшего повтора (ревью T112y-a-b, замечание 2);
-        // тело вынесено из Run по пределу 80 строк кода на метод (T112y-b1-b)
-        private async Task<bool> RepeatAsync(int n, string checkName, Func<string, Task<bool>> EnsurePlayingAsync,
+        // тело вынесено из Run по пределу 80 строк кода на метод (T112y-b1-b); номер прохода и
+        // суффикс «из N» приходят параметрами: у разового прохода ui он «из 1» (T112y-c)
+        private async Task<bool> RepeatAsync(int n, string passSuffix, string checkName, Func<string, Task<bool>> EnsurePlayingAsync,
             Func<string, double, Task<bool>> StopPoseRunwayAsync)
         {
             var failed = false;
@@ -98,9 +113,8 @@ namespace DanceLab.Player
             var carrierOpen = opened.Achieved && window.carrierState.MediaOk;
             if (!carrierOpen)
             {
-                failed = true;
                 checks.Assert(false, "носитель не открыт",
-                    "проход " + n.ToString(inv) + " из 10: mediaOk=" + window.carrierState.MediaOk
+                    "проход " + n.ToString(inv) + passSuffix + ": mediaOk=" + window.carrierState.MediaOk
                     + ", pos=" + window.media.Position.TotalSeconds.ToString("0.000", inv)
                     + "s, ожидание=" + opened.Elapsed.TotalSeconds.ToString("0.00", inv) + "s");
                 FlushDiagLines();
@@ -121,7 +135,7 @@ namespace DanceLab.Player
                 // повтор не считается PASS (ревью T112y-a, заметка 5)
                 failed = true;
                 checks.Assert(false, "смена ракурса недоступна",
-                    "проход " + n.ToString(inv) + " из 10: ракурс=" + (window.viewsFeature.CurrentCamera ?? "null")
+                    "проход " + n.ToString(inv) + passSuffix + ": ракурс=" + (window.viewsFeature.CurrentCamera ?? "null")
                     + ", ждали=" + camA + ", было=" + cam);
             }
 
@@ -131,7 +145,7 @@ namespace DanceLab.Player
             // (ViewsFeature.cs:241), и от содержимого слота не зависит (ревью T112y-b1, блокирует 1)
             var posCalls = window.media.Position.TotalSeconds;
             // факт первого роста: до открытия носителя позиция расти не может (ревью
-            // T112y-b1, блокирует 1; форма Р4, UiOpenRaceOpeningRegression.cs:127-128), предел 5 с
+            // T112y-b1, блокирует 1; форма Р4, UiOpenRaceOpeningRegression.cs:123-124), предел 5 с
             var grew = await MediaPositionWait.Until(window, MediaPositionFactKind.FirstGrowth, 0.0, TimeSpan.FromSeconds(5));
             var posGrew = window.media.Position.TotalSeconds; // позиция после факта роста, её судит откат
             // позиция после восстановления не меньше posBefore минус 0,3 с (T112y-b1-b, форма Р4);
@@ -144,10 +158,10 @@ namespace DanceLab.Player
             }
 
             checks.Assert(noRollback, "откат позиции", grew.Achieved
-                ? "проход " + n.ToString(inv) + " из 10: до=" + posBefore.ToString("0.000", inv)
+                ? "проход " + n.ToString(inv) + passSuffix + ": до=" + posBefore.ToString("0.000", inv)
                     + "s, после=" + posGrew.ToString("0.000", inv)
                     + "s, сразу-после-смен=" + posCalls.ToString("0.000", inv) + "s"
-                : "проход " + n.ToString(inv) + " из 10: первый рост не достигнут за 5 с"
+                : "проход " + n.ToString(inv) + passSuffix + ": первый рост не достигнут за 5 с"
                     + ": pos=" + window.media.Position.TotalSeconds.ToString("0.000", inv)
                     + "s, ожидание=" + grew.Elapsed.TotalSeconds.ToString("0.00", inv) + "s");
             // факт роста 0,5 с от posBefore с допуском назад 0,3 с: порог posBefore + 0,2;
@@ -167,7 +181,7 @@ namespace DanceLab.Player
                     : (fact.PausedAgain ? ", повторная пауза" : ", порог не достигнут")
                         + ": макс=" + fact.PrevPosition.ToString("0.000", inv) + "s, pos=" + fact.Position.ToString("0.000", inv) + "s";
             checks.Assert(ok, checkName,
-                "проход " + n.ToString(inv) + " из 10: до=" + posBefore.ToString("0.000", inv)
+                "проход " + n.ToString(inv) + passSuffix + ": до=" + posBefore.ToString("0.000", inv)
                 + "s, после=" + posAfter.ToString("0.000", inv)
                 + "s, прирост=" + (posAfter - posBefore).ToString("0.000", inv)
                 + "s, mediaOk=" + window.carrierState.MediaOk + ", paused=" + window.paused + reason);

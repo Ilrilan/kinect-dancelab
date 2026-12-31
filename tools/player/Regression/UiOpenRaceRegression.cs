@@ -2,8 +2,8 @@
 // specs/player/arch-critic-t109-change.md, решение ведущего 1): воспроизведение гонок
 // открытий носителя циклами повторов в одном запуске. Два сегмента в этом файле: корень
 // прогона RunStressRegression и Р2 «отмотка на ноль»; Р1 и Р3 — в соседних файлах
-// UiOpenRaceAngleRegression.cs и UiOpenRaceViewsRegression.cs; «одна смена во время
-// незавершённого открытия» и Р4 «две смены во время незавершённого открытия» — в
+// UiOpenRaceAngleRegression.cs и UiOpenRaceViewsRegression.cs; «одна смена на открытом
+// носителе (контроль)» и Р4 «две смены во время незавершённого открытия» — в
 // UiOpenRaceOpeningRegression.cs (T112y-b1). Ожидания только факты
 // (MediaPositionWait.Until, PollWait для посадки по образцу StopPoseRunwayAsync),
 // без фиксированных пауз; диагностика продукта («музыка-открыта», «второй-вид-открыт»)
@@ -15,7 +15,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Input;
 using DanceLab.Core.Settings;
 
 namespace DanceLab.Player
@@ -45,18 +44,10 @@ namespace DanceLab.Player
             // возвращение носителя в идущее состояние ожиданием факта (T112y-a): пауза —
             // продолжение клавишей, затем факт первого роста позиции носителя; итог ждёт
             // сегмент: отказ считается отказом повтора (ревью T112y-a, заметка 4), строка
-            // через общий журнал проверок, чтобы попасть в RESULT (ревью T112y-a-b, замечание 3)
-            async Task<bool> EnsurePlayingAsync(string label)
-            {
-                if (paused)
-                {
-                    SendKey(Key.Space); // тот же путь продолжения, что в сегментах ui (S102)
-                }
-
-                var grew = await MediaPositionWait.Until(this, MediaPositionFactKind.FirstGrowth, 0.0, TimeSpan.FromSeconds(8));
-                checks.Assert(grew.Achieved, label, "pos=" + Pos() + "s paused=" + paused);
-                return grew.Achieved;
-            }
+            // через общий журнал проверок, чтобы попасть в RESULT (ревью T112y-a-b, замечание 3).
+            // Тело — общий помощник UiOpenRaceSupport.EnsurePlayingAsync (T112y-c): его же
+            // зовут разовые проходы Р1 и Р4 набора ui
+            Task<bool> EnsurePlayingAsync(string label) => UiOpenRaceSupport.EnsurePlayingAsync(this, checks, label);
 
             // посадка носителя перед повтором — слово в слово по образцу StopPoseRunwayAsync
             // (UiRegression.cs:98-105): ступень 1.0 и seek без паузы, факт посадки по часам;
