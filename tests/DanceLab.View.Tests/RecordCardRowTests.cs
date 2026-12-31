@@ -71,8 +71,8 @@ namespace DanceLab.View.Tests
 
                 Assert.Equal(4, items.Count);
                 Assert.Equal(string.Empty, items[0].Text); // слот 1 пуст: «‹» стоит в слоте 2
-                Assert.Equal("‹", items[1].Text);
-                Assert.Equal("›", items[3].Text);
+                Assert.Equal("‹ Предыдущее", items[1].Text);
+                Assert.Equal("Следующее ›", items[3].Text);
                 Assert.Equal(1, prev);
                 Assert.Equal(3, next);
                 var label = Assert.IsType<TextBlock>(items[2].View);

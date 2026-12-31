@@ -15,14 +15,16 @@ namespace DanceLab.Player
     {
         /// <summary>Известная сцена для снимка «Параметров сцены» (scene S119, T109t1):
         /// демо-экран 65 дюймов из GestureDemo.Scene, пол 1,2 метра, ритуал дал направление 0 и
-        /// точку (0; 0,95; 0), проверка 0,05 метра.</summary>
+        /// точку (0; 0,95; −1,25), проверка 0,05 метра. Точка игрока между сенсором (0,0,0)
+        /// и экраном (0; 1,2; −2,5), а не в вершине сенсора (ux-scene, замечание 6, T112z-e3-b:
+        /// маркер и подпись «Сенсор» читаются у своего маркера, не в ногах фигуры).</summary>
         internal static SceneSettings Demo()
         {
             var utc = DateTime.UtcNow;
             return SceneSettings.Empty
                 .WithScreen(GestureDemo.Scene, utc)
                 .WithFloor(new FloorInfo(1.2, 0.0, 0.0))
-                .WithFacing(0.0, new DanceLab.Core.Scene.Vec3(0.0, 0.95, 0.0))
+                .WithFacing(0.0, new DanceLab.Core.Scene.Vec3(0.0, 0.95, -1.25))
                 .WithCheck(0.05, utc);
         }
 

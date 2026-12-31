@@ -39,6 +39,7 @@ namespace DanceLab.Player
             {
                 BuildCameraPositionRows();
                 UpdateRecordStatusLine();
+                SetBreadcrumbs(); // ряд второго ракурса подписан в титуле (ux-scene, замечание 9, T112z-e3-b)
             }
         }
         /// <summary>Признак открытого ряда второго ракурса (T111f4c): открытая поверхность
@@ -53,6 +54,7 @@ namespace DanceLab.Player
                 secondRowOpen = false; // возврат в основной ряд, число ракурсов не меняется
                 BuildCameraPositionRows();
                 UpdateRecordStatusLine();
+                SetBreadcrumbs(); // титул «Ракурс» возвращается (ux-scene, замечание 9, T112z-e3-b)
                 return;
             }
 
@@ -71,6 +73,16 @@ namespace DanceLab.Player
         private int CountCameraPages()
         {
             return (cameraPositions.Count + 1 + CameraRowsBuilder.PerPage - 1) / CameraRowsBuilder.PerPage;
+        }
+        /// <summary>Индикатор страницы «Ракурса» «1 из 2» (ux-scene, замечание 8, T112z-e3-b):
+        /// в строке подсказки; одна страница — пусто.</summary>
+        private string CameraPageLabel()
+        {
+            var pages = CountCameraPages();
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            return pages > 1
+                ? (cameraPage + 1).ToString(inv) + " из " + pages.ToString(inv)
+                : string.Empty;
         }
         /// <summary>Листание «Ракурса» (S146, T110y2): шаг −1 или +1, за границей — ничего.</summary>
         public void TurnCameraPage(int step)
@@ -131,7 +143,7 @@ namespace DanceLab.Player
                 (position, selected) => new BandItem(
                     CameraRowsBuilder.PositionLabel(position), CommandKind.Press,
                     secondRow ? Targets.CameraSecond(position) : Targets.CameraPick(position),
-                    position <= 8 ? CameraRowsBuilder.MakePositionContent(position) : null,
+                    position <= 9 ? CameraRowsBuilder.MakePositionContent(position) : null,
                     selected),
                 () => new BandItem("Ракурсы ›", CommandKind.Press, Targets.CameraViews),
                 () => new BandItem("Основной ›", CommandKind.Press, Targets.CameraMain));
@@ -177,6 +189,7 @@ namespace DanceLab.Player
             secondRowOpen = false;
             BuildCameraPositionRows();
             UpdateRecordStatusLine();
+            SetBreadcrumbs(); // титул «Ракурс» возвращается (ux-scene, замечание 9, T112z-e3-b)
         }
         /// <summary>Выбор положения основного ряда и закрытие экрана на карточку записи (S146,
         /// T111f5d2d): прежнее тело кнопки, порядок прежний. Зовёт действие регистрации

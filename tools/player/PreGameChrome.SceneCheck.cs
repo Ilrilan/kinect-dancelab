@@ -175,6 +175,12 @@ namespace DanceLab.Player
 
             sceneCheckSetupButton = null;
             sceneCheckLaterButton = null;
+            // подсвеченная точка показа на вопросе без сцены не рисуется (ux-scene,
+            // замечание 4, T112z-e3-b): шаг NoScreen показ не принимает, клетки
+            // SceneCheckPoint в строке шага нет (specs/player/scene.md, S114)
+            var showPoint = !sceneCheckNoScreen;
+            sceneCheckMockView.Point.Visibility = showPoint ? Visibility.Visible : Visibility.Hidden;
+            sceneCheckMockView.RingTrack.Visibility = showPoint ? Visibility.Visible : Visibility.Hidden;
             if (sceneCheckNoScreen || sceneCheckOverTolerance)
             {
                 band.SetBand(false,

@@ -81,12 +81,13 @@ namespace DanceLab.Player
         /// <summary>Вписывание рисунка сцены в холст (T109t4): масштаб считается по габаритам
         /// фигур сцены (телевизор, сенсоры, игрок, скелеты; сетка пола — фон) — рисунок
         /// занимает не меньше 0,7 меньшей стороны холста по наибольшему измерению; при
-        /// нехватке фигур масштаб считается от диагонали 8,5 м комнаты.</summary>
+        /// нехватке фигур масштаб считается от диагонали 8,5 м комнаты. Доля 0,9 (ux-scene,
+        /// замечание 6, T112z-e3-b): вид крупнее, спека задаёт 0,7 как минимум.</summary>
         internal static void FitToCanvas(List<AxonShape> shapes, double w, double h, Pen? gridPen)
         {
             var bounds = FigureBounds(shapes, gridPen);
             var extent = bounds.IsEmpty ? 0.0 : Math.Max(bounds.Width, bounds.Height);
-            var scale = extent > 1e-9 ? 0.7 * Math.Min(w, h) / extent : Math.Min(w, h) / 8.5;
+            var scale = extent > 1e-9 ? 0.9 * Math.Min(w, h) / extent : Math.Min(w, h) / 8.5;
             if (Math.Abs(scale - 1.0) > 1e-9)
             {
                 Rescale(shapes, scale, w / 2, h / 2);

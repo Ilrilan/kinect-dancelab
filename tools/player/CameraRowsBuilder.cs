@@ -39,7 +39,7 @@ namespace DanceLab.Player
                         ? Targets.PauseSecond(position) // второй ракурс, экран остаётся открытым (S146)
                         : Targets.PauseCamera("c" + position.ToString("00",
                             System.Globalization.CultureInfo.InvariantCulture)), // NN по "00", как в подписке окна
-                    position <= 8 ? MakePositionContent(position) : null,
+                    position <= 9 ? MakePositionContent(position) : null,
                     selected),
                 () => new BandItem("Ракурсы ›", CommandKind.Press, Targets.PauseViewsScreen),
                 () => new BandItem("Основной ›", CommandKind.Press, Targets.PauseMainRow));
@@ -127,7 +127,9 @@ namespace DanceLab.Player
         }
 
         /// <summary>Направление положения (S146, редакция 19.12.2026): «Спереди», «Спереди справа»,
-        /// «Справа», «Сзади справа», «Сзади», «Сзади слева», «Слева», «Спереди слева»; у 9 направления нет.</summary>
+        /// «Справа», «Сзади справа», «Сзади», «Сзади слева», «Слева», «Спереди слева»;
+        /// у 9 направления нет, подпись «Ракурс 9» вместо пустого места (ux-scene,
+        /// замечание 7, T112z-e3-b).</summary>
         internal static string PositionDirection(int position)
         {
             switch (position)
@@ -140,6 +142,7 @@ namespace DanceLab.Player
                 case 6: return "Сзади слева";
                 case 7: return "Слева";
                 case 8: return "Спереди слева";
+                case 9: return "Ракурс 9";
                 default: return string.Empty;
             }
         }
@@ -165,7 +168,7 @@ namespace DanceLab.Player
         private static void ApplyDirectionFonts(Grid row, double fontSize)
         {
             var directions = new HashSet<string>();
-            for (var position = 1; position <= 8; position++)
+            for (var position = 1; position <= 9; position++)
             {
                 directions.Add(PositionDirection(position));
             }
@@ -187,7 +190,7 @@ namespace DanceLab.Player
 
         /// <summary>Содержимое кнопки положения двумя строками (S146, T109lm): номер крупно
         /// (26, как заголовок шапки; «Считалка» размер не задаёт) и направление строкой ниже
-        /// (14); положение 9 остаётся номером и приходит обычным makeButton.</summary>
+        /// (14); у положения 9 вторая строка «Ракурс 9» (ux-scene, замечание 7, T112z-e3-b).</summary>
         internal static FrameworkElement MakePositionContent(int position)
         {
             var column = new StackPanel

@@ -148,10 +148,14 @@ namespace DanceLab.Player
             else if (!ProfilesLibrary.IsProfileScreen(screen))
             {
                 // профильные экраны ведут строку состояния сами (S147), прочим она пуста;
-                // «Параметры сцены» без сцены зовут ответить кивком (S121, T110b)
+                // «Параметры сцены» без сцены зовут ответить кивком (S121, T110b);
+                // «Записи»: индикатор страницы у ряда (ux-menu, замечание 2, T112z-e3-b);
+                // «Ракурсы эталона»: подсказка голоса (ux-scene, замечание 10, T112z-e3-b)
                 recordStatusText = string.Empty;
                 SetStatusLine(screen == PreGameScreen.SceneParams && !SceneKnown
                     ? SceneParamsEmptyHint
+                    : screen == PreGameScreen.Records ? RecordsPageHint()
+                    : screen == PreGameScreen.Views ? ViewsVoiceHint()
                     : string.Empty); // пустая строка на экране рамки — подсказка жестов (T110y1b)
             }
 
@@ -246,6 +250,11 @@ namespace DanceLab.Player
             // карточки даёт RecordTitle (S145, уточнение 18.12.2026; T109lm)
             headerView.Breadcrumbs.Text = ScreenTitles.For(CurrentScreen, stubTitle, genreCode,
                 currentRecord == null ? null : RecordTitle(currentRecord));
+            if (CurrentScreen == PreGameScreen.Camera && secondRowOpen)
+            {
+                // ряд второго ракурса подписан в титуле (ux-scene, замечание 9, T112z-e3-b)
+                headerView.Breadcrumbs.Text = "Второй ракурс";
+            }
         }
 
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---

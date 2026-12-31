@@ -50,8 +50,8 @@ namespace DanceLab.Player
             // шрифты текстов, подсказка вращения 3D сцены и размеры полной настройки
             chrome.sceneCheckHintPx = 0.03 * height;
             chrome.sceneCheckInfoPx = 0.023 * height;
-            chrome.sceneParamsFontPx = 0.023 * height;
-            chrome.sceneParamsEmptyPx = 0.028 * height;
+            chrome.sceneParamsFontPx = 0.028 * height; // таблица крупнее (ux-scene, замечание 2, T112z-e3-b); минимум подбора прежний, 0.02 H
+            chrome.sceneParamsEmptyPx = 0.032 * height; // «Сцена не настроена» заголовком (ux-scene, замечание 3, T112z-e3-b)
             chrome.UpdateSceneCheckMockSize();
             chrome.scene3dCanvas.HintFontSize = 0.02 * height;
             // подписи рисунка 3D сцены («Телевизор N″», «Сенсор») — 0,02 высоты площади

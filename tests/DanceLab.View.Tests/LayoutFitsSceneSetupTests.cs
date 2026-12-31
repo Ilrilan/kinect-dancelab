@@ -86,7 +86,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Полная настройка от игровой площади (S112, T109t4): макет высотой 0,20 H
-        /// (16:9), подсказка 0,03 H полужирным, счётчик 0,023 H, результат 0,026 H, колонка
+        /// (16:9), подсказка 0,03 H полужирным, счётчик 0,023 H, результат 0,03 H, колонка
         /// текста не меньше 0,34 ширины, зазор не меньше 0,02 ширины; пара «макет + колонка»
         /// по центру площади.</summary>
         [Fact]
@@ -140,8 +140,8 @@ namespace DanceLab.View.Tests
                 "подсказка полной настройки не 0,03 H: " + layout.SceneSetupHintFontSize.ToString(CultureInfo.InvariantCulture));
             Assert.True(Math.Abs(layout.SceneSetupCounterFontSize - (0.023 * height)) < 0.1,
                 "счётчик полной настройки не 0,023 H: " + layout.SceneSetupCounterFontSize.ToString(CultureInfo.InvariantCulture));
-            Assert.True(Math.Abs(layout.SceneSetupResultFontSize - (0.026 * height)) < 0.1,
-                "результат полной настройки не 0,026 H: " + layout.SceneSetupResultFontSize.ToString(CultureInfo.InvariantCulture));
+            Assert.True(Math.Abs(layout.SceneSetupResultFontSize - (0.03 * height)) < 0.1,
+                "результат полной настройки не 0,03 H: " + layout.SceneSetupResultFontSize.ToString(CultureInfo.InvariantCulture));
         }
     }
 }

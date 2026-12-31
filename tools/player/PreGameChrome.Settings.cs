@@ -203,6 +203,9 @@ namespace DanceLab.Player
                 button.Height = 40;
                 button.Margin = new Thickness(18, 10, 0, 0); // прежний зазор 18 до подписи, строка 10 сверху
                 button.Content = GameStyle.MakeText(MethodOn(method) ? "вкл" : "выкл", 18, GameStyle.Solid(GameStyle.TextColor));
+                // состояние видно с расстояния (ux-settings, замечание 1, T112z-e3-b):
+                // вкл — залита акцентом, выкл — контур; текст «вкл»/«выкл» остаётся
+                TargetButtons.MarkTargetSelected(button, MethodOn(method));
                 FlowDecl.SetKind(button, CommandKind.Press); // команда вместо события: мышь и жест ведёт таблица (T111f5d2h)
                 FlowDecl.SetTarget(button, Targets.SettingsMethodToggle(method + (MethodOn(method) ? "Off" : "On"))); // новое значение (S156, T156)
                 Grid.SetRow(button, row);

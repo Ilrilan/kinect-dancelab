@@ -24,6 +24,8 @@ namespace DanceLab.View.Tests
             public Dictionary<int, Button> CameraButtons { get; } = new Dictionary<int, Button>();
             public List<(Button Button, double Step)> RecordSpeedButtons { get; } = new List<(Button, double)>();
             public TextBlock StatusHint { get; } = new TextBlock();
+            public string CameraPageText { get; set; } = "1 из 2";
+            public string CameraHintText { get; set; } = "Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад";
             public PreGameScreen CurrentScreen => Screen;
             public void RebuildRecord() => Calls.Add("RebuildRecord");
             public void RebuildCamera() => Calls.Add("RebuildCamera");
@@ -121,7 +123,8 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(6) SetViewsState сжимает число ракурсов к 1-2, один закрывает ряд второго вида,
-        /// на «Ракурсе» строка состояния складывается из числа положений, основного и второго ракурса.</summary>
+        /// на «Ракурсе» строка подсказки складывается из индикатора страницы и подсказки жестов
+        /// (ux-scene, замечание 8, T112z-e3-b).</summary>
         [Fact]
         public void SetViewsState_NormalizesCount_BuildsCameraStatusLine()
         {
@@ -132,13 +135,29 @@ namespace DanceLab.View.Tests
                 state.SetViewsState(2, "c07");
                 Assert.Equal(2, host.ShownViewCount);
                 Assert.True(host.SecondRowOpen);
-                Assert.Equal("Положений: 9 · основной: Ракурс c01 · второй: Ракурс c07", state.RecordStatusText);
-                Assert.Equal("Положений: 9 · основной: Ракурс c01 · второй: Ракурс c07", host.StatusHint.Text);
+                Assert.Equal("1 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад", state.RecordStatusText);
+                Assert.Equal("1 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад", host.StatusHint.Text);
                 state.SetViewsState(3, "c09"); // чужое число сжимается к одному
                 Assert.Equal(1, host.ShownViewCount);
                 Assert.False(host.SecondRowOpen);
-                Assert.Equal("Положений: 9 · основной: Ракурс c01", state.RecordStatusText);
                 Assert.Equal(new[] { "BuildCameraPositionRows", "BuildCameraPositionRows" }, host.Calls);
+            });
+        }
+
+        /// <summary>(6b) Индикатор страницы в строке «Ракурса» (ux-scene, замечание 8,
+        /// T112z-e3-b): пустой текст страницы — строка без префикса «N из M».</summary>
+        [Fact]
+        public void CameraStatusLine_PageIndicatorPrefixFollowsHost()
+        {
+            StaRunner.Run(() =>
+            {
+                var host = new StubHost { Screen = PreGameScreen.Camera, CameraPageText = string.Empty };
+                var state = new RecordCardState(host);
+                state.SetViewCamera("c03", 9, gameForm: true);
+                Assert.Equal("Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад", state.RecordStatusText);
+                host.CameraPageText = "2 из 2";
+                state.SetViewCamera("c03", 9, gameForm: true);
+                Assert.Equal("2 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад", state.RecordStatusText);
             });
         }
 

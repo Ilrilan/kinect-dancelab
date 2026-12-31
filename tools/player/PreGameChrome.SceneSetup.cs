@@ -86,6 +86,10 @@ namespace DanceLab.Player
                 MoveTo(sceneSetupHint, sceneSetupScreenView.Texts); // прежний порядок: подсказка, счётчик, результат
                 MoveTo(sceneSetupCounter, sceneSetupScreenView.Texts);
                 MoveTo(sceneSetupResult, sceneSetupScreenView.Texts);
+                // инструкция «Точность низка» переставляется в конец колонки (ux-scene,
+                // замечание 1, T112z-e3-b): после возврата из шага показов MoveTo добавлял
+                // тексты после неё, и результат оказывался ниже трёх строк инструкции
+                MoveTo(sceneSetupScreenView.LowInstructions, sceneSetupScreenView.Texts);
                 sceneSetupPassLine.Visibility = Visibility.Collapsed;
                 sceneSetupPointLine.Visibility = Visibility.Collapsed;
                 // шаг «Точность низка» (S130, T110af3c, снимок): следов шага показов нет —

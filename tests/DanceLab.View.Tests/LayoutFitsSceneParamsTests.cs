@@ -28,7 +28,7 @@ namespace DanceLab.View.Tests
     {
         /// <summary>Параметры сцены со сценой (S117, T109t4; рамка T110y3b): таблица в поле
         /// содержания двумя блоками по семь строк — левый от левого края первого слота, правый
-        /// от левого края четвёртого, ширина каждого два слота и зазор; шрифт 0,023 H, значение
+        /// от левого края четвёртого, ширина каждого два слота и зазор; шрифт 0,028 H, значение
         /// по правому краю колонки значений, пометка правее значения; полоса из шести.</summary>
         [Fact]
         public void SceneParamsScreen_TwoBlocks_Fits()
@@ -67,10 +67,13 @@ namespace DanceLab.View.Tests
             Assert.True(rightFirstName.Bottom <= fieldBottom + 2.0,
                 "правый блок выходит из поля содержания: " + rightFirstName.ToString());
 
-            // шрифт 0,023 H; значение по правому краю колонки значений, пометка правее значения
-            Assert.True(Math.Abs(layout.SceneParamsValueFontSize - (0.023 * height)) < 0.1,
-                "таблица не шрифтом 0,023 H: " + layout.SceneParamsValueFontSize.ToString(CultureInfo.InvariantCulture)
-                + ", ожидалось " + (0.023 * height).ToString("0.0", CultureInfo.InvariantCulture));
+            // базовый шрифт 0,028 H; подбор по ширине блока может уменьшить, но не ниже 0,02 H
+            // (S140, T109t5b; ux-scene 2, T112z-e3-b); значение по правому краю колонки значений,
+            // пометка правее значения
+            Assert.True(layout.SceneParamsValueFontSize >= (0.02 * height) - 0.1
+                && layout.SceneParamsValueFontSize <= (0.028 * height) + 0.1,
+                "шрифт таблицы вне полосы 0,02-0,028 высоты площади: "
+                + layout.SceneParamsValueFontSize.ToString(CultureInfo.InvariantCulture));
             var value = layout.SceneParamsValueSample;
             var mark = layout.SceneParamsMarkSample;
             Assert.True(!value.IsEmpty && !mark.IsEmpty
@@ -119,8 +122,8 @@ namespace DanceLab.View.Tests
                         + text.DesiredWidth.ToString("0.0", CultureInfo.InvariantCulture)
                         + ", фактическая " + text.ActualWidth.ToString("0.0", CultureInfo.InvariantCulture));
                     Assert.True(text.FontSize >= (0.02 * layout.Height) - 0.1
-                        && text.FontSize <= (0.023 * layout.Height) + 0.1,
-                        "шрифт текста «" + text.Text + "» вне полосы 0,02-0,023 высоты площади: "
+                        && text.FontSize <= (0.028 * layout.Height) + 0.1,
+                        "шрифт текста «" + text.Text + "» вне полосы 0,02-0,028 высоты площади: "
                         + text.FontSize.ToString("0.0", CultureInfo.InvariantCulture));
                 }
             }
@@ -146,7 +149,7 @@ namespace DanceLab.View.Tests
 
             var height = layout.Height;
             var width = layout.Width;
-            Assert.True(Math.Abs(layout.SceneParamsEmptyFontSize - (0.028 * height)) < 0.1,
+            Assert.True(Math.Abs(layout.SceneParamsEmptyFontSize - (0.032 * height)) < 0.1,
                 "«Сцена не настроена» не 0,028 H: " + layout.SceneParamsEmptyFontSize.ToString(CultureInfo.InvariantCulture));
             var empty = layout.SceneParamsEmptyRect;
             Assert.True(!empty.IsEmpty

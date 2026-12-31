@@ -28,16 +28,18 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(а) «‹ Назад» и хлебные крошки стоят в шапке в этом порядке (S142).</summary>
+        /// <summary>(а) «‹ Назад», хлебные крошки, правый ряд и крупная строка услышанной
+        /// фразы стоят в шапке в этом порядке (S142; ux-login 7, T112z-e3-b).</summary>
         [Fact]
         public void Build_PutsBackButtonAndBreadcrumbsIntoHeaderInOrder()
         {
             Run((view, root, header) =>
             {
-                Assert.Equal(3, header.Children.Count);
+                Assert.Equal(4, header.Children.Count);
                 Assert.Same(view.BackButton, header.Children[0]);
                 Assert.Same(view.Breadcrumbs, header.Children[1]);
                 Assert.Same(view.RightPanel, header.Children[2]);
+                Assert.Same(view.HeardPhrase, header.Children[3]);
             });
         }
 

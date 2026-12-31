@@ -143,7 +143,7 @@ namespace DanceLab.Player
 
         /// <summary>Известная сцена для снимка «Параметров сцены» (scene S119, T109t1):
         /// демо-экран 65 дюймов из GestureDemo.Scene, пол 1,2 метра, ритуал дал направление 0 и
-        /// точку (0; 0,95; 0), проверка 0,05 метра. Расчёт — SceneParamsCalc.Demo (T111f8sl20).</summary>
+        /// точку (0; 0,95; −1,25), проверка 0,05 метра. Расчёт — SceneParamsCalc.Demo (T111f8sl20).</summary>
         internal static SceneSettings DemoSceneParams() => SceneParamsCalc.Demo();
 
         /// <summary>Быстрая проверка открывается после входа (S114, T110d) — SceneCheckRunner

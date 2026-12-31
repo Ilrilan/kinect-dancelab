@@ -48,10 +48,12 @@ namespace DanceLab.Player
                 var prevSeq = index > 0 ? takes[index - 1].Seq : null;
                 var nextSeq = index >= 0 && index < takes.Count - 1 ? takes[index + 1].Seq : null;
                 prevItemIndex = rowItems.Count;
-                rowItems.Add(prevSeq != null ? new BandItem("‹", CommandKind.Press, Targets.RecordTake(prevSeq)) : new BandItem("‹"));
+                // текст вместо одного знака (ux-menu, замечание 3, T112z-e3-b): «‹» высотой
+                // около 7 px с двух-трёх метров не виден; слова читаются, команды прежние
+                rowItems.Add(prevSeq != null ? new BandItem("‹ Предыдущее", CommandKind.Press, Targets.RecordTake(prevSeq)) : new BandItem("‹ Предыдущее"));
                 rowItems.Add(new BandItem(string.Empty, TakeLabel(takes, current, layoutHeight))); // подпись «Исполнение N из M» — не цель
                 nextItemIndex = rowItems.Count;
-                rowItems.Add(nextSeq != null ? new BandItem("›", CommandKind.Press, Targets.RecordTake(nextSeq)) : new BandItem("›"));
+                rowItems.Add(nextSeq != null ? new BandItem("Следующее ›", CommandKind.Press, Targets.RecordTake(nextSeq)) : new BandItem("Следующее ›"));
             }
 
             return (rowItems, prevItemIndex, nextItemIndex);

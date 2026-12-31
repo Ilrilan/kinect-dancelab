@@ -55,7 +55,7 @@ namespace DanceLab.View.Tests
             var layout = BuildScreen(RootWidth, chrome => RecordCardInto(chrome, duo: true, multipleTakes: true));
 
             Assert.Equal(4, layout.RowBounds.Count); // «Один», «Вдвоём», «‹», «›»; подпись не цель
-            Assert.Equal(new[] { "Один", "Вдвоём", "‹", "›" }, layout.RowNames);
+            Assert.Equal(new[] { "Один", "Вдвоём", "‹ Предыдущее", "Следующее ›" }, layout.RowNames);
             var slots = StripMath.Row(5, layout.Width, layout.Height, false);
             // duo с несколькими исполнениями (S145, T110y2): «Один» и «Вдвоём» в слотах 1-2,
             // «‹» в слоте 3, подпись-не-цель в слоте 4, «›» в слоте 5

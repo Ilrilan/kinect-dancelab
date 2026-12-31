@@ -77,9 +77,9 @@ namespace DanceLab.View.Tests
             StaRunner.Run(() =>
             {
                 var shapes = new List<AxonShape> { Line(new Point(90, 90), new Point(110, 110), new Pen(Brushes.Black, 1)) };
-                AxonGeometry.FitToCanvas(shapes, 200, 200, null); // габарит 20: масштаб 0,7 * 200 / 20 = 7
-                Assert.Equal(new Point(30, 30), shapes[0].A);
-                Assert.Equal(new Point(170, 170), shapes[0].B);
+                AxonGeometry.FitToCanvas(shapes, 200, 200, null); // габарит 20: масштаб 0,9 * 200 / 20 = 9 (T112z-e3-b)
+                Assert.Equal(new Point(10, 10), shapes[0].A);
+                Assert.Equal(new Point(190, 190), shapes[0].B);
             });
         }
 

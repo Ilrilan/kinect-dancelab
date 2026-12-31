@@ -69,7 +69,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Шрифты: подсказка 0,03 H полужирным, счётчик и строки 0,023 H,
-        /// результат 0,026 H (S112, T109t4).</summary>
+        /// результат 0,03 H (S112, T109t4; ux-scene 1, T112z-e3-b).</summary>
         [Fact]
         public void Apply_SetsHintCounterAndResultFonts()
         {
@@ -82,7 +82,7 @@ namespace DanceLab.View.Tests
                 Assert.Equal(0.023 * 200, controls.counter.FontSize, 6);
                 Assert.Equal(0.023 * 200, controls.passLine.FontSize, 6);
                 Assert.Equal(0.023 * 200, controls.pointLine.FontSize, 6);
-                Assert.Equal(0.026 * 200, controls.result.FontSize, 6);
+                Assert.Equal(0.03 * 200, controls.result.FontSize, 6); // результат крупнее инструкции (ux-scene 1, T112z-e3-b)
             });
         }
 

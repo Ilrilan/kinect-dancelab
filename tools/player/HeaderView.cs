@@ -80,6 +80,21 @@ namespace DanceLab.Player
             Visibility = Visibility.Collapsed,
         };
 
+        /// <summary>Услышанная фраза крупно у верха по центру (ux-login, замечание 7,
+        /// T112z-e3-b): шрифт 30 полужирным, читается с двух-трёх метров; стоит в шапке
+        /// под плашками, фразу подаёт SetVoice, пустая строка — скрыта.</summary>
+        private readonly TextBlock _heardPhrase = new TextBlock
+        {
+            FontSize = 30,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = GameStyle.Solid(GameStyle.TextColor),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 0, 0, 2),
+            IsHitTestVisible = false,
+            Visibility = Visibility.Collapsed,
+        };
+
         /// <summary>Построение шапки: root — корневая сетка класса, header — сетка шапки из
         /// других частей класса; код перенесён слово в слово, порядок тот же; подписки на
         /// события элементов остаются в классе сразу после создания подвида.</summary>
@@ -130,6 +145,7 @@ namespace DanceLab.Player
             _gearButton.Margin = new Thickness(12, 0, 0, 0);
             right.Children.Add(_gearButton);
             header.Children.Add(right);
+            header.Children.Add(_heardPhrase); // услышанная фраза крупно у верха по центру (T112z-e3-b)
 
             Grid.SetRow(header, 0);
             root.Children.Add(header);
@@ -167,5 +183,8 @@ namespace DanceLab.Player
 
         /// <summary>Блок голоса: текст состояния и полоса уровня (S88).</summary>
         public StackPanel VoiceBox => _voiceBox;
+
+        /// <summary>Услышанная фраза крупно у верха по центру (ux-login, замечание 7, T112z-e3-b).</summary>
+        public TextBlock HeardPhrase => _heardPhrase;
     }
 }

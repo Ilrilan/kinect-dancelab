@@ -114,6 +114,11 @@ namespace DanceLab.Player
             headerView.VoiceText.Text = VoiceHeaderText.For(status, lastPhrase);
             headerView.VoiceButton.Opacity = status == VoiceStatus.Listening ? 1.0 : 0.5;
             headerView.VoiceLevelFill.Width = VoiceHeaderText.LevelWidth(level01);
+            // услышанная фраза крупно у верха по центру (ux-login, замечание 7, T112z-e3-b):
+            // в шапке остаётся прежний мелкий индикатор, фраза дублируется крупно
+            var heard = lastPhrase ?? string.Empty;
+            headerView.HeardPhrase.Text = heard;
+            headerView.HeardPhrase.Visibility = heard.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (!voiceAllowed)
             {
                 headerView.VoiceButton.Visibility = Visibility.Collapsed; // выключен в «Настройках»: кнопки микрофона в шапке нет (S156, T156)

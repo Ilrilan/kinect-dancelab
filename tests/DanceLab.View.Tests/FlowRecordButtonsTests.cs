@@ -184,8 +184,8 @@ namespace DanceLab.View.Tests
                 chrome.SetTakes(
                     new List<RecordEntry> { Entry("gLO_sBM_cAll_d14"), Entry("gLO_sBM_cAll_d15"), Entry("gLO_sBM_cAll_d16") },
                     Entry("gLO_sBM_cAll_d15"));
-                var prev = ButtonByText(chrome, "‹");
-                var next = ButtonByText(chrome, "›");
+                var prev = ButtonByText(chrome, "‹ Предыдущее");
+                var next = ButtonByText(chrome, "Следующее ›");
                 AssertCommand(prev, Targets.RecordTake("gLO_sBM_cAll_d14"));
                 AssertCommand(next, Targets.RecordTake("gLO_sBM_cAll_d16"));
                 Assert.True(prev.IsEnabled && next.IsEnabled, "кнопки с соседями включены");
@@ -205,11 +205,11 @@ namespace DanceLab.View.Tests
                 chrome.SetTakes(
                     new List<RecordEntry> { Entry("gLO_sBM_cAll_d14"), Entry("gLO_sBM_cAll_d15") },
                     Entry("gLO_sBM_cAll_d14"));
-                var prev = ButtonByText(chrome, "‹");
+                var prev = ButtonByText(chrome, "‹ Предыдущее");
                 Assert.Null(FlowDecl.GetKind(prev));
                 Assert.Null(FlowDecl.GetTarget(prev));
                 Assert.False(prev.IsEnabled, "«‹» без соседа выключена");
-                AssertCommand(ButtonByText(chrome, "›"), Targets.RecordTake("gLO_sBM_cAll_d15"));
+                AssertCommand(ButtonByText(chrome, "Следующее ›"), Targets.RecordTake("gLO_sBM_cAll_d15"));
             });
         }
     }

@@ -41,11 +41,11 @@ namespace DanceLab.View.Tests
                 && bounds.Right <= area.Right + 0.5 && bounds.Bottom <= area.Bottom + 0.5;
         }
 
-        /// <summary>«Это вы?» на низкой площади 1265 на 715 (T110g3, снимок t110z4-login-suggest):
-        /// ряд из трёх кнопок переносится — все три целиком внутри блока состояния, «Новый
-        /// профиль» на второй строке (её верх ниже низа «Это я»).</summary>
+        /// <summary>«Это вы?» на низкой площади 1265 на 715 (T110g3; ux-login, замечание 4,
+        /// T112z-e3-b): три кнопки в один ряд (верхние края равны с точностью 0,5 пикселя)
+        /// и целиком внутри блока состояния — ширины кнопок подобраны по тексту.</summary>
         [Fact]
-        public void SuggestLogin_LowArea_RowWrapsInsideStateBlock()
+        public void SuggestLogin_LowArea_SingleRowInsideStateBlock()
         {
             Rect state = Rect.Empty, itIsMe = Rect.Empty, pick = Rect.Empty, newProfile = Rect.Empty;
             LoginBuild.Build(1265.0, 715.0, FeedSuggest, (chrome, root) =>
@@ -61,13 +61,14 @@ namespace DanceLab.View.Tests
             Assert.False(itIsMe.IsEmpty || pick.IsEmpty || newProfile.IsEmpty,
                 "в «Это вы?» нет всех трёх кнопок ряда: «Это я» " + itIsMe.IsEmpty
                 + ", «Выбрать профиль» " + pick.IsEmpty + ", «Новый профиль» " + newProfile.IsEmpty);
+            Assert.True(Math.Abs(itIsMe.Top - pick.Top) < 0.5 && Math.Abs(itIsMe.Top - newProfile.Top) < 0.5,
+                "ряд не на одной строке: верх «Это я» " + itIsMe.Top.ToString("0.0")
+                + ", «Выбрать профиль» " + pick.Top.ToString("0.0")
+                + ", «Новый профиль» " + newProfile.Top.ToString("0.0"));
             Assert.True(Inside(itIsMe, state) && Inside(pick, state) && Inside(newProfile, state),
                 "кнопка ряда входа обрезана краем блока состояния: «Это я» " + itIsMe.ToString()
                 + ", «Выбрать профиль» " + pick.ToString() + ", «Новый профиль» " + newProfile.ToString()
                 + ", блок " + state.ToString());
-            Assert.True(newProfile.Top >= itIsMe.Bottom - 0.5,
-                "«Новый профиль» не на второй строке: её верх " + newProfile.Top.ToString("0.0")
-                + " против низа «Это я» " + itIsMe.Bottom.ToString("0.0"));
         }
 
         /// <summary>«Это вы?» на большом окне 1920 на 1080 (T110g3): вид прежний — три кнопки

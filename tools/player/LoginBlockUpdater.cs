@@ -201,9 +201,12 @@ namespace DanceLab.Player
                 }
                 else if (suggest)
                 {
-                    chrome.loginButtons.Children.Add(MakeCommandButton("Это я", 180, primary: true, Targets.LoginThisIsMe));
-                    AddCommandLoginButton(GameButtons.MakeSecondaryButton("Выбрать профиль", 200), Targets.LoginPickProfile);
-                    chrome.loginButtons.Children.Add(MakeCommandButton("Новый профиль", 200, primary: false, Targets.LoginNewProfile));
+                    // три кнопки в один ряд (ux-login, замечание 4, T112z-e3-b): ширины по
+                    // самому тексту, чтобы ряд из трёх кнопок с промежутками 12 входил в
+                    // колонку блока состояния (не уже 440 + поля, S122, T110g)
+                    chrome.loginButtons.Children.Add(MakeCommandButton("Это я", 95, primary: true, Targets.LoginThisIsMe));
+                    AddCommandLoginButton(GameButtons.MakeSecondaryButton("Выбрать профиль", 165), Targets.LoginPickProfile);
+                    chrome.loginButtons.Children.Add(MakeCommandButton("Новый профиль", 145, primary: false, Targets.LoginNewProfile));
                 }
                 else
                 {

@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using DanceLab.Core.Settings;
 using DanceLab.Core.Flow;
 using DanceLab.Player;
@@ -152,6 +153,31 @@ namespace DanceLab.View.Tests
                 Assert.Equal(
                     Targets.SettingsMethodToggle("VoiceOn"),
                     FlowDecl.GetTarget(chrome.SettingsMethodButton(SettingsMethod.Voice)!));
+            });
+        }
+
+        /// <summary>Состояние включателя видно заливкой (ux-settings, замечание 1, T112z-e3-b):
+        /// вкл — акцентная заливка и тёмный текст, выкл — контур (фон кнопки, рамка прежняя);
+        /// текст «вкл»/«выкл» остаётся.</summary>
+        [Fact]
+        public void ToggleButtons_ShowStateByFill()
+        {
+            StaRunner.Run(() =>
+            {
+                var chrome = BuildChrome();
+                chrome.SetTuning(new TuningSettings(2.5, nod: false, shake: true, sideArm: true, foot: true, cursorHold: true, voice: false));
+                chrome.Show(PreGameScreen.Settings);
+                chrome.ShowMethodsPage();
+
+                var off = chrome.SettingsMethodButton(SettingsMethod.Nod)!;
+                Assert.Equal("выкл", ((TextBlock)off.Content).Text);
+                Assert.Equal(((SolidColorBrush)GameStyle.Solid(GameStyle.ButtonColor)).Color, ((SolidColorBrush)off.Background).Color);
+                Assert.Equal(((SolidColorBrush)GameStyle.Solid(GameStyle.PanelBorder)).Color, ((SolidColorBrush)off.BorderBrush).Color);
+
+                var on = chrome.SettingsMethodButton(SettingsMethod.Shake)!;
+                Assert.Equal("вкл", ((TextBlock)on.Content).Text);
+                Assert.Equal(((SolidColorBrush)GameStyle.Solid(GameStyle.AccentColor)).Color, ((SolidColorBrush)on.Background).Color);
+                Assert.Equal(((SolidColorBrush)GameStyle.Solid(GameStyle.AccentTextColor)).Color, ((SolidColorBrush)((TextBlock)on.Content).Foreground).Color);
             });
         }
     }

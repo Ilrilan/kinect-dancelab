@@ -235,6 +235,8 @@ namespace DanceLab.Player
         Dictionary<int, Button> IPreGameCardHost.CameraButtons => cameraButtons;
         List<(Button Button, double Step)> IPreGameCardHost.RecordSpeedButtons => recordSpeedButtons;
         TextBlock IPreGameCardHost.StatusHint => statusHint;
+        string IPreGameCardHost.CameraPageText => CameraPageLabel(); // индикатор страницы «1 из 2» (T112z-e3-b)
+        string IPreGameCardHost.CameraHintText => GestureHints.GestureHint(false, confirmMethods.Nod, confirmMethods.Shake); // подсказка «Ракурса» (T112z-e3-b)
         void IPreGameCardHost.RebuildRecord() => RebuildRecord();
         void IPreGameCardHost.RebuildCamera() => RebuildCamera();
         void IPreGameCardHost.RebuildViews() => RebuildViews();

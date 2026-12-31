@@ -163,10 +163,10 @@ namespace DanceLab.View.Tests
                 chrome.SetTakes(
                     new List<RecordEntry> { Entry("gLO_sBM_cAll_d14"), Entry("gLO_sBM_cAll_d15") },
                     Entry("gLO_sBM_cAll_d14"));
-                var prev = ButtonByText(chrome, "‹");
+                var prev = ButtonByText(chrome, "‹ Предыдущее");
                 AssertNoCommandAndAction(prev);
                 Assert.False(prev.IsEnabled, "«‹» без соседа выключена");
-                AssertCommand(ButtonByText(chrome, "›"), Targets.RecordTake("gLO_sBM_cAll_d15"));
+                AssertCommand(ButtonByText(chrome, "Следующее ›"), Targets.RecordTake("gLO_sBM_cAll_d15"));
             });
         }
 
@@ -182,10 +182,10 @@ namespace DanceLab.View.Tests
                 chrome.SetTakes(
                     new List<RecordEntry> { Entry("gLO_sBM_cAll_d14"), Entry("gLO_sBM_cAll_d15") },
                     Entry("gLO_sBM_cAll_d15"));
-                var next = ButtonByText(chrome, "›");
+                var next = ButtonByText(chrome, "Следующее ›");
                 AssertNoCommandAndAction(next);
                 Assert.False(next.IsEnabled, "«›» без соседа выключена");
-                AssertCommand(ButtonByText(chrome, "‹"), Targets.RecordTake("gLO_sBM_cAll_d14"));
+                AssertCommand(ButtonByText(chrome, "‹ Предыдущее"), Targets.RecordTake("gLO_sBM_cAll_d14"));
             });
         }
     }

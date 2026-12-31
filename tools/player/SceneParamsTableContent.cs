@@ -51,7 +51,7 @@ namespace DanceLab.Player
             var table = new Grid
             {
                 Margin = new Thickness(0, 8, 0, 4),
-                VerticalAlignment = VerticalAlignment.Top,
+                VerticalAlignment = VerticalAlignment.Center, // по центру поля: пустого места под таблицей нет (ux-scene, замечание 2, T112z-e3-b)
                 IsHitTestVisible = false, // таблица текстовая: целей жеста и нажатий в ней нет
             };
             // имя и значение по самому длинному тексту блока, пометка занимает остаток
@@ -64,7 +64,8 @@ namespace DanceLab.Player
             for (var i = 0; i < rows.Length; i++)
             {
                 table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                var name = GameStyle.MakeText(rows[i].Name, fontPx, GameStyle.Solid(GameStyle.DimColor));
+                // имена ярче серого (ux-scene, замечание 2, T112z-e3-b): читаются с двух-трёх метров
+                var name = GameStyle.MakeText(rows[i].Name, fontPx, GameStyle.Solid(GameStyle.TextColor));
                 name.Margin = new Thickness(0, 1, 8, 1);
                 name.VerticalAlignment = VerticalAlignment.Center;
                 Grid.SetRow(name, i);

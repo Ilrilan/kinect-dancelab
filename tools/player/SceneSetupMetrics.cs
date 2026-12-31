@@ -33,7 +33,7 @@ namespace DanceLab.Player
             counter.FontSize = 0.023 * height;
             passLine.FontSize = 0.023 * height;
             pointLine.FontSize = 0.023 * height;
-            result.FontSize = 0.026 * height;
+            result.FontSize = 0.03 * height; // строка результата крупнее инструкции (ux-scene, замечание 1, T112z-e3-b)
             // шаг места (S128, T110af3a): заголовок как подсказка шага 0,03 H полужирным,
             // вторая строка 0,026 H с промежутком 0,012 H
             placeTitle.FontSize = 0.03 * height;

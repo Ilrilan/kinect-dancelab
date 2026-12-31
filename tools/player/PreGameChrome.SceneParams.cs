@@ -102,7 +102,9 @@ namespace DanceLab.Player
                 // (0,028 высоты площади), полоса из одной кнопки «Настроить сцену» — открывает
                 // полную настройку командой той же цели, что пункт главного меню; ступеней и
                 // «Сохранить» нет (целей всего три)
-                var empty = GameStyle.MakeText("Сцена не настроена", sceneParamsEmptyPx, GameStyle.Solid(GameStyle.DimColor));
+                // оформление как у «Проверки сцены» без экрана (ux-scene, замечание 3,
+                // T112z-e3-b): заголовок белым полужирным, читается с расстояния
+                var empty = GameStyle.MakeText("Сцена не настроена", sceneParamsEmptyPx, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
                 empty.HorizontalAlignment = HorizontalAlignment.Center;
                 empty.VerticalAlignment = VerticalAlignment.Center;
                 Grid.SetColumn(empty, 0);

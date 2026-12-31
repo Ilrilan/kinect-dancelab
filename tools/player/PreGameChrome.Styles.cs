@@ -192,6 +192,9 @@ namespace DanceLab.Player
 
             band.PlaceCardsRow(cards, paged: pageCount > 1);
             SetPageIndicator(recordsPage < pageCount - 1, recordsPage > 0, 0.0, 0.0);
+            // индикатор страницы у ряда карточек в строке подсказки (ux-menu, замечание 2,
+            // T112z-e3-b): «2 из 2 · Рука: …»; одной страницы нет — стандартная подсказка
+            SetStatusLine(RecordsPageHint());
             foreach (var entry in records)
             {
                 if (entry.TrackRead && !shown.Contains(entry) && !ReferenceEquals(entry, currentRecord))
@@ -199,6 +202,28 @@ namespace DanceLab.Player
                     entry.ReleaseTrack();
                 }
             }
+        }
+        /// <summary>Строка подсказки «Записей» с индикатором страницы (ux-menu, замечание 2,
+        /// T112z-e3-b): «2 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и
+        /// назад»; способов подтверждения нет при выключенных (S156). Одна страница — пусто,
+        /// строку занимает стандартная подсказка жестов (T110y1b).</summary>
+        private string RecordsPageHint()
+        {
+            var pages = RecordsPageCount;
+            var indicator = pages > 1
+                ? (recordsPage + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " из " + pages.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : string.Empty;
+            return indicator.Length > 0
+                ? indicator + " · " + GestureHints.GestureHint(false, confirmMethods.Nod, confirmMethods.Shake)
+                : string.Empty;
+        }
+        /// <summary>Строка подсказки «Ракурсов эталона» с голосом (ux-scene, замечание 10,
+        /// T112z-e3-b): подсказка жестов и «Голос: один ракурс, два ракурса».</summary>
+        private string ViewsVoiceHint()
+        {
+            return GestureHints.GestureHint(false, confirmMethods.Nod, confirmMethods.Shake)
+                + " · Голос: один ракурс, два ракурса";
         }
         /// <summary>Карточка записи на «Записях» (S144; T110y3a): оформление строит
         /// RecordsCardFactory (T111f8sl9); здесь первая запись связки приватной карточки.</summary>

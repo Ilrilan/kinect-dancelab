@@ -41,7 +41,8 @@ namespace DanceLab.Player
                 name.Foreground = GameStyle.Solid(GameStyle.AccentTextColor); // имя читается на акценте
             }
 
-            var used = GameStyle.MakeText("заходил " + ProfileTexts.FormatLastUsed(profile.LastUsedUtc), 13, GameStyle.Solid(GameStyle.DimColor));
+            var used = GameStyle.MakeText("заходил " + ProfileTexts.FormatLastUsed(profile.LastUsedUtc), 13,
+                GameStyle.Solid(isCurrent ? GameStyle.AccentTextColor : GameStyle.DimColor)); // тёмный текст на светлой заливке (ux-profiles, замечание 3, T112z-e3-b)
             used.Margin = new Thickness(0, 2, 0, 0);
             used.TextTrimming = TextTrimming.CharacterEllipsis;
             column.Children.Add(used);

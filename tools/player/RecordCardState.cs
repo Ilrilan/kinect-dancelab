@@ -30,6 +30,12 @@ namespace DanceLab.Player
         List<(Button Button, double Step)> RecordSpeedButtons { get; }
         /// <summary>Подсказка жестов под рамкой (T110y1b): строка состояния «Ракурса» пишется в неё.</summary>
         TextBlock StatusHint { get; }
+        /// <summary>Индикатор страницы «Ракурса» («1 из 2»); одной страницы нет — пусто
+        /// (ux-scene, замечание 8, T112z-e3-b).</summary>
+        string CameraPageText { get; }
+        /// <summary>Подсказка жестов с учётом включённых способов (S156) — строка подсказки
+        /// экрана «Ракурс» по labels.md:244 (ux-scene, замечание 8, T112z-e3-b).</summary>
+        string CameraHintText { get; }
         /// <summary>Перестройка карточки записи (S145, T110y2).</summary>
         void RebuildRecord();
         /// <summary>Перестройка экрана «Ракурс» (S146).</summary>
@@ -227,13 +233,11 @@ namespace DanceLab.Player
         {
             if (host.CurrentScreen == PreGameScreen.Camera)
             {
-                // «Положений: 9 · основной: Ракурс 1 · второй: Ракурс 7» (S146, редакция
-                // 19.12.2026; T109lm): без повтора слова «Ракурс» в начале, основной и второй
-                recordStatusText = "Положений: " + cameraPositions.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + " · основной: " + ViewCameraLabels.ViewLabelText(shownViewCamera, shownViewGameForm)
-                    + (host.ShownViewCount == 2
-                        ? " · второй: " + ViewCameraLabels.ViewLabelText(shownSecondCamera, shownViewGameForm)
-                        : string.Empty);
+                // строка подсказки экрана «Ракурс» (ux-scene, замечание 8, T112z-e3-b):
+                // индикатор страницы «1 из 2» и стандартная подсказка жестов (labels.md:244);
+                // выбранные положения подсвечены плитками и названы на карточке записи
+                var page = host.CameraPageText;
+                recordStatusText = (page.Length > 0 ? page + " · " : string.Empty) + host.CameraHintText;
                 host.StatusHint.Text = recordStatusText;
                 return;
             }
