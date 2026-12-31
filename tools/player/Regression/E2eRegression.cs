@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using DanceLab.Core.Flow;
@@ -114,14 +115,22 @@ namespace DanceLab.Player
         }
 
         /// <summary>Среда набора: тюнинг по умолчанию (страховка от грязного демо-файла
-        /// настроек, T110ae4), сцена без экрана (T109li), временное хранилище профилей
-        /// (S71, T72b) и демо-профили.</summary>
+        /// настроек, T110ae4), сцена без экрана (T109li), каталог записей сочетания тем же
+        /// входом, каким его даёт игровая ветвь (WindowStartupGame.cs:40-51: LoadGame по
+        /// specs/player, показатели из таблицы, preGame.SetRecords с вкладкой стиля записи
+        /// сочетания — T112z-b1-e-g, пункт 2), временное хранилище профилей (S71, T72b)
+        /// и демо-профили.</summary>
         private void PrepareE2eRun()
         {
             ApplyTuning(TuningSettings.Default);
             scene = SceneSettings.Empty; // сцена без экрана: после входа сразу меню (как в прогоне pregame, T109li)
             preGame.SetScene(scene);
             SaveScene();
+            catalog = RecordCatalog.LoadGame(Path.Combine(RepoRoot(), "specs", "player"));
+            RecordCatalog.EnsureStats(catalog, RepoRoot(),
+                StatsTable.Load(Path.Combine(RepoRoot(), "data", "derived", "trial", "stats.tsv")));
+            var entry = catalog.FirstOrDefault(e => e.Seq == opts.Seq);
+            preGame.SetRecords(catalog, entry?.GenreCode ?? "LO"); // вкладка записи сочетания, как на входе игры
             Profiles.profilesPath = Path.Combine(Path.GetTempPath(), "player_e2e_regress", "profiles.json");
             Directory.CreateDirectory(Path.GetDirectoryName(Profiles.profilesPath)!);
             if (File.Exists(Profiles.profilesPath))

@@ -43,16 +43,20 @@ namespace DanceLab.Player
             // пункт 1): соло демо-ритуал входа ведёт сцену (LoginSoloStep.cs:146-149,
             // SceneCheckFeature.cs:100-115, S111) — HasScene истинно законно; вдвоём ритуал
             // сцену не ведёт, после снятия подмены сегмента сцены её нет. Отказ различает
-            // «подмена не снята» и «состояние среды не соответствует режиму», строка шага
-            // печатает фактическое значение; член тот же, что читает продукт (HasScene =>
-            // SceneKnown, PreGameChrome.SceneParams.cs:158)
+            // «подмена не снята» и «состояние среды не соответствует режиму»; в соло подмена
+            // не выполняется (сцену ставит ритуал входа), «подмена не снята» там недостижима
+            // — причина отказа соло всегда «состояние среды не соответствует режиму»
+            // (T112z-b1-e-g, пункт 4-в), текст «подмена не снята» печатается только когда
+            // подмена осталась (RestoreScene сбрасывает признак при снятии, пункт 4-б);
+            // член тот же, что читает продукт (HasScene => SceneKnown,
+            // PreGameChrome.SceneParams.cs:158)
             var sceneSet = window.preGame.HasScene;
             var solo = window.opts.Players != 2;
             var sceneMatches = sceneSet == solo;
             walk.StepFact(PreGameScreen.Menu, "среда", sceneMatches,
                 "сцена в среде: " + (sceneSet ? "есть" : "нет") + ", режим " + (solo ? "соло" : "вдвоём"),
                 sceneMatches ? null
-                    : sceneSet && walk.SceneSubstituted ? "подмена не снята" : "состояние среды не соответствует режиму");
+                    : sceneSet && !solo && walk.SceneSubstituted ? "подмена не снята" : "состояние среды не соответствует режиму");
             if (!walk.EnsureMenu())
             {
                 return false; // SKIP «нет пути в меню» печатает EnsureMenu (T112z-b1-e, пункт Б)

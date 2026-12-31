@@ -198,16 +198,25 @@ namespace DanceLab.Player
         /// <summary>Снятие подмены среды (T112z-b1-e-d, пункт 1): сцена пустая и SetScene тем
         /// же входом, каким ставилась, — как при старте набора (E2eRegression.cs:122-123) и в
         /// образце (PreGameAssumedSceneCheckRegression.cs:175). Печатается строкой
-        /// «e2e: среда восстановлена: ...»; подмены не было (сцены нет) — пусто.</summary>
+        /// «e2e: среда восстановлена: ...»; подмены не было (сцены нет) — пусто. Снявшаяся
+        /// подмена сбрасывает признак SceneSubstituted: «подмена не снята» печатается только
+        /// когда подмена действительно осталась (T112z-b1-e-g, пункт 4-б,
+        /// замечание 2 review-t112zb1ef).</summary>
         private void RestoreScene()
         {
             if (!window.preGame.HasScene)
             {
-                return; // подмены не было: возвращать нечего
+                walk.SceneSubstituted = false; // подмены не было или она уже снята
+                return;
             }
 
             window.scene = SceneSettings.Empty;
             window.preGame.SetScene(window.scene);
+            if (!window.preGame.HasScene)
+            {
+                walk.SceneSubstituted = false; // подмена снята: шаг «среда» не печатает «подмена не снята»
+            }
+
             walk.Say("e2e: среда восстановлена: сцена снята, в среде нет сцены, как до подмены");
         }
     }

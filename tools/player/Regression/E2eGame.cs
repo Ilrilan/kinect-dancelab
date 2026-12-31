@@ -65,10 +65,10 @@ namespace DanceLab.Player
 
             if (path == E2eCardPath.Direct)
             {
-                // прямой путь: продуктового пути старта нет, SKIP печатает SkipDirectLoadStart,
-                // сегмент закрывается — последующие шаги недостижимое не ждут
-                // (T112z-b1-e-f, пункт 3)
-                walk.SkipDirectLoadStart("жест");
+                // прямой путь: продуктового пути старта нет, каждый шаг части «игра» печатает
+                // свою строку SKIP с причиной, сегмент закрывается — шаги недостижимое не ждут
+                // (T112z-b1-e-f, пункт 3; T112z-b1-e-g, пункт 4-г)
+                walk.SkipDirectLoadSteps(duo: false, wholePart: true);
                 return true;
             }
 

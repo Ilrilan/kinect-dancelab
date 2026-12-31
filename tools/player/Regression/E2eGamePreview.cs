@@ -58,8 +58,18 @@ namespace DanceLab.Player
                 }
             }
 
-            if (await OpenCard() == E2eCardPath.Failed)
+            var cardPath = await OpenCard();
+            if (cardPath == E2eCardPath.Failed)
             {
+                return false;
+            }
+
+            if (cardPath == E2eCardPath.Direct)
+            {
+                // прямой путь и в фазе показа (замечание 1 review-t112zb1ef, пропущенный вызов
+                // изменённого члена): шаги фазы недостижимы без карточки, каждый печатает свою
+                // строку SKIP (T112z-b1-e-g, пункт 4-а), продолжения без карточки нет
+                walk.SkipDirectLoadSteps(duo: false, wholePart: false);
                 return false;
             }
 
