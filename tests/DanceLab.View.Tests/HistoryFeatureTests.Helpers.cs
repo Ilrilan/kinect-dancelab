@@ -226,7 +226,7 @@ namespace DanceLab.View.Tests
             sceneCheck = new StubHistorySceneCheckActions();
             card = new StubHistoryCard();
             attempt = new StubHistoryAttempt();
-            feature = new HistoryFeature(host, view, sceneSetup, sceneCheck, () => attempt, () => card); // правило 9, T111f5b3 (+ T111f5b3-2)
+            feature = new HistoryFeature(host, view, sceneSetup, sceneCheck, () => attempt, () => card, host); // правило 9, T111f5b3 (+ T111f5b3-2)
         }
 
         public void Dispose()

@@ -43,7 +43,7 @@ namespace DanceLab.Player
 
         internal HistoryFeature(IHistoryHost host, IHistoryView view,
             ISceneSetupActions sceneSetup, ISceneCheckActions sceneCheck,
-            Func<IAttemptActions> attempt, Func<IRecordCardActions> card)
+            Func<IAttemptActions> attempt, Func<IRecordCardActions> card, INextUpAdvisorHost advisorHost)
         {
             this.host = host;
             this.view = view;
@@ -51,7 +51,7 @@ namespace DanceLab.Player
             this.sceneCheck = sceneCheck;
             this.attemptFactory = attempt;
             this.cardFactory = card;
-            advisorFlow = new NextUpAdvisor((INextUpAdvisorHost)host, view, this); // советнику — его поверхность окна (T112a4-c)
+            advisorFlow = new NextUpAdvisor(advisorHost, view, this); // советнику — его поверхность окна (T112a4-c)
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы

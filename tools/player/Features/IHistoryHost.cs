@@ -1,6 +1,6 @@
-// IHistoryHost — поверхность окна на время переноса (T111f8sd7): интерфейс перенесён из
-// HistoryFeature.cs без изменений; реализует MainWindow явными реализациями
-// (MainWindow.Advisor.cs).
+// IHistoryHost — поверхность окна на время переноса (T111f8sd7): поверхность фичи
+// истории по потребителю, 10 членов; члены советника вынесены в INextUpAdvisorHost
+// (T112a4-c). Реализует MainWindow явными реализациями (MainWindow.Advisor.cs).
 
 using System.Collections.Generic;
 using DanceLab.Core.Canonical;
