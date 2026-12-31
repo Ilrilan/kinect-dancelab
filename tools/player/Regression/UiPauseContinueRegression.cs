@@ -113,7 +113,8 @@ namespace DanceLab.Player
 
             // Пауза клавишей без позы: то же меню паузы, но без отметки отката (S103).
             // Точку паузы читаем ПОСЛЕ паузы (T109li): чтение позиции у играющего носителя
-            // сразу после продолжения отдаёт устаревший ноль, на паузе позиция достоверна
+            // сразу после продолжения отдаёт устаревший ноль, а свойство позиции догоняет
+            // с запозданием даже на паузе, поэтому читаем позицию после стабилизации
             window.SendKey(Key.Space);
             await Task.Delay(300);
             checks.Assert(window.paused && window.pauseMenuOpen && !window.stopPoseRollback,
@@ -121,17 +122,28 @@ namespace DanceLab.Player
                 "paused=" + window.paused + ", menu=" + window.pauseMenuOpen + ", откат=" + window.stopPoseRollback);
             // T112y-a2: даже на паузе свойство позиции догоняет с запозданием (прогон 216r:
             // чтение отдало 0.000 при истинных 0.491), поэтому позиция паузы читается после
-            // стабилизации: повторные чтения до совпадения двух соседних (предел 8 с и способ
-            // как у соседних ожиданий файла: MainWindow.WaitFor = опрос раз в 100 мс)
+            // стабилизации: повторные чтения до совпадения двух соседних при значении больше
+            // нуля — нулевое чтение стабилизацией не считается (предел 8 с и способ как у
+            // соседних ожиданий файла: MainWindow.WaitFor = опрос раз в 100 мс)
             var prevPosRead = double.NaN;
-            await MainWindow.WaitFor(() =>
+            var pausePosReads = 0;
+            var pausePosSettled = await MainWindow.WaitFor(() =>
             {
                 var read = window.media.Position.TotalSeconds;
-                var settled = !double.IsNaN(prevPosRead) && Math.Abs(read - prevPosRead) <= 0.001;
+                pausePosReads++;
+                var settled = !double.IsNaN(prevPosRead) && Math.Abs(read - prevPosRead) <= 0.001 && read > 0.0;
                 prevPosRead = read;
                 return settled;
             }, TimeSpan.FromSeconds(8));
             var posBeforeKeyPause = prevPosRead; // стабилизированная позиция паузы (последнее чтение)
+            // T112y-a2-b: результат ожидания стабилизации утверждается: без совпадения за
+            // предел — отказ с числами (сколько чтений, последнее значение), при нуле в конце
+            // предела отказ «позиция на паузе не отстабилизировалась»
+            checks.Assert(pausePosSettled,
+                prevPosRead > 0.0
+                    ? "позиция на паузе стабилизировалась за 8 с"
+                    : "позиция на паузе не отстабилизировалась",
+                "чтений=" + pausePosReads + ", последнее=" + prevPosRead.ToString("0.000", inv) + "s");
             // T110p3: между чтениями позиции меряем реально прошедшее стенное время. Задержка
             // Task.Delay(50) не ограничивает фактический интервал: очередь диспетчера добавляет
             // ~0,2 с, при скорости 1.5 носитель уходит на 0,3 с и фиксированный допуск 0,2 ловил
