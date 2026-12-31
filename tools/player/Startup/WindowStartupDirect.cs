@@ -1,6 +1,6 @@
 // Startup/WindowStartupDirect.cs — прямая ветвь применения настроек старта (T111f7f): вынесена
 // из WindowStartup.Apply слово в слово. Игровое оформление или игра, загрузка записи,
-// сенсор или статус, регрессии media, ui, music, тур ракурсов, полный экран и снимок.
+// сенсор или статус, регрессии media, ui, stress, music, тур ракурсов, полный экран и снимок.
 using System.Threading.Tasks;
 using DanceLab.Core.Canonical;
 
@@ -47,6 +47,10 @@ namespace DanceLab.Player
             else if (window.opts.Regress == "ui")
             {
                 await window.RunUiRegression();
+            }
+            else if (window.opts.Regress == "stress")
+            {
+                await window.RunStressRegression(); // сегменты-стрессы открытий носителя (T112y-a)
             }
             else if (window.opts.Regress == "music")
             {

@@ -1,0 +1,176 @@
+// Regression/UiOpenRaceRegression.cs — прогон stress (--regress stress, T112y-a,
+// specs/player/arch-critic-t109-change.md, решение ведущего 1): воспроизведение гонок
+// открытий носителя циклами повторов в одном запуске. Два сегмента в этом файле: корень
+// прогона RunStressRegression и Р2 «отмотка на ноль»; Р1 и Р3 — в соседних файлах
+// UiOpenRaceAngleRegression.cs и UiOpenRaceViewsRegression.cs. Ожидания только факты
+// (MediaPositionWait.Until, PollWait для посадки по образцу StopPoseRunwayAsync),
+// без фиксированных пауз; диагностика продукта («музыка-открыта», «второй-вид-открыт»)
+// держится включённой на время каждого сегмента (DiagForced, SW8) и сливается в лог
+// в конце прогона; новых диагностических строк продукта нет.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
+using DanceLab.Core.Settings;
+
+namespace DanceLab.Player
+{
+    internal sealed partial class MainWindow : Window
+    {
+        /// <summary>Регрессионный сценарий stress (T112y-a): три сегмента-стресса открытий
+        /// носителя по 10 повторов каждый: Р1 две быстрые смены ракурса, Р2 отмотка на ноль,
+        /// Р3 число видов два-один-два. Каждый повтор печатает «проход N из 10» с PASS/FAIL
+        /// и числами, отказ повтор не прерывает; в конце сегмента итог «сегмент …: повторов
+        /// 10, отказов K». Окно закрывается, вердикт в логе и статусе.</summary>
+        internal async Task RunStressRegression()
+        {
+            var inv = CultureInfo.InvariantCulture;
+            var log = new RegressionLog(RepoPath("data/preview/trial-regress-stress.log"), TimeSpan.FromMinutes(10), () => Environment.Exit(0));
+            var failures = new List<string>();
+            void Say(string line) => log.Say(line);
+
+            var checks = new RegressionChecks(log, journal: null);
+            ApplyTuning(TuningSettings.Default); // страховка от грязного демо-файла настроек (как в прогоне ui, T110ae4)
+            debugPanel.SpeedSlider.Value = 1.0; // ступень 1.0: запас в окнах контроля и до конца записи (находка T109li)
+            Say("regress stress: старт (seq=" + opts.Seq + ", no-sensor=" + opts.NoSensor + ")");
+
+            // возвращение носителя в идущее состояние ожиданием факта (T112y-a): пауза —
+            // продолжение клавишей, затем факт первого роста позиции носителя
+            async Task EnsurePlayingAsync(string label)
+            {
+                if (paused)
+                {
+                    SendKey(Key.Space); // тот же путь продолжения, что в сегментах ui (S102)
+                }
+
+                var grew = await MediaPositionWait.Until(this, MediaPositionFactKind.FirstGrowth, 0.0, TimeSpan.FromSeconds(8));
+                Say(label + ": идущее состояние " + (grew.Achieved ? "PASS" : "FAIL")
+                    + " (pos=" + Pos() + "s paused=" + paused + ")");
+            }
+
+            // посадка носителя перед повтором — слово в слово по образцу StopPoseRunwayAsync
+            // (UiRegression.cs:98-105): ступень 1.0 и seek без паузы, факт посадки по часам
+            async Task StopPoseRunwayAsync(string label, double targetSec)
+            {
+                debugPanel.SpeedSlider.Value = 1.0;
+                media.Position = TimeSpan.FromSeconds(targetSec);
+                var rewound = await WaitFor(() => ClockSeconds() <= targetSec + 0.3, TimeSpan.FromSeconds(3));
+                checks.Assert(rewound, "носитель на " + targetSec.ToString("0.00", inv) + " с перед " + label,
+                    "clock=" + ClockSeconds().ToString("0.000", inv) + "s, paused=" + paused);
+            }
+
+            // диагностика продукта включена на время сегмента, корень снимает (SW8, T112w-d2;
+            // образец UiRegression.cs:125-133)
+            async Task RunForcedAsync(Func<Task> run)
+            {
+                restartState.DiagForced = true;
+                try
+                {
+                    await run();
+                }
+                finally
+                {
+                    restartState.DiagForced = false;
+                }
+            }
+
+            try
+            {
+                checks.Assert(carrierState.VideoOk, "запись с видео открыта",
+                    "videoOk=" + carrierState.VideoOk + ", seq=" + opts.Seq);
+
+                // Р1: две быстрые смены ракурса (T112y-a)
+                var angle = new UiOpenRaceAngleRegression(this, checks, inv);
+                await RunForcedAsync(() => angle.Run(EnsurePlayingAsync, StopPoseRunwayAsync));
+
+                // Р2: отмотка на ноль (T112y-a)
+                var rewind = new UiOpenRaceRewindRegression(this, checks, inv);
+                await RunForcedAsync(() => rewind.Run(EnsurePlayingAsync));
+
+                // Р3: число видов два-один-два (T112y-a)
+                var views = new UiOpenRaceViewsRegression(this, checks, inv);
+                await RunForcedAsync(() => views.Run(EnsurePlayingAsync, StopPoseRunwayAsync));
+            }
+            catch (Exception ex)
+            {
+                Say("ASSERT сценарий упал: FAIL (" + ex.GetType().Name + ": " + ex.Message + ")");
+                failures.Add("исключение: " + ex.GetType().Name + ": " + ex.Message);
+            }
+
+            ApplyTuning(TuningSettings.Default);
+            // строки диагностики продукта за прогон — в лог набора (образец UiRegression.cs:275-281)
+            Say("диаг-рестарт: строки канала RestartDiag за прогон stress:");
+            foreach (var line in restartState.DiagLines)
+            {
+                Say(line);
+            }
+
+            restartState.DiagLines.Clear();
+            failures.AddRange(checks.Failures);
+            checks.Failures.Clear();
+            log.Dispose();
+            Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
+            SetStatus(failures.Count == 0
+                ? "Регресс stress: PASS."
+                : "Регресс stress: FAIL — " + failures[0]);
+            Close();
+        }
+    }
+
+    /// <summary>Сегмент Р2 «отмотка на ноль» прогона stress (T112y-a): seek позиции в ноль
+    /// при идущем треке без паузы (по образцу StopPoseRunwayAsync, UiRegression.cs:98-105,
+    /// targetSec 0.0), затем факт роста позиции не меньше чем на 0,5 с за окно контроля
+    /// 1,5 с; носитель остаётся открытым, часы идут. Зависание носителя после отмотки
+    /// (specs/player/arch-critic-t109-change.md, T112y) ожидается как отказ факта.</summary>
+    internal sealed class UiOpenRaceRewindRegression
+    {
+        private readonly MainWindow window;
+        private readonly RegressionChecks checks;
+        private readonly CultureInfo inv;
+
+        public UiOpenRaceRewindRegression(MainWindow window, RegressionChecks checks, CultureInfo inv)
+        {
+            this.window = window;
+            this.checks = checks;
+            this.inv = inv;
+        }
+
+        public async Task Run(Func<string, Task> EnsurePlayingAsync)
+        {
+            const string checkName = "отмотка на ноль: носитель продолжает с нуля";
+            var failures = 0;
+            for (var n = 1; n <= 10; n++)
+            {
+                await EnsurePlayingAsync("Р2 проход " + n.ToString(inv) + ": возвращение в идущее состояние");
+                window.debugPanel.SpeedSlider.Value = 1.0; // ступень 1.0 перед посадкой (образец StopPoseRunwayAsync)
+                var posBefore = window.media.Position.TotalSeconds;
+                window.media.Position = TimeSpan.Zero; // seek без паузы: носитель не перезапускается
+                var posRewound = window.media.Position.TotalSeconds;
+                var fact = await MediaPositionWait.Until(window, MediaPositionFactKind.Threshold,
+                    0.5, TimeSpan.FromSeconds(1.5), () => !window.paused);
+                var posAfter = window.media.Position.TotalSeconds;
+                var ok = fact.Achieved && posRewound <= 0.5 && window.carrierState.MediaOk;
+                if (!ok)
+                {
+                    failures++;
+                }
+
+                var reason = fact.Achieved ? string.Empty
+                    : fact.RolledBack
+                        ? ", откат: макс=" + fact.PrevPosition.ToString("0.000", inv) + "s, pos=" + fact.Position.ToString("0.000", inv) + "s"
+                        : (fact.PausedAgain ? ", повторная пауза" : ", порог не достигнут")
+                            + ": макс=" + fact.PrevPosition.ToString("0.000", inv) + "s, pos=" + fact.Position.ToString("0.000", inv) + "s";
+                checks.Assert(ok, checkName,
+                    "проход " + n.ToString(inv) + " из 10: до=" + posBefore.ToString("0.000", inv)
+                    + "s, после-отмотки=" + posRewound.ToString("0.000", inv)
+                    + "s, после=" + posAfter.ToString("0.000", inv)
+                    + "s, прирост=" + (posAfter - posRewound).ToString("0.000", inv)
+                    + "s, mediaOk=" + window.carrierState.MediaOk + ", paused=" + window.paused + reason);
+            }
+
+            checks.Say("сегмент отмотка на ноль: повторов 10, отказов " + failures.ToString(inv));
+        }
+    }
+}

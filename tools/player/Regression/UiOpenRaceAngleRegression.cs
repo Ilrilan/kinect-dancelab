@@ -1,0 +1,78 @@
+// Regression/UiOpenRaceAngleRegression.cs — сегмент Р1 «две быстрые смены ракурса» прогона
+// stress (T112y-a, specs/player/arch-critic-t109-change.md): два вызова window.SwitchAngle
+// подряд в одной очереди диспетчера, без ожидания между ними (смена ракурса по образцу
+// UiGameScreensRegression.cs:117), затем ожидание факта роста позиции не меньше чем на
+// 0,5 с за окно контроля от позиции второй смены (допуск назад 0,3 с) и проверка MediaOk.
+// Гонка (факты-t112y, окно 1): второй вызов перезаписывает однослотовые pendingRestore/
+// pendingResume до отработки MediaOpened первой смены; повторный MediaOpened уходит в ветку
+// open и при holdAtZero ставит паузу и ноль — «открыт, но не идёт». Ожидания только факты
+// (MediaPositionWait.Until); перед каждым повтором носитель возвращается в идущее состояние
+// ожиданием факта и садится на полосу seek без паузы (по образцу StopPoseRunwayAsync),
+// чтобы цикл не упирался в конец записи (находка T109li).
+using System;
+using System.Globalization;
+using System.Threading.Tasks;
+
+namespace DanceLab.Player
+{
+    /// <summary>Сегмент Р1 «две быстрые смены ракурса» прогона stress (T112y-a): цикл
+    /// 10 повторов, каждый повтор — посадка на полосу, две смены ракурса подряд, факт
+    /// роста от позиции второй смены за окно контроля 1,5 с и MediaOk.</summary>
+    internal sealed class UiOpenRaceAngleRegression
+    {
+        private readonly MainWindow window;
+        private readonly RegressionChecks checks;
+        private readonly CultureInfo inv;
+
+        public UiOpenRaceAngleRegression(MainWindow window, RegressionChecks checks, CultureInfo inv)
+        {
+            this.window = window;
+            this.checks = checks;
+            this.inv = inv;
+        }
+
+        public async Task Run(Func<string, Task> EnsurePlayingAsync, Func<string, double, Task> StopPoseRunwayAsync)
+        {
+            const string checkName = "две быстрые смены ракурса: носитель продолжает с позиции второй смены";
+            var failures = 0;
+            for (var n = 1; n <= 10; n++)
+            {
+                await EnsurePlayingAsync("Р1 проход " + n.ToString(inv) + ": возвращение в идущее состояние");
+                await StopPoseRunwayAsync("быстрыми сменами ракурса (Р1)", 1.0);
+                var cam = window.viewsFeature.CurrentCamera ?? "c01"; // образец UiGameScreensRegression.cs:104
+                var posBefore = window.media.Position.TotalSeconds;
+                // две смены подряд в одном обороте диспетчера, без ожидания между ними (T112y):
+                // оба вызова синхронные в одном продолжении сегмента, MediaOpened первой смены
+                // не успевает отработать до второй; Dispatcher.BeginInvoke не нужен
+                window.SwitchAngle(cam == "c01" ? "c02" : "c01");
+                window.SwitchAngle(cam);
+                var posCalls = window.media.Position.TotalSeconds;
+                // позиция второй смены: restore сядет на pendingRestore, снятый вторым вызовом;
+                // max — на случай, если чтение сразу после смен возвращает уже сброшенную позицию
+                var basePos = Math.Max(posBefore, posCalls);
+                // факт роста 0,5 с от позиции второй смены с допуском назад 0,3 с: порог basePos + 0,2
+                var fact = await MediaPositionWait.Until(window, MediaPositionFactKind.Threshold,
+                    basePos + 0.2, TimeSpan.FromSeconds(1.5), () => !window.paused);
+                var posAfter = window.media.Position.TotalSeconds;
+                var ok = fact.Achieved && window.carrierState.MediaOk;
+                if (!ok)
+                {
+                    failures++;
+                }
+
+                var reason = fact.Achieved ? string.Empty
+                    : fact.RolledBack
+                        ? ", откат: макс=" + fact.PrevPosition.ToString("0.000", inv) + "s, pos=" + fact.Position.ToString("0.000", inv) + "s"
+                        : (fact.PausedAgain ? ", повторная пауза" : ", порог не достигнут")
+                            + ": макс=" + fact.PrevPosition.ToString("0.000", inv) + "s, pos=" + fact.Position.ToString("0.000", inv) + "s";
+                checks.Assert(ok, checkName,
+                    "проход " + n.ToString(inv) + " из 10: до=" + basePos.ToString("0.000", inv)
+                    + "s, после=" + posAfter.ToString("0.000", inv)
+                    + "s, прирост=" + (posAfter - basePos).ToString("0.000", inv)
+                    + "s, mediaOk=" + window.carrierState.MediaOk + ", paused=" + window.paused + reason);
+            }
+
+            checks.Say("сегмент две быстрые смены ракурса: повторов 10, отказов " + failures.ToString(inv));
+        }
+    }
+}
