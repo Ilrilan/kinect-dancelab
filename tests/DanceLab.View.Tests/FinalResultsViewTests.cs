@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Windows;
+using DanceLab.Core.Gestures;
 using DanceLab.Player;
 using Xunit;
 
@@ -92,8 +93,9 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(д) Раскладка полосы от игровой площади: высота 0,267 H (S151) —
-        /// нулевой размер игнорируется, положительный задаёт высоту.</summary>
+        /// <summary>(д) Раскладка полосы от игровой площади: высота (0,033 + зазор
+        /// StripMath.BandGapFrac + 0,164 + 0,062) H (S151; ревью T112z-e5-c) — нулевой
+        /// размер игнорируется, положительный задаёт высоту.</summary>
         [Fact]
         public void Layout_SizesBandFromArea()
         {
@@ -102,7 +104,7 @@ namespace DanceLab.View.Tests
                 view.Layout(0, 0);
                 Assert.Equal(Visibility.Collapsed, view.BandRoot.Visibility);
                 view.Layout(800, 780);
-                Assert.Equal(0.267 * 780, view.BandRoot.Height, 2);
+                Assert.Equal((0.033 + StripMath.BandGapFrac + StripMath.BandHeightFrac + 0.062) * 780, view.BandRoot.Height, 2);
             });
         }
 

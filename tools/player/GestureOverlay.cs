@@ -138,16 +138,10 @@ namespace DanceLab.Player
                 return;
             }
 
-            var bounds = targets[index].Bounds;
-            var built = GestureTargetsMath.Build(
-                new[] { new Zone(bounds.Left, bounds.Top, bounds.Width, bounds.Height) }, width, height);
-            if (built.Count == 0)
-            {
-                holdFill.Visibility = Visibility.Collapsed;
-                return;
-            }
-
-            var zone = built[0];
+            // зона та же, что у ореола цели (ревью T112z-e5-c): HaloLayout.Build по всем
+            // целям экрана — у кнопок полосы границы кнопки (S100), у прочих раздвижка пар
+            var built = HaloLayout.Build(targets, width, height);
+            var zone = built[index];
             holdFill.Height = Math.Max(0.0, Math.Min(1.0, progress)) * zone.Height;
             holdFill.Width = zone.Width;
             holdFill.Visibility = Visibility.Visible;

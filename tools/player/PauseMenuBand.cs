@@ -121,6 +121,7 @@ namespace DanceLab.Player
                 // жест ведёт таблица переходов, своего обработчика нет
                 var button = TargetButtons.MakeBandButton(
                     pauseHandlers[i].Text, 287.7, StripMath.BandHeightFrac * 780.0);
+                button.Tag = "band-target"; // цель жеста с ореолом по границам кнопки (S100, ревью T112z-e5-c)
                 FlowDecl.SetKind(button, pauseHandlers[i].Kind);
                 if (pauseHandlers[i].Target != null)
                 {
@@ -150,9 +151,9 @@ namespace DanceLab.Player
             }
 
             var root = Root;
-            // зазор над полосой от полного размера зон (S96, T112z-e5-b, снимок gesture-pause:
-            // строка подсказки лежала на верхней кромке ореола первой кнопки полосы)
-            var gap = (GestureTargetsMath.MinZoneFrac - StripMath.BandHeightFrac) / 2.0 + 0.008;
+            // зазор над полосой из одного места (S148, ревью T112z-e5-c): от полного размера
+            // зон — строка подсказки целиком выше ореолов полосы (S96, снимок gesture-pause)
+            var gap = StripMath.BandGapFrac;
             root.Height = (0.033 + gap + StripMath.BandHeightFrac + 0.062) * height;
             var rows = new[] { 0.033, gap, StripMath.BandHeightFrac, 0.062 };
             for (var i = 0; i < rows.Length && i < root.RowDefinitions.Count; i++)

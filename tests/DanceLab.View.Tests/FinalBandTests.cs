@@ -78,7 +78,7 @@ namespace DanceLab.View.Tests
             Run((band) =>
             {
                 var plate = Assert.IsType<Border>(band.HintText.Parent);
-                Assert.NotNull(plate.Parent); // плашка стоит в дереве полосы (ревью T112z-e5)
+                Assert.Same(band.Root, plate.Parent); // родитель плашки — сама полоса, не любой родитель (ревью T112z-e5-c)
                 var background = Assert.IsType<SolidColorBrush>(plate.Background);
                 Assert.Equal(0x16, background.Color.R);
                 Assert.Equal(0x18, background.Color.G);
@@ -99,9 +99,10 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(д) Layout от игровой площади (S151): высота панели 0,267 H, строка
-        /// подсказки 0,033 H, шрифт подсказки 0,023 H; кнопки по слотам StripMath,
-        /// высота BandHeightFrac · H.</summary>
+        /// <summary>(д) Layout от игровой площади (S151): высота панели — подсказка 0,033 H,
+        /// зазор из одного места (S148, ревью T112z-e5-c — строка подсказки целиком выше
+        /// ореолов полосы, как на паузе), полоса, нижнее поле; шрифт подсказки 0,023 H;
+        /// кнопки по слотам StripMath, высота BandHeightFrac · H.</summary>
         [Fact]
         public void Layout_SizesRootRows_HintAndButtons()
         {
@@ -109,15 +110,18 @@ namespace DanceLab.View.Tests
             {
                 band.Layout(1000, 780);
 
-                Assert.Equal(0.267 * 780, band.Root.Height, 5);
-                Assert.Equal(0.033 * 780, band.Root.RowDefinitions[0].Height.Value, 5);
-                Assert.Equal(0.023 * 780, band.HintText.FontSize, 5);
+                Assert.Equal(241.80, band.Root.Height, 2); // (0,033 + 0,051 + 0,164 + 0,062) · 780
+                Assert.Equal(25.74, band.Root.RowDefinitions[0].Height.Value, 2); // подсказка 0,033 · 780
+                Assert.Equal(39.78, band.Root.RowDefinitions[1].Height.Value, 2); // зазор StripMath.BandGapFrac
+                Assert.Equal(127.92, band.Root.RowDefinitions[2].Height.Value, 2); // полоса 0,164 · 780
+                Assert.Equal(48.36, band.Root.RowDefinitions[3].Height.Value, 2); // нижнее поле 0,062 · 780
+                Assert.Equal(17.94, band.HintText.FontSize, 2); // 0,023 · 780
 
                 var slots = StripMath.Slots(2, 1000, 780, false);
                 for (var i = 0; i < 2; i++)
                 {
                     Assert.Equal(slots[i].Width, band.Buttons[i].Width, 5);
-                    Assert.Equal(StripMath.BandHeightFrac * 780.0, band.Buttons[i].Height, 5);
+                    Assert.Equal(127.92, band.Buttons[i].Height, 2); // BandHeightFrac · 780
                 }
             });
         }

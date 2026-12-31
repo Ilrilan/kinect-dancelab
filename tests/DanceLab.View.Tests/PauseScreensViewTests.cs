@@ -85,15 +85,16 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(г) Размеры подложек: высота по долям (0,05 + 0,008 + полоса + 0,062) H,
-        /// четыре строки с высотами долей (S148, T110y2).</summary>
+        /// <summary>(г) Размеры подложек: высота по долям (0,05 + зазор StripMath.BandGapFrac
+        /// + полоса + 0,062) H, четыре строки с высотами долей (S148, T110y2; ревью
+        /// T112z-e5-c — заголовок целиком выше ореолов полосы).</summary>
         [Fact]
         public void SizeHosts_AppliesHostHeightAndRows()
         {
             Run((view, counters) =>
             {
                 view.SizeHosts(RootHeight);
-                var rows = new[] { 0.05, 0.008, StripMath.BandHeightFrac, 0.062 };
+                var rows = new[] { 0.05, StripMath.BandGapFrac, StripMath.BandHeightFrac, 0.062 };
                 var hostHeight = (rows[0] + rows[1] + rows[2] + rows[3]) * RootHeight;
                 foreach (var host in new[] { view.CameraHost, view.ViewsHost })
                 {

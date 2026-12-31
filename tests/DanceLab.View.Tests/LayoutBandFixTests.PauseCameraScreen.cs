@@ -55,7 +55,7 @@ namespace DanceLab.View.Tests
                         "кольцо ближе 6 пикселей к нижнему краю: " + rect.Bottom.ToString("0.00", CultureInfo.InvariantCulture));
 
                     // диаметр — меньшее из 0,113 H (88,14) и (поле − 12) = 76,14; центр — середина
-                    // бокового поля справа и центр полосы (0,05 заголовка + 0,008 зазор + полполосы)
+                    // бокового поля справа и центр полосы (0,05 заголовка + зазор + полполосы)
                     var margin = 0.113 * RootHeight;
                     var expectedDiameter = Math.Min(0.113 * RootHeight, margin - 12.0);
                     Assert.True(Math.Abs(rect.Width - expectedDiameter) <= Px,
@@ -63,11 +63,12 @@ namespace DanceLab.View.Tests
                         + ", ожидалось " + expectedDiameter.ToString("0.00", CultureInfo.InvariantCulture));
                     Assert.True(Math.Abs((rect.Left + rect.Right) / 2.0 - (RootWidth - margin / 2.0)) <= Px,
                         "центр кольца не в середине бокового поля справа");
-                    // центр полосы внутри подложки экрана (0,05 заголовка + 0,008 зазор +
-                    // полполосы) плюс верх подложки в окне — без окна выравнивание видит холст
+                    // центр полосы внутри подложки экрана (0,05 заголовка + зазор
+                    // StripMath.BandGapFrac + полполосы) плюс верх подложки в окне — без окна
+                    // выравнивание видит холст
                     var canvas = (Canvas)ring.Parent;
                     var canvasRect = canvas.TransformToAncestor(host).TransformBounds(new Rect(canvas.RenderSize));
-                    var centerY = canvasRect.Top + (0.05 + 0.008 + StripMath.BandHeightFrac / 2.0) * RootHeight;
+                    var centerY = canvasRect.Top + (0.05 + StripMath.BandGapFrac + StripMath.BandHeightFrac / 2.0) * RootHeight;
                     Assert.True(Math.Abs((rect.Top + rect.Bottom) / 2.0 - centerY) <= Px,
                         "центр кольца не в центре полосы по вертикали");
 

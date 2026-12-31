@@ -112,10 +112,12 @@ namespace DanceLab.Player
         }
 
         /// <summary>Размеры подложек экранов в рамке снизу (S148, T110y2): заголовок
-        /// 0,05 H, зазор 0,008 H, полоса 0,164 H (StripMath), нижнее поле 0,062 H.</summary>
+        /// 0,05 H, зазор из одного места StripMath.BandGapFrac (S148, ревью T112z-e5-c —
+        /// заголовок целиком выше ореолов полосы), полоса 0,164 H (StripMath), нижнее
+        /// поле 0,062 H.</summary>
         public void SizeHosts(double height)
         {
-            var rows = new[] { 0.05, 0.008, StripMath.BandHeightFrac, 0.062 };
+            var rows = new[] { 0.05, StripMath.BandGapFrac, StripMath.BandHeightFrac, 0.062 };
             var hostHeight = rows[0] + rows[1] + rows[2] + rows[3];
             foreach (var host in new[] { CameraHost, ViewsHost })
             {

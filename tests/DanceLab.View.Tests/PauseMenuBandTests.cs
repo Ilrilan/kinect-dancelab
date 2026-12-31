@@ -86,7 +86,7 @@ namespace DanceLab.View.Tests
             Run((menu) =>
             {
                 var plate = Assert.IsType<Border>(menu.Hint.Parent);
-                Assert.NotNull(plate.Parent); // плашка стоит в дереве полосы (ревью T112z-e5)
+                Assert.Same(menu.Root, plate.Parent); // родитель плашки — сама полоса, не любой родитель (ревью T112z-e5-c)
                 var background = Assert.IsType<SolidColorBrush>(plate.Background);
                 Assert.Equal(0x16, background.Color.R);
                 Assert.Equal(0x18, background.Color.G);
@@ -107,8 +107,8 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(д) Layout от игровой площади (S148): высота панели — строка подсказки,
-        /// зазор от полного размера зон (T112z-e5-b), полоса и нижнее поле; шрифт подсказки
+        /// <summary>(д) Layout от игровой площади (S148) при высоте окна 713: строки —
+        /// буквальные числа, без повтора формулы кода (ревью T112z-e5-c); шрифт подсказки
         /// 0,023 H; кнопки по слотам StripMath.Slots(4), высота BandHeightFrac · H, шрифт
         /// кнопки 0,028 H, слева от своего слота.</summary>
         [Fact]
@@ -116,104 +116,46 @@ namespace DanceLab.View.Tests
         {
             Run((menu) =>
             {
-                menu.Layout(1000, 780);
+                menu.Layout(1265, 713);
 
-                var gap = (GestureTargetsMath.MinZoneFrac - StripMath.BandHeightFrac) / 2.0 + 0.008;
-                Assert.Equal((0.033 + gap + StripMath.BandHeightFrac + 0.062) * 780, menu.Root.Height, 5);
-                Assert.Equal(0.023 * 780, menu.Hint.FontSize, 5);
+                Assert.Equal(221.03, menu.Root.Height, 2); // 0,310 · 713
+                Assert.Equal(23.53, menu.Root.RowDefinitions[0].Height.Value, 2); // строка подсказки 0,033 · 713
+                Assert.Equal(36.36, menu.Root.RowDefinitions[1].Height.Value, 2); // зазор над полосой
+                Assert.Equal(116.93, menu.Root.RowDefinitions[2].Height.Value, 2); // полоса 0,164 · 713
+                Assert.Equal(44.21, menu.Root.RowDefinitions[3].Height.Value, 2); // нижнее поле 0,062 · 713
+                Assert.Equal(16.40, menu.Hint.FontSize, 2); // 0,023 · 713
 
-                // Б3 (T112z-e5-b, снимок gesture-pause): строка подсказки целиком выше ореолов
-                // полосы — низ строки стоит выше верха ореола кнопки (ореол выше кнопки на
-                // (0,25 − 0,164)/2 H, S96/S100). Расстояния считаются от нижнего края окна.
-                var hintBottom = 780 * (0.062 + StripMath.BandHeightFrac + gap);
-                var haloTop = 780 * (0.062 + StripMath.BandHeightFrac
-                    + (GestureTargetsMath.MinZoneFrac - StripMath.BandHeightFrac) / 2.0);
-                Assert.True(hintBottom >= haloTop - 0.5, "строка подсказки пересекает ореолы полосы");
+                // Б3 (T112z-e5-b, снимок gesture-pause; ревью T112z-e5-c): низ строки подсказки
+                // 197,50 px от низа окна, верх ореолов полосы 191,80 px (нижнее поле 44,21 +
+                // полоса 116,93 + над кнопкой 30,66, S96/S100) — строка целиком выше ореолов.
+                var hintBottom = menu.Root.RowDefinitions[1].Height.Value
+                    + menu.Root.RowDefinitions[2].Height.Value + menu.Root.RowDefinitions[3].Height.Value;
+                Assert.Equal(197.50, hintBottom, 1);
+                Assert.True(hintBottom >= 44.21 + 116.93 + 30.66 - 0.5, "строка подсказки пересекает ореолы полосы");
 
-                var slots = StripMath.Slots(4, 1000, 780, false);
-                for (var i = 0; i < 4; i++)
-                {
-                    Assert.Equal(slots[i].Width, menu.Buttons[i].Width, 5);
-                    Assert.Equal(StripMath.BandHeightFrac * 780.0, menu.Buttons[i].Height, 5);
-                    Assert.Equal(HorizontalAlignment.Left, menu.Buttons[i].HorizontalAlignment);
-                    Assert.Equal(slots[i].X, menu.Buttons[i].Margin.Left, 5);
-                    Assert.Equal(0.028 * 780, ((TextBlock)menu.Buttons[i].Content).FontSize, 5);
-                }
-            });
-        }
-    }
-
-    /// <summary>Факты снимка gesture-pause без окна (T112z-e5-b): зоны строит HaloLayout
-    /// (S95, S96, S100), выбор по курсору — GestureTargetsMath.Pick; границы целей как на
-    /// снимке 1265×713: «Нет» шапки 16..112 × 22..66, кнопки полосы по слотам StripMath.</summary>
-    public class GesturePauseZoneFacts
-    {
-        /// <summary>Цели паузы: «Нет» шапки (S155, без Tag) и четыре кнопки полосы
-        /// (Tag «band-target») по слотам полосы.</summary>
-        private static IReadOnlyList<GestureTarget> Targets(double width, double height)
-        {
-            var slots = StripMath.Slots(4, width, height, false);
-            var top = StripMath.BandTopFrac * height;
-            var bandHeight = StripMath.BandHeightFrac * height;
-            var targets = new List<GestureTarget>
-            {
-                new GestureTarget(new Button(), new Rect(16, 22, 96, 44)), // «Нет» шапки (S155)
-            };
-            for (var i = 0; i < 4; i++)
-            {
-                targets.Add(new GestureTarget(new Button { Tag = "band-target" },
-                    new Rect(slots[i].X, top, slots[i].Width, bandHeight)));
-            }
-
-            return targets;
-        }
-
-        /// <summary>Б1: курсор на центре «К трекам» выбирает её (индекс 4), не «Нет» (индекс 0) —
-        /// зоны те же, по которым контроллер ведёт выбор (S95).</summary>
-        [Fact]
-        public void Pick_TracksCenter_SelectsTracks_NotNoButton()
-        {
-            StaRunner.Run(() =>
-            {
-                var targets = Targets(1265, 713);
-                var zones = HaloLayout.Build(targets, 1265, 713);
-                var tracks = StripMath.Slots(4, 1265, 713, false)[3];
-                var pick = GestureTargetsMath.Pick(zones,
-                    tracks.X + tracks.Width / 2.0, StripMath.BandTopFrac * 713 + StripMath.BandHeightFrac * 713 / 2.0);
-                Assert.Equal(4, pick);
-                Assert.NotEqual(0, pick);
-            });
-        }
-
-        /// <summary>Б4: зоны полосы по горизонтали равны кнопкам с допуском 1 пиксель (S100) —
-        /// раздвижка зазором 0,10 H зоны полосы не двигает.</summary>
-        [Fact]
-        public void StripZones_HorizontallyEqualButtons()
-        {
-            StaRunner.Run(() =>
-            {
-                var targets = Targets(1265, 713);
-                var zones = HaloLayout.Build(targets, 1265, 713);
                 var slots = StripMath.Slots(4, 1265, 713, false);
                 for (var i = 0; i < 4; i++)
                 {
-                    Assert.InRange(zones[i + 1].X, slots[i].X - 1.0, slots[i].X + 1.0);
-                    Assert.InRange(zones[i + 1].Right, slots[i].Right - 1.0, slots[i].Right + 1.0);
+                    Assert.Equal(slots[i].Width, menu.Buttons[i].Width, 5);
+                    Assert.Equal(116.93, menu.Buttons[i].Height, 2); // BandHeightFrac · 713
+                    Assert.Equal(HorizontalAlignment.Left, menu.Buttons[i].HorizontalAlignment);
+                    Assert.Equal(slots[i].X, menu.Buttons[i].Margin.Left, 5);
+                    Assert.Equal(19.96, ((TextBlock)menu.Buttons[i].Content).FontSize, 2); // 0,028 · 713
                 }
             });
         }
 
-        /// <summary>Б2: ореол «Нет» — зона 0,25 H на центре кнопки, левый край подрезан краем
-        /// окна (S96): правый край 64 + 0,125·713 = 153,1 — плашка сцены уходит за него.</summary>
+        /// <summary>(ж) Кнопки полосы несут метку «band-target» (S100, ревью T112z-e5-c):
+        /// зоны и ореолы полосы ведёт HaloLayout по границам кнопки, как у прочих полос.</summary>
         [Fact]
-        public void NoButtonHalo_RightEdgeBeforeScenePlate()
+        public void Buttons_CarryBandTargetTag()
         {
-            StaRunner.Run(() =>
+            Run((menu) =>
             {
-                var targets = Targets(1265, 713);
-                var zone = HaloLayout.Build(targets, 1265, 713)[0];
-                Assert.Equal(0.0, zone.X, 1);
-                Assert.Equal(64.0 + 0.25 * 713.0 / 2.0, zone.Right, 1);
+                for (var i = 0; i < 4; i++)
+                {
+                    Assert.Equal("band-target", menu.Buttons[i].Tag);
+                }
             });
         }
     }

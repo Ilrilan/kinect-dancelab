@@ -101,10 +101,10 @@ namespace DanceLab.Player
         }
 
         /// <summary>Размеры полосы от игровой площади (S151, редакция 3, T110y4; бывший
-        /// GameChrome.UpdateFinalBandLayout): строки в тысячных H 33/8/164/62 (строка
-        /// подсказки 0,023 H, зазор, полоса, нижнее поле), панель по нижнему краю;
-        /// кнопки полосы по StripMath.Slots(2, W, H, false), высота кнопки
-        /// BandHeightFrac · H, шрифт 0,023 H.</summary>
+        /// GameChrome.UpdateFinalBandLayout): строки в долях H — подсказка 0,033, зазор
+        /// StripMath.BandGapFrac (S148, ревью T112z-e5-c), полоса, нижнее поле, панель
+        /// по нижнему краю; кнопки полосы по StripMath.Slots(2, W, H, false), высота
+        /// кнопки BandHeightFrac · H, шрифт 0,023 H.</summary>
         public void Layout(double width, double height)
         {
             if (width <= 0 || height <= 0)
@@ -113,8 +113,10 @@ namespace DanceLab.Player
             }
 
             var root = Root;
-            root.Height = 0.267 * height; // строка подсказки, зазор, полоса и нижнее поле
-            var rows = new[] { 0.033, 0.008, 0.164, 0.062 };
+            // строки: подсказка, зазор из одного места (S148, ревью T112z-e5-c — строка
+            // подсказки целиком выше ореолов полосы, как на паузе), полоса, нижнее поле
+            root.Height = (0.033 + StripMath.BandGapFrac + StripMath.BandHeightFrac + 0.062) * height;
+            var rows = new[] { 0.033, StripMath.BandGapFrac, StripMath.BandHeightFrac, 0.062 };
             for (var i = 0; i < rows.Length && i < root.RowDefinitions.Count; i++)
             {
                 root.RowDefinitions[i].Height = new GridLength(rows[i] * height);

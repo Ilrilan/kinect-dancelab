@@ -126,10 +126,10 @@ namespace DanceLab.Player
         }
 
         /// <summary>Центр полосы экранов паузы от верха подложки (T110y2): 0,05 заголовка +
-        /// 0,008 зазор + половина полосы.</summary>
+        /// зазор StripMath.BandGapFrac (S148, ревью T112z-e5-c) + половина полосы.</summary>
         internal static double PauseIndicatorCenterY(double height)
         {
-            return (0.05 + 0.008 + StripMath.BandHeightFrac / 2.0) * height;
+            return (0.05 + StripMath.BandGapFrac + StripMath.BandHeightFrac / 2.0) * height;
         }
     }
 }

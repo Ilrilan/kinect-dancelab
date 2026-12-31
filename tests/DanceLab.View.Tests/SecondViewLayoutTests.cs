@@ -80,17 +80,18 @@ namespace DanceLab.View.Tests
             Assert.Equal(0.0, duo.PartHeight, 3);
         }
 
-        /// <summary>Видимость слоёв игроков второй сцены, четыре сочетания входов (S6, S7,
-        /// T109ze-a7, T112a8-a): слои видимы, только когда вторая сцена показана и идёт
-        /// парная игра (пустой слой закрашивает призрак эталона, над свёрнутой сценой слоёв
-        /// не остаётся). Решение зовёт ShowSecondSceneLayers.</summary>
+        /// <summary>Видимость слоёв игроков второй сцены, сочетания входов (S6, S7,
+        /// T109ze-a7, T112a8-a): слои видимы, только когда вторая сцена показана, идёт
+        /// парная игра и у игрока есть кадр (T112z-e5-b; ревью T112z-e5-c — трёхвходовая
+        /// перегрузка одна, двухвходовой больше нет). Решение зовёт ShowSecondSceneLayers.</summary>
         [Fact]
-        public void UserLayersVisible_FourCombinations_SceneAndDuo()
+        public void UserLayersVisible_Combinations_SceneDuoFrame()
         {
-            Assert.False(SecondViewLayout.UserLayersVisible(secondSceneShown: false, duoAttemptOn: false));
-            Assert.False(SecondViewLayout.UserLayersVisible(secondSceneShown: false, duoAttemptOn: true)); // сцена свёрнута: слои скрыты (T112a8-a)
-            Assert.False(SecondViewLayout.UserLayersVisible(secondSceneShown: true, duoAttemptOn: false)); // соло: слои скрыты (S7)
-            Assert.True(SecondViewLayout.UserLayersVisible(secondSceneShown: true, duoAttemptOn: true)); // вдвоём: слои видимы (S6)
+            Assert.False(SecondViewLayout.UserLayersVisible(secondSceneShown: false, duoAttemptOn: false, playerHasFrame: true));
+            Assert.False(SecondViewLayout.UserLayersVisible(secondSceneShown: false, duoAttemptOn: true, playerHasFrame: true)); // сцена свёрнута: слои скрыты (T112a8-a)
+            Assert.False(SecondViewLayout.UserLayersVisible(secondSceneShown: true, duoAttemptOn: false, playerHasFrame: true)); // соло: слои скрыты (S7)
+            Assert.True(SecondViewLayout.UserLayersVisible(secondSceneShown: true, duoAttemptOn: true, playerHasFrame: true)); // вдвоём, кадр есть: слои видимы (S6)
+            Assert.False(SecondViewLayout.UserLayersVisible(secondSceneShown: true, duoAttemptOn: true, playerHasFrame: false)); // без кадра: слой скрыт (ux-game-duo, замечание 3)
         }
     }
 }

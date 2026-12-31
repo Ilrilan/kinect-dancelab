@@ -11,16 +11,27 @@
 namespace DanceLab.Player
 {
     using System;
+    using System.Collections.Generic;
     using System.Linq;
     using System.Windows;
     using System.Windows.Controls;
     using DanceLab.Core.Flow;
+    using DanceLab.Core.Gestures;
 
     /// <summary>Часть класса GameChrome: кнопка «Нет» верхней полосы HUD (S155, T155b).</summary>
     internal sealed partial class GameChrome
     {
         /// <summary>Кнопка «Нет» шапки игрового экрана (S155, T155b).</summary>
         private Button _noButton = null!;
+
+        /// <summary>Плашка сцены шапки (T112z-e5-c): первый ребёнок BuildTop — плашка
+        /// названия трека (TopBand.Build); поле ставит PlaceScenePlate.</summary>
+        private Border? _scenePlate;
+
+        /// <summary>Окно с подпиской SizeChanged (ревью T112z-e5-c): без полей повторный
+        /// Loaded копил бы подписки.</summary>
+        private Window? _scenePlateWindow;
+        private SizeChangedEventHandler? _scenePlateSizeChanged;
 
         /// <summary>Кнопка «Нет» для проверок (S155): видимость, команда, нажатие.</summary>
         internal Button NoButton => _noButton;
@@ -55,27 +66,73 @@ namespace DanceLab.Player
             FlowDecl.SetKind(_noButton, CommandKind.Cancel);
             _noButton.Visibility = Visibility.Collapsed; // видимость ведёт UpdateNoButton (S155)
             top.Children.Add(_noButton);
-            // плашка сцены уходит за правый край ореола «Нет» (T112z-e5-b, снимок gesture-pause):
-            // зона «Нет» — 0,25 H на центре кнопки (S96, GestureTargetsMath.MinZoneFrac), правый
-            // край на 0,125 H правее центра, и на ширину окна 1265×713 доходил до x=153, накрывая
-            // плашку сцены с x=125. Отступ плашки = центр кнопки + 0,125 H + зазор 8 px минус
-            // колонка «Нет» (96 px, отступ справа 12 px); высота окна меняется — пересчёт на
-            // SizeChanged. Только игровая шапка (пауза); шапки до игры ведёт NoButtonPlacement
-            var scenePlate = top.Children.Count > 0 ? top.Children[0] as Border : null; // плашка сцены — первый ребёнок BuildTop
-            if (scenePlate != null)
+            // плашка сцены — первый ребёнок BuildTop (TopBand.Build ставит плашку названия
+            // трека первой; ревью T112z-e5-c, подтверждено); отступ ведёт PlaceScenePlate,
+            // пересчёт при смене размера окна — одна подписка на Loaded (ревью T112z-e5-c).
+            // Только игровая шапка (пауза); шапки до игры ведёт NoButtonPlacement
+            _scenePlate = top.Children.Count > 0 ? top.Children[0] as Border : null;
+            if (_scenePlate != null)
             {
-                void PlacePlate(double height) => scenePlate.Margin = new Thickness(
-                    Math.Max(12.0, 48.0 + 0.25 * height / 2.0 + 8.0 - 96.0 - 12.0), 0, 0, 0);
-                top.Loaded += (s, e) =>
-                {
-                    var window = Window.GetWindow(top);
-                    if (window != null)
-                    {
-                        window.SizeChanged += (s2, e2) => PlacePlate(e2.NewSize.Height);
-                        PlacePlate(window.ActualHeight);
-                    }
-                };
+                top.Loaded += OnTopLoaded;
             }
+        }
+
+        /// <summary>Подписка на смену размера окна для плашки сцены (ревью T112z-e5-c):
+        /// прежнее окно отписывается — повторный Loaded подписку не копит.</summary>
+        private void OnTopLoaded(object sender, RoutedEventArgs e)
+        {
+            var window = Window.GetWindow((DependencyObject)sender);
+            if (window == null)
+            {
+                return;
+            }
+
+            if (_scenePlateWindow != null && _scenePlateSizeChanged != null)
+            {
+                _scenePlateWindow.SizeChanged -= _scenePlateSizeChanged;
+            }
+
+            _scenePlateWindow = window;
+            _scenePlateSizeChanged = (s2, e2) => PlaceScenePlate(e2.NewSize.Width, e2.NewSize.Height);
+            window.SizeChanged += _scenePlateSizeChanged;
+            PlaceScenePlate(window.ActualWidth, window.ActualHeight);
+        }
+
+        /// <summary>Отступ плашки сцены (T112z-e5-b, ревью T112z-e5-c): правый край ореола
+        /// «Нет» из HaloLayout.Build (зона 0,25 H на центре кнопки, S96) плюс зазор 8 px,
+        /// минус колонка «Нет» перед плашкой. Границы «Нет» — из раскладки шапки (поле
+        /// TopBand, кнопка GameButtons), не со снимка; минимум 12 px.</summary>
+        private void PlaceScenePlate(double width, double height)
+        {
+            var plate = _scenePlate;
+            if (plate == null || _scenePlateWindow == null || _noButton.Parent is not FrameworkElement header)
+            {
+                return;
+            }
+
+            var bounds = new Rect(
+                header.Margin.Left,
+                header.Margin.Top + (header.Height - _noButton.Height) / 2.0,
+                _noButton.Width,
+                _noButton.Height);
+            var column = _noButton.Width + _noButton.Margin.Right; // колонка «Нет» перед плашкой
+            plate.Margin = ScenePlateMargin(width, height, bounds, column, _noButton.Visibility == Visibility.Visible);
+        }
+
+        /// <summary>Поле плашки сцены (S96, ревью T112z-e5-c): край ореола «Нет» из
+        /// HaloLayout.Build плюс 8 px минус колонка «Нет». Кнопка «Нет» скрыта — поле
+        /// прежнее (умолчание): на ходу танца плашка не двигается (S155).</summary>
+        internal static Thickness ScenePlateMargin(
+            double windowWidth, double height, Rect noButtonBounds, double plateColumnWidth, bool noButtonVisible)
+        {
+            if (!noButtonVisible)
+            {
+                return default;
+            }
+
+            var targets = new List<GestureTarget> { new GestureTarget(new Button(), noButtonBounds) };
+            var haloRight = HaloLayout.Build(targets, windowWidth, height)[0].Right;
+            return new Thickness(Math.Max(12.0, haloRight + 8.0 - plateColumnWidth), 0, 0, 0);
         }
 
         /// <summary>Видимость «Нет» (S155, T155b): пауза без отсчёта — включая открытые с
@@ -91,6 +148,12 @@ namespace DanceLab.Player
             _noButton.Visibility = PlayNoButtonShown() && onPause
                 ? Visibility.Visible
                 : Visibility.Collapsed;
+            if (_scenePlateWindow != null)
+            {
+                // отступ плашки только при видимой «Нет» (ревью T112z-e5-c): на ходу танца
+                // плашка возвращается на прежнее место
+                PlaceScenePlate(_scenePlateWindow.ActualWidth, _scenePlateWindow.ActualHeight);
+            }
         }
     }
 }
