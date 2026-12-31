@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DanceLab.Core.Gestures;
 
@@ -14,12 +15,14 @@ namespace DanceLab.Player
     {
         /// <summary>Зоны всех целей по границам и высоте окна (S95): кнопки полосы (Tag
         /// «band-target») — по BuildStrip: зона по границам кнопки, соседи не расталкиваются
-        /// (зазор полосы 0,011-0,031 H задан раскладкой), прочие цели — по Build с раздвижкой
+        /// (зазор полосы 0,011-0,031 H задан раскладкой), плашки шапки (FlowDecl.HeaderPlate)
+        /// — по BuildHeader: полоса «Считалки» 0-0,17 H, прочие цели — по Build с раздвижкой
         /// пар до 0,10 H; группы между собой не мешают.</summary>
         public static Zone[] Build(IReadOnlyList<GestureTarget> targets, double width, double height)
         {
             var zones = new Zone[targets.Count];
             var stripIndexes = new List<int>();
+            var headerIndexes = new List<int>();
             var otherIndexes = new List<int>();
             for (var i = 0; i < targets.Count; i++)
             {
@@ -28,6 +31,10 @@ namespace DanceLab.Player
                 if ((targets[i].Element.Tag as string) == "band-target")
                 {
                     stripIndexes.Add(i);
+                }
+                else if (FlowDecl.GetHeaderPlate(targets[i].Element))
+                {
+                    headerIndexes.Add(i);
                 }
                 else
                 {
@@ -41,6 +48,12 @@ namespace DanceLab.Player
                 stripBounds[i] = zones[stripIndexes[i]];
             }
 
+            var headerBounds = new Zone[headerIndexes.Count];
+            for (var i = 0; i < headerIndexes.Count; i++)
+            {
+                headerBounds[i] = zones[headerIndexes[i]];
+            }
+
             var otherBounds = new Zone[otherIndexes.Count];
             for (var i = 0; i < otherIndexes.Count; i++)
             {
@@ -48,15 +61,49 @@ namespace DanceLab.Player
             }
 
             var builtStrip = GestureTargetsMath.BuildStrip(stripBounds, width, height);
+            var builtHeader = BuildHeader(headerBounds, width, height);
             var builtOther = GestureTargetsMath.Build(otherBounds, width, height);
             for (var i = 0; i < stripIndexes.Count; i++)
             {
                 zones[stripIndexes[i]] = builtStrip[i];
             }
 
+            for (var i = 0; i < headerIndexes.Count; i++)
+            {
+                zones[headerIndexes[i]] = builtHeader[i];
+            }
+
             for (var i = 0; i < otherIndexes.Count; i++)
             {
                 zones[otherIndexes[i]] = builtOther[i];
+            }
+
+            return zones;
+        }
+
+        /// <summary>Нижняя граница полосы зон шапки, доля высоты окна («Считалка»
+        /// specs/player/layout-gesture.md: «Шапка: зона 0-0,17 H»); центр полосы 0,085 H —
+        /// в нём стоит центр плашки (T112z-e4-a), поэтому зона не обрезается краем и центр
+        /// зоны совпадает с центром плашки.</summary>
+        public const double HeaderZoneFrac = 0.17;
+
+        /// <summary>Зоны плашек шапки (T112z-e4-a, «Считалка»): высота полосы 0-0,17 H,
+        /// ширина не меньше 0,25 H (или ширины кнопки), центр по центру кнопки, края окна
+        /// обрезают только по горизонтали; соседи не расталкиваются — зазор 0,10 H между
+        /// плашками держит раскладка (HeaderPlateOffsets), проверяет регрессия S141.
+        /// Горизонтальный центр зоны совпадает с центром плашки при центре не ближе
+        /// 0,125 H к боковому краю (T109lb2).</summary>
+        private static Zone[] BuildHeader(IReadOnlyList<Zone> bounds, double width, double height)
+        {
+            var minSide = GestureTargetsMath.MinZoneFrac * height;
+            var zones = new Zone[bounds.Count];
+            for (var i = 0; i < bounds.Count; i++)
+            {
+                var bound = bounds[i];
+                var w = Math.Max(minSide, bound.Width);
+                var left = Math.Max(0.0, bound.CenterX - w / 2.0);
+                var right = Math.Min(width, bound.CenterX + w / 2.0);
+                zones[i] = new Zone(left, 0.0, Math.Max(0.0, right - left), HeaderZoneFrac * height);
             }
 
             return zones;

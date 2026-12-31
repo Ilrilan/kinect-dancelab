@@ -164,7 +164,7 @@ namespace DanceLab.Player
             }
 
             UpdateVoiceButtonVisibility(); // после расстановки видимости шапки (SetBreadcrumbs): голос выключен в настройках — кнопки нет (S156, T156)
-            HeaderPlateOffsets.Apply(root, noButton, backButton, headerView.ProfileButton, headerView.GearButton, headerView.RightPanel, header);
+            HeaderPlateOffsets.Apply(root, noButton, backButton, headerView.ProfileButton, headerView.GearButton, headerView.RightPanel, header, headerView.VoiceBox);
         }
 
 

@@ -21,7 +21,7 @@ using static DanceLab.View.Tests.LayoutFitsFormat;
 namespace DanceLab.View.Tests
 {
     /// <summary>Проверки (T109lt2-T109lt4): правило сетки поля, плашки шапки, кнопка «Нет», масштаб 3D сцены, шаги обучения.</summary>
-    internal static class LayoutFitsAsserts
+    internal static partial class LayoutFitsAsserts
     {
         /// <summary>Допуск сравнений в пикселях: ширина/зазор сравниваются с запасом на double.</summary>
         internal const double Eps = 1e-6;
@@ -125,8 +125,10 @@ namespace DanceLab.View.Tests
         /// <summary>Нарушения правила плашек шапки по размерам игровой площади (T109lf):
         /// плашек нет; ширина зоны меньше 0,25 высоты площади (или ширины кнопки); зазор до
         /// зон ряда 1 меньше 0,10 высоты; центр ближе 0,125 высоты к боковому краю площади
-        /// (T109lb2: расстояние по кнопке, зона строится центрированием на кнопке). Обрезка
-        /// верхним краем площади остаётся допустимой.</summary>
+        /// (T109lb2: расстояние по кнопке); центр плашки не в центре её зоны (допуск
+        /// 2 пикселя, T112z-e4-a); ореолы шапки пересекаются (S95, T112z-e4-a). Правило
+        /// ширины, зазора и центра — у всех плашек строки 0, включая «Нет» (T112z-e4-a);
+        /// высота зоны меньше 0,25 H — полоса шапки 0-0,17 H, допустимо.</summary>
         internal static void AppendPlateRuleProblems(LayoutFitsLayout layout, List<string> problems)
         {
             var minSide = GestureTargetsMath.MinZoneFrac * layout.Height;
@@ -141,13 +143,10 @@ namespace DanceLab.View.Tests
 
             AppendPlateCenterProblems(layout, problems);
             AppendNoButtonProblems(layout, problems);
+            AppendPlateZoneCenterProblems(plates, problems);
+            AppendHeaderHaloOverlapProblems(plates, problems);
             foreach (var plate in plates)
             {
-                if (plate.Name.Contains("Нет"))
-                {
-                    continue; // «Нет» в углу по S155: правило зоны 0,25 H к ней не применяется, её правило — AppendNoButtonProblems
-                }
-
                 var name = plate.Name;
                 var requiredWidth = Math.Max(minSide, plate.Bound.Width);
                 if (plate.Zone.Width < requiredWidth - Eps)
@@ -176,20 +175,14 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Нарушения правила T109lb2 по всем плашкам строки 0: у каждой расстояние
-        /// центра кнопки до ближайшего бокового края площади не меньше 0,125 высоты площади.
-        /// Кнопка «Нет» (S155, T155) — исключение по решению владельца: первое место слева,
-        /// в углу (отступ 8), место делегировано («Где именно, продумай сам»); её собственное
-        /// правило проверяет AppendNoButtonProblems.</summary>
+        /// центра кнопки до ближайшего бокового края площади не меньше 0,125 высоты площади
+        /// (T112z-e4-a: правило у всех плашек, включая «Нет» — её зона полосы 0,25 H целиком
+        /// в окне). «Нет» при этом остаётся первым местом слева (S155).</summary>
         internal static void AppendPlateCenterProblems(LayoutFitsLayout layout, List<string> problems)
         {
             var minCenter = GestureTargetsMath.MinZoneFrac / 2.0 * layout.Height;
             foreach (var plate in layout.Targets.Where(t => t.Row == 0))
             {
-                if (plate.Name.Contains("Нет"))
-                {
-                    continue; // «Нет» в углу по S155: общее правило центра к ней не применяется
-                }
-
                 var left = plate.Bound.CenterX;
                 var right = layout.Width - left;
                 if (Math.Min(left, right) < minCenter - Eps)
@@ -201,9 +194,9 @@ namespace DanceLab.View.Tests
             }
         }
 
-        /// <summary>Правило кнопки «Нет» (S155, T155): на экране с «Нет» она стоит в левом
-        /// верхнем углу шапки (отступ 8) и левее всех прочих плашек строки 0; нарушения
-        /// добавляются в problems. «Нет» на экране нет — ничего не проверяется.</summary>
+        /// <summary>Правило кнопки «Нет» (S155, T155): на экране с «Нет» она левее всех
+        /// прочих плашек строки 0 (первое место слева); ширина зоны и центр — наравне с
+        /// прочими плашками (T112z-e4-a). «Нет» на экране нет — ничего не проверяется.</summary>
         internal static void AppendNoButtonProblems(LayoutFitsLayout layout, List<string> problems)
         {
             var noButton = layout.Targets.Where(t => t.Row == 0 && t.Name.Contains("Нет")).ToList();
@@ -219,11 +212,6 @@ namespace DanceLab.View.Tests
             }
 
             var plate = noButton[0];
-            if (Math.Abs(plate.Bound.X - 8.0) > 2.0)
-            {
-                problems.Add("кнопка «Нет» не в углу шапки: отступ " + FormatNumber(plate.Bound.X) + ", нужно 8");
-            }
-
             var otherLeft = layout.Targets.Where(t => t.Row == 0 && t.Name != "Нет")
                 .Select(t => t.Bound.X).DefaultIfEmpty(layout.Width).Min();
             if (plate.Bound.X > otherLeft + Eps)

@@ -105,19 +105,13 @@ namespace DanceLab.View.Tests
             }
 
             var stripBounds = stripIndexes.Select(i => bounds[i]).ToList();
-            var otherBounds = otherIndexes.Select(i => bounds[i]).ToList();
+            // зоны по правилу слоя жестов (T112z-e4-a): один источник HaloLayout.Build —
+            // кнопки полосы по BuildStrip, плашки шапки по полосе «Считалки», прочие по Build
             var builtStrip = GestureTargetsMath.BuildStrip(stripBounds, width, height);
-            var builtOther = GestureTargetsMath.Build(otherBounds, width, height);
-            var zones = new Zone[layout.Targets.Count];
-            for (var i = 0; i < stripIndexes.Count; i++)
-            {
-                zones[stripIndexes[i]] = builtStrip[i];
-            }
-
-            for (var i = 0; i < otherIndexes.Count; i++)
-            {
-                zones[otherIndexes[i]] = builtOther[i];
-            }
+            var gestureTargets = layout.Targets
+                .Select(t => new GestureTarget(t.Element, new Rect(t.Bound.X, t.Bound.Y, t.Bound.Width, t.Bound.Height)))
+                .ToList();
+            var zones = HaloLayout.Build(gestureTargets, width, height);
 
             for (var i = 0; i < layout.Targets.Count; i++)
             {

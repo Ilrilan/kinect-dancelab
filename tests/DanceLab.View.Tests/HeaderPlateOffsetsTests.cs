@@ -31,7 +31,8 @@ namespace DanceLab.View.Tests
                 Assert.Equal(99.0, tree.Back.Margin.Right, 5);
                 // 97,5 - 60 - 52 < 16 → правый ряд держит прежний отступ 16
                 Assert.Equal(16.0, tree.Right.Margin.Right, 5);
-                Assert.Equal(8.0, tree.No.Margin.Left, 5);
+                // «Нет» — первое место слева, центр в центре зоны: 0,125 H - полширины 30 (T112z-e4-a)
+                Assert.Equal(67.5, tree.No.Margin.Left, 5);
             });
         }
 

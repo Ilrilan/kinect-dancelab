@@ -1,0 +1,173 @@
+// T112z-e4-a: регрессия шапки экранов до игры — значок микрофона и подпись состояния
+// голоса вне ореолов плашек (S95, элемент Б контракта): ореол цели не накрывает другую
+// цель и не вложен в другой ореол, подпись микрофона не пересекает ореолы. Экран строится
+// без окна (как LayoutFitsScreen), зоны — тот же источник HaloLayout.Build, что у слоя
+// жестов и оверлея. Голос подаётся SetVoice: подпись «нет микрофона» видна на экранах
+// до игры, кроме входа и главного меню (S156).
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using DanceLab.Core.Flow;
+using DanceLab.Core.Gestures;
+using DanceLab.Core.Profiles;
+using DanceLab.Player;
+using Xunit;
+using static DanceLab.View.Tests.LayoutFitsScreen;
+
+namespace DanceLab.View.Tests
+{
+    public class HeaderVoiceHalosTests
+    {
+        /// <summary>Размеры окна тестов (окно по умолчанию 1320 на 780, «Считалка»).</summary>
+        private const double RootWidth = 1320.0;
+        private const double RootHeight = 780.0;
+
+        public static IEnumerable<object[]> VoiceScreens()
+        {
+            yield return new object[] { "Стили" };
+            yield return new object[] { "Записи" };
+        }
+
+        /// <summary>Экран голоса по метке теории: Show соответствующего экрана.</summary>
+        private static void ShowVoiceScreen(PreGameChrome chrome, string label)
+        {
+            chrome.Show(label == "Стили" ? PreGameScreen.Styles : PreGameScreen.Records);
+        }
+
+        /// <summary>На экранах голоса (все до игры, кроме входа и меню, S156): значок
+        /// микрофона вне ореола «‹ Главное» и прочих ореолов шапки, подпись «нет микрофона»
+        /// не пересекает ореолы, ореолы шапки попарно не пересекаются, центры плашек —
+        /// в центрах зон (допуск 2 пикселя).</summary>
+        [Theory]
+        [MemberData(nameof(VoiceScreens))]
+        public void VoiceScreen_MicAndCaption_OutsideHeaderHalos(string label)
+        {
+            var capture = new VoiceCapture();
+            StaRunner.Run(() =>
+            {
+                var chrome = new PreGameChrome();
+                var (areaWidth, areaHeight, top) = PlayArea.Layout(RootWidth, RootHeight);
+                var window = new Grid { Width = RootWidth, Height = RootHeight };
+                var area = new Grid();
+                window.Children.Add(area);
+                area.Children.Add(chrome.Root);
+                area.Width = areaWidth;
+                area.Height = areaHeight;
+                area.VerticalAlignment = VerticalAlignment.Top;
+                area.Margin = new Thickness(0, top, 0, 0);
+                chrome.SetProfiles(DemoProfiles.Build(withDemo: true, demoCurrent: false));
+                ShowVoiceScreen(chrome, label);
+                chrome.SetVoice(VoiceStatus.NoDevice, 0.0, string.Empty);
+                Arrange(window, RootWidth, RootHeight);
+                Arrange(window, RootWidth, RootHeight); // второй проход: отступы от SizeChanged
+                capture.Load(chrome, area, areaWidth, areaHeight);
+            });
+
+            Assert.True(capture.MicRect != Rect.Empty, "«" + label + "»: значок микрофона не найден");
+            Assert.True(capture.CaptionRect != Rect.Empty, "«" + label + "»: подпись микрофона не найдена");
+            var halos = capture.HeaderZones;
+            Assert.True(halos.Count >= 2, "«" + label + "»: целей шапки меньше двух: " + halos.Count);
+            foreach (var halo in halos)
+            {
+                Assert.True(!Intersects(halo, capture.MicRect), "«" + label + "»: ореол шапки " + Describe(halo)
+                    + " накрывает значок микрофона " + Describe(capture.MicRect) + " (S95, T112z-e4-a)");
+                Assert.True(!Intersects(halo, capture.CaptionRect), "«" + label + "»: ореол шапки " + Describe(halo)
+                    + " пересекает подпись микрофона " + Describe(capture.CaptionRect) + " (T112z-e4-a)");
+            }
+
+            for (var i = 0; i < halos.Count; i++)
+            {
+                for (var j = i + 1; j < halos.Count; j++)
+                {
+                    Assert.False(Intersects(halos[i], halos[j]), "«" + label + "»: ореолы шапки пересекаются: "
+                        + Describe(halos[i]) + " и " + Describe(halos[j]) + " (S95, T112z-e4-a)");
+                }
+            }
+
+            foreach (var plate in capture.Plates)
+            {
+                Assert.True(Math.Abs(plate.Bound.CenterX - plate.Zone.CenterX) <= 2.0
+                    && Math.Abs(plate.Bound.CenterY - plate.Zone.CenterY) <= 2.0,
+                    "«" + label + "»: центр плашки " + plate.Name + " вне центра зоны (T112z-e4-a): кнопка "
+                    + Describe(plate.Bound) + ", зона " + Describe(plate.Zone));
+            }
+        }
+
+        private sealed class VoiceCapture
+        {
+            public Rect MicRect;
+            public Rect CaptionRect;
+            public readonly List<Zone> HeaderZones = new List<Zone>();
+            public readonly List<(string Name, Zone Bound, Zone Zone)> Plates = new List<(string, Zone, Zone)>();
+
+            /// <summary>Сбор внутри STA: зоны целей шапки — тот же HaloLayout.Build, что у
+            /// слоя жестов; прямоугольники микрофона и подписи — в координатах площади.</summary>
+            public void Load(PreGameChrome chrome, Grid area, double width, double height)
+            {
+                var targets = new List<(FrameworkElement Element, Zone Bound)>();
+                foreach (var element in Descendants(chrome.GestureRoot!))
+                {
+                    if (element is Button button && VisibleToRoot(button, area) && button.IsEnabled
+                        && (button.Tag as string) != "no-gesture")
+                    {
+                        var rect = button.TransformToAncestor(area).TransformBounds(new Rect(button.RenderSize));
+                        if (rect.Width > 0 && rect.Height > 0)
+                        {
+                            targets.Add((button, new Zone(rect.Left, rect.Top, rect.Width, rect.Height)));
+                        }
+                    }
+                }
+
+                var zones = HaloLayout.Build(targets
+                    .Select(t => new GestureTarget(t.Element, new Rect(t.Bound.X, t.Bound.Y, t.Bound.Width, t.Bound.Height)))
+                    .ToList(), width, height);
+                for (var i = 0; i < targets.Count; i++)
+                {
+                    if (FlowDecl.GetHeaderPlate(targets[i].Element))
+                    {
+                        HeaderZones.Add(zones[i]);
+                        Plates.Add((targets[i].Element.ToString() ?? "плашка", targets[i].Bound, zones[i]));
+                    }
+                }
+
+                var mic = Descendants(chrome.GestureRoot!).OfType<Button>()
+                    .FirstOrDefault(b => (b.ToolTip as string) == "Голосовые команды (V)");
+                MicRect = mic != null && VisibleToRoot(mic, area)
+                    ? mic.TransformToAncestor(area).TransformBounds(new Rect(mic.RenderSize))
+                    : Rect.Empty;
+                var caption = Descendants(chrome.GestureRoot!).OfType<TextBlock>()
+                    .FirstOrDefault(t => t.Text == "нет микрофона");
+                CaptionRect = caption != null && VisibleToRoot(caption, area)
+                    ? caption.TransformToAncestor(area).TransformBounds(new Rect(caption.RenderSize))
+                    : Rect.Empty;
+            }
+        }
+
+        private static bool Intersects(Zone zone, Rect rect)
+        {
+            var halo = new Rect(zone.X, zone.Y, zone.Width, zone.Height);
+            return !Rect.Intersect(halo, rect).IsEmpty;
+        }
+
+        private static bool Intersects(Zone a, Zone b)
+        {
+            return Intersects(a, new Rect(b.X, b.Y, b.Width, b.Height));
+        }
+
+        private static string Describe(Zone zone)
+        {
+            return "(" + zone.X.ToString("0", CultureInfo.InvariantCulture) + ", " + zone.Y.ToString("0", CultureInfo.InvariantCulture)
+                + ") " + zone.Width.ToString("0", CultureInfo.InvariantCulture) + "x" + zone.Height.ToString("0", CultureInfo.InvariantCulture);
+        }
+
+        private static string Describe(Rect rect)
+        {
+            return "(" + rect.Left.ToString("0", CultureInfo.InvariantCulture) + ", " + rect.Top.ToString("0", CultureInfo.InvariantCulture)
+                + ") " + rect.Width.ToString("0", CultureInfo.InvariantCulture) + "x" + rect.Height.ToString("0", CultureInfo.InvariantCulture);
+        }
+    }
+}

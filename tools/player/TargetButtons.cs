@@ -105,7 +105,9 @@ namespace DanceLab.Player
         /// на кнопке (S70, T68).</summary>
         internal static Button MakePlateButton()
         {
-            return MakeTemplatedButton(22.0, new Thickness(14, 4, 14, 4), true);
+            var button = MakeTemplatedButton(22.0, new Thickness(14, 4, 14, 4), true);
+            FlowDecl.SetHeaderPlate(button, true); // зона полосы шапки «Считалки» в HaloLayout.Build (T112z-e4-a)
+            return button;
         }
 
         /// <summary>
