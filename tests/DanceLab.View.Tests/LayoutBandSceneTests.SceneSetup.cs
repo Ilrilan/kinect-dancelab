@@ -54,7 +54,7 @@ namespace DanceLab.View.Tests
             // пара по центру поля содержания (0,154-0,733 H), не площади (T110y3b)
             var pairTop = Math.Min(mock.Top, text.Top);
             var pairBottom = Math.Max(mock.Bottom, text.Bottom);
-            Assert.True(Math.Abs((pairTop + pairBottom) / 2.0 - ((0.154 + 0.733) / 2.0 * height)) <= 2.0,
+            Assert.True(Math.Abs((pairTop + pairBottom) / 2.0 - ((0.154 + 0.690) / 2.0 * height)) <= 2.0,
                 "пара «макет + колонка» не по центру поля содержания: y-центр "
                 + ((pairTop + pairBottom) / 2.0).ToString("0", CultureInfo.InvariantCulture));
         }

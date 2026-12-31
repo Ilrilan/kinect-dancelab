@@ -28,7 +28,7 @@ namespace DanceLab.View.Tests
         private static (ContentRows Rows, Grid Content) Build(double width, double height, bool bandVisible = true)
         {
             var root = new RootGrid();
-            foreach (var weight in new[] { 733, 33, 8, 164, 62 })
+            foreach (var weight in new[] { 690, 33, 51, 164, 62 })
             {
                 root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(weight, GridUnitType.Star) });
             }

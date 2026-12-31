@@ -161,7 +161,7 @@ namespace DanceLab.Player
 
         /// <summary>Точные размеры новой рамки от игровой площади (T110y1): строки 0,733/0,033/
         /// 0,008/0,164/0,062 H (пустая полоса — строка 3 свёрнута, поле содержания до строки
-        /// подсказки), шапка 0,154 H, поле содержания 0,579 H под ней, шрифт подсказки 0,023 H,
+        /// подсказки), шапка 0,154 H, поле содержания 0,536 H под ней, шрифт подсказки 0,023 H,
         /// геометрия кнопок полосы и индикатора листания. Осталась операцией рамки (T111f8l):
         /// пишет строки корня, высоту шапки и шрифт подсказки — элементы вида, и зовёт
         /// геометрию карточки записи вида; чистой функцией потребовала бы около шестнадцати
@@ -182,8 +182,10 @@ namespace DanceLab.Player
                 return; // окно ещё не разметлено: остаются звёздные строки
             }
 
-            // строки рамки до трека закреплены S148; зазор над полосой здесь свой (0,008), не StripMath.BandGapFrac
-            var heights = new[] { 0.733, 0.033, 0.008, hasBand ? 0.164 : 0.0, 0.062 }; // прежний локал rows (T111f8l: поле rows — ряды содержания)
+            // строки рамки до трека закреплены S148; с полосой строка подсказки стоит над полной
+            // зоной полосы, как на паузе и итогах (S148): зазор StripMath.BandGapFrac, главное поле — остаток
+            var mainField = hasBand ? 1.0 - (0.033 + StripMath.BandGapFrac + StripMath.BandHeightFrac + 0.062) : 0.733; // 0,690 H
+            var heights = new[] { mainField, 0.033, hasBand ? StripMath.BandGapFrac : 0.008, hasBand ? StripMath.BandHeightFrac : 0.0, 0.062 }; // прежний локал rows (T111f8l: поле rows — ряды содержания)
             for (var i = 0; i < heights.Length && i < root.RowDefinitions.Count; i++)
             {
                 root.RowDefinitions[i].Height = new GridLength(heights[i] * height);
@@ -195,7 +197,7 @@ namespace DanceLab.Player
             band.BandPanel.Visibility = hasBand ? Visibility.Visible : Visibility.Collapsed;
             if (hasBand)
             {
-                contentPanel.Height = 0.579 * height; // 0,154-0,733 H
+                contentPanel.Height = (mainField - 0.154) * height; // 0,154-0,690 H
                 contentPanel.VerticalAlignment = VerticalAlignment.Bottom;
             }
             else

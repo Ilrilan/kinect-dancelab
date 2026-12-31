@@ -61,7 +61,7 @@ namespace DanceLab.View.Tests
 
             // вся таблица внутри поля содержания (0,154-0,733 H)
             var fieldTop = 0.154 * height;
-            var fieldBottom = 0.733 * height;
+            var fieldBottom = 0.690 * height;
             Assert.True(firstName.Top >= fieldTop - 1.0 && firstName.Bottom <= fieldBottom + 2.0,
                 "левый блок выходит из поля содержания: " + firstName.ToString());
             Assert.True(rightFirstName.Bottom <= fieldBottom + 2.0,
@@ -182,7 +182,7 @@ namespace DanceLab.View.Tests
             var empty = layout.SceneParamsEmptyRect;
             Assert.True(!empty.IsEmpty
                 && Math.Abs((empty.Left + empty.Right) / 2.0 - (width / 2.0)) < 1.0
-                && Math.Abs((empty.Top + empty.Bottom) / 2.0 - ((0.154 + 0.733) / 2.0 * height)) < 2.0,
+                && Math.Abs((empty.Top + empty.Bottom) / 2.0 - ((0.154 + 0.690) / 2.0 * height)) < 2.0,
                 "«Сцена не настроена» не по центру поля содержания: " + empty.ToString());
         }
     }

@@ -59,12 +59,12 @@ namespace DanceLab.Player
     internal sealed partial class PreGameChrome
     {
         /// <summary>Корень экранов до трека: рамка редакции 3 — строки в тысячных H
-        /// 733/33/8/164/62 (шапка с полем содержания, строка подсказки, зазор, полоса,
+        /// 690/33/51/164/62 (шапка с полем содержания, строка подсказки, зазор, полоса,
         /// нижнее поле), «Считалка» specs/player/layout-gesture.md; прежняя сетка
         /// «ряд 1 / ряд 2» удалена (T110y3c).</summary>
         internal readonly RootGrid root = new RootGrid { Background = GameStyle.StageBrush() }; // internal: ChromeGridMetrics (T111f8pg6)
 
-        /// <summary>Поле содержания новой рамки (T110y1, «Считалка»: 0,154-0,733 H): превью,
+        /// <summary>Поле содержания новой рамки (T110y1, «Считалка»: 0,154-0,690 H): превью,
         /// карточки, таблицы. Экран рамки кладёт содержание сам.</summary>
         internal readonly Grid contentPanel = new Grid { Visibility = Visibility.Collapsed }; // internal: ProfileScreens (T111f8pr5)
 
@@ -268,7 +268,7 @@ namespace DanceLab.Player
 
             DefineFrameRows();
 
-            // поле содержания в строке 0 под шапкой (0,154-0,733 H), полоса в строке 3
+            // поле содержания в строке 0 под шапкой (0,154-0,690 H), полоса в строке 3
             // (0,774-0,938 H); высоты строк и полей ведёт ApplyBandFrameMetrics от площади
             band.Attach(); // элементы рамки на прежнем месте построения, порядок тот же (T111f8l)
 
@@ -335,7 +335,7 @@ namespace DanceLab.Player
         private void DefineFrameRows()
         {
             // строки рамки («Считалка», specs/player/layout-gesture.md, редакция 3):
-            // в тысячных H 733/33/8/164/62; звёздные как запас до первого измерения,
+            // в тысячных H 690/33/51/164/62; звёздные как запас до первого измерения,
             // точные пиксели от площади ставит ApplyBandFrameMetrics. Прежняя сетка
             // 17/10/25/10/25/13 удалена (T110y3c)
             foreach (var weight in new[] { 733, 33, 8, 164, 62 })
@@ -505,7 +505,7 @@ namespace DanceLab.Player
         /// <summary>Фактический верх поля содержания в координатах корня (T110y3f): поле стоит
         /// прижатым к низу строки 0, поэтому верх — фактическая строка 0 минус фактическая
         /// высота поля (значения ставит ApplyBandFrameMetrics); до первой разметки — доли
-        /// рамки 0,733 − 0,579 = 0,154 H. Чтение позиций дерева здесь не годится: смену
+        /// рамки 0,690 − 0,536 = 0,154 H. Чтение позиций дерева здесь не годится: смену
         /// размера окна SizeChanged ловит посреди прохода разметки, когда поле ещё стоит
         /// по старым строкам. Тело в ChromeGridMetrics (T111f8pg6).</summary>
         private double ContentFieldTop() => ChromeGridMetrics.ContentFieldTop(this);

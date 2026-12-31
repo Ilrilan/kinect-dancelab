@@ -129,12 +129,12 @@ namespace DanceLab.View.Tests
             var pairTop = Math.Min(mock.Top, text.Top);
             var pairBottom = Math.Max(mock.Bottom, text.Bottom);
             Assert.True(Math.Abs((pairLeft + pairRight) / 2.0 - (width / 2.0)) < 2.0
-                && Math.Abs((pairTop + pairBottom) / 2.0 - ((0.154 + 0.733) / 2.0 * height)) < 2.0,
+                && Math.Abs((pairTop + pairBottom) / 2.0 - ((0.154 + 0.690) / 2.0 * height)) < 2.0,
                 "пара «макет + колонка» не по центру поля содержания: x="
                 + ((pairLeft + pairRight) / 2.0).ToString("0", CultureInfo.InvariantCulture)
                 + " из " + (width / 2.0).ToString("0", CultureInfo.InvariantCulture)
                 + ", y=" + ((pairTop + pairBottom) / 2.0).ToString("0", CultureInfo.InvariantCulture)
-                + " из " + ((0.154 + 0.733) / 2.0 * height).ToString("0", CultureInfo.InvariantCulture));
+                + " из " + ((0.154 + 0.690) / 2.0 * height).ToString("0", CultureInfo.InvariantCulture));
 
             Assert.True(Math.Abs(layout.SceneSetupHintFontSize - (0.03 * height)) < 0.1,
                 "подсказка полной настройки не 0,03 H: " + layout.SceneSetupHintFontSize.ToString(CultureInfo.InvariantCulture));

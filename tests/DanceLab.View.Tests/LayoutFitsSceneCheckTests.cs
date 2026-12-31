@@ -61,7 +61,7 @@ namespace DanceLab.View.Tests
             // (0,154-0,733 H); прямоугольник берётся по содержимому макета (холст внутри
             // акцентной рамки 2 px)
             var mock = layout.SceneCheckMock;
-            var fieldHeight = (0.733 - 0.154) * height;
+            var fieldHeight = (0.690 - 0.154) * height;
             var expectedMockHeight = Math.Min(fieldHeight, regionWidth * 9.0 / 16.0) - 4.0;
             Assert.True(!mock.IsEmpty
                 && Math.Abs(mock.Height - expectedMockHeight) < 1.0
@@ -69,7 +69,7 @@ namespace DanceLab.View.Tests
                 "макет проверки не 16:9 левых трёх слотов поля: " + mock.ToString()
                 + ", ожидалось " + expectedMockHeight.ToString("0", CultureInfo.InvariantCulture) + " высоты");
             Assert.True(Math.Abs((mock.Left + mock.Right) / 2.0 - (slots[0].X + (regionWidth / 2.0))) < 1.0
-                && Math.Abs((mock.Top + mock.Bottom) / 2.0 - ((0.154 + 0.733) / 2.0 * height)) < 2.0,
+                && Math.Abs((mock.Top + mock.Bottom) / 2.0 - ((0.154 + 0.690) / 2.0 * height)) < 2.0,
                 "макет проверки не по центру левых трёх слотов поля содержания: " + mock.ToString());
 
             // «Позже» — кнопка полосы: слот одной кнопки не шире 0,50 H, ряд по центру

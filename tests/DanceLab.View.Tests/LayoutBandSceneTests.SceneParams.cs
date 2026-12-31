@@ -53,7 +53,7 @@ namespace DanceLab.View.Tests
                 + ", слот " + slots[3].X.ToString("0.00", CultureInfo.InvariantCulture));
 
             // таблица внутри поля содержания
-            var fieldBottom = 0.733 * layout.Height;
+            var fieldBottom = 0.690 * layout.Height;
             Assert.True(firstName.Top >= (0.154 * layout.Height) - Px && firstName.Bottom <= fieldBottom + 2.0,
                 "левый блок выходит из поля содержания: " + firstName.ToString());
         }
@@ -80,7 +80,7 @@ namespace DanceLab.View.Tests
             var empty = layout.TextRect("Сцена не настроена");
             Assert.True(!empty.IsEmpty
                 && Math.Abs((empty.Left + empty.Right) / 2.0 - (layout.Width / 2.0)) <= Px
-                && Math.Abs((empty.Top + empty.Bottom) / 2.0 - ((0.154 + 0.733) / 2.0 * height)) <= 2.0,
+                && Math.Abs((empty.Top + empty.Bottom) / 2.0 - ((0.154 + 0.690) / 2.0 * height)) <= 2.0,
                 "«Сцена не настроена» не по центру поля содержания: " + empty.ToString());
             Assert.True(Math.Abs(layout.TextRect("Сцена не настроена").Width) > 0
                 && layout.TextFont("Сцена не настроена") >= (0.028 * height) - 0.1,

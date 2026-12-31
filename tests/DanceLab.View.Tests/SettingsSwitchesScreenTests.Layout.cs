@@ -72,7 +72,7 @@ namespace DanceLab.View.Tests
                 chrome.Root.UpdateLayout();
 
                 var fieldTop = 0.154 * RootHeight;
-                var fieldBottom = 0.733 * RootHeight;
+                var fieldBottom = 0.690 * RootHeight;
                 var bandTop = 0.75 * RootHeight;
 
                 // страница 1: значение удержания в поле, три кнопки полосы

@@ -62,7 +62,7 @@ namespace DanceLab.View.Tests
             var slots = StripMath.Row(5, layout.Width, layout.Height, false);
             var regionWidth = slots[2].Right - slots[0].X;
             var mock = layout.SceneCheckMock;
-            var expectedHeight = Math.Min((0.733 - 0.154) * layout.Height, regionWidth * 9.0 / 16.0) - 4.0;
+            var expectedHeight = Math.Min((0.690 - 0.154) * layout.Height, regionWidth * 9.0 / 16.0) - 4.0;
             Assert.True(!mock.IsEmpty
                 && Math.Abs(mock.Height - expectedHeight) <= Px
                 && Math.Abs(mock.Width / mock.Height - (16.0 / 9.0)) < 0.01,

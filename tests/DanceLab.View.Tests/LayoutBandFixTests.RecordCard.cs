@@ -83,11 +83,11 @@ namespace DanceLab.View.Tests
                 + rect.Top.ToString("0.0", CultureInfo.InvariantCulture) + ", ожидается "
                 + (0.518 * height).ToString("0.0", CultureInfo.InvariantCulture) + ".."
                 + (0.525 * height).ToString("0.0", CultureInfo.InvariantCulture));
-            Assert.True(rect.Bottom <= (0.733 * height) + Px,
+            Assert.True(rect.Bottom <= (0.690 * height) + Px,
                 label + " при " + width.ToString("0", CultureInfo.InvariantCulture) + "x"
                 + height.ToString("0", CultureInfo.InvariantCulture) + ": низ карточки "
                 + rect.Bottom.ToString("0.0", CultureInfo.InvariantCulture)
-                + " выходит за низ поля содержания " + (0.733 * height).ToString("0.0", CultureInfo.InvariantCulture));
+                + " выходит за низ поля содержания " + (0.690 * height).ToString("0.0", CultureInfo.InvariantCulture));
         }
 
         /// <summary>Карточка записи с рядом целей (S145, дубль пути окна из LayoutFitsTests):
