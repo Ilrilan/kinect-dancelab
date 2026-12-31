@@ -46,11 +46,13 @@ namespace DanceLab.View.Tests
                 StatusTexts.Resolve(string.Empty, PreGameScreen.SceneSetup, SceneSetupStep.Place, true, ConfirmMethods.All));
         }
 
-        /// <summary>«Мерки»: слова про кнопку и кивок нет, остаётся покачивание (ux-profiles 2, S147).</summary>
+        /// <summary>«Мерки»: слова про кнопку и кивок нет, остаётся покачивание; голос на
+        /// «Мерках» слушает (S84) — слово про голос по общему правилу (ux-profiles 2, S147,
+        /// T112z-e3-c); покачивание выключено — пусто, слова про голос нет.</summary>
         [Fact]
         public void MeasuresHint_ShakeOnly()
         {
-            Assert.Equal("Покачивание: нет и назад",
+            Assert.Equal("Покачивание: нет и назад · Голос: назовите команду",
                 StatusTexts.Resolve(string.Empty, PreGameScreen.Measures, SceneSetupStep.Diagonal, true, ConfirmMethods.All));
             Assert.Equal(string.Empty,
                 StatusTexts.Resolve(string.Empty, PreGameScreen.Measures, SceneSetupStep.Diagonal, true,
