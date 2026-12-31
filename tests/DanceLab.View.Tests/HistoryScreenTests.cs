@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
@@ -15,9 +16,14 @@ using Xunit;
 namespace DanceLab.View.Tests
 {
     /// <summary>Экран «История» (T111f8sl25): сортировка попыток, страницы по пять,
-    /// строки-карточки с целями записи, листание.</summary>
+    /// строки-карточки с целями записи, листание; строка состояния — подсказка жеста
+    /// и голоса с индикатором страницы (T112z-e3-c).</summary>
     public class HistoryScreenTests
     {
+        /// <summary>Подсказка по общему правилу с голосом (S84): литерал строки состояния
+        /// «Истории» при включённых способах, вместо тавтологии с HintTextFor (T112z-e3-a-b).</summary>
+        private const string Hint = "Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад · Голос: назовите команду";
+
         /// <summary>Запись вызовов рамки: строка состояния и цели строк-карточек.</summary>
         private sealed class Recorder
         {
@@ -39,6 +45,7 @@ namespace DanceLab.View.Tests
                 (_, _) => { },
                 (_, _, _, _) => { },
                 text => { rec.StatusCalls++; rec.StatusText = text; },
+                () => Hint,
                 (text, _, target) => { rec.RowTargets.Add(target); return new Button(); },
                 rec.RowTexts,
                 rec.RowButtons);
@@ -79,10 +86,11 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Страница за концом списка зажимается на последнюю; строка состояния
-        /// считает попытки и страницы.</summary>
+        /// <summary>Страница за концом списка зажимается на последнюю; строка состояния —
+        /// подсказка с индикатором страницы (ux-profiles 2, T112z-e3-c), счёт попыток
+        /// переехал в заголовок (ScreenTitles).</summary>
         [Fact]
-        public void Rebuild_ClampsPageAndCountsInStatusLine()
+        public void Rebuild_ClampsPageAndHintsInStatusLine()
         {
             StaRunner.Run(() =>
             {
@@ -90,7 +98,20 @@ namespace DanceLab.View.Tests
                 var page = MakeScreen(rec).Rebuild(SevenAttempts(), 3, 5);
                 Assert.Equal(1, page);
                 Assert.Equal(2, rec.RowTexts.Count);
-                Assert.Equal("Попыток 7 · страница 2 из 2", rec.StatusText);
+                Assert.Equal("2 из 2 · " + Hint, rec.StatusText);
+            });
+        }
+
+        /// <summary>Одна страница — строка состояния без индикатора, только подсказка
+        /// жеста и голоса (ux-profiles 2, T112z-e3-c).</summary>
+        [Fact]
+        public void Rebuild_SinglePage_ShowsHintOnly()
+        {
+            StaRunner.Run(() =>
+            {
+                var rec = new Recorder();
+                MakeScreen(rec).Rebuild(SevenAttempts().Take(2).ToList(), 0, 5);
+                Assert.Equal(Hint, rec.StatusText);
             });
         }
 
@@ -118,7 +139,7 @@ namespace DanceLab.View.Tests
                 var screen = MakeScreen(rec);
                 Assert.Equal(1, screen.Turn(SevenAttempts(), 0, 1, 5));
                 Assert.Equal(1, rec.StatusCalls);
-                Assert.Equal("Попыток 7 · страница 2 из 2", rec.StatusText);
+                Assert.Equal("2 из 2 · " + Hint, rec.StatusText); // индикатор сменился при листании
             });
         }
 

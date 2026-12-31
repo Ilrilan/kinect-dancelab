@@ -15,8 +15,10 @@ namespace DanceLab.Player
     {
         /// <summary>Текст крошек по экрану: stubTitle — заголовок заглушки, genreCode — код жанра
         /// открытой вкладки записей (S144), recordTitle — название записи карточки или null
-        /// (S145; на карточке без записи заголовок «Записи»).</summary>
-        public static string For(PreGameScreen screen, string stubTitle, string genreCode, string? recordTitle)
+        /// (S145; на карточке без записи заголовок «Записи»), historyCount — число попыток
+        /// «Истории» (T112z-e3-c).</summary>
+        public static string For(PreGameScreen screen, string stubTitle, string genreCode, string? recordTitle,
+            int historyCount = 0)
         {
             switch (screen)
             {
@@ -59,7 +61,9 @@ namespace DanceLab.Player
                 case PreGameScreen.ProfileDelete:
                     return "Удалить";
                 case PreGameScreen.History:
-                    return "История";
+                    // счёт попыток в заголовке (ux-profiles 2, T112z-e3-c): «История: попыток 22»,
+                    // как «Записи: Локин» (S144); строка состояния остаётся подсказке жестов
+                    return "История: попыток " + historyCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 case PreGameScreen.NextUp:
                     return "Что потренировать";
                 case PreGameScreen.Measures:

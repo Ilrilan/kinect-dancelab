@@ -121,6 +121,7 @@ namespace DanceLab.View.Tests
                     (_, _) => { },
                     (_, _, _, _) => { },
                     _ => { },
+                    () => string.Empty,
                     (_, _, _) => new Button(),
                     lib.historyRowTexts,
                     lib.historyRowButtons);
@@ -151,7 +152,9 @@ namespace DanceLab.View.Tests
                     (_, _) => { },
                     (_, _, _, _) => { },
                     _ => { },
+                    () => string.Empty,
                     (_, _, _) => new Button(),
+                    () => 780.0,
                     lib.nextUpRowButtons,
                     lib.recommendRowTexts,
                     () => { },
@@ -171,10 +174,11 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>SetAdvice запоминает тексты: строка состояния «Что потренировать» читает
-        /// совет и примечание; вне экрана вариантов обновления нет.</summary>
+        /// <summary>SetAdvice запоминает тексты: на экране «Что потренировать» строка
+        /// состояния получает подсказку (совет ушёл в поле содержания, T112z-e3-c);
+        /// вне экрана вариантов обновления нет.</summary>
         [Fact]
-        public void SetAdvice_StoresTextsAndUpdatesNextUpStatusLine()
+        public void SetAdvice_StoresAdviceAndHintsNextUpStatusLine()
         {
             var rec = new Recorder { Screen = PreGameScreen.Menu };
             var status = new List<string>();
@@ -187,7 +191,9 @@ namespace DanceLab.View.Tests
                 (_, _) => { },
                 (_, _, _, _) => { },
                 status.Add,
+                () => HintStub,
                 (_, _, _) => null!,
+                () => 780.0,
                 new List<Button>(),
                 new List<string>(),
                 () => { },
@@ -198,10 +204,14 @@ namespace DanceLab.View.Tests
             Assert.Empty(status); // не на экране вариантов — обновления нет
             rec.Screen = PreGameScreen.NextUp;
             lib.UpdateNextUpStatusLine();
-            Assert.Equal("Совет модели · нота", status[status.Count - 1]);
+            Assert.Equal(HintStub, status[status.Count - 1]);
             lib.SetAdvice("Шаблон", null);
             lib.UpdateNextUpStatusLine();
-            Assert.Equal("Шаблон", status[status.Count - 1]);
+            Assert.Equal(HintStub, status[status.Count - 1]);
         }
+
+        /// <summary>Литерал слова строки состояния в тесте выше: подсказка приходит
+        /// целиком от общего правила (T112z-e3-c).</summary>
+        private const string HintStub = "ПОДСКАЗКА";
     }
 }

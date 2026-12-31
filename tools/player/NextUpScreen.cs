@@ -15,11 +15,12 @@ namespace DanceLab.Player
 {
     /// <summary>
     /// Экран «Что потренировать» (S147, T109ld; рамка редакции 3, T110y3a): полосы нет,
-    /// в поле содержания ряд карточек вариантов страницами по пять; строка-карточка —
-    /// цель жеста и клик мышью; вариантов нет — совет модели или «Пока нечего
-    /// посоветовать» читает строка состояния. Состояние (рекомендации, каталог, совет
-    /// модели, страница, тексты и кнопки строк) принадлежит PreGameChrome: его читает
-    /// навигация и регрессия — оно передаётся параметрами (T111f8sl25).
+    /// в поле содержания пояснение и ряд карточек вариантов страницами по пять; строка-
+    /// карточка — цель жеста и клик мышью; совет модели или «Пока нечего посоветовать»
+    /// стоит в поле содержания над рядом (T112z-e3-c), строка состояния — подсказке
+    /// жеста и голоса. Состояние (рекомендации, каталог, совет модели, страница, тексты
+    /// и кнопки строк) принадлежит PreGameChrome: его читает навигация и регрессия —
+    /// оно передаётся параметрами (T111f8sl25).
     /// </summary>
     internal sealed class NextUpScreen
     {
@@ -31,11 +32,18 @@ namespace DanceLab.Player
         private readonly Action<IReadOnlyList<FrameworkElement>, bool> placeCardsRow;
         private readonly Action<bool, bool, double, double> setPageIndicator;
         private readonly Action<string> setStatusLine;
+        private readonly Func<string> statusHint;
         private readonly Func<string, string, string, Button> makeRowCard;
+        private readonly Func<double> layoutHeight;
         private readonly List<Button> nextUpRowButtons;
         private readonly List<string> recommendRowTexts;
         private readonly Action? onSectionShown;
         private readonly Action updateStatus;
+
+        /// <summary>Пояснение над рядом карточек из последней сборки (T112z-e3-c): совет
+        /// модели или «Пока нечего посоветовать»; ответ модели приходит позже сборки и
+        /// обновляет текст на месте (UpdateStatusLine).</summary>
+        private TextBlock? explanation;
 
         public NextUpScreen(
             Panel contentPanel,
@@ -46,7 +54,9 @@ namespace DanceLab.Player
             Action<IReadOnlyList<FrameworkElement>, bool> placeCardsRow,
             Action<bool, bool, double, double> setPageIndicator,
             Action<string> setStatusLine,
+            Func<string> statusHint,
             Func<string, string, string, Button> makeRowCard,
+            Func<double> layoutHeight,
             List<Button> nextUpRowButtons,
             List<string> recommendRowTexts,
             Action? onSectionShown,
@@ -60,7 +70,9 @@ namespace DanceLab.Player
             this.placeCardsRow = placeCardsRow;
             this.setPageIndicator = setPageIndicator;
             this.setStatusLine = setStatusLine;
+            this.statusHint = statusHint;
             this.makeRowCard = makeRowCard;
+            this.layoutHeight = layoutHeight;
             this.nextUpRowButtons = nextUpRowButtons;
             this.recommendRowTexts = recommendRowTexts;
             this.onSectionShown = onSectionShown;
@@ -81,6 +93,7 @@ namespace DanceLab.Player
             setBand(false, Array.Empty<BandItem>()); // полосы нет: поле содержания растянуто (T110y3a)
             nextUpRowButtons.Clear();
             recommendRowTexts.Clear();
+            PlaceExplanation(); // пояснение над рядом, целиком (ux-profiles 2, T112z-e3-c)
             var pageCount = (recommendations.Count + rowsPerPage - 1) / rowsPerPage;
             if (page >= pageCount)
             {
@@ -125,19 +138,43 @@ namespace DanceLab.Player
             return Rebuild(recommendations, catalogRef, next, rowsPerPage);
         }
 
-        /// <summary>Строка состояния «Что потренировать» (history, разделы 5-6, T103d2b):
-        /// совет модели или шаблонная фраза, под ним строка-примечание; вариантов нет —
-        /// «Пока нечего посоветовать: станцуйте любой танец». Проверку экрана ведёт
+        /// <summary>Пояснение «Что потренировать» и строка состояния (ux-profiles 2,
+        /// T112z-e3-c): пояснение — совет модели с примечанием или, без вариантов,
+        /// «Пока нечего посоветовать: станцуйте любой танец» — стоит в поле содержания
+        /// над рядом карточек, целиком, с переносом строк (строка состояния однострочная,
+        /// T112z-e3-a-b); строка состояния показывает подсказку жеста и голоса по общему
+        /// правилу (GestureHints.HintTextFor, шлюз голоса S84). Проверку экрана ведёт
         /// PreGameChrome (T111f8sl25).</summary>
         public void UpdateStatusLine(IReadOnlyList<Recommendation> recommendations, string adviceMain, string? adviceNote)
         {
-            if (recommendations.Count == 0)
+            if (explanation != null)
             {
-                setStatusLine("Пока нечего посоветовать: станцуйте любой танец");
-                return;
+                explanation.Text = recommendations.Count == 0
+                    ? "Пока нечего посоветовать: станцуйте любой танец"
+                    : adviceMain + (string.IsNullOrEmpty(adviceNote) ? string.Empty : " · " + adviceNote);
             }
 
-            setStatusLine(adviceMain + (string.IsNullOrEmpty(adviceNote) ? string.Empty : " · " + adviceNote));
+            setStatusLine(statusHint());
+        }
+
+        /// <summary>Пояснение в поле содержания над рядом карточек (T112z-e3-c): текст
+        /// с переносом строк, целиком, без многоточия; верх — под шапкой рамки (0,165 H),
+        /// ряд карточек начинается с 0,295 H («Считалка», ContentRows.PlaceCardsRow).
+        /// Ответ модели обновляет текст на месте, без перестройки панели.</summary>
+        private void PlaceExplanation()
+        {
+            var height = layoutHeight();
+            explanation = new TextBlock
+            {
+                FontSize = 0.026 * height,
+                Foreground = GameStyle.Solid(GameStyle.TextColor),
+                TextWrapping = TextWrapping.Wrap,
+                TextTrimming = TextTrimming.None,
+                Margin = new Thickness(0.02 * height, 0.165 * height, 0.02 * height, 0),
+                VerticalAlignment = VerticalAlignment.Top,
+                HorizontalAlignment = HorizontalAlignment.Left,
+            };
+            contentPanel.Children.Add(explanation);
         }
 
         /// <summary>Танец каталога рекомендаций с заданным seq; нет — null.</summary>

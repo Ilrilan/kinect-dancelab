@@ -23,37 +23,50 @@ using static DanceLab.View.Tests.LayoutFitsPages;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>История, «Что потренировать» и «Мерки» (S147): страницы листания и таблица.</summary>
+    /// <summary>История, «Что потренировать» и «Мерки» (S147): страницы листания и таблица;
+    /// строка состояния — подсказка жеста и голоса (T112z-e3-c).</summary>
     public class LayoutFitsHistoryTests
     {
+        /// <summary>Подсказка по общему правилу с голосом (S84): литерал строки состояния
+        /// «Истории» и «Что потренировать» при включённых способах (T112z-e3-a-b).</summary>
+        private const string Hint = "Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад · Голос: назовите команду";
+
         /// <summary>«История» с одной страницей (S147): три попытки — три карточки ряда 1,
         /// листания нет (одна страница — кнопок нет). История из трёх попыток построена
         /// тестом: демо-история даёт сразу три страницы.</summary>
         [Fact]
         public void HistoryScreen_OnePage_MainFieldFits()
         {
+            string status = string.Empty;
             var layout = BuildScreen(chrome =>
             {
                 DemoProfilesInto(chrome);
                 chrome.SetHistory(ShortHistory());
                 chrome.Show(PreGameScreen.History);
-            });
+            }, (chrome, _) => status = chrome.StatusLineText); // внутри STA: свойство WPF
 
             AssertFieldFits(layout, "История: три попытки, одна страница");
             Assert.Equal(3, layout.RowCount(2));
             Assert.Equal(0, layout.RowCount(4));
             Assert.Equal(3, layout.FieldCount);
             Assert.Equal(6, layout.TotalCount);
+            Assert.Equal(Hint, status);
             AssertPlates(layout, "История: три попытки, одна страница");
         }
 
         /// <summary>«История» с несколькими страницами (S147; рамка T110y3a): демо-история
         /// (S68) — 22 попытки, пять страниц по пять; страница 1 — пять карточек ряда поля
-        /// содержания, полосы нет, индикатор листания показан.</summary>
+        /// содержания, полосы нет, индикатор листания показан; заголовок со счётом попыток,
+        /// строка состояния — подсказка с индикатором страницы (T112z-e3-c).</summary>
         [Fact]
         public void HistoryScreen_MultiPage_FirstPage_MainFieldFits()
         {
-            var layout = BuildScreen(chrome => DemoHistoryInto(chrome));
+            string status = string.Empty, header = string.Empty;
+            var layout = BuildScreen(chrome => DemoHistoryInto(chrome), (chrome, _) =>
+            {
+                status = chrome.StatusLineText; // внутри STA: свойства WPF
+                header = chrome.HeaderText;
+            });
 
             AssertFieldFits(layout, "История: 22 попытки, страница 1");
             Assert.Equal(0, layout.Chrome.BandCount); // полосы нет, поле растянуто (T110y3a)
@@ -61,37 +74,50 @@ namespace DanceLab.View.Tests
             Assert.Equal(5, layout.FieldCount);
             Assert.Equal(8, layout.TotalCount);
             Assert.True(layout.Chrome.PageIndicatorVisible, "индикатор листания показан");
+            Assert.Equal("История: попыток 22", header);
+            Assert.Equal("1 из 5 · " + Hint, status);
             AssertPlates(layout, "История: 22 попытки, страница 1");
         }
 
         /// <summary>«История», третья страница (22 попытки — пять страниц по пять): пять
-        /// карточек, обе стрелки индикатора (листание у края, T110y3a).</summary>
+        /// карточек, обе стрелки индикатора (листание у края, T110y3a); индикатор строки
+        /// состояния сменился на «3 из 5» (T112z-e3-c).</summary>
         [Fact]
         public void HistoryScreen_MultiPage_LastPage_MainFieldFits()
         {
-            var layout = BuildScreen(chrome => DemoHistoryInto(chrome), TurnRowForwardTwice);
+            string status = string.Empty;
+            var layout = BuildScreen(chrome => DemoHistoryInto(chrome), (chrome, root) =>
+            {
+                TurnRowForwardTwice(chrome, root);
+                status = chrome.StatusLineText; // внутри STA: свойство WPF
+            });
 
             AssertFieldFits(layout, "История: 22 попытки, страница 3");
             Assert.Equal(5, layout.RowCount(2));
             Assert.Equal(5, layout.FieldCount);
             Assert.Equal(8, layout.TotalCount);
+            Assert.Equal("3 из 5 · " + Hint, status);
             AssertPlates(layout, "История: 22 попытки, страница 3");
         }
 
         /// <summary>«Что потренировать» по пути окна (S147, T103d2b): SetHistory демо-истории,
         /// затем SetRecommendations с правилами ядра (Recommendations.Build по демо-истории и
         /// танцам каталога, как RefreshRecommendations окна) и SetAdvice. Правила дают до трёх
-        /// вариантов — одна страница без листания.</summary>
+        /// вариантов — одна страница без листания; строка состояния — подсказка жеста и голоса
+        /// (T112z-e3-c).</summary>
         [Fact]
         public void NextUpScreen_WindowRecommendations_MainFieldFits()
         {
-            var layout = BuildScreen(chrome => RecommendationsInto(chrome));
+            string status = string.Empty;
+            var layout = BuildScreen(chrome => RecommendationsInto(chrome),
+                (chrome, _) => status = chrome.StatusLineText); // внутри STA: свойство WPF
 
             AssertFieldFits(layout, "Что потренировать: варианты по демо-истории");
             Assert.Equal(3, layout.RowCount(2));
             Assert.Equal(0, layout.RowCount(4));
             Assert.Equal(3, layout.FieldCount);
             Assert.Equal(6, layout.TotalCount);
+            Assert.Equal(Hint, status);
             AssertPlates(layout, "Что потренировать: варианты по демо-истории");
         }
 

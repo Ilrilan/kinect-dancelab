@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
@@ -15,9 +16,14 @@ using Xunit;
 namespace DanceLab.View.Tests
 {
     /// <summary>Экран «Что потренировать» (T111f8sl25): строки рекомендаций, раздел
-    /// модели, страницы по пять, строка состояния.</summary>
+    /// модели, страницы по пять; пояснение над рядом и строка состояния-подсказка
+    /// (T112z-e3-c).</summary>
     public class NextUpScreenTests
     {
+        /// <summary>Подсказка по общему правилу с голосом (S84): литерал строки состояния
+        /// «Что потренировать» при включённых способах (T112z-e3-a-b).</summary>
+        private const string Hint = "Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад · Голос: назовите команду";
+
         /// <summary>Запись вызовов рамки: строка состояния, раздел модели, цели строк.</summary>
         private sealed class Recorder
         {
@@ -25,15 +31,22 @@ namespace DanceLab.View.Tests
             public string StatusText = string.Empty;
             public int SectionShownCalls;
             public int UpdateCalls;
+            public readonly Grid Panel = new Grid(); // поле содержания: пояснение читает Explanation
             public readonly List<string> RowTexts = new List<string>();
             public readonly List<Button> RowButtons = new List<Button>();
             public readonly List<string> RowTargets = new List<string>();
         }
 
+        /// <summary>Текст пояснения над рядом из поля содержания; блока нет — пусто.</summary>
+        private static string Explanation(Recorder rec)
+        {
+            return rec.Panel.Children.OfType<TextBlock>().FirstOrDefault()?.Text ?? string.Empty;
+        }
+
         private static NextUpScreen MakeScreen(Recorder rec)
         {
             return new NextUpScreen(
-                new Grid(),
+                rec.Panel,
                 new List<FrameworkElement?>(),
                 new List<Button>(),
                 _ => { },
@@ -41,7 +54,9 @@ namespace DanceLab.View.Tests
                 (_, _) => { },
                 (_, _, _, _) => { },
                 text => { rec.StatusCalls++; rec.StatusText = text; },
+                () => Hint,
                 (text, _, target) => { rec.RowTargets.Add(target); return new Button(); },
+                () => 780.0,
                 rec.RowButtons,
                 rec.RowTexts,
                 () => rec.SectionShownCalls++,
@@ -150,19 +165,24 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Без вариантов строка состояния зовёт станцевать любой танец.</summary>
+        /// <summary>Без вариантов пояснение зовёт станцевать любой танец в поле содержания;
+        /// строка состояния — подсказка жеста и голоса (ux-profiles 2, T112z-e3-c).</summary>
         [Fact]
         public void UpdateStatusLine_FallbackWhenEmpty()
         {
             StaRunner.Run(() =>
             {
                 var rec = new Recorder();
-                MakeScreen(rec).UpdateStatusLine(Array.Empty<Recommendation>(), "Совет модели", "примечание");
-                Assert.Equal("Пока нечего посоветовать: станцуйте любой танец", rec.StatusText);
+                var screen = MakeScreen(rec);
+                screen.Rebuild(Array.Empty<Recommendation>(), new List<DanceRef>(), 0, 5); // экран собран — пояснение на месте
+                screen.UpdateStatusLine(Array.Empty<Recommendation>(), "Совет модели", "примечание");
+                Assert.Equal("Пока нечего посоветовать: станцуйте любой танец", Explanation(rec));
+                Assert.Equal(Hint, rec.StatusText);
             });
         }
 
-        /// <summary>С вариантами строка состояния показывает совет модели и примечание под ним.</summary>
+        /// <summary>С вариантами пояснение показывает совет модели и примечание под ним;
+        /// ответ модели обновляет текст на месте, строка состояния — подсказка (T112z-e3-c).</summary>
         [Fact]
         public void UpdateStatusLine_AdviceWithOptionalNote()
         {
@@ -171,10 +191,12 @@ namespace DanceLab.View.Tests
                 var rec = new Recorder();
                 var screen = MakeScreen(rec);
                 var picks = new[] { Pick("seq-a") };
+                screen.Rebuild(picks, new List<DanceRef>(), 0, 5); // экран собран — пояснение на месте
                 screen.UpdateStatusLine(picks, "Совет модели", null);
-                Assert.Equal("Совет модели", rec.StatusText);
+                Assert.Equal("Совет модели", Explanation(rec));
                 screen.UpdateStatusLine(picks, "Совет модели", "Модель загружается…");
-                Assert.Equal("Совет модели · Модель загружается…", rec.StatusText);
+                Assert.Equal("Совет модели · Модель загружается…", Explanation(rec));
+                Assert.Equal(Hint, rec.StatusText);
             });
         }
     }

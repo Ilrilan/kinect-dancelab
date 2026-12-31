@@ -58,7 +58,9 @@ namespace DanceLab.View.Tests
             Assert.Equal("Изменить", ScreenTitles.For(PreGameScreen.ProfileEdit, string.Empty, "LO", null));
             Assert.Equal("Цвет", ScreenTitles.For(PreGameScreen.ProfileColours, string.Empty, "LO", null));
             Assert.Equal("Удалить", ScreenTitles.For(PreGameScreen.ProfileDelete, string.Empty, "LO", null));
-            Assert.Equal("История", ScreenTitles.For(PreGameScreen.History, string.Empty, "LO", null));
+            // счёт попыток в заголовке «Истории» (ux-profiles 2, T112z-e3-c), как «Записи: Локин»
+            Assert.Equal("История: попыток 0", ScreenTitles.For(PreGameScreen.History, string.Empty, "LO", null));
+            Assert.Equal("История: попыток 22", ScreenTitles.For(PreGameScreen.History, string.Empty, "LO", null, 22));
             Assert.Equal("Что потренировать", ScreenTitles.For(PreGameScreen.NextUp, string.Empty, "LO", null));
             Assert.Equal("Мерки", ScreenTitles.For(PreGameScreen.Measures, string.Empty, "LO", null));
         }

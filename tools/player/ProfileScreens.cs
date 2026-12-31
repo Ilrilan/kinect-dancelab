@@ -60,6 +60,7 @@ namespace DanceLab.Player
             chrome.band.PlaceCardsRow,
             chrome.SetPageIndicator,
             chrome.SetStatusLine,
+            () => chrome.GestureHintText, // подсказка строки состояния (ux-profiles 2, T112z-e3-c)
             chrome.MakeRowCard,
             chrome.profilesLibrary.historyRowTexts,
             chrome.profilesLibrary.historyRowButtons);
@@ -75,7 +76,9 @@ namespace DanceLab.Player
             chrome.band.PlaceCardsRow,
             chrome.SetPageIndicator,
             chrome.SetStatusLine,
+            () => chrome.GestureHintText, // подсказка строки состояния (ux-profiles 2, T112z-e3-c)
             chrome.MakeRowCard,
+            () => chrome.LayoutHeight, // пояснение над рядом собирается с высотой рамки (T112z-e3-c)
             chrome.profilesLibrary.nextUpRowButtons,
             chrome.profilesLibrary.recommendRowTexts,
             () => chrome.RaiseRecommendSectionShown(),

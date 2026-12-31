@@ -249,7 +249,7 @@ namespace DanceLab.Player
             // заголовок по экрану: чистая таблица ScreenTitles (T111f8sl4); название записи
             // карточки даёт RecordTitle (S145, уточнение 18.12.2026; T109lm)
             headerView.Breadcrumbs.Text = ScreenTitles.For(CurrentScreen, stubTitle, genreCode,
-                currentRecord == null ? null : RecordTitle(currentRecord));
+                currentRecord == null ? null : RecordTitle(currentRecord), history.Count);
             if (CurrentScreen == PreGameScreen.Camera && secondRowOpen)
             {
                 // ряд второго ракурса подписан в титуле (ux-scene, замечание 9, T112z-e3-b)

@@ -131,16 +131,18 @@ namespace DanceLab.Player
         private void RebuildHistory()
         {
             historyPage = HistoryList.Rebuild(history, historyPage, ListRowsPerPage);
+            SetBreadcrumbs(); // счёт попыток в заголовке «История: попыток N» (T112z-e3-c)
         }
         /// <summary>Листание страницы «Истории» (S147, T109ld): шаг −1 или +1, за границей — ничего —
         /// тело в ProfilesLibrary (T111f8pr2).</summary>
         private void TurnHistoryPage(int step) => profilesLibrary.TurnHistoryPage(step);
         /// <summary>Экран «Что потренировать» (S147, T109ld; рамка редакции 3, T110y3a):
-        /// полосы нет, в поле содержания ряд карточек вариантов страницами по пять по
-        /// StripMath.Row(5, W, H, paged), листание у края (S149) с индикатором на высоте
-        /// ряда; строка-карточка — цель жеста и клик мышью, открывает карточку записи
-        /// варианта. Вариантов нет — целей нет, совет модели или «Пока нечего посоветовать»
-        /// читает строка состояния. Тело в NextUpScreen (T111f8sl25).</summary>
+        /// полосы нет, в поле содержания пояснение и ряд карточек вариантов страницами по
+        /// пять по StripMath.Row(5, W, H, paged), листание у края (S149) с индикатором на
+        /// высоте ряда; строка-карточка — цель жеста и клик мышью, открывает карточку записи
+        /// варианта. Совет модели или «Пока нечего посоветовать» стоит в поле содержания
+        /// над рядом (T112z-e3-c), строка состояния — подсказке жеста и голоса. Тело в
+        /// NextUpScreen (T111f8sl25).</summary>
         private void RebuildNextUp()
         {
             nextUpPage = NextUpList.Rebuild(recommendations, recommendCatalog, nextUpPage, ListRowsPerPage);
@@ -343,6 +345,11 @@ namespace DanceLab.Player
         // (перестройки экранов, показ экрана, строка состояния) приходят делегатами; тип
         // строится лениво, потому что члены класса доступны только после конструктора ---
         private ProfilesLibrary? profilesLibraryField;
+
+        /// <summary>Подсказка жестов и голоса текущего экрана по общему правилу (S156;
+        /// голос по шлюзу S84, T112z-e3-c): слово для строки состояния «Истории» и «Что
+        /// потренировать» — её собирает экран (ProfileScreens), как у «Записей».</summary>
+        internal string GestureHintText => GestureHints.HintTextFor(CurrentScreen, confirmMethods);
 
         /// <summary>Библиотека профилей (T111f8pr2): строится лениво.</summary>
         internal ProfilesLibrary profilesLibrary => profilesLibraryField ??= new ProfilesLibrary( // internal: ProfileScreens (T111f8pr5)

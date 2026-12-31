@@ -29,6 +29,7 @@ namespace DanceLab.Player
         private readonly Action<IReadOnlyList<FrameworkElement>, bool> placeCardsRow;
         private readonly Action<bool, bool, double, double> setPageIndicator;
         private readonly Action<string> setStatusLine;
+        private readonly Func<string> statusHint;
         private readonly Func<string, string, string, Button> makeRowCard;
         private readonly List<string> historyRowTexts;
         private readonly List<Button> historyRowButtons;
@@ -42,6 +43,7 @@ namespace DanceLab.Player
             Action<IReadOnlyList<FrameworkElement>, bool> placeCardsRow,
             Action<bool, bool, double, double> setPageIndicator,
             Action<string> setStatusLine,
+            Func<string> statusHint,
             Func<string, string, string, Button> makeRowCard,
             List<string> historyRowTexts,
             List<Button> historyRowButtons)
@@ -54,6 +56,7 @@ namespace DanceLab.Player
             this.placeCardsRow = placeCardsRow;
             this.setPageIndicator = setPageIndicator;
             this.setStatusLine = setStatusLine;
+            this.statusHint = statusHint;
             this.makeRowCard = makeRowCard;
             this.historyRowTexts = historyRowTexts;
             this.historyRowButtons = historyRowButtons;
@@ -94,10 +97,22 @@ namespace DanceLab.Player
 
             placeCardsRow(cards, pageCount > 1);
             setPageIndicator(page < pageCount - 1, page > 0, 0.0, 0.0);
-            setStatusLine("Попыток " + history.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + (pageCount > 1 ? " · страница " + (page + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + " из " + pageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty));
+            setStatusLine(PageHint(page, pageCount));
             return page;
+        }
+
+        /// <summary>Строка состояния «Истории» (ux-profiles 2, T112z-e3-c): подсказка жеста
+        /// и голоса по общему правилу (GestureHints.HintTextFor, шлюз голоса S84), как на
+        /// остальных экранах с рядом карточек; страниц больше одной — перед ней индикатор
+        /// «P из T», как у «Записей» (ux-menu 2, T112z-e3-b). Счёт попыток переехал в
+        /// заголовок экрана «История: попыток N» (ScreenTitles).</summary>
+        private string PageHint(int page, int pageCount)
+        {
+            var indicator = pageCount > 1
+                ? (page + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " из " + pageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + " · "
+                : string.Empty;
+            return indicator + statusHint();
         }
 
         /// <summary>Листание страницы «Истории» (S147, T109ld): шаг −1 или +1, за
