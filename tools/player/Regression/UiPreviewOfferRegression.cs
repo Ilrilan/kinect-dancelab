@@ -137,8 +137,19 @@ namespace DanceLab.Player
                 checks.Assert(previewStopButton != null, "кнопка «Остановить показ» в нижней полосе HUD",
                     "кнопка=" + (previewStopButton != null));
                 checks.Assert(window.lastScore == null, "оценка в показе не считается", "score=" + (window.lastScore != null));
-                await Task.Delay(1200);
-                checks.Assert(!window.paused && window.media.Position.TotalSeconds > 0.5,
+                // T112y-a2: фиксированная пауза 1200 мс с порогом 0,5 с заменена ожиданием
+                // факта FirstGrowth (образец UiGameScreensRegression): первый рост не дольше
+                // 8 с, затем окно контроля 1,2 с от зафиксированного роста, прирост за окно
+                // не меньше 0,5 с (прежний порог «уходит с нуля») и не больше 5,0 с
+                var previewGrew = await MediaPositionWait.Until(window, MediaPositionFactKind.FirstGrowth, 0.0, TimeSpan.FromSeconds(8));
+                if (previewGrew.Achieved)
+                {
+                    await Task.Delay(1200); // окно контроля от момента зафиксированного роста
+                }
+
+                var previewDelta = previewGrew.Achieved ? window.media.Position.TotalSeconds - previewGrew.Position : 0.0;
+                checks.Say("шаг=показ-1.2с delta=" + previewDelta.ToString("0.000", inv) + "s");
+                checks.Assert(previewGrew.Achieved && !window.paused && previewDelta >= 0.5 && previewDelta <= 5.0,
                     "показ идёт с нуля и уходит с нуля", "paused=" + window.paused + ", pos=" + window.Pos() + "s");
 
                 // кнопка «Остановить показ» — конец показа

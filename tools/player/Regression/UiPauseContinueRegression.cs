@@ -119,7 +119,19 @@ namespace DanceLab.Player
             checks.Assert(window.paused && window.pauseMenuOpen && !window.stopPoseRollback,
                 "пауза клавишей открывает меню без отметки отката",
                 "paused=" + window.paused + ", menu=" + window.pauseMenuOpen + ", откат=" + window.stopPoseRollback);
-            var posBeforeKeyPause = window.media.Position.TotalSeconds;
+            // T112y-a2: даже на паузе свойство позиции догоняет с запозданием (прогон 216r:
+            // чтение отдало 0.000 при истинных 0.491), поэтому позиция паузы читается после
+            // стабилизации: повторные чтения до совпадения двух соседних (предел 8 с и способ
+            // как у соседних ожиданий файла: MainWindow.WaitFor = опрос раз в 100 мс)
+            var prevPosRead = double.NaN;
+            await MainWindow.WaitFor(() =>
+            {
+                var read = window.media.Position.TotalSeconds;
+                var settled = !double.IsNaN(prevPosRead) && Math.Abs(read - prevPosRead) <= 0.001;
+                prevPosRead = read;
+                return settled;
+            }, TimeSpan.FromSeconds(8));
+            var posBeforeKeyPause = prevPosRead; // стабилизированная позиция паузы (последнее чтение)
             // T110p3: между чтениями позиции меряем реально прошедшее стенное время. Задержка
             // Task.Delay(50) не ограничивает фактический интервал: очередь диспетчера добавляет
             // ~0,2 с, при скорости 1.5 носитель уходит на 0,3 с и фиксированный допуск 0,2 ловил
