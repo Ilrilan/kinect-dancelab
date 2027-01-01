@@ -769,7 +769,7 @@ flowchart TB
 | `SceneSetupPointMarkers` | 73 | `SceneSetupPointMarkers.cs` | Показ точек шага показов полной настройки сцены. (из комментария класса) | нет | `SceneSetupMarks` |
 | `CountdownView` | 72 | `CountdownView.cs` | Отсчёт и "Приготовиться", подвид GameChrome. (из комментария класса) | нет | `ChromeWiring`, `GameChrome` |
 | `ChromeGridMetrics` | 71 | `ChromeGridMetrics.cs` | Раскладка экрана до трека по размеру окна. (из комментария класса) | нет | `PreGameChrome` |
-| `GhostRenderHelpers` | 71 | `GhostRenderHelpers.cs` | Чистые помощники отрисовки GhostCanvas. (из комментария класса) | нет | `GhostFigurePainter`, `GhostLabelPainter` |
+| `GhostGeometry` | 71 | `GhostGeometry.cs` | Чистые помощники отрисовки GhostCanvas. (из комментария класса) | нет | `GhostFigurePainter`, `GhostLabelPainter` |
 | `HaloLayout` | 70 | `HaloLayout.cs` | Зоны ореолов целей окна и выбор цели по курсору. (из комментария класса) | нет | `GestureController` |
 | `RecordCardsBuilder` | 69 | `RecordCardsBuilder.cs` | Группировка записей каталога в карточки стиля. (из комментария класса) | нет | `PreGameChrome.Styles`, `RecordsLibrary` |
 | `StartGate` | 69 | `StartGate.cs` | Ожидание начальной позы. (из комментария класса) | нет | `ChromeWiring`, `AttemptFlowCommands`, `AttemptStartGateOps`, `GameChrome`, `TrackClock` |
