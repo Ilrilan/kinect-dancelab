@@ -116,28 +116,29 @@ namespace DanceLab.Player
                 checks.Assert(tracksNodOk,
                     "зона «К трекам» вмещает кивок", "кнопка=К трекам, "
                     + PreGameUiChecks.NodAimText(tracksZone, tracksAimPoint, window.shell.ActualHeight));
-                if (!tracksNodOk)
+                // отказ помощника завершает только текущий шаг (T112z-r6): отметка отказа
+                // уже в checks.Assert выше, прицел NaN не подаётся, зависимые проверки
+                // шага не выполняются, последующие шаги Run выполняются (T112z-e5-e-b)
+                if (tracksNodOk)
                 {
-                    return; // отказ помощника — конец шага: прицел NaN не подаётся, зависимые проверки шага не выполняются (T112z-e5-e-b)
+                    var tracksPointing = window.GesturePointAt(tracksAimPoint.X, tracksAimPoint.Y);
+                    window.DriveGestures(tracksPointing, 10);
+                    checks.Assert(ReferenceEquals(window.gestures.ActiveElement, tracksButton) && window.gestures.HasTarget,
+                        "на паузе наведение выбирает «К трекам»",
+                        "target=" + window.gestures.HasTarget);
+                    window.DriveGestures(MainWindow.WithHeadShift(tracksPointing, 0.0, -0.10), 3);
+                    checks.Assert(window.stage == Stage.PreGame, "кивок на «К трекам» возвращает к экранам до трека", "stage=" + window.stage
+                        + ", " + PreGameUiChecks.NodAimText(tracksZone, tracksAimPoint, window.shell.ActualHeight,
+                            window.gestures.CursorX, window.gestures.CursorY));
+                    checks.Say("шаг=к-трекам stage=" + window.stage + " paused=" + window.paused + " session=" + (ReferenceEquals(window.session, sessionBefore) ? "тот же" : "другой"));
+                    checks.Assert(window.stage == Stage.PreGame, "возврат на ступень PreGame", "stage=" + window.stage);
+                    checks.Assert(window.paused, "видео на паузе", "paused=" + window.paused);
+                    checks.Assert(window.preGame.Root.Visibility == Visibility.Visible, "экраны до трека видны", "Root=" + window.preGame.Root.Visibility);
+                    checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu, "«К трекам» открыло главное меню (S140)",
+                        "screen=" + window.preGame.CurrentScreen);
+                    checks.Assert(ReferenceEquals(window.session, sessionBefore), "сенсор не перезапускается",
+                        "session=" + (ReferenceEquals(window.session, sessionBefore) ? "тот же" : "другой"));
                 }
-
-                var tracksPointing = window.GesturePointAt(tracksAimPoint.X, tracksAimPoint.Y);
-                window.DriveGestures(tracksPointing, 10);
-                checks.Assert(ReferenceEquals(window.gestures.ActiveElement, tracksButton) && window.gestures.HasTarget,
-                    "на паузе наведение выбирает «К трекам»",
-                    "target=" + window.gestures.HasTarget);
-                window.DriveGestures(MainWindow.WithHeadShift(tracksPointing, 0.0, -0.10), 3);
-                checks.Assert(window.stage == Stage.PreGame, "кивок на «К трекам» возвращает к экранам до трека", "stage=" + window.stage
-                    + ", " + PreGameUiChecks.NodAimText(tracksZone, tracksAimPoint, window.shell.ActualHeight,
-                        window.gestures.CursorX, window.gestures.CursorY));
-                checks.Say("шаг=к-трекам stage=" + window.stage + " paused=" + window.paused + " session=" + (ReferenceEquals(window.session, sessionBefore) ? "тот же" : "другой"));
-                checks.Assert(window.stage == Stage.PreGame, "возврат на ступень PreGame", "stage=" + window.stage);
-                checks.Assert(window.paused, "видео на паузе", "paused=" + window.paused);
-                checks.Assert(window.preGame.Root.Visibility == Visibility.Visible, "экраны до трека видны", "Root=" + window.preGame.Root.Visibility);
-                checks.Assert(window.preGame.CurrentScreen == PreGameScreen.Menu, "«К трекам» открыло главное меню (S140)",
-                    "screen=" + window.preGame.CurrentScreen);
-                checks.Assert(ReferenceEquals(window.session, sessionBefore), "сенсор не перезапускается",
-                    "session=" + (ReferenceEquals(window.session, sessionBefore) ? "тот же" : "другой"));
 
                 // 6: F4 — отладка с загруженной записью
                 window.SetUiMode(UiMode.Debug);
