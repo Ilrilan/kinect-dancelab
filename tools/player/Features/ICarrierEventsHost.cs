@@ -13,8 +13,8 @@ namespace DanceLab.Player
     /// CarrierWindowHost (T111f8mw4).</summary>
     internal interface ICarrierEventsHost
     {
-        // виды носителей (T112s-c6d: MediaElement за поверхностью вида; призрак второго вида
-        // ушёл на ISecondSceneView.ShowSecondGhost, T112s-c6e)
+        // виды носителей (T112s-c6d: MediaElement за поверхностью вида; видимость призрака
+        // второго вида пишет ISecondSceneView.SecondGhostVisible, T112s-c6e)
         ICarrierView Media { get; } ICarrierView Media2 { get; }
         ICarrierView SpeedMedia { get; }
         void ShowSecondSceneLayers(); // слои игроков второй сцены (S6, T109ze-b2); видимость слоёв решает окно: только вдвоём (S6, S7, T109ze-a5)
