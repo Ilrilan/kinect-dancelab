@@ -1,10 +1,15 @@
 // ScreenPaging.cs — листание страниц экранов до игры (T111f8pgn1): есть ли листаемый
 // список на текущем экране, границы листания, переворот и сброс страниц при показе.
-// Вынесено из PreGameChrome.Navigation.cs (specs/player/architecture.md): перенос
-// свойств и методов группы «листание» слово в слово; экран, счётчики страниц, числа
-// страниц и перевороты окно отдаёт поверхностью IScreenPagingHost, реализуя её явно
-// (образец ILoginRitualCount, T111f8lf1).
+// Листаемость берётся из таблицы ScreenTable (T112s-a2, specs/player/architecture.md,
+// принцип 7: список экранов живёт один раз); страничные операции (чтение и сброс страницы,
+// переворот, число страниц) сведены в одну карту PageOpsByScreen вместо четырёх
+// переключателей по экрану. Вынесено из PreGameChrome.Navigation.cs
+// (specs/player/architecture.md): перенос свойств и методов группы «листание»; экран,
+// счётчики страниц, числа страниц и перевороты окно отдаёт поверхностью IScreenPagingHost,
+// реализуя её явно (образец ILoginRitualCount, T111f8lf1).
 
+using System;
+using System.Collections.Generic;
 using DanceLab.Core.Flow;
 
 namespace DanceLab.Player
@@ -46,140 +51,113 @@ namespace DanceLab.Player
         /// <summary>Окно: экран, счётчики страниц, числа страниц и перевороты.</summary>
         private readonly IScreenPagingHost host;
 
+        /// <summary>Страничные операции листаемого экрана (T112s-a2): чтение и сброс страницы,
+        /// переворот и число страниц; набор экранов в карте совпадает с листаемыми
+        /// в ScreenTable (Pageable).</summary>
+        private sealed class PageOps
+        {
+            public PageOps(Func<IScreenPagingHost, int> page, Action<IScreenPagingHost, int> setPage,
+                Action<IScreenPagingHost, int> turn, Func<IScreenPagingHost, int> pageCount)
+            {
+                Page = page;
+                SetPage = setPage;
+                Turn = turn;
+                PageCount = pageCount;
+            }
+
+            public Func<IScreenPagingHost, int> Page { get; }
+            public Action<IScreenPagingHost, int> SetPage { get; }
+            public Action<IScreenPagingHost, int> Turn { get; }
+            public Func<IScreenPagingHost, int> PageCount { get; }
+        }
+
+        /// <summary>Карта страничных операций по листаемым экранам (T110y2, S149; T110y3a):
+        /// у «Записей» и «Что потренировать» число страниц считает окно (PageCount,
+        /// RecommendationsCount), у «Истории» — формуле по HistoryCount, у остальных —
+        /// методы окна.</summary>
+        private static readonly Dictionary<PreGameScreen, PageOps> PageOpsByScreen =
+            new Dictionary<PreGameScreen, PageOps>
+            {
+                [PreGameScreen.Styles] = new PageOps(h => h.StylesPage, (h, p) => h.StylesPage = p,
+                    (h, d) => h.TurnStylesPage(d), h => h.CountStylesPages()),
+                [PreGameScreen.Camera] = new PageOps(h => h.CameraPage, (h, p) => h.CameraPage = p,
+                    (h, d) => h.TurnCameraPage(d), h => h.CountCameraPages()),
+                [PreGameScreen.Profiles] = new PageOps(h => h.ProfilesPage, (h, p) => h.ProfilesPage = p,
+                    (h, d) => h.TurnProfilesPage(d), h => h.CountProfilesPages()),
+                [PreGameScreen.Records] = new PageOps(h => h.RecordsPage, (h, p) => h.RecordsPage = p,
+                    (h, d) => h.TurnRecordsPage(d), h => h.PageCount()),
+                [PreGameScreen.History] = new PageOps(h => h.HistoryPage, (h, p) => h.HistoryPage = p,
+                    (h, d) => h.TurnHistoryPage(d),
+                    h => (h.HistoryCount + h.ListRowsPerPage - 1) / h.ListRowsPerPage),
+                [PreGameScreen.NextUp] = new PageOps(h => h.NextUpPage, (h, p) => h.NextUpPage = p,
+                    (h, d) => h.TurnNextUpPage(d),
+                    h => (h.RecommendationsCount + h.ListRowsPerPage - 1) / h.ListRowsPerPage),
+            };
+
         public ScreenPaging(IScreenPagingHost host)
         {
             this.host = host;
         }
-        /// <summary>Есть ли листаемый список на текущем экране (T110y2, S149; T110y3a): «Стиль»,
-        /// «Ракурс», «Кто играет», «Записи», «История», «Что потренировать»; листаемому нужны
+
+        /// <summary>Есть ли листаемый список на текущем экране (T110y2, S149; T110y3a):
+        /// признак листаемости из таблицы ScreenTable (T112s-a2); листаемому нужны
         /// поля 0,113 H и индикатор (у «Записей», «Истории» и «Что потренировать» — на высоте
         /// ряда карточек).</summary>
         public bool HasPages
         {
-            get
-            {
-                switch (host.CurrentScreen)
-                {
-                    case PreGameScreen.Styles:
-                    case PreGameScreen.Camera:
-                    case PreGameScreen.Profiles:
-                    case PreGameScreen.Records:
-                    case PreGameScreen.History:
-                    case PreGameScreen.NextUp:
-                        return true;
-                    default:
-                        return false;
-                }
-            }
+            get { return ScreenTable.Describe(host.CurrentScreen).Pageable; }
         }
+
         /// <summary>Есть ли следующая страница у листаемого списка текущего экрана (T110y2, S149; T110y3a).</summary>
         public bool CanTurnForward
         {
             get
             {
-                switch (host.CurrentScreen)
+                PageOps ops;
+                if (!PageOpsByScreen.TryGetValue(host.CurrentScreen, out ops))
                 {
-                    case PreGameScreen.Styles:
-                        return host.StylesPage < host.CountStylesPages() - 1;
-                    case PreGameScreen.Camera:
-                        return host.CameraPage < host.CountCameraPages() - 1;
-                    case PreGameScreen.Profiles:
-                        return host.ProfilesPage < host.CountProfilesPages() - 1;
-                    case PreGameScreen.Records:
-                        return host.RecordsPage < host.PageCount() - 1;
-                    case PreGameScreen.History:
-                        return host.HistoryPage < (host.HistoryCount + host.ListRowsPerPage - 1) / host.ListRowsPerPage - 1;
-                    case PreGameScreen.NextUp:
-                        return host.NextUpPage < (host.RecommendationsCount + host.ListRowsPerPage - 1) / host.ListRowsPerPage - 1;
-                    default:
-                        return false;
+                    return false;
                 }
+
+                return ops.Page(host) < ops.PageCount(host) - 1;
             }
         }
+
         /// <summary>Есть ли предыдущая страница у листаемого списка текущего экрана (T110y2, S149; T110y3a).</summary>
         public bool CanTurnBackward
         {
             get
             {
-                switch (host.CurrentScreen)
+                PageOps ops;
+                if (!PageOpsByScreen.TryGetValue(host.CurrentScreen, out ops))
                 {
-                    case PreGameScreen.Styles:
-                        return host.StylesPage > 0;
-                    case PreGameScreen.Camera:
-                        return host.CameraPage > 0;
-                    case PreGameScreen.Profiles:
-                        return host.ProfilesPage > 0;
-                    case PreGameScreen.Records:
-                        return host.RecordsPage > 0;
-                    case PreGameScreen.History:
-                        return host.HistoryPage > 0;
-                    case PreGameScreen.NextUp:
-                        return host.NextUpPage > 0;
-                    default:
-                        return false;
+                    return false;
                 }
+
+                return ops.Page(host) > 0;
             }
         }
-        /// <summary>Листание листаемого списка текущего экрана (T110y2, S149; T110y3a): «Стиль»,
-        /// «Ракурс», «Кто играет», «Записи», «История», «Что потренировать»; шаг −1 или +1.
+
+        /// <summary>Листание листаемого списка текущего экрана (T110y2, S149; T110y3a): шаг −1 или +1.
         /// Событие переворота от листания у края и листание голосом (T110x2).</summary>
         public void TurnPage(int delta)
         {
-            switch (host.CurrentScreen)
+            PageOps ops;
+            if (PageOpsByScreen.TryGetValue(host.CurrentScreen, out ops))
             {
-                case PreGameScreen.Styles:
-                    host.TurnStylesPage(delta);
-                    break;
-                case PreGameScreen.Camera:
-                    host.TurnCameraPage(delta);
-                    break;
-                case PreGameScreen.Profiles:
-                    host.TurnProfilesPage(delta);
-                    break;
-                case PreGameScreen.Records:
-                    host.TurnRecordsPage(delta);
-                    break;
-                case PreGameScreen.History:
-                    host.TurnHistoryPage(delta);
-                    break;
-                case PreGameScreen.NextUp:
-                    host.TurnNextUpPage(delta);
-                    break;
+                ops.Turn(host, delta);
             }
         }
+
         /// <summary>Сброс страниц при показе экрана (S142, S146, S147): вход на листаемый
         /// экран открывает первую страницу (контракт «Листание»); порядок блоков прежний
         /// (перенос из Show, T111f8pgn1).</summary>
         public void ResetOnShow(PreGameScreen screen)
         {
-            if (screen == PreGameScreen.Styles)
+            PageOps ops;
+            if (PageOpsByScreen.TryGetValue(screen, out ops))
             {
-                host.StylesPage = 0; // вход на экран — первая страница (S142, контракт «Листание»)
-            }
-
-            if (screen == PreGameScreen.Records)
-            {
-                host.RecordsPage = 0; // вход на экран — первая страница (S142, контракт «Листание»)
-            }
-
-            if (screen == PreGameScreen.Profiles)
-            {
-                host.ProfilesPage = 0; // вход на экран — первая страница (S147, контракт «Листание»)
-            }
-
-            if (screen == PreGameScreen.Camera)
-            {
-                host.CameraPage = 0; // вход на экран — первая страница (S146, контракт «Листание», T110y2)
-            }
-
-            if (screen == PreGameScreen.History)
-            {
-                host.HistoryPage = 0;
-            }
-
-            if (screen == PreGameScreen.NextUp)
-            {
-                host.NextUpPage = 0;
+                ops.SetPage(host, 0);
             }
         }
     }
