@@ -45,7 +45,12 @@ namespace DanceLab.View.Tests
             public int SetRitualDuoCount;
             public bool LoginDuoMode { get; set; }
 
-            public System.Windows.FrameworkElement Root => null!; // без окна: StaRunner-тесты падают средой и без этого элемента (ревью T112s-c8)
+            // Контракт Root — FrameworkElement, поэтому «без WPF» элемент невозможен: ленивая
+            // заглушка создаёт Grid только на StaRunner-тестах (после восстановления среды
+            // ApplyStage не падает с NRE), безоконные факты ShowGameRoot пишутся до него
+            // (дополнение ревью T112s-c8).
+            private System.Windows.Controls.Grid? root;
+            public System.Windows.FrameworkElement Root => root ??= new System.Windows.Controls.Grid();
             public void RefreshBandFrame() { }
             public PreGameScreen CurrentScreen => PreGameScreen.Login;
             public PreGameScreen ProfileReturnScreen => PreGameScreen.Records;

@@ -35,13 +35,12 @@ namespace DanceLab.View.Tests
             }
         }
 
-        /// <summary>Фича и хост с реальными элементами в STA: носитель, призрак и два файла
+        /// <summary>Фича и хост с реальными элементами в STA: носитель и два файла
         /// записи c01/c02 в каталоге теста.</summary>
         private (ViewsFeature Feature, FakeHost Host, FakeGame Game, FakeCard Card) MakeWithMedia(string c01, string c02)
         {
             var (feature, host, game, _, card, _, _) = ViewsFeatureTests.Make();
             host.Media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
-            host.Ghost = new GhostCanvas();
             File.WriteAllText(c01, "x");
             File.WriteAllText(c02, "x");
             host.VideoOk = true;

@@ -182,8 +182,9 @@ namespace DanceLab.Player
         // IGameChecks. ---
         void IGameChecks.SetGesturesFrozen(bool value) => gesturesFrozen = value;
 
-        // --- T111f8in1: тела ушли в Features/EdgePagerDriver.cs, Features/GestureTargetScanner.cs и
-        // Features/GesturePlaneResolver.cs слово в слово; состояние окна сущности читают через узкие
+        // --- T111f8in1: тела ушли в Features/EdgePagerDriver.cs, GestureTargetScanner.cs (корень
+        // tools/player/, переходник слоя окна, T112s-c8) и Features/GesturePlaneResolver.cs слово в
+        // слово; состояние окна сущности читают через узкие
         // поверхности (явные реализации в InputWindowHost.cs, T111f8in4), прежние имена — переходники к ним ---
         private EdgePagerDriver? _edgePagerDriverField;
         private EdgePagerDriver edgePagerDriver => _edgePagerDriverField ??= new EdgePagerDriver(inputHost, edgePager);

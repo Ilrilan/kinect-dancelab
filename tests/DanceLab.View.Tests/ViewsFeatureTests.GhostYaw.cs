@@ -1,11 +1,14 @@
+using System;
+using System.IO;
+using System.Windows.Controls;
 using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Потребитель SetGhostCameraYaw в SwitchAngle (ревью T112s-c8, замечание 3):
-    /// запись без видео меняет ракурс через операцию вида «азимут призрака»; тест без
-    /// элементов WPF. Падает, если вызов операции убрать или заменить.</summary>
+    /// <summary>Потребители SetGhostCameraYaw в SwitchAngle (ревью T112s-c8, замечание 3 и
+    /// дополнение ревью): обе ветки — запись без видео и с видео — идут через операцию вида
+    /// «азимут призрака». Тест падает, если вызов операции убрать или заменить.</summary>
     public class ViewsFeatureGhostYawTests
     {
         [Fact]
@@ -23,6 +26,32 @@ namespace DanceLab.View.Tests
             Assert.Equal("c03", feature.CurrentCamera);
             Assert.Equal(ViewsFeature.YawRad("c03"), host.GhostYawRad); // операция вида «азимут призрака»
             Assert.Contains("SetCamera c03 False", game.Calls); // вид: код камеры для отладки
+        }
+
+        /// <summary>Ветка с видео (переоткрытие источника): азимут ставится той же операцией
+        /// вида. Носитель настоящий в STA: в сбойной среде тест падает средово, как и прочие
+        /// StaRunner-тесты, после восстановления среды — зелёный.</summary>
+        [Fact]
+        public void SwitchAngle_WithVideo_SetsGhostCameraYawThroughView()
+        {
+            StaRunner.Run(() =>
+            {
+                var dir = Path.Combine(Path.GetTempPath(), "ghost-yaw-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(Path.Combine(dir, "mXX1_c05_video.mp4"), "x");
+                File.WriteAllText(Path.Combine(dir, "mXX1_c03_video.mp4"), "x");
+
+                var host = new FakeHost { VideoOk = true, CurrentVideoFile = Path.Combine(dir, "mXX1_c05_video.mp4") };
+                host.Media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
+                var feature = new ViewsFeature(host, new FakeGame(), new FakePreGame(),
+                    () => new FakeCard(), () => new FakeAttempt(), () => new FakeMedia());
+                feature.CurrentCamera = "c05";
+
+                feature.SwitchAngle("c03"); // с видео: источник переоткрывается, азимут сцены следует за камерой
+
+                Assert.Equal("c03", feature.CurrentCamera);
+                Assert.Equal(ViewsFeature.YawRad("c03"), host.GhostYawRad); // операция вида «азимут призрака»
+            });
         }
     }
 }
