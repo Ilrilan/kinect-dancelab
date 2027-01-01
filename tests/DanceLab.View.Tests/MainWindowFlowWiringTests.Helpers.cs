@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Text;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
+using DanceLab.Core.Profiles;
 using DanceLab.Voice;
 using DanceLab.Player;
 using Xunit;
@@ -76,15 +77,21 @@ namespace DanceLab.View.Tests
             return window;
         }
 
-        /// <summary>T112z-th: окно из общего помощника держит путь профилей во временной
-        /// папке, а не в data репозитория.</summary>
+        /// <summary>T112z-th-b: окно из общего помощника держит путь профилей во временной
+        /// папке, а не в data репозитория; DefaultPath прогона переставлен каркасом на
+        /// временный корень данных (DANCELAB_DATA_ROOT). Тело в потоке STA, как у остальных
+        /// тестов с окном (S141).</summary>
         [Fact]
         public void CreateWindowInGame_PointsProfilesToTempDirectory()
         {
-            var window = CreateWindowInGame(out _, out _, out _);
+            StaRunner.Run(() =>
+            {
+                var window = CreateWindowInGame(out _, out _, out _);
 
-            Assert.StartsWith(Path.GetTempPath(), window.Profiles.profilesPath);
-            Assert.DoesNotContain(Path.Combine(MainWindow.RepoRoot(), "data"), window.Profiles.profilesPath);
+                Assert.StartsWith(Path.GetTempPath(), window.Profiles.profilesPath);
+                Assert.DoesNotContain(Path.Combine(MainWindow.RepoRoot(), "data"), window.Profiles.profilesPath);
+                Assert.StartsWith(ViewTestPaths.DataRoot, ProfileStore.DefaultPath);
+            });
         }
 
         /// <summary>Журнал в координаторе: окно в тестовом процессе журнал не создаёт

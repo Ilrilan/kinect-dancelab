@@ -13,8 +13,14 @@ namespace DanceLab.Core.Profiles
     {
         public const int FormatVersion = 1;
 
-        /// <summary>Путь вида корень/data/profiles/profiles.json; корень — ближайший предок каталога сборки с DanceLab.sln, иначе сам каталог сборки.</summary>
-        public static string DefaultPath { get; } = ComputeDefaultPath();
+        /// <summary>Имя переменной окружения: непустое значение задаёт корень данных для DefaultPath.</summary>
+        public const string DataRootEnvironmentVariable = "DANCELAB_DATA_ROOT";
+
+        /// <summary>Путь вида <корень данных>/profiles/profiles.json. Корень данных: непустая DANCELAB_DATA_ROOT, иначе data ближайшего предка каталога сборки с DanceLab.sln (или data самого каталога сборки). Вычисляется на чтение.</summary>
+        public static string DefaultPath
+        {
+            get { return ComputeDefaultPath(); }
+        }
 
         /// <summary>Читает profiles.json. Профиль без id, name, createdUtc или lastUsedUtc пропускается; версия без поля или с нечисловым значением пропускается; currentId без профиля даёт CurrentId null.</summary>
         public static ProfileStoreState Load(string path)
@@ -28,9 +34,15 @@ namespace DanceLab.Core.Profiles
             ProfileStoreWriter.Save(path, state);
         }
 
-        /// <summary>Ближайший предок каталога сборки с DanceLab.sln, иначе сам каталог сборки.</summary>
-        private static string ComputeDefaultPath()
+        /// <summary>Корень данных: непустая DANCELAB_DATA_ROOT, иначе data ближайшего предка каталога сборки с DanceLab.sln (или data самого каталога сборки). Единственное место чтения переменной.</summary>
+        private static string ComputeDataRoot()
         {
+            var configured = Environment.GetEnvironmentVariable(DataRootEnvironmentVariable);
+            if (!string.IsNullOrEmpty(configured))
+            {
+                return configured;
+            }
+
             var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
             while (dir != null && !File.Exists(Path.Combine(dir.FullName, "DanceLab.sln")))
             {
@@ -38,7 +50,12 @@ namespace DanceLab.Core.Profiles
             }
 
             var root = dir == null ? AppDomain.CurrentDomain.BaseDirectory : dir.FullName;
-            return Path.Combine(root, "data", "profiles", "profiles.json");
+            return Path.Combine(root, "data");
+        }
+
+        private static string ComputeDefaultPath()
+        {
+            return Path.Combine(ComputeDataRoot(), "profiles", "profiles.json");
         }
     }
 }
