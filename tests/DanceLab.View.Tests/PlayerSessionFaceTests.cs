@@ -197,6 +197,48 @@ namespace DanceLab.View.Tests
             Assert.Equal(PlayerId, session.FaceBodyId);
         }
 
+        [Fact]
+        public void FaceBodyId_SetterWritesCapabilitySource_AndSkipsSourceWithoutAbility()
+        {
+            // заглушка с умением: сеттер сессии пишет номер в источник через IFaceBodyIdSource (T112s-a3).
+            var capable = new FaceCapableSource();
+            using var session = new PlayerSession("kinect", capable, () => null, () => "test");
+            session.FaceBodyId = PlayerId;
+            Assert.Equal(PlayerId, capable.FaceBodyId);
+
+            // заглушка без умения: сеттер не пишет никуда и не бросает (как Nuitrack и запись).
+            var plain = new FakeSource();
+            using var session2 = new PlayerSession("kinect", plain, () => null, () => "test");
+            session2.FaceBodyId = PlayerId;
+            Assert.False(plain is IFaceBodyIdSource);
+        }
+
+        /// <summary>Заглушка с умением лица (IFaceBodyIdSource): сеттер сессии пишет номер сюда.</summary>
+        private sealed class FaceCapableSource : IPoseSource, IFaceBodyIdSource
+        {
+            public string TrackerId => "kinect-sdk-2";
+
+            public SensorInfo Sensor { get; } = new SensorInfo("fake", null, null, null);
+
+            public bool IsAvailable => true;
+
+            public int? FaceBodyId { get; set; }
+
+            public event Action<SkeletonFrame>? FrameReceived;
+
+            public void Start()
+            {
+            }
+
+            public void Stop()
+            {
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
         /// <summary>Фейковый источник: кадры подаются вручную, сенсор не нужен.</summary>
         private sealed class FakeSource : IPoseSource
         {

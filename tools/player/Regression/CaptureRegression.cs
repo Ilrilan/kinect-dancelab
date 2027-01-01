@@ -98,7 +98,7 @@ namespace DanceLab.Player
             windowLoginState.SaySink = line => Say(line); // строки SayDebug («сходство N», «угол N принят…») идут в протокол (T111c)
 
             var s = session;
-            var duration = s?.Source is ReplayPoseSource replay ? replay.DurationSec : 0.0;
+            var duration = s?.Source is IRecordDurationSource recorded ? recorded.DurationSec : 0.0;
             if (s == null)
             {
                 // старт записи не удался: окно уже показало «Сенсор не запустился…» (StartAsync) —

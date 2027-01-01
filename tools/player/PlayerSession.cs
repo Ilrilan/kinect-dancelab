@@ -52,7 +52,7 @@ namespace DanceLab.Player
 
         /// <summary>
         /// Номер тела игрока для привязки лица (S132, specs/player/scene.md): передаётся источнику
-        /// лица (KinectPoseSource.FaceBodyId; источники без такой настройки — Nuitrack, запись — пропускаются,
+        /// лица (IFaceBodyIdSource.FaceBodyId; источники без умения — Nuitrack, запись — пропускаются,
         /// как соседняя настройка EnableFace) и сужает TryReadFaceAngles и TryGetUser на тело игрока при любом
         /// числе людей в кадре. Не задан — прежнее правило: углы только при ровно одном человеке в кадре.
         /// </summary>
