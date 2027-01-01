@@ -40,20 +40,20 @@ namespace DanceLab.Player
             [VoiceAction.PageNext] = command => new FlowCommand(CommandKind.PageNext, null, FlowSource.Voice), // «дальше» — листание командой (S2, S4)
             [VoiceAction.PagePrev] = command => new FlowCommand(CommandKind.PagePrev, null, FlowSource.Voice),
             [VoiceAction.Style] = command => string.IsNullOrEmpty(command.GenreCode)
-                ? null // стиль без кода — перевода нет, как прежняя default-ветка
+                ? null // стиль без кода: перевода нет
                 : new FlowCommand(CommandKind.Press, Targets.RecordGenre(command.GenreCode!), FlowSource.Voice), // стиль голосом открывает его записи (S143)
             [VoiceAction.FilterBasic] = command => new FlowCommand(CommandKind.Press, Targets.RecordClassBasic, FlowSource.Voice),
             [VoiceAction.FilterAdvanced] = command => new FlowCommand(CommandKind.Press, Targets.RecordClassAdvanced, FlowSource.Voice),
             [VoiceAction.FilterFull] = command => new FlowCommand(CommandKind.Press, Targets.RecordClassFull, FlowSource.Voice),
             [VoiceAction.OpenType] = command => command.TypeNumber == null
-                ? null // «связка» без номера — перевода нет, как прежняя default-ветка
+                ? null // «связка» без номера: перевода нет
                 : new FlowCommand(CommandKind.Press, Targets.RecordOpenType(command.TypeNumber.Value), FlowSource.Voice),
             [VoiceAction.Profile] = command => new FlowCommand(CommandKind.Press, Targets.ProfileOpen, FlowSource.Voice),
             [VoiceAction.SpeedDown] = command => new FlowCommand(CommandKind.Press, Targets.SpeedDown, FlowSource.Voice),
             [VoiceAction.SpeedUp] = command => new FlowCommand(CommandKind.Press, Targets.SpeedUp, FlowSource.Voice),
             [VoiceAction.SpeedNormal] = command => new FlowCommand(CommandKind.Press, Targets.SpeedNormal, FlowSource.Voice),
             [VoiceAction.ViewAngle] = command => command.TypeNumber == null
-                ? null // «ракурс» без номера — перевода нет, как прежняя default-ветка
+                ? null // «ракурс» без номера: перевода нет
                 : new FlowCommand(
                     CommandKind.Press,
                     Targets.Camera("c" + command.TypeNumber.Value.ToString("00", CultureInfo.InvariantCulture)),
@@ -112,8 +112,8 @@ namespace DanceLab.Player
             }
         }
 
-        /// <summary>Таблица обработчиков (T112s-b4): запись по действию даёт команду вида
-        /// и цель, данные вызова обработчик берёт из command; действия без записи в таблице
+        /// <summary>Перевод команды голоса (T112s-b4): обработчик по действию command.Action
+        /// берётся из таблицы Handlers и вызывается с command; действия без записи в таблице
         /// (None и прочее) перевода не имеют (T111f11b). Состояние окна таблица не читает.</summary>
         internal static FlowCommand? Translate(VoiceCommand command)
         {

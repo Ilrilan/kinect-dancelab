@@ -175,11 +175,11 @@ namespace DanceLab.View.Tests
         [Fact]
         public void Translate_EveryVoiceAction_HasHandlerExceptListedDefaults()
         {
-            var inDefault = new[] { VoiceAction.None };
+            var withoutHandler = new[] { VoiceAction.None };
             foreach (VoiceAction action in Enum.GetValues(typeof(VoiceAction)))
             {
                 var hasHandler = VoiceInput.Handlers.ContainsKey(action);
-                Assert.Equal(!inDefault.Contains(action), hasHandler);
+                Assert.Equal(!withoutHandler.Contains(action), hasHandler);
             }
         }
 
