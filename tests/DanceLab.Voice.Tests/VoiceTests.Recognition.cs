@@ -59,11 +59,12 @@ namespace DanceLab.Voice.Tests
             }
         }
 
-        /// <summary>Порядок набора e2e «two-views-duo» (T112z-b1-e-k): подачи через один слушатель,
-        /// «два ракурса» после «паузы» и повторно: финальный текст не должен зависеть от предыдущих подач.</summary>
+        /// <summary>Порядок набора e2e «two-views-duo» (T112z-b1-e-k) без «паузы»: фикстуры
+        /// паузы в манифесте нет (T112z-b1-e-k-b), остальные фразы есть; подачи через один
+        /// слушатель, финальный текст не должен зависеть от предыдущих подач.</summary>
         private static readonly string[] DuoSequence =
         {
-            "пауза", "два ракурса", "один ракурс", "два ракурса", "пауза", "два ракурса",
+            "два ракурса", "один ракурс", "два ракурса", "два ракурса",
         };
 
         /// <summary>Последовательность фикстур через один слушатель (T112z-b1-e-k, пункт 3):
@@ -112,8 +113,8 @@ namespace DanceLab.Voice.Tests
                     listener.Stop();
                     var expected = VoicePhraseTable.Default.Parse(phrase, 1.0, 0.0);
                     Assert.NotNull(expected);
-                    Assert.True(commands.Count == 1, "подача \"" + phrase + "\": ожидалась ровно одна команда, пришло " + commands.Count + ": " + files[phrase]);
-                    Assert.Equal(expected!.Action, commands[0].Action);
+                    Assert.True(commands.Count == 1, "подача \"" + phrase + "\": ожидалась ровно одна команда, пришло " + commands.Count + ", услышано: " + (commands.Count == 0 ? "-" : string.Join(" | ", commands.ConvertAll(c => c.Text + " (" + c.Action + ")"))) + ": " + files[phrase]);
+                    Assert.True(expected!.Action == commands[0].Action, "подача \"" + phrase + "\": действие " + commands[0].Action + " вместо " + expected.Action + ", услышано: " + commands[0].Text + ": " + files[phrase]);
                 }
             }
         }
