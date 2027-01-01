@@ -13,6 +13,8 @@ namespace DanceLab.Player
     /// реализациями (одна строка на член).</summary>
     internal interface IPlaybackOwner : ICarrierPlaybackReader
     {
+        string MenuHintText { get; }
+
         void EndPreview(bool done, double sec);
 
         void AppendAttemptsForAll(bool done, double sec);

@@ -13,10 +13,12 @@ using DanceLab.Core.Canonical;
 
 namespace DanceLab.Player
 {
-    /// <summary>Держатель поверхностей владельца (T111f8af5): IPlaybackOwner читает
-    /// AttemptPlayback (T111f8w), IRestartOwner — AttemptRestart (T111f8x2) и RestartMedia
-    /// (T111f8x1). Каждый член — одна строка через переданные объекты и пересылки
-    /// (правило 9 шаблона выноса). Поведение не меняется: те же строки делала фича.</summary>
+    /// <summary>Держатель поверхностей владельца (T111f8af5): IPlaybackOwner для AttemptPlayback
+    /// (T111f8w), AttemptFinalizer и PlayEntries; IRestartOwner для AttemptRestart (T111f8x2) и
+    /// RestartMedia (T111f8x1); слои носителя ICarrierReader, ICarrierDiagnostics и
+    /// ICarrierPlaybackReader для PrepareCountdown и CarrierOps. По строке на член через
+    /// переданные объекты и пересылки (правило 9 шаблона выноса). Поведение не меняется: те же
+    /// строки делала фича.</summary>
     internal sealed class AttemptOwnerHost : IPlaybackOwner, IRestartOwner
     {
         private readonly IAttemptHost host;
