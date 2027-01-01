@@ -1,7 +1,8 @@
 // MediaFiles — сущность «поиск файлов записи» (sound, catalog), вынесенная из
 // MediaFeature.cs при дроблении по правилу размеров владельца (T111f8sd8): видео записи в
-// каталоге AIST++, музыка по токену mXXN, музыка из строки каталога игры. Код перенесён
-// слово в слово; корень репозитория и каталог записей фича читает через IMediaHost.
+// каталоге AIST++, музыка по токену mXXN, музыка из строки каталога игры. Пути носителей
+// собирает адаптер CarrierFiles (T112s-b1); корень репозитория и каталог записей фича
+// читает через IMediaHost.
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -27,13 +28,13 @@ namespace DanceLab.Player
             }
 
             var root = host.RepoRoot();
-            var direct = Path.Combine(root, "data", "aist", "video", "10M", fileName);
+            var direct = CarrierFiles.VideoPath(root, fileName!);
             if (File.Exists(direct))
             {
                 return direct;
             }
 
-            var dir = Path.Combine(root, "data", "aist", "video");
+            var dir = CarrierFiles.VideoRoot(root);
             if (Directory.Exists(dir))
             {
                 foreach (var f in Directory.EnumerateFiles(dir, fileName, SearchOption.AllDirectories))
@@ -46,7 +47,7 @@ namespace DanceLab.Player
         }
 
         /// <summary>Музыка записи (specs/player/sound.md, раздел 1, T91): часть имени записи
-        /// вида mXXN (например, mLO1) даёт файл data/aist/audio/wav/mXXN.wav от корня репозитория;
+        /// вида mXXN (например, mLO1) даёт файл музыки у адаптера CarrierFiles;
         /// токена в имени или файла нет — null.</summary>
         internal string? FindMusic(string seq)
         {
@@ -56,7 +57,7 @@ namespace DanceLab.Player
                 return null;
             }
 
-            var path = Path.Combine(host.RepoRoot(), "data", "aist", "audio", "wav", m.Groups[1].Value + ".wav");
+            var path = CarrierFiles.MusicWavPath(host.RepoRoot(), m.Groups[1].Value);
             return File.Exists(path) ? path : null;
         }
 

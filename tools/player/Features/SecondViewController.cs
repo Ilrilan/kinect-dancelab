@@ -8,7 +8,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -208,12 +207,11 @@ namespace DanceLab.Player
             if (videoOk && currentVideoFile != null)
             {
                 var name = Path.GetFileName(currentVideoFile);
-                var m = Regex.Match(name, "c\\d\\d");
-                if (m.Success)
+                if (CarrierFiles.CameraCode(name) != null)
                 {
-                    var name2 = name.Remove(m.Index, m.Length).Insert(m.Index, secondViewCamera);
+                    var name2 = CarrierFiles.WithCameraCode(name, secondViewCamera);
                     var candidate = Path.Combine(Path.GetDirectoryName(currentVideoFile)!, name2);
-                    if (File.Exists(candidate))
+                    if (CarrierFiles.ViewFileExists(currentVideoFile, name2))
                     {
                         file2 = candidate;
                     }

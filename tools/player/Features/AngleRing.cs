@@ -7,7 +7,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -80,19 +79,18 @@ namespace DanceLab.Player
 
             var name = Path.GetFileName(videoPath);
             var dir = Path.GetDirectoryName(videoPath);
-            var m = Regex.Match(name, "c\\d\\d");
-            if (!m.Success || string.IsNullOrEmpty(dir))
+            var code = CarrierFiles.CameraCode(name);
+            if (code == null || string.IsNullOrEmpty(dir))
             {
                 return;
             }
 
-            currentCamera = m.Value;
+            currentCamera = code;
             game.SetCamera(currentCamera, uiMode == UiMode.Game);
             for (var i = 1; i <= 9; i++)
             {
                 var cam = "c" + i.ToString("00", CultureInfo.InvariantCulture);
-                var candidate = name.Remove(m.Index, m.Length).Insert(m.Index, cam);
-                if (!File.Exists(Path.Combine(dir, candidate)))
+                if (!CarrierFiles.ViewFileExists(videoPath, CarrierFiles.WithCameraCode(name, cam)))
                 {
                     continue; // недоступная камера не рисуется вовсе
                 }

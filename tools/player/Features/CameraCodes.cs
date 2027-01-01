@@ -7,7 +7,6 @@
 using System;
 using System.Globalization;
 using System.IO;
-using System.Text.RegularExpressions;
 
 namespace DanceLab.Player
 {
@@ -81,24 +80,18 @@ namespace DanceLab.Player
             }
 
             var name = Path.GetFileName(currentVideoFile);
-            var m = Regex.Match(name, "c\\d\\d");
-            if (!m.Success)
+            var code = CarrierFiles.CameraCode(name);
+            if (code == null)
             {
                 return false;
             }
 
-            if (m.Value == cam)
+            if (code == cam)
             {
                 return true;
             }
 
-            var dir = Path.GetDirectoryName(currentVideoFile);
-            if (string.IsNullOrEmpty(dir))
-            {
-                return false;
-            }
-
-            return File.Exists(Path.Combine(dir, name.Remove(m.Index, m.Length).Insert(m.Index, cam)));
+            return CarrierFiles.ViewFileExists(currentVideoFile, CarrierFiles.WithCameraCode(name, cam));
         }
     }
 }

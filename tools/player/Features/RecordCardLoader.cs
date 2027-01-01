@@ -7,7 +7,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.RegularExpressions;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Play;
 using DanceLab.Core.Reconstruction;
@@ -78,7 +77,7 @@ namespace DanceLab.Player
         private void LoadReference(string seq)
         {
             game.SetTrack(RecordCardTitles.GameTrackTitle(seq, uiMode == UiMode.Game, titleEntry(seq))); // форма текущего оформления (specs/player/labels.md, раздел 3)
-            var canonicalPath = Path.Combine(host.RepoRoot(), "data", "derived", "trial", seq + ".canonical.json");
+            var canonicalPath = CarrierFiles.TrialJsonPath(host.RepoRoot(), seq);
             try
             {
                 track = CanonicalTrack.Load(canonicalPath);
@@ -111,7 +110,7 @@ namespace DanceLab.Player
 
             // следящий кадр (S21, T12): пиксели корня танцора по камерам, рядом с canonical.json;
             // словарь хранится отдельно — тур (S34) берёт из него рамки cur* и длительность
-            camTracks = host.LoadCamRoot(Path.Combine(Path.GetDirectoryName(canonicalPath)!, seq + ".cams.json"));
+            camTracks = host.LoadCamRoot(CarrierFiles.TrialCamsPath(host.RepoRoot(), seq));
             follower = new FrameFollower(camTracks);
 
             // Интервалы эталона, где позу остановки держит сам танцор записи (контракт «Замер
@@ -128,13 +127,13 @@ namespace DanceLab.Player
                 // стартовый ракурс (--camera cXX, S13; выбор игрока, раздел 13): сразу нужный файл,
                 // кольцо и сцена стартуют согласованно
                 var name = Path.GetFileName(videoPath);
-                var m = Regex.Match(name, "c\\d\\d");
-                if (m.Success && m.Value != wanted)
+                var code = CarrierFiles.CameraCode(name);
+                if (code != null && code != wanted)
                 {
-                    var candidate = Path.Combine(Path.GetDirectoryName(videoPath)!, name.Remove(m.Index, m.Length).Insert(m.Index, wanted));
-                    if (File.Exists(candidate))
+                    var candidateName = CarrierFiles.WithCameraCode(name, wanted);
+                    if (CarrierFiles.ViewFileExists(videoPath, candidateName))
                     {
-                        videoPath = candidate;
+                        videoPath = Path.Combine(Path.GetDirectoryName(videoPath)!, candidateName);
                     }
                 }
             }
@@ -155,7 +154,7 @@ namespace DanceLab.Player
                 PopulateAngles(null);
                 fallbackClock.Restart();
                 // музыка записи без видео (specs/player/sound.md, раздел 1, T91): часть имени
-                // вида mXXN даёт data/aist/audio/wav/mXXN.wav от корня репозитория; файла нет —
+                // вида mXXN даёт файл музыки у адаптера CarrierFiles; файла нет —
                 // музыка из строки каталога игры (specs/player/catalog.md, раздел 1, токен music=);
                 // и там нет — резервные часы, как раньше
                 musicPath = FindMusic(seq) ?? MusicFromCatalog(seq);

@@ -14,7 +14,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Text.RegularExpressions;
 using System.Windows.Controls;
 
 namespace DanceLab.Player
@@ -198,30 +197,26 @@ namespace DanceLab.Player
             }
 
             var name = Path.GetFileName(currentVideoFile);
-            var m = Regex.Match(name, "c\\d\\d");
-            if (!m.Success)
+            var code = CarrierFiles.CameraCode(name);
+            if (code == null)
             {
                 return;
             }
 
-            if (m.Value == cam) // код открытого файла равен currentCamera (PopulateAngles)
+            if (code == cam) // код открытого файла равен currentCamera (PopulateAngles)
             {
                 // замечание первого контура T108b: выбор текущего положения закрывает экраны (S55, T109le)
                 ClosePauseCameraScreens();
                 return;
             }
 
-            var dir = Path.GetDirectoryName(currentVideoFile);
-            if (string.IsNullOrEmpty(dir))
+            var newPathName = CarrierFiles.WithCameraCode(name, cam);
+            if (!CarrierFiles.ViewFileExists(currentVideoFile, newPathName))
             {
                 return;
             }
 
-            var newPath = Path.Combine(dir, name.Remove(m.Index, m.Length).Insert(m.Index, cam));
-            if (!File.Exists(newPath))
-            {
-                return;
-            }
+            var newPath = Path.Combine(Path.GetDirectoryName(currentVideoFile)!, newPathName);
 
             // Позицию и намерение «играть или пауза» сохраняет первая смена цепочки (T112y-b2):
             // пока предыдущая смена не доведена до восстановления (слот занят), повторная смена
