@@ -38,10 +38,22 @@ namespace DanceLab.Player
         }
         /// <summary>Показ и скрытие фиксированных панелей по экрану (S140): набор панелей
         /// экранов до трека, ScreenPanelsVisibility (T111f8sl27); тип без состояния, строится
-        /// на вызов, элементы берутся с мест.</summary>
+        /// на вызов. Регистрация панелей в одном месте (T112s-c2): одна запись на панель,
+        /// порядок записей равен порядку членов PanelId, полноту стерегёт конструктор.</summary>
         private ScreenPanelsVisibility PanelsVisibility => new ScreenPanelsVisibility(
-            loginScreen, measuresScreen, statusHint, tutorialView.MentorPanel, sceneCheckScreen,
-            sceneSetupScreenView.Screen, scene3dScreen, sceneParamsTable, sceneSetupScreenView.PointsLayer, sceneSetupTopStrip);
+            new Dictionary<PanelId, UIElement>
+            {
+                [PanelId.Login] = loginScreen,
+                [PanelId.Measures] = measuresScreen,
+                [PanelId.Mentor] = tutorialView.MentorPanel,
+                [PanelId.SceneCheck] = sceneCheckScreen,
+                [PanelId.SceneSetup] = sceneSetupScreenView.Screen,
+                [PanelId.Scene3d] = scene3dScreen,
+                [PanelId.SceneParamsTable] = sceneParamsTable,
+                [PanelId.PointsLayer] = sceneSetupScreenView.PointsLayer,
+                [PanelId.TopStrip] = sceneSetupTopStrip,
+            },
+            statusHint);
         /// <summary>Перестройки по экрану (S140): перечень Rebuild-вызовов одной смены экрана,
         /// ScreenRebuilds (T111f8sl27); таблица строится лениво — инициализатор поля не может
         /// звать методы экземпляра.</summary>

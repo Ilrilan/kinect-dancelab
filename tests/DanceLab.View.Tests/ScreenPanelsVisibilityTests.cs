@@ -1,8 +1,10 @@
 // T111f8sl27: безоконные проверки ScreenPanelsVisibility — показ и скрытие фиксированных
 // панелей по экрану: панель своего экрана видна, прочие скрыты, подсказка статуса видна
 // всегда, слой точек и верхняя строка показываются только на шаге точек полной настройки
-// сцены. Поток STA (StaRunner), окно не создаётся.
+// сцены. С T112s-c2 конструктор принимает словарь PanelId → UIElement. Поток STA
+// (StaRunner), окно не создаётся; тесты создают элементы WPF — в сбойной среде не идут.
 
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
@@ -14,7 +16,8 @@ namespace DanceLab.View.Tests
     /// <summary>Показ и скрытие панелей по экрану (T111f8sl27): по факту на группу панелей.</summary>
     public class ScreenPanelsVisibilityTests
     {
-        /// <summary>Набор панелей экранов до трека; создаётся в STA-потоке (владение WPF).</summary>
+        /// <summary>Набор панелей экранов до трека; создаётся в STA-потоке (владение WPF);
+        /// регистрация в словаре в порядке членов PanelId (T112s-c2).</summary>
         private sealed class Bundle
         {
             public readonly Grid Login = new Grid();
@@ -29,8 +32,19 @@ namespace DanceLab.View.Tests
             public readonly StackPanel TopStrip = new StackPanel();
 
             public ScreenPanelsVisibility Build() => new ScreenPanelsVisibility(
-                Login, Measures, StatusHint, Mentor, SceneCheck, SceneSetup,
-                Scene3d, ParamsTable, Points, TopStrip);
+                new Dictionary<PanelId, UIElement>
+                {
+                    [PanelId.Login] = Login,
+                    [PanelId.Measures] = Measures,
+                    [PanelId.Mentor] = Mentor,
+                    [PanelId.SceneCheck] = SceneCheck,
+                    [PanelId.SceneSetup] = SceneSetup,
+                    [PanelId.Scene3d] = Scene3d,
+                    [PanelId.SceneParamsTable] = ParamsTable,
+                    [PanelId.PointsLayer] = Points,
+                    [PanelId.TopStrip] = TopStrip,
+                },
+                StatusHint);
         }
 
         /// <summary>(а) Вход: панель входа видна, прочие панели экранов скрыты, подсказка

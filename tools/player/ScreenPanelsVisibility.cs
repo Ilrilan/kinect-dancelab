@@ -1,9 +1,13 @@
 // ScreenPanelsVisibility.cs — показ и скрытие фиксированных панелей по экрану. Вынесено из
 // PreGameChrome.Show (T111f8sl27, specs/player/architecture.md): блок видимостей панелей
-// перенесён слово в слово, элементы панелей тип получает конструктором. С T112s-b3 набор
-// панелей экрана читает из таблицы дескрипторов ScreenTable (принцип 7), правило шага
-// точек и постоянная подсказка остаются здесь.
+// перенесён слово в слово. С T112s-b3 набор панелей экрана читает из таблицы дескрипторов
+// ScreenTable (принцип 7); правило шага точек и постоянная подсказка остаются здесь.
+// С T112s-c2 панели приходят одним словарём «только на чтение» PanelId → UIElement,
+// зарегистрированным в одном месте (PreGameChrome.Navigation.cs); полноту словаря
+// стерегёт конструктор — новая панель требует член PanelId, построение и одну строку
+// регистрации.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -14,45 +18,31 @@ namespace DanceLab.Player
 {
     /// <summary>
     /// Показ и скрытие фиксированных панелей по экрану (S140): у экранов до трека есть набор
-    /// постоянных панелей, видимость каждой определяется текущим экраном (T111f8sl27). Тип
-    /// состояния не держит, строится на вызов.
+    /// постоянных панелей, видимость каждой определяется текущим экраном (T111f8sl27). Панели
+    /// приходят словарём PanelId → UIElement (T112s-c2); тип состояния не держит, строится
+    /// на вызов.
     /// </summary>
     internal sealed class ScreenPanelsVisibility
     {
-        private readonly Grid loginScreen;
-        private readonly Grid measuresScreen;
+        private readonly IReadOnlyDictionary<PanelId, UIElement> panels;
         private readonly TextBlock statusHint;
-        private readonly Border tutorialMentorPanel;
-        private readonly Grid sceneCheckScreen;
-        private readonly Grid sceneSetupScreen;
-        private readonly Grid scene3dScreen;
-        private readonly Grid sceneParamsTable;
-        private readonly Canvas sceneSetupPointsLayer;
-        private readonly StackPanel sceneSetupTopStrip;
 
-        /// <summary>Набор панелей экранов до трека; видимость каждой ставит Show.</summary>
-        public ScreenPanelsVisibility(
-            Grid loginScreen,
-            Grid measuresScreen,
-            TextBlock statusHint,
-            Border tutorialMentorPanel,
-            Grid sceneCheckScreen,
-            Grid sceneSetupScreen,
-            Grid scene3dScreen,
-            Grid sceneParamsTable,
-            Canvas sceneSetupPointsLayer,
-            StackPanel sceneSetupTopStrip)
+        /// <summary>Набор панелей экранов до трека; видимость каждой ставит Show. Ключи словаря
+        /// обязаны покрывать все члены PanelId (T112s-c2): иначе новая панель требует правок
+        /// сверх одной строки регистрации, и это молча проходит.</summary>
+        public ScreenPanelsVisibility(IReadOnlyDictionary<PanelId, UIElement> panels, TextBlock statusHint)
         {
-            this.loginScreen = loginScreen;
-            this.measuresScreen = measuresScreen;
+            PanelId[] missing = Enum.GetValues(typeof(PanelId)).Cast<PanelId>()
+                .Where(id => !panels.ContainsKey(id))
+                .ToArray();
+            if (missing.Length > 0)
+            {
+                throw new ArgumentException(
+                    $"Словарь панелей неполон, нет панелей: {string.Join(", ", missing)}.", nameof(panels));
+            }
+
+            this.panels = panels;
             this.statusHint = statusHint;
-            this.tutorialMentorPanel = tutorialMentorPanel;
-            this.sceneCheckScreen = sceneCheckScreen;
-            this.sceneSetupScreen = sceneSetupScreen;
-            this.scene3dScreen = scene3dScreen;
-            this.sceneParamsTable = sceneParamsTable;
-            this.sceneSetupPointsLayer = sceneSetupPointsLayer;
-            this.sceneSetupTopStrip = sceneSetupTopStrip;
         }
 
         /// <summary>Ставит видимости панелей по набору из дескриптора (T112s-b3); подсказка
@@ -60,18 +50,29 @@ namespace DanceLab.Player
         /// сцены» на шаге точек.</summary>
         public void Show(PreGameScreen screen, SceneSetupStep sceneSetupStep)
         {
-            IReadOnlyList<PanelId> panels = ScreenTable.Describe(screen).VisiblePanels;
+            IReadOnlyList<PanelId> visible = ScreenTable.Describe(screen).VisiblePanels;
             bool pointsStep = sceneSetupStep == SceneSetupStep.Points;
-            loginScreen.Visibility = panels.Contains(PanelId.Login) ? Visibility.Visible : Visibility.Collapsed;
-            measuresScreen.Visibility = panels.Contains(PanelId.Measures) ? Visibility.Visible : Visibility.Collapsed;
+            foreach (KeyValuePair<PanelId, UIElement> pair in panels)
+            {
+                pair.Value.Visibility = VisibilityFor(pair.Key, visible, pointsStep);
+            }
+
             statusHint.Visibility = Visibility.Visible; // подсказка видна и на «Изменить» (правка T110y2f)
-            tutorialMentorPanel.Visibility = panels.Contains(PanelId.Mentor) ? Visibility.Visible : Visibility.Collapsed;
-            sceneCheckScreen.Visibility = panels.Contains(PanelId.SceneCheck) ? Visibility.Visible : Visibility.Collapsed;
-            sceneSetupScreen.Visibility = panels.Contains(PanelId.SceneSetup) ? Visibility.Visible : Visibility.Collapsed;
-            scene3dScreen.Visibility = panels.Contains(PanelId.Scene3d) ? Visibility.Visible : Visibility.Collapsed;
-            sceneParamsTable.Visibility = panels.Contains(PanelId.SceneParamsTable) ? Visibility.Visible : Visibility.Collapsed;
-            sceneSetupPointsLayer.Visibility = panels.Contains(PanelId.PointsLayer) && pointsStep ? Visibility.Visible : Visibility.Hidden;
-            sceneSetupTopStrip.Visibility = panels.Contains(PanelId.TopStrip) && pointsStep ? Visibility.Visible : Visibility.Hidden;
+        }
+
+        /// <summary>Видимость одной панели по вычисленному набору (T112s-c2): панель из набора
+        /// видима; слой точек и верхняя строка вне шага точек скрыты Hidden (прежнее поведение),
+        /// прочие вне набора — Collapsed.</summary>
+        private static Visibility VisibilityFor(PanelId id, IReadOnlyList<PanelId> visible, bool pointsStep)
+        {
+            bool pointsOnly = id == PanelId.PointsLayer || id == PanelId.TopStrip;
+            bool shown = visible.Contains(id) && (!pointsOnly || pointsStep);
+            if (shown)
+            {
+                return Visibility.Visible;
+            }
+
+            return pointsOnly ? Visibility.Hidden : Visibility.Collapsed;
         }
     }
 }
