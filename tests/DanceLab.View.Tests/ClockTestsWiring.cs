@@ -79,7 +79,9 @@ namespace DanceLab.View.Tests
                 var carrier = new CarrierState();
                 var flags = new AttemptFlags(flow, carrier);
                 var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
-                var restart = new AttemptRestart(view, state, flags, carrier, media, null!, null!, timer, null, owner);
+                var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
+                var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
+                var restart = new AttemptRestart(view, state, flags, carrier, media, media2, speedMedia, timer, null, owner);
                 owner.MediaOk = true;
                 owner.VideoOk = false;
                 owner.SpeedSoundFile = "x.wav";
@@ -87,7 +89,7 @@ namespace DanceLab.View.Tests
                 media.Source = new Uri("file:///C:/tmp/x.wav");
                 var clock = new FakeClock(FixedUtc);
                 restart.Clock = clock;
-                restart.RestartFromZero();
+                restart.RestartFromZeroCore(); // путь RestartCore (AttemptRestart.cs:209-266) доходит до FromZero безусловно
                 Assert.Equal(clock.UtcNow, owner.RestartClockGuardUtcValue);
                 Assert.Equal(clock.UtcNow, owner.SpeedSoundAppliedUtcValue);
             });

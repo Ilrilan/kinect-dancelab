@@ -274,6 +274,8 @@ namespace DanceLab.Player
             tracker.Clock = Clock; // трекер ритуала живёт на часах окна (T112s-a9)
             ghost.AnchorClock = Clock; // фигура игрока живёт на часах окна (T112s-a9)
             secondGhost.AnchorClock = Clock; // вторая сцена: те же часы (T112s-a9)
+            secondUserLeft.AnchorClock = Clock; // слой игрока слева второй сцены: те же часы (T112s-a9)
+            secondUserRight.AnchorClock = Clock; // слой игрока справа второй сцены: те же часы (T112s-a9)
             secondSceneCanvases = new[] { secondGhost, secondUserLeft, secondUserRight }; // вторая сцена списком: один массив на все тики (S6, T109ze-b2)
             WindowJournal.Start(this);
 
