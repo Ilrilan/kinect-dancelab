@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using System.Windows.Controls;
 using DanceLab.Core.Canonical;
+using DanceLab.Core.Flow;
 using DanceLab.Core.Settings;
 using DanceLab.Player;
 using Xunit;
