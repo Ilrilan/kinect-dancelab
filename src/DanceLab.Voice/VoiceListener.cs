@@ -13,8 +13,9 @@ namespace DanceLab.Voice
     /// Vosk по короткому словарю на процессоре (S85). Звук приходит из микрофонного захвата
     /// WasapiCapture (Start, S86) или напрямую в Feed без микрофона (фикстуры и регрессия).
     /// Обработку звука захвата делает CaptureResampler, разбор итогов распознавателя:
-    /// VoskResultParser (T111f8sc4). Подача в распознаватель, создание распознавателя
-    /// и повтор подачи без захвата живут в VoiceListener.Utterance.cs.
+    /// VoskResultParser (T111f8sc4). Подача в распознаватель, живой путь куска захвата
+    /// (FeedLive), создание распознавателя и повтор подачи без захвата живут в
+    /// VoiceListener.Utterance.cs.
     /// События вызываются в том потоке, где шёл Feed (в захвате это поток NAudio): окно
     /// само переходит в свой поток (S88).
     /// </summary>
@@ -46,7 +47,7 @@ namespace DanceLab.Voice
                 throw new InvalidOperationException(
                     "Модель Vosk не найдена в каталоге \"" + modelDir + "\": нужны файлы am/final.mdl и ivector/final.ie (specs/player/voice-menu.md, S85).");
             _model = new Model(modelDir);
-            _resampler = new CaptureResampler(Feed, level => Level?.Invoke(level));
+            _resampler = new CaptureResampler(FeedLive, level => Level?.Invoke(level));
         }
 
         /// <summary>Распознанная фраза из словаря: выполняется как кнопка (S87).</summary>
@@ -134,12 +135,16 @@ namespace DanceLab.Voice
         /// <summary>
         /// Подать 16 кГц моно 16 бит со знаком; length не больше длины массива. Работает и
         /// без Start (фикстуры, регрессия): распознаватель создаётся при первой подаче.
-        /// Звук подаётся в распознаватель ровно по 3200 байт. Без активного захвата это путь
-        /// подачи фикстур: с переключателем FixtureFeedRetry подача повторяется до команды
-        /// словаря (FeedUtteranceCore), переключатель ставит только FeedFixture игры; при
-        /// активном захвате живой путь с микрофона не меняется.
+        /// Звук подаётся в распознаватель ровно по 3200 байт. Без захвата подача всегда
+        /// завершается Stop, поэтому следующий вызов идёт в новый распознаватель, а файл
+        /// подаётся целиком одним вызовом: известные вызывающие так и делают
+        /// (FeedFixture игры и тесты фикстур). С переключателем FixtureFeedRetry (по
+        /// умолчанию выключен, ставят только FeedFixture игры и тесты) подача повторяется
+        /// до команды словаря (FeedUtteranceCore), Heard зовётся один раз за принятый
+        /// результат; возвращается итог подачи: команда словаря или число попыток.
+        /// При активном захвате живой путь с микрофона не меняется.
         /// </summary>
-        public void Feed(byte[] pcm16kMono, int length)
+        public UtteranceFeedResult Feed(byte[] pcm16kMono, int length)
         {
             if (pcm16kMono == null)
                 throw new ArgumentNullException(nameof(pcm16kMono));
@@ -149,11 +154,11 @@ namespace DanceLab.Voice
             {
                 if (_capture == null)
                 {
-                    FeedUtteranceCore(pcm16kMono, length);
-                    return;
+                    return FeedUtteranceCore(pcm16kMono, length);
                 }
 
                 Pump(pcm16kMono, length);
+                return UtteranceFeedResult.Live;
             }
         }
 
@@ -211,7 +216,9 @@ namespace DanceLab.Voice
         /// <summary>
         /// Разбор итога распознавателя (JSON) делает VoskResultParser: пустой текст
         /// игнорируется, битый JSON — фразы нет. EndSec: байт, поданных в распознаватель,
-        /// делённое на 32000. Сначала Heard, затем Command для фразы словаря.
+        /// делённое на 32000. Сначала Heard, затем Command для фразы словаря; в ветке
+        /// повторов фикстуры Heard не зовётся, а откладывается до принятого результата:
+        /// один вызов на подачу делает FeedUtteranceCore.
         /// </summary>
         private void HandleResult(string json)
         {
@@ -221,11 +228,23 @@ namespace DanceLab.Voice
             if (string.IsNullOrEmpty(parsed.Value.Text))
                 return;
             var endSec = _bytesFed / (double)BytesPerSec;
-            Heard?.Invoke(parsed.Value.Text, parsed.Value.Confidence);
+            if (_utteranceRetryActive)
+            {
+                // ветка повторов фикстуры: Heard откладывается до принятого результата,
+                // подписчики получают одну строку на подачу, а не на каждом итоге попытки
+                _utteranceHeardText = parsed.Value.Text;
+                _utteranceHeardConf = parsed.Value.Confidence;
+            }
+            else
+            {
+                Heard?.Invoke(parsed.Value.Text, parsed.Value.Confidence);
+            }
+
             var command = _table.Parse(parsed.Value.Text, parsed.Value.Confidence, endSec);
             if (command != null)
             {
                 _utteranceMatched = true;
+                _utteranceCommand = command;
                 Command?.Invoke(command);
             }
         }

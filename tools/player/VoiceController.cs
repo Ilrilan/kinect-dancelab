@@ -61,6 +61,11 @@ namespace DanceLab.Player
         /// <summary>Последняя услышанная фраза, пока не прошло PhraseShowSec; иначе пусто.</summary>
         public string LastPhrase => phraseWindow.Current;
 
+        /// <summary>Журнал сеанса: FeedFixture пишет в него строку отказа подачи фикстуры
+        /// (kind input, what voice, как у распознанных команд, контракт «Ввод»). null —
+        /// записи нет. Ставит окно при создании контроллера (WindowCommandInput.MakeVoice).</summary>
+        internal SessionJournal? Journal { get; set; }
+
         /// <summary>Клавиша V и кнопка микрофона (S90); по умолчанию включён.</summary>
         public bool Enabled
         {
@@ -112,6 +117,9 @@ namespace DanceLab.Player
         /// <summary>
         /// Регрессия (voice-menu, T82): звуковой файл 16 кГц моно 16 бит подаётся в слушатель без микрофона,
         /// в потоке окна. Модели нет: false, ничего не делает. Исключение модели бросает наружу.
+        /// Итог подачи идёт в журнал сеанса: при неудаче строка ввода voice «фикстура не
+        /// распознана за N попыток» (kind input, what voice); true возвращается и при неудаче
+        /// подачи, false только при отсутствии модели.
         /// </summary>
         public bool FeedFixture(byte[] pcm16kMono, int length)
         {
@@ -123,20 +131,24 @@ namespace DanceLab.Player
             if (listener == null)
             {
                 var loaded = new VoiceListener(modelDir, VoicePhraseTable.Default);
-                // повтор подачи фикстуры включается только здесь: voice_probe и живой
+                // повтор подачи фикстуры включается только здесь и в тестах: voice_probe и живой
                 // микрофонный путь переключатель FixtureFeedRetry не ставят и повторов не получают
                 loaded.FixtureFeedRetry = true;
                 Subscribe(loaded);
                 listener = loaded;
             }
 
-            // распознаватель освобождался Stop после каждой подачи и до правки, поэтому хвост
-            // прежней подачи состояние следующей не портил; добавленный перед подачей Stop
-            // только страховка на случай живого захвата с микрофона: без него живой звук
-            // примешался бы к подаче фикстуры; живой путь с микрофона фикстуры не вызывает
+            // остаточный Stop перед подачей: страховка на случай живого захвата с микрофона у
+            // этого слушателя, без него живой звук примешался бы к подаче фикстуры; живой путь
+            // с микрофона фикстуры не вызывает, а кусок после Stop отбрасывается (FeedLive слушателя)
             listener.Stop();
-            listener.Feed(pcm16kMono, length);
-            listener.Stop();
+            var fed = listener.Feed(pcm16kMono, length);
+            if (!fed.Matched)
+            {
+                // отказ подачи фикстуры: та же строка ввода «voice», что у распознанных команд (контракт «Ввод»)
+                Journal?.Input("voice", "фикстура не распознана за " + fed.Attempts + " попыток");
+            }
+
             return true;
         }
 
@@ -230,6 +242,5 @@ namespace DanceLab.Player
         {
             dispatcher.BeginInvoke(DispatcherPriority.Background, action);
         }
-
     }
 }

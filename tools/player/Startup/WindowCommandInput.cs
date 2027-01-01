@@ -109,7 +109,9 @@ namespace DanceLab.Player
 
         internal static VoiceController MakeVoice(MainWindow window)
         {
-            return new VoiceController(MainWindow.RepoRoot()); // голосовые команды: модель, устройство, состояние (S86, T82)
+            // голосовые команды: модель, устройство, состояние (S86, T82); журнал сеанса
+            // для строки отказа подачи фикстуры в FeedFixture (kind input, what voice)
+            return new VoiceController(MainWindow.RepoRoot()) { Journal = window.journal };
         }
 
         internal static VoiceInput MakeVoiceInput(MainWindow window)
