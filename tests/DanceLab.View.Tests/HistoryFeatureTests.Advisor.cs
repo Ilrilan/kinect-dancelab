@@ -51,7 +51,7 @@ namespace DanceLab.View.Tests
 
             feature.OnPreGameScreenShown(PreGameScreen.NextUp);
 
-            Assert.False(feature.advisorEverOpened); // модель не запускалась
+            Assert.False(feature.Advisor.advisorEverOpened); // модель не запускалась
             Assert.Empty(host.Calls); // закрытие тоже не начиналось: раздел показан
         }
 
@@ -60,12 +60,12 @@ namespace DanceLab.View.Tests
         [Fact]
         public void AdvisorOpenAndAsk_NoModelDemoOrPicks_ReturnsSilently()
         {
-            feature.AdvisorOpenAndAsk(); // модели нет
+            feature.Advisor.AdvisorOpenAndAsk(); // модели нет
             feature.demoHistory = true;
-            feature.AdvisorOpenAndAsk(); // демо-история
+            feature.Advisor.AdvisorOpenAndAsk(); // демо-история
 
             Assert.Empty(host.Calls);
-            Assert.False(feature.advisorEverOpened);
+            Assert.False(feature.Advisor.advisorEverOpened);
         }
 
         /// <summary>Факт: примечание при отказе модели (T103d2c): «Модель не установлена.» —
@@ -83,7 +83,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void AdvisorDebug_GoesThroughDispatcherToSayDebug()
         {
-            feature.AdvisorDebug("advisor: проверка");
+            feature.Advisor.AdvisorDebug("advisor: проверка");
 
             Assert.Contains("SayDebug advisor: проверка", host.Calls);
         }

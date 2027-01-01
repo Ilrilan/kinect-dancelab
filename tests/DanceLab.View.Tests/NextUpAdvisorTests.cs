@@ -151,7 +151,7 @@ namespace DanceLab.View.Tests
             view.RecommendVisibleValue = false;
             advisor.AdvisorOnSectionShown();
 
-            Assert.False(feature.advisorEverOpened);
+            Assert.False(advisor.advisorEverOpened);
             Assert.Empty(host.Calls);
             Assert.Empty(view.Calls);
         }
@@ -166,7 +166,7 @@ namespace DanceLab.View.Tests
 
             advisor.AdvisorOpenAndAsk();
 
-            Assert.False(feature.advisorEverOpened);
+            Assert.False(advisor.advisorEverOpened);
             Assert.Empty(host.Calls);
         }
 

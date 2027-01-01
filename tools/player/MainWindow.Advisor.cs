@@ -4,6 +4,8 @@
 // остались: свойство создания фичи, пересылки для вызывающих из других областей окна и
 // из проверок (Regression/, Shots/), явные реализации поверхностей окна IHistoryHost и INextUpAdvisorHost —
 // члены окна живут в файлах других областей и остаются приватными, поэтому реализация явная.
+// Советчик (T112s-b8): окно зовёт его напрямую через единственного владельца — свойство
+// Advisor фичи; состояние советчика (advisorEverOpened/advisorLast) — в NextUpAdvisor.
 using System.Collections.Generic;
 using System.Windows;
 using DanceLab.Core.Canonical;
@@ -21,10 +23,11 @@ namespace DanceLab.Player
 
         private HistoryFeature? _historyFeature;
 
-        // Пересылки области (T111f5c): тела — в HistoryFeature; пересылки остаются, пока
-        // методы зовут другие области окна (конструктор: подписки и создание клиента
-        // модели) и проверки (шаблон выноса фичи, п. 5).
-        internal void AdvisorDebug(string line) => historyFeature.AdvisorDebug(line); // internal: WindowCommandInput (T111f8mw2)
+        // Пересылки области (T111f5c): тела — в HistoryFeature и NextUpAdvisor; пересылки
+        // остаются, пока методы зовут другие области окна (конструктор: подписки и создание
+        // клиента модели) и проверки (шаблон выноса фичи, п. 5). Методы советчика окно зовёт
+        // напрямую через свойство Advisor фичи (T112s-b8).
+        internal void AdvisorDebug(string line) => historyFeature.Advisor.AdvisorDebug(line); // internal: WindowCommandInput (T111f8mw2)
 
         private void OnPreGameScreenShown(PreGameScreen screen)
         {
@@ -32,20 +35,21 @@ namespace DanceLab.Player
             historyFeature.OnPreGameScreenShown(screen);
         }
 
-        private void AdvisorOnSectionShown() => historyFeature.AdvisorOnSectionShown();
+        private void AdvisorOnSectionShown() => historyFeature.Advisor.AdvisorOnSectionShown();
 
-        internal void AdvisorOpenAndAsk() => historyFeature.AdvisorOpenAndAsk(); // internal: Regression/PreGameHistoryTailRegression (T111f8sr)
+        internal void AdvisorOpenAndAsk() => historyFeature.Advisor.AdvisorOpenAndAsk(); // internal: Regression/PreGameHistoryTailRegression (T111f8sr)
 
 
         internal DanceRef? FindDanceRef(string seq) => historyFeature.FindDanceRef(seq); // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)
 
         // Пересылки полей области, которые зовут проверки (Regression/PreGameRegression):
+        // танцы каталога — поле фичи, состояние советчика — поля советчика (T112s-b8);
         // имена и доступность прежние (шаблон выноса фичи, п. 2 и п. 5).
         internal List<DanceRef>? danceRefs => historyFeature.danceRefs; // internal: Regression/PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
 
-        internal bool advisorEverOpened => historyFeature.advisorEverOpened; // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)
+        internal bool advisorEverOpened => historyFeature.Advisor.advisorEverOpened; // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)
 
-        internal HistoryFeature.AdvisorAskOutcome? advisorLast { get => historyFeature.advisorLast; set => historyFeature.advisorLast = value; } // internal: Regression/PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
+        internal NextUpAdvisor.AdvisorAskOutcome? advisorLast { get => historyFeature.Advisor.advisorLast; set => historyFeature.Advisor.advisorLast = value; } // internal: Regression/PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
 
         // Поверхности окна IHistoryHost и INextUpAdvisorHost: явные реализации ведут
         // к существующим членам окна.

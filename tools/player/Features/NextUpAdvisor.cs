@@ -1,8 +1,10 @@
 // NextUpAdvisor — раздел «Что потренировать дальше» и советчик (T111f8sd7): пересчёт
 // вариантов, запуск локальной модели и применение её ответа переехали из HistoryFeature
-// слово в слово. Показ — через IHistoryView, окно — через INextUpAdvisorHost; исход запроса
-// и признак запуска пишутся в поля владельца HistoryFeature (advisorLast, advisorEverOpened):
-// их читают проверки регрессии через окно. Историю и список танцев каталога даёт владелец.
+// слово в слово. Показ — через IHistoryView, окно — через INextUpAdvisorHost. Состояние
+// советчика — его собственное (advisorEverOpened, advisorLast, T112s-b8): их читают
+// проверки регрессии через окно. Историю, танцы каталога и поиск по каталогу советчик
+// читает через INextUpAdvisorHistory, которую реализует владелец HistoryFeature
+// (правило 9, T112s-b8).
 
 using System;
 using System.Collections.Generic;
@@ -14,14 +16,21 @@ using DanceLab.Core.Profiles;
 namespace DanceLab.Player
 {
     /// <summary>Раздел «Что потренировать дальше» фичи истории (history, разделы 4-5):
-    /// состояние вариантов и генераций, запуск модели и применение ответа (T111f8sd7).</summary>
+    /// состояние вариантов и генераций, запуск модели и применение ответа (T111f8sd7);
+    /// владелец своего состояния (T112s-b8).</summary>
     internal sealed class NextUpAdvisor
     {
         private readonly INextUpAdvisorHost host;
 
         private readonly IHistoryView view;
 
-        private readonly HistoryFeature feature;
+        private readonly INextUpAdvisorHistory historyRead; // история и каталог: поверхность владельца HistoryFeature (правило 9, T112s-b8)
+
+        /// <summary>Модель запускалась хотя бы раз за прогон окна: проверка снимков в регрессии (T103d2b).</summary>
+        internal bool advisorEverOpened;
+
+        /// <summary>Исход последнего запроса к модели; шаг --live-advisor пишет его строкой журнала (T103d2b).</summary>
+        internal AdvisorAskOutcome? advisorLast;
 
         /// <summary>Текущие варианты «Что потренировать дальше» (history, раздел 4): пересчитываются
         /// при каждой смене истории; recommendGen растёт вместе с ними.</summary>
@@ -36,20 +45,37 @@ namespace DanceLab.Player
         /// <summary>Шаблонная фраза текущих вариантов: ею раздел отвечает на неудачу модели (S9).</summary>
         private string advisorFallback = string.Empty;
 
-        internal NextUpAdvisor(INextUpAdvisorHost host, IHistoryView view, HistoryFeature feature)
+        internal NextUpAdvisor(INextUpAdvisorHost host, IHistoryView view, INextUpAdvisorHistory historyRead)
         {
             this.host = host;
             this.view = view;
-            this.feature = feature;
+            this.historyRead = historyRead;
         }
+
+        /// <summary>Исход запроса к модели для шага живой проверки: ответ или причина, секунды,
+        /// итог проверки ответа (T103d2b). Переехал из HistoryFeature вместе с состоянием
+        /// советчика (T112s-b8).</summary>
+        internal sealed class AdvisorAskOutcome
+        {
+            public bool Answered;
+
+            public double Seconds;
+
+            public string Text = string.Empty;
+
+            public bool CheckOk;
+
+            public string CheckReason = string.Empty;
+        }
+
+        /// <summary>Часы сегодняшней местной даты рекомендаций (T112s-a7).</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
 
         /// <summary>Пересчёт вариантов «Что потренировать дальше» (history, разделы 4-5,
         /// T103d2b): правила ядра по истории окна и сегодняшней местной дате; раздел получает
         /// варианты и пояснение сразу — шаблонную фразу, строку про модель под ней; текст модели
         /// придёт позже и заменит шаблонную фразу (S9). Историю и список танцев каталога
         /// строит владелец и передаёт готовыми (T111f8sd7).</summary>
-        internal IClock Clock { get; set; } = SystemClock.Instance; // часы сегодняшней местной даты рекомендаций (T112s-a7)
-
         internal void RefreshRecommendations(IReadOnlyList<AttemptRecord> history, List<DanceRef> danceRefs)
         {
             recommendations = Recommendations.Build(history, danceRefs, LocalStamp.FromUtc(Clock.UtcNow));
@@ -116,12 +142,12 @@ namespace DanceLab.Player
         /// модель не спрашивают (S12).</summary>
         internal void AdvisorOpenAndAsk()
         {
-            if (host.Advisor == null || feature.demoHistory || recommendations.Count == 0)
+            if (host.Advisor == null || historyRead.DemoHistory || recommendations.Count == 0)
             {
                 return;
             }
 
-            feature.advisorEverOpened = true;
+            advisorEverOpened = true;
             host.Advisor.Open(); // повторный вызов безвреден: процесс не дублируется
             if (!host.Advisor.Installed)
             {
@@ -137,11 +163,11 @@ namespace DanceLab.Player
 
             advisorAskGen = recommendGen;
             var gen = recommendGen;
-            var userPrompt = AdvisorPrompts.BuildUserPrompt(AttemptHistory.Summary(feature.history), feature.history, recommendations, feature.danceRefs!);
+            var userPrompt = AdvisorPrompts.BuildUserPrompt(AttemptHistory.Summary(historyRead.History), historyRead.History, recommendations, historyRead.DanceRefs!);
             var names = new List<string>();
             foreach (var pick in recommendations)
             {
-                var dance = feature.FindDanceRef(pick.Seq);
+                var dance = historyRead.FindDanceRef(pick.Seq);
                 names.Add(dance != null ? AdvisorPrompts.RecommendationName(dance) : pick.Seq);
             }
 
@@ -153,8 +179,8 @@ namespace DanceLab.Player
         /// заменяет шаблонную фразу; неуспех — шаблонная фраза остаётся без дополнительной строки,
         /// причина отладочной печатью (S9). Результат применяется в потоке интерфейса (await
         /// захватывает контекст окна) и только если раздел ещё показан и варианты не сменились.
-        /// Исход запроса пишется в поле владельца advisorLast: его пишет строкой журнала шаг
-        /// --live-advisor (T103d2b; T111f8sd7).</summary>
+        /// Исход запроса пишется в своё поле advisorLast: его пишет строкой журнала шаг
+        /// --live-advisor (T103d2b; T111f8sd7; T112s-b8).</summary>
         internal async Task AdvisorAskAsync(int gen, string userPrompt, List<string> names, System.Diagnostics.Stopwatch sw)
         {
             var answer = await host.Advisor!.AskAsync(AdvisorPrompts.SystemPrompt, userPrompt);
@@ -167,7 +193,7 @@ namespace DanceLab.Player
                     advisorAskGen = -1;
                 }
 
-                feature.advisorLast = new HistoryFeature.AdvisorAskOutcome
+                advisorLast = new AdvisorAskOutcome
                 {
                     Answered = false,
                     Seconds = sw.Elapsed.TotalSeconds,
@@ -182,7 +208,7 @@ namespace DanceLab.Player
                 if (check.Ok)
                 {
                     view.SetAdvice(answer.Text, null);
-                    feature.advisorLast = new HistoryFeature.AdvisorAskOutcome
+                    advisorLast = new AdvisorAskOutcome
                     {
                         Answered = true,
                         Seconds = sw.Elapsed.TotalSeconds,
@@ -194,7 +220,7 @@ namespace DanceLab.Player
 
                 host.SayDebug("Совет модели не прошёл проверку: " + check.Reason);
                 view.SetAdvice(advisorFallback, null);
-                feature.advisorLast = new HistoryFeature.AdvisorAskOutcome
+                advisorLast = new AdvisorAskOutcome
                 {
                     Answered = true,
                     Seconds = sw.Elapsed.TotalSeconds,
@@ -207,7 +233,7 @@ namespace DanceLab.Player
 
             host.SayDebug("Модель не ответила: " + answer.Reason);
             view.SetAdvice(advisorFallback, AdvisorFailNote(answer.Reason));
-            feature.advisorLast = new HistoryFeature.AdvisorAskOutcome
+            advisorLast = new AdvisorAskOutcome
             {
                 Answered = false,
                 Seconds = sw.Elapsed.TotalSeconds,

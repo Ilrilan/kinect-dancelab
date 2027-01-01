@@ -1,8 +1,9 @@
 // Features/CarrierFiles.cs — адаптер файлов ракурсов и носителей (S1, D3, S5, T112s-b1):
-// единственный владелец трёх знаний (specs/player/architecture.md, принцип 7): правило
+// единственный владелец знаний (specs/player/architecture.md, принцип 7): правило
 // подмены кода камеры в имени файла, существование файла ракурса в каталоге текущего
-// видео, пути видео, музыки и эталонов от корня репозитория. Сам корень адаптер не ищет:
-// его передаёт вызывающий (host.RepoRoot()).
+// видео, пути видео, музыки и эталонов от корня репозитория, путь и удаление файла
+// истории профиля (T112s-b8). Сам корень адаптер не ищет: его передаёт вызывающий
+// (host.RepoRoot()); путь файла профилей тоже приходит параметром.
 using System.IO;
 using System.Text.RegularExpressions;
 
@@ -77,6 +78,22 @@ namespace DanceLab.Player
         internal static string TrialCamsPath(string repoRoot, string seq)
         {
             return Path.Combine(TrialRoot(repoRoot), seq + ".cams.json");
+        }
+
+        /// <summary>Файл истории профиля (specs/player/history.md, раздел 1, T103c):
+        /// history/&lt;id профиля&gt;.jsonl в каталоге файла профилей (T112s-b8).</summary>
+        internal static string HistoryPath(string profilesPath, string profileId)
+        {
+            return Path.Combine(Path.GetDirectoryName(profilesPath) ?? string.Empty, "history", profileId + ".jsonl");
+        }
+
+        /// <summary>Удаление файла истории (history, S4): файла нет — делать нечего (T112s-b8).</summary>
+        internal static void DeleteHistoryFile(string path)
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
         }
     }
 }

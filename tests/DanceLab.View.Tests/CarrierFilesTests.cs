@@ -73,5 +73,26 @@ namespace DanceLab.View.Tests
             Assert.Equal(Path.Combine(root, "data", "derived", "trial", "gLO1.cams.json"),
                 CarrierFiles.TrialCamsPath(root, "gLO1"));
         }
+
+        [Fact]
+        public void HistoryPath_IsHistoryJsonl_InDirectoryOfProfilesFile()
+        {
+            var profiles = Path.Combine(root, "profiles.json");
+
+            Assert.Equal(Path.Combine(root, "history", "gLO1.jsonl"), CarrierFiles.HistoryPath(profiles, "gLO1"));
+        }
+
+        [Fact]
+        public void DeleteHistoryFile_RemovesExistingFile_AndIgnoresMissing()
+        {
+            var path = Path.Combine(root, "history", "gLO1.jsonl");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, "x");
+
+            CarrierFiles.DeleteHistoryFile(path);
+
+            Assert.False(File.Exists(path));
+            CarrierFiles.DeleteHistoryFile(path); // файла нет — делать нечего, без ошибки
+        }
     }
 }
