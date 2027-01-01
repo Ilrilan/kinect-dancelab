@@ -12,17 +12,14 @@ using System.Windows;
 namespace DanceLab.Player
 {
     /// <summary>Применение настроек к оформлению окна (T111f8sl8): размеры игровой площади
-    /// и полный экран. Состояния нет: окно подаётся поверхностями ISettingsHost и
-    /// IPlayAreaView (T112s-c8a), члены окна читаются в момент вызова — поведение прежнее.</summary>
+    /// и полный экран. Состояния нет: окно подаётся поверхностью ISettingsHost, площадь
+    /// приходит параметром ApplyPlayArea в момент вызова (T112s-c8a, ревью) — поведение прежнее.</summary>
     internal sealed class SettingsWindowChrome
     {
         private readonly ISettingsHost host;
-        private readonly IPlayAreaView playArea; // площадка окна: владелец — HudShellView (T112s-c8a)
 
         // члены окна вне области, которые перенесённые тела зовут по именам: чтение в момент
         // вызова через поверхность, имена сохранены — перенесённые тела не менялись
-        private double playAreaHostWidth => playArea.PlayAreaHostWidth;
-        private double playAreaHostHeight => playArea.PlayAreaHostHeight;
         private double normalMaxWidth => host.NormalMaxWidth;
         private double normalMaxHeight => host.NormalMaxHeight;
         private double MaxWidth { set => host.MaxWidth = value; }
@@ -31,21 +28,21 @@ namespace DanceLab.Player
         private System.Windows.ResizeMode ResizeMode { set => host.ResizeMode = value; }
         private System.Windows.WindowState WindowState { set => host.WindowState = value; }
 
-        /// <summary>Конструктор запоминает host и площадь: члены окна читаются и пишутся
-        /// в момент вызова, как это делала SettingsFeature.</summary>
-        internal SettingsWindowChrome(ISettingsHost host, IPlayAreaView playArea)
+        /// <summary>Конструктор запоминает только host: члены окна читаются и пишутся
+        /// в момент вызова, как это делала SettingsFeature; площадь приходит параметром
+        /// ApplyPlayArea в момент вызова (T112s-c8a, ревью).</summary>
+        internal SettingsWindowChrome(ISettingsHost host)
         {
             this.host = host;
-            this.playArea = playArea;
         }
 
         /// <summary>Размеры игровой площади в окне (T109lf): считает PlayArea.
         /// Окно не уже 1,65 к 1 — площадь равна окну; окно уже — площадь ниже и по центру
         /// по вертикали, сверху и снизу полосы цвета фона окна (фон окна и так заливает).
         /// Значения те же, порядок эффектов прежний: ширина, высота, отступ (T112s-c8).</summary>
-        internal void ApplyPlayArea()
+        internal void ApplyPlayArea(IPlayAreaView playArea)
         {
-            var (width, height, top) = PlayArea.Layout(playAreaHostWidth, playAreaHostHeight);
+            var (width, height, top) = PlayArea.Layout(playArea.PlayAreaHostWidth, playArea.PlayAreaHostHeight);
             playArea.SetPlayAreaSize(width, height, 0, top, 0, 0);
         }
 

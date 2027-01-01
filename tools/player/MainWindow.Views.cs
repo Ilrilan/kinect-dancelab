@@ -38,18 +38,10 @@ namespace DanceLab.Player
         private ViewsFeature? _viewsFeature;
 
         /// <summary>Фича области ракурсов и второго вида (T111f5b): создаётся лениво при первом
-        /// обращении — конструктор окна не знает о фиче (шаблон выноса фичи, п. 4). Окно
-        /// собирает части: элементы кольца и призрак передаются хрому один раз при создании
-        /// потребителя (T112s-c8a, образец UseAttemptElements).</summary>
-        internal ViewsFeature viewsFeature
-        {
-            get
-            {
-                game.UseAngleRingElements(angleRing, ringButtons, ghost); // internal: читатели напрямую (T111f8mw7)
-                return _viewsFeature ??= new ViewsFeature(this, game, preGame,
-                    () => recordCard, () => attemptFeature, () => mediaFeature);
-            }
-        }
+        /// обращении — конструктор окна не знает о фиче (шаблон выноса фичи, п. 4). Элементы
+        /// кольца и призрак передаются хрому один раз в конструкторе окна (T112s-c8a, ревью).</summary>
+        internal ViewsFeature viewsFeature => _viewsFeature ??= new ViewsFeature(this, game, preGame, // internal: читатели напрямую (T111f8mw7)
+            () => recordCard, () => attemptFeature, () => mediaFeature);
 
         // --- Пересылки: методы области зовут другие области окна и проверки; вызывающий
         // код в чужих файлах не менялся (шаблон выноса фичи, п. 5) ---

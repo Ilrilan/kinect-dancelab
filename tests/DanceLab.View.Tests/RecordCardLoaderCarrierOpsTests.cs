@@ -5,7 +5,8 @@
 // ни одного элемента WPF — строка состояния идёт операцией ShowStatus (T112s-c7),
 // призраки — StubGhostCanvas, носители — StubCarrierView. Единственный элемент,
 // которого без окна не избежать, — GhostCanvas; здесь его нет: SecondSceneCanvases
-// отдаёт пустой список,LoadReference до холстов в этой ветке не доходит.
+// отдаёт пустой список,LoadReference до холстов в этой ветке не доходит. Строка
+// состояния — операция ShowStatus вида IRecordCardView (T112s-c7, T112s-c8a).
 
 using System;
 using System.Collections.Generic;
@@ -13,6 +14,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using DanceLab.Core.Canonical;
+using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Player;
@@ -22,8 +24,8 @@ namespace DanceLab.View.Tests
 {
     public class RecordCardLoaderCarrierOpsTests
     {
-        /// <summary>Хост чтения записи без элементов WPF (T112s-c6a): ShowStatus вместо
-        /// TextBlock, носители — заглушки, призраки — StubGhostCanvas.</summary>
+        /// <summary>Хост чтения записи без элементов WPF (T112s-c6a, T112s-c8a): строка
+        /// состояния — на виде карточки, носители — заглушки, призраки — StubGhostCanvas.</summary>
         private sealed class OpsHost : IRecordCardLoaderHost
         {
             public readonly StubCarrierView MediaValue = new StubCarrierView();
@@ -31,13 +33,11 @@ namespace DanceLab.View.Tests
             public readonly StubGhostCanvas GhostStub = new StubGhostCanvas();
             public readonly StubGhostCanvas ZoneLeftStub = new StubGhostCanvas();
             public readonly StubGhostCanvas ZoneRightStub = new StubGhostCanvas();
-            public readonly List<string> StatusCalls = new List<string>();
             public readonly SplitClock Fallback = new SplitClock();
             public string RepoRootValue = Path.GetTempPath();
             public CanonicalTrack? TrackValue;
             public FrameFollower FollowerValue = new FrameFollower(new Dictionary<string, CamTrack>());
 
-            void IRecordCardLoaderHost.ShowStatus(string text, string toolTip) { StatusCalls.Add(text); }
             Options IRecordCardLoaderHost.Opts => new Options();
             IRecordCardClock IRecordCardLoaderHost.FallbackClock => Fallback;
             int IRecordCardLoaderHost.SecondViewCorrections { get; set; }
@@ -91,10 +91,21 @@ namespace DanceLab.View.Tests
             }
         }
 
-        /// <summary>Стенд: безэлементный хост, заглушки чужих фич и видов, чтение записи.</summary>
-        private static RecordCardLoader Loader(OpsHost host, OpsMedia media)
+        /// <summary>Записывающая заглушка вида карточки (T112s-c8a): вызовы ShowStatus — в список.</summary>
+        private sealed class CarrierOpsCardView : IRecordCardView
         {
-            return new RecordCardLoader(host, new SplitGameView(), () => new SplitAttempt(),
+            public readonly List<string> StatusCalls = new List<string>();
+            public void SetRecord(RecordEntry entry) { }
+            public void SetTakes(IReadOnlyList<RecordEntry> takes, RecordEntry current) { }
+            public void Show(PreGameScreen screen, string? remeasureProfileId = null) { }
+            public void SetSpeed(double speed) { }
+            public void ShowStatus(string text, string toolTip) { StatusCalls.Add(text); }
+        }
+
+        /// <summary>Стенд: безэлементный хост, заглушки чужих фич и видов, чтение записи.</summary>
+        private static RecordCardLoader Loader(OpsHost host, OpsMedia media, CarrierOpsCardView cardView)
+        {
+            return new RecordCardLoader(host, cardView, new SplitGameView(), () => new SplitAttempt(),
                 () => media, () => new SplitViews(), _ => null);
         }
 
@@ -105,8 +116,9 @@ namespace DanceLab.View.Tests
         {
             var musicPath = Path.Combine(Path.GetTempPath(), "carrier-ops-music-mLO5.wav");
             var host = new OpsHost();
+            var cardView = new CarrierOpsCardView();
             var media = new OpsMedia { Host = host, MusicResult = _ => musicPath };
-            Loader(host, media).LoadRecord("zz");
+            Loader(host, media, cardView).LoadRecord("zz");
             Assert.Equal(new[] { "Close", "Open " + musicPath, "Play" }, host.MediaValue.Calls);
         }
 
@@ -116,9 +128,10 @@ namespace DanceLab.View.Tests
         public void LoadRecord_Reset_SequenceStopClose_OnSecondCarrier()
         {
             var host = new OpsHost();
-            Loader(host, new OpsMedia { Host = host }).LoadRecord("zz");
+            var cardView = new CarrierOpsCardView();
+            Loader(host, new OpsMedia { Host = host }, cardView).LoadRecord("zz");
             Assert.Equal(new[] { "Stop", "Close" }, host.Media2Value.Calls);
-            Assert.Contains(host.StatusCalls, e => e.StartsWith("Видео ? не найдено")); // ветка без видео дошла до показа состояния
+            Assert.Contains(cardView.StatusCalls, e => e.StartsWith("Видео ? не найдено")); // ветка без видео дошла до показа состояния
         }
     }
 }

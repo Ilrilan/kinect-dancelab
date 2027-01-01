@@ -17,9 +17,9 @@ namespace DanceLab.View.Tests
         {
             var host = new StubSettingsHost();
             var playArea = new StubPlayAreaView { PlayAreaHostWidthValue = 1600, PlayAreaHostHeightValue = 900 };
-            var chrome = new SettingsWindowChrome(host, playArea);
+            var chrome = new SettingsWindowChrome(host);
 
-            chrome.ApplyPlayArea();
+            chrome.ApplyPlayArea(playArea);
 
             Assert.Single(playArea.SetPlayAreaSizeCalls); // операция вида задана из фичи
             Assert.Equal((1600.0, 900.0, 0.0, 0.0, 0.0, 0.0), playArea.SetPlayAreaSizeCalls[0]);
@@ -32,9 +32,9 @@ namespace DanceLab.View.Tests
         {
             var host = new StubSettingsHost();
             var playArea = new StubPlayAreaView { PlayAreaHostWidthValue = 1000, PlayAreaHostHeightValue = 800 };
-            var chrome = new SettingsWindowChrome(host, playArea);
+            var chrome = new SettingsWindowChrome(host);
 
-            chrome.ApplyPlayArea();
+            chrome.ApplyPlayArea(playArea);
 
             Assert.Single(playArea.SetPlayAreaSizeCalls);
             Assert.Equal((1000.0, 1000 / PlayArea.MinAspect, 0.0, (800 - 1000 / PlayArea.MinAspect) / 2.0, 0.0, 0.0), playArea.SetPlayAreaSizeCalls[0]);
@@ -46,7 +46,7 @@ namespace DanceLab.View.Tests
         public void ApplyFullScreen_On_WindowFramelessMaximized()
         {
             var host = new StubSettingsHost();
-            var chrome = new SettingsWindowChrome(host, new StubPlayAreaView());
+            var chrome = new SettingsWindowChrome(host);
 
             chrome.ApplyFullScreen(on: true);
 
@@ -63,7 +63,7 @@ namespace DanceLab.View.Tests
         public void ApplyFullScreen_Off_RestoresNormalMaxima()
         {
             var host = new StubSettingsHost();
-            var chrome = new SettingsWindowChrome(host, new StubPlayAreaView());
+            var chrome = new SettingsWindowChrome(host);
 
             chrome.ApplyFullScreen(on: true);
             chrome.ApplyFullScreen(on: false);

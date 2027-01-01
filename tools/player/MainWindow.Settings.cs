@@ -22,7 +22,7 @@ namespace DanceLab.Player
         /// лениво, при первом обращении из пересылок (T111f5b). Вид передан напрямую; устройства
         /// и остальные члены окна фича читает в момент вызова через ISettingsHost (правка после
         /// влива 03c8cd4: первое обращение к фиче — в конструкторе окна, до создания устройств).</summary>
-        private SettingsFeature settingsFeature => _settingsFeature ??= new SettingsFeature(this, preGame, hudShell, () => recordCard); // hudShell — IPlayAreaView: владелец площадки (T112s-c8a)
+        private SettingsFeature settingsFeature => _settingsFeature ??= new SettingsFeature(this, preGame, () => recordCard); // площадка приходит методом UsePlayAreaView после создания hudShell (T112s-c8a, ревью)
 
         // Пересылки области настроек (T111f5b): тела — в SettingsFeature; пересылки остаются,
         // пока методы зовут другие области окна и проверки (шаблон выноса фичи, п. 5).

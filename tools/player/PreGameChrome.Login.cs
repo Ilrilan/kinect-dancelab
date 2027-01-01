@@ -25,7 +25,8 @@ using DanceLab.Core.Settings;
 namespace DanceLab.Player
 {
     /// <summary>
-    /// Часть класса PreGameChrome: экран входа: ритуал, вопросы «вдвоём?», выбор места, кнопки входа, вдвоём (specs/player/pre-game.md,
+    /// Часть класса PreGameChrome: экран входа: ритуал, вопросы «вдвоём?», выбор места, кнопки входа, вдвоём, корень игры
+    /// (UseGameRoot/ShowGameRoot, T112s-c8a) (specs/player/pre-game.md,
     /// specs/player/layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
     /// </summary>
     internal sealed partial class PreGameChrome : ILoginView

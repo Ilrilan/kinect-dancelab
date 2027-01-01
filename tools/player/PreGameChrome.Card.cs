@@ -28,7 +28,8 @@ using DanceLab.Core.Settings;
 namespace DanceLab.Player
 {
     /// <summary>
-    /// Часть класса PreGameChrome: карточка записи: скорость, ряд ракурса, показ (предложение показа и его итог) (specs/player/pre-game.md,
+    /// Часть класса PreGameChrome: карточка записи: скорость, ряд ракурса, показ (предложение показа и его итог), строка состояния
+    /// карточки (UseCardStatus/ShowStatus, T112s-c8a) (specs/player/pre-game.md,
     /// specs/player/layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
     /// </summary>
     internal sealed partial class PreGameChrome : IRecordCardView, IPreGameCardHost

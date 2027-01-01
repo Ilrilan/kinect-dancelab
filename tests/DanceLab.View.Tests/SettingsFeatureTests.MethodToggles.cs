@@ -61,7 +61,7 @@ namespace DanceLab.View.Tests
             stopPoseParams = new StopPoseParams();
             edgePager = new EdgePager(1.0, 1.0);
             card = new StubSettingsCard();
-            feature = new SettingsFeature(host, view, new StubPlayAreaView(), () => card); // строка состояния — поверхность карточки (T111f5b3-2); площадка — заглушка вида (T112s-c8a)
+            feature = new SettingsFeature(host, view, () => card); // строка состояния — поверхность карточки (T111f5b3-2); площадка приходит методом UsePlayAreaView (T112s-c8a, ревью)
             host.TuningPathValue = Path.Combine(root, "tuning.json");
             host.GesturesValue = gestures;
             host.VoiceValue = voice;
@@ -158,6 +158,22 @@ namespace DanceLab.View.Tests
             Assert.True(mask.SideArm);
             Assert.False(mask.Foot);
             Assert.True(mask.CursorHold);
+        }
+
+        /// <summary>Площадка передаётся фиче после создания (T112s-c8a, ревью): до передачи
+        /// событие размера не обрабатывается — нет ни падения, ни вызовов; после передачи
+        /// ApplyPlayArea зовёт SetPlayAreaSize с прежними числами.</summary>
+        [Fact]
+        public void ApplyPlayArea_BeforeHandover_NoCalls_AfterHandover_WritesSize()
+        {
+            feature.ApplyPlayArea(); // поверхность ещё не передана: ни падения, ни вызовов
+
+            var playArea = new StubPlayAreaView { PlayAreaHostWidthValue = 1600, PlayAreaHostHeightValue = 900 };
+            feature.UsePlayAreaView(playArea);
+            feature.ApplyPlayArea();
+
+            Assert.Single(playArea.SetPlayAreaSizeCalls); // операция вида задана из фичи
+            Assert.Equal((1600.0, 900.0, 0.0, 0.0, 0.0, 0.0), playArea.SetPlayAreaSizeCalls[0]);
         }
     }
 }

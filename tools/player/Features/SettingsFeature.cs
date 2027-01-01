@@ -144,26 +144,47 @@ namespace DanceLab.Player
         /// (правило 9, T111f5b3-2).</summary>
         private IRecordCardActions Card => cardFactory();
 
-        /// <summary>Конструктор фичи запоминает host, вид, площадку (IPlayAreaView, T112s-c8a)
-        /// и отложенную поверхность карточки
+        /// <summary>Конструктор фичи запоминает host, вид и отложенную поверхность карточки
         /// записи (Func&lt;IRecordCardActions&gt;); устройства окно отдаёт
         /// в момент вызова через ISettingsHost (правка после влива: члены окна, создаваемые
-        /// позже первого обращения к фиче, в конструкторе запоминать нельзя).</summary>
-        public SettingsFeature(ISettingsHost host, ISettingsView preGame, IPlayAreaView playArea, Func<IRecordCardActions> card)
+        /// позже первого обращения к фиче, в конструкторе запоминать нельзя). Площадка окна
+        /// приходит методом UsePlayAreaView: фича создаётся в конструкторе окна раньше, чем
+        /// hudShell (T112s-c8a, ревью).</summary>
+        public SettingsFeature(ISettingsHost host, ISettingsView preGame, Func<IRecordCardActions> card)
         {
             this.host = host;
             this.preGame = preGame;
             this.cardFactory = card;
-            windowChrome = new SettingsWindowChrome(host, playArea);
+            windowChrome = new SettingsWindowChrome(host);
         }
+
+        // --- Площадка окна (T112s-c8a, приём T111f5e «окно передаёт элемент хрому один раз»):
+        // фича создаётся в конструкторе окна раньше, чем hudShell, поэтому поверхность
+        // площадки приходит методом вида, а не параметром конструктора; до передачи
+        // событие размера не обрабатывается. ---
+        private IPlayAreaView? playArea;
+
+        /// <summary>Соединение фичи с площадкой окна: один вызов окна сразу после создания
+        /// HudShellView (T112s-c8a, ревью).</summary>
+        public void UsePlayAreaView(IPlayAreaView view) => playArea = view;
 
 
         internal static Brush Frozen(Brush brush) => SettingsStyles.Frozen(brush); // тело в SettingsStyles (T111f8sl8)
 
         /// <summary>Размеры игровой площади в окне (T109lf): считает PlayArea.
         /// Окно не уже 1,65 к 1 — площадь равна окну; окно уже — площадь ниже и по центру
-        /// по вертикали, сверху и снизу полосы цвета фона окна (фон окна и так заливает).</summary>
-        internal void ApplyPlayArea() => windowChrome.ApplyPlayArea(); // тело в SettingsWindowChrome (T111f8sl8)
+        /// по вертикали, сверху и снизу полосы цвета фона окна (фон окна и так заливает).
+        /// Поверхность площадки ещё не передана — событие размера не обрабатывается (T112s-c8a, ревью).</summary>
+        internal void ApplyPlayArea()
+        {
+            var view = playArea;
+            if (view == null)
+            {
+                return;
+            }
+
+            windowChrome.ApplyPlayArea(view); // тело в SettingsWindowChrome (T111f8sl8)
+        }
 
         /// <summary>
         /// Полный экран (specs/player/fullscreen.md, контракт): при истине окно без стиля,

@@ -320,6 +320,8 @@ namespace DanceLab.Player
             duoScreen.ZoneGhostRight.AnchorClock = Clock; // холст зоны справа: те же часы (T112s-a9)
             WindowViewParts.BuildMainArea(this);
             hudShell = WindowViewParts.MakeHudShell(this); // игровое оформление (S52) и ступени окна — подвид HudShellView (T111f8vw2)
+            game.UseAngleRingElements(angleRing, ringButtons, ghost); // элементы кольца и призрак передаются хрому один раз (T112s-c8a, образец UseAttemptElements)
+            settingsFeature.UsePlayAreaView(hudShell); // площадка передаётся фиче сразу после создания оболочки (T112s-c8a, ревью)
             preGame.UseGameRoot(hudShell.PlayRoot); // корень игры передаётся хрому один раз (T112s-c8a, образец UseAttemptElements)
             WindowViewParts.FinishBuild(this);
 

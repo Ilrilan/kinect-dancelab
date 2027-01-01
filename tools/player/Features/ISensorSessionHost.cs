@@ -2,8 +2,8 @@
 // Члены — прежние имена и куски состояния окна, которые читают и пишут тела контроллера
 // (OnModeChanged, OnTrackerChanged, OnSensorButton, StartAsync, StopAsync, WatchAttemptSession,
 // RestartAttemptSessionAsync); MainWindow реализует интерфейс явно, по одной строке на член.
-// Панели видов и сцены — операции показа ShowViews/ShowSceneView (правило 9 шаблона
-// выноса, T112s-c7): типы окна в показе нет.
+// Панели видов и сцены — операции показа ShowViews/ShowSceneView на узкой поверхности
+// ISensorSessionView (правило 9 шаблона выноса, T112s-c7, T112s-c8a): типы окна в показе нет.
 using System;
 using System.Windows.Controls;
 using DanceLab.Capture;
