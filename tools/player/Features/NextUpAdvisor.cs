@@ -2,9 +2,9 @@
 // вариантов, запуск локальной модели и применение её ответа переехали из HistoryFeature
 // слово в слово. Показ — через IHistoryView, окно — через INextUpAdvisorHost. Состояние
 // советчика — его собственное (advisorEverOpened, advisorLast, T112s-b8): их читают
-// проверки регрессии через окно. Историю, танцы каталога и поиск по каталогу советчик
-// читает через INextUpAdvisorHistory, которую реализует владелец HistoryFeature
-// (правило 9, T112s-b8).
+// проверки регрессии через окно. Признак демо-истории советчик читает через
+// INextUpAdvisorHistory, которую реализует владелец HistoryFeature; историю и танцы
+// каталога владелец передаёт параметрами методов советчика (правило 9, T112s-b8).
 
 using System;
 using System.Collections.Generic;
@@ -24,7 +24,7 @@ namespace DanceLab.Player
 
         private readonly IHistoryView view;
 
-        private readonly INextUpAdvisorHistory historyRead; // история и каталог: поверхность владельца HistoryFeature (правило 9, T112s-b8)
+        private readonly INextUpAdvisorHistory historyRead; // признак демо-истории: поверхность владельца HistoryFeature (правило 9, T112s-b8)
 
         /// <summary>Модель запускалась хотя бы раз за прогон окна: проверка снимков в регрессии (T103d2b).</summary>
         internal bool advisorEverOpened;
@@ -111,12 +111,14 @@ namespace DanceLab.Player
 
         /// <summary>Маршрут советчика при смене экрана до трека (часть HistoryFeature.OnPreGameScreenShown,
         /// history, раздел 5, T103d2b; T111f8sd7): при показе экрана «Что потренировать» модель
-        /// запускается, при уходе с него — отложенная выгрузка через пять минут.</summary>
-        internal void OnPreGameScreen(PreGameScreen screen)
+        /// запускается, при уходе с него — отложенная выгрузка через пять минут. Историю и танцы
+        /// каталога владелец передаёт параметрами (T112s-b8).</summary>
+        internal void OnPreGameScreen(PreGameScreen screen, IReadOnlyList<AttemptRecord> history,
+            List<DanceRef>? danceRefs, Func<string, DanceRef?> findDanceRef)
         {
             if (screen == PreGameScreen.NextUp)
             {
-                AdvisorOnSectionShown();
+                AdvisorOnSectionShown(history, danceRefs, findDanceRef);
                 return;
             }
 
@@ -125,22 +127,26 @@ namespace DanceLab.Player
 
         /// <summary>Раздел «Что потренировать дальше» показан с вариантами (history, раздел 5,
         /// T103d2b): модель запускается и спрашивается — но только в обычной игре, не в снимках
-        /// и не по демонстрационной истории.</summary>
-        internal void AdvisorOnSectionShown()
+        /// и не по демонстрационной истории. Историю и танцы каталога владелец передаёт
+        /// параметрами (T112s-b8).</summary>
+        internal void AdvisorOnSectionShown(IReadOnlyList<AttemptRecord> history,
+            List<DanceRef>? danceRefs, Func<string, DanceRef?> findDanceRef)
         {
             if (!host.AdvisorAutoEnabled || !view.RecommendVisible)
             {
                 return;
             }
 
-            AdvisorOpenAndAsk();
+            AdvisorOpenAndAsk(history, danceRefs, findDanceRef);
         }
 
         /// <summary>Запуск модели и один запрос на текущие варианты (history, раздел 5,
         /// T103d2b): повторные показы раздела не дублируют запрос — пояснение одной генерации
         /// вариантов уже посчитано или ждётся; в состояниях снимков и по демонстрационной истории
-        /// модель не спрашивают (S12).</summary>
-        internal void AdvisorOpenAndAsk()
+        /// модель не спрашивают (S12). Историю и танцы каталога владелец передаёт параметрами,
+        /// поиск по каталогу — функцией (T112s-b8).</summary>
+        internal void AdvisorOpenAndAsk(IReadOnlyList<AttemptRecord> history,
+            List<DanceRef>? danceRefs, Func<string, DanceRef?> findDanceRef)
         {
             if (host.Advisor == null || historyRead.DemoHistory || recommendations.Count == 0)
             {
@@ -163,11 +169,11 @@ namespace DanceLab.Player
 
             advisorAskGen = recommendGen;
             var gen = recommendGen;
-            var userPrompt = AdvisorPrompts.BuildUserPrompt(AttemptHistory.Summary(historyRead.History), historyRead.History, recommendations, historyRead.DanceRefs!);
+            var userPrompt = AdvisorPrompts.BuildUserPrompt(AttemptHistory.Summary(history), history, recommendations, danceRefs!);
             var names = new List<string>();
             foreach (var pick in recommendations)
             {
-                var dance = historyRead.FindDanceRef(pick.Seq);
+                var dance = findDanceRef(pick.Seq);
                 names.Add(dance != null ? AdvisorPrompts.RecommendationName(dance) : pick.Seq);
             }
 

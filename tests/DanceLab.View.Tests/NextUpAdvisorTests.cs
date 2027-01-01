@@ -145,11 +145,11 @@ namespace DanceLab.View.Tests
         {
             host.AdvisorAutoEnabledValue = false;
             view.RecommendVisibleValue = true;
-            advisor.AdvisorOnSectionShown();
+            advisor.AdvisorOnSectionShown(Array.Empty<AttemptRecord>(), new List<DanceRef>(), seq => null);
 
             host.AdvisorAutoEnabledValue = true;
             view.RecommendVisibleValue = false;
-            advisor.AdvisorOnSectionShown();
+            advisor.AdvisorOnSectionShown(Array.Empty<AttemptRecord>(), new List<DanceRef>(), seq => null);
 
             Assert.False(advisor.advisorEverOpened);
             Assert.Empty(host.Calls);
@@ -164,9 +164,38 @@ namespace DanceLab.View.Tests
             host.AdvisorAutoEnabledValue = true;
             view.RecommendVisibleValue = true;
 
-            advisor.AdvisorOpenAndAsk();
+            advisor.AdvisorOpenAndAsk(Array.Empty<AttemptRecord>(), new List<DanceRef>(), seq => null);
 
             Assert.False(advisor.advisorEverOpened);
+            Assert.Empty(host.Calls);
+        }
+
+        /// <summary>Факт: исходное состояние советчика пустое, читается тем членом, которым
+        /// пользуется окно (T112s-b8, ревью): признак запуска false, исхода запроса нет.</summary>
+        [Fact]
+        public void AdvisorInitialState_NotOpened_NoOutcome()
+        {
+            Assert.False(advisor.advisorEverOpened);
+            Assert.Null(advisor.advisorLast);
+        }
+
+        /// <summary>Факт: состояние советчика меняется открытием и читается тем членом, которым
+        /// пользуется окно (T112s-b8, ревью): клиент модели есть, модель не установлена (файлов
+        /// модели в каталоге теста нет), поэтому Open безвреден и запрос не уходит; исхода до
+        /// ответа нет.</summary>
+        [Fact]
+        public void AdvisorOpenAndAsk_WithClient_SetsEverOpened()
+        {
+            host.AdvisorAutoEnabledValue = true;
+            view.RecommendVisibleValue = true;
+            host.AdvisorValue = new AdvisorClient(root, line => { });
+            var (history, refs) = PicksFixture();
+            advisor.RefreshRecommendations(history, refs);
+
+            advisor.AdvisorOpenAndAsk(history, refs, seq => null);
+
+            Assert.True(advisor.advisorEverOpened); // не исходное значение: признак пишет советчик
+            Assert.Null(advisor.advisorLast); // модель не установлена: запрос не ушёл
             Assert.Empty(host.Calls);
         }
 

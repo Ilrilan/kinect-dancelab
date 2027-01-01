@@ -9,11 +9,12 @@
 // Дробление файла (T111f8sd7): поверхности IHistoryView/IHistoryHost/IHistoryActions —
 // в своих файлах, отображение каталога — HistoryCatalogInfo и DanceRefCatalog, раздел
 // «Что потренировать дальше» — NextUpAdvisor; тела переехали слово в слово, имена и
-// сигнатуры членов фичи прежние (их читают окно, регрессии и тесты).
+// сигнатуры членов фичи были прежними до T112s-b8 (их читали окно, регрессии и тесты).
 // Файлы истории (T112s-b8): путь и удаление — через адаптер CarrierFiles (принцип 7),
 // чтение и запись — AttemptHistory ядра. Советчик (T112s-b8): состояние (advisorEverOpened,
-// advisorLast) — в NextUpAdvisor, данные истории он читает через поверхность
-// INextUpAdvisorHistory; окно зовёт советчика напрямую через свойство Advisor.
+// advisorLast) и методы советчика — в NextUpAdvisor, окно зовёт его напрямую через свойство
+// Advisor; признак демо-истории советчик читает через INextUpAdvisorHistory, историю и
+// танцы каталога фича передаёт параметрами методов советчика.
 using System;
 using System.Collections.Generic;
 using DanceLab.Core.Canonical;
@@ -59,7 +60,7 @@ namespace DanceLab.Player
             this.sceneCheck = sceneCheck;
             this.attemptFactory = attempt;
             this.cardFactory = card;
-            advisorFlow = new NextUpAdvisor(advisorHost, view, this); // советнику — его поверхность окна и чтение истории (T112a4-c, T112s-b8)
+            advisorFlow = new NextUpAdvisor(advisorHost, view, this); // советнику — его поверхность окна и признак демо-истории (T112a4-c, T112s-b8)
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы
@@ -76,14 +77,8 @@ namespace DanceLab.Player
             => CatalogHistoryFields(out style, out level, out typeNo, out title);
 
         // --- Явная реализация поверхности советчика (правило 9, T112s-b8): ровно члены,
-        // которые зовёт NextUpAdvisor; ведут к полям и методам области. ---
+        // которые зовёт NextUpAdvisor; ведут к полям области. ---
         bool INextUpAdvisorHistory.DemoHistory => demoHistory;
-
-        IReadOnlyList<AttemptRecord> INextUpAdvisorHistory.History => history;
-
-        List<DanceRef>? INextUpAdvisorHistory.DanceRefs => danceRefs;
-
-        DanceRef? INextUpAdvisorHistory.FindDanceRef(string seq) => FindDanceRef(seq);
 
         // --- Поля области: history/historyOwner/demoHistory читают пересылки окна
         // (MainWindow.cs), danceRefs — окно (MainWindow.Advisor.cs); состояние советчика
@@ -283,7 +278,8 @@ namespace DanceLab.Player
 
         /// <summary>Переход между экранами до трека (history, раздел 5, T103d2b): уход
         /// с настройки сцены и с быстрой проверки — их фичам через переданные поверхности;
-        /// маршрут советчика — в NextUpAdvisor.OnPreGameScreen (T111f8sd7).</summary>
+        /// маршрут советчика — в NextUpAdvisor.OnPreGameScreen (T111f8sd7); историю и танцы
+        /// каталога советчик получает параметрами (T112s-b8).</summary>
         internal void OnPreGameScreenShown(PreGameScreen screen)
         {
             if (sceneSetup.SceneSetupActive && screen != PreGameScreen.SceneSetup)
@@ -302,7 +298,7 @@ namespace DanceLab.Player
                 sceneCheck.SceneCheckDoneUntil = -1.0; // уход с итога проверки шапкой: автоуход отменяется (S126, T110ac)
             }
 
-            advisorFlow.OnPreGameScreen(screen);
+            advisorFlow.OnPreGameScreen(screen, history, danceRefs, FindDanceRef);
         }
 
         /// <summary>Примечание под шаблонной фразой при отказе модели (T103d2c): тело — в
@@ -312,21 +308,13 @@ namespace DanceLab.Player
             => NextUpAdvisor.AdvisorFailNote(reason);
     }
 
-    /// <summary>Поверхность чтения истории для советчика (правило 9, T112s-b8): ровно члены,
-    /// которые зовёт NextUpAdvisor; реализует фича HistoryFeature, окно и проверки её не видят.</summary>
+    /// <summary>Поверхность чтения для советчика (правило 9, T112s-b8): ровно члены,
+    /// которые зовёт NextUpAdvisor; реализует фича HistoryFeature, окно и проверки её не видят.
+    /// История и танцы каталога идут советчику одним каналом, параметрами методов (T112s-b8).</summary>
     internal interface INextUpAdvisorHistory
     {
         /// <summary>Признак демонстрационной истории (history, раздел 7, S12): по ней модель
         /// не спрашивают.</summary>
         bool DemoHistory { get; }
-
-        /// <summary>История попыток текущего профиля (history, раздел 6, T103d2a).</summary>
-        IReadOnlyList<AttemptRecord> History { get; }
-
-        /// <summary>Танцы каталога для правил рекомендаций (history, раздел 4, T103d2b).</summary>
-        List<DanceRef>? DanceRefs { get; }
-
-        /// <summary>Танец каталога с заданным seq; нет — null.</summary>
-        DanceRef? FindDanceRef(string seq);
     }
 }

@@ -5,7 +5,8 @@
 // из проверок (Regression/, Shots/), явные реализации поверхностей окна IHistoryHost и INextUpAdvisorHost —
 // члены окна живут в файлах других областей и остаются приватными, поэтому реализация явная.
 // Советчик (T112s-b8): окно зовёт его напрямую через единственного владельца — свойство
-// Advisor фичи; состояние советчика (advisorEverOpened/advisorLast) — в NextUpAdvisor.
+// Advisor фичи; состояние советчика (advisorEverOpened/advisorLast) — в NextUpAdvisor,
+// историю и танцы каталога окно передаёт из полей фичи параметрами.
 using System.Collections.Generic;
 using System.Windows;
 using DanceLab.Core.Canonical;
@@ -26,7 +27,7 @@ namespace DanceLab.Player
         // Пересылки области (T111f5c): тела — в HistoryFeature и NextUpAdvisor; пересылки
         // остаются, пока методы зовут другие области окна (конструктор: подписки и создание
         // клиента модели) и проверки (шаблон выноса фичи, п. 5). Методы советчика окно зовёт
-        // напрямую через свойство Advisor фичи (T112s-b8).
+        // напрямую через свойство Advisor фичи (T112s-b8), данные — из полей фичи.
         internal void AdvisorDebug(string line) => historyFeature.Advisor.AdvisorDebug(line); // internal: WindowCommandInput (T111f8mw2)
 
         private void OnPreGameScreenShown(PreGameScreen screen)
@@ -35,9 +36,9 @@ namespace DanceLab.Player
             historyFeature.OnPreGameScreenShown(screen);
         }
 
-        private void AdvisorOnSectionShown() => historyFeature.Advisor.AdvisorOnSectionShown();
+        private void AdvisorOnSectionShown() => historyFeature.Advisor.AdvisorOnSectionShown(historyFeature.history, historyFeature.danceRefs, historyFeature.FindDanceRef);
 
-        internal void AdvisorOpenAndAsk() => historyFeature.Advisor.AdvisorOpenAndAsk(); // internal: Regression/PreGameHistoryTailRegression (T111f8sr)
+        internal void AdvisorOpenAndAsk() => historyFeature.Advisor.AdvisorOpenAndAsk(historyFeature.history, historyFeature.danceRefs, historyFeature.FindDanceRef); // internal: Regression/PreGameHistoryTailRegression (T111f8sr)
 
 
         internal DanceRef? FindDanceRef(string seq) => historyFeature.FindDanceRef(seq); // internal: Regression/PreGameDemoHistoryRegression (T111f8sr)

@@ -60,12 +60,42 @@ namespace DanceLab.View.Tests
         [Fact]
         public void AdvisorOpenAndAsk_NoModelDemoOrPicks_ReturnsSilently()
         {
-            feature.Advisor.AdvisorOpenAndAsk(); // модели нет
+            feature.Advisor.AdvisorOpenAndAsk(feature.history, feature.danceRefs, feature.FindDanceRef); // модели нет
             feature.demoHistory = true;
-            feature.Advisor.AdvisorOpenAndAsk(); // демо-история
+            feature.Advisor.AdvisorOpenAndAsk(feature.history, feature.danceRefs, feature.FindDanceRef); // демо-история
 
             Assert.Empty(host.Calls);
             Assert.False(feature.Advisor.advisorEverOpened);
+        }
+
+        /// <summary>Факт: исходное состояние советчика фичи пустое, читается тем членом,
+        /// которым пользуется окно (T112s-b8, ревью).</summary>
+        [Fact]
+        public void AdvisorInitialState_FeatureAdvisorDefaults()
+        {
+            Assert.False(feature.Advisor.advisorEverOpened);
+            Assert.Null(feature.Advisor.advisorLast);
+        }
+
+        /// <summary>Факт: проводка «окно читает состояние советчика у советчика» доведена до
+        /// истинного состояния (T112s-b8, ревью): история с попыткой даёт варианты, открытие
+        /// через фичу поднимает признак у советчика, чтение тем членом, которым пользуется окно;
+        /// клиент модели есть, модель не установлена (файлов модели в каталоге теста нет),
+        /// поэтому Open безвреден и запрос не уходит.</summary>
+        [Fact]
+        public void AdvisorOpenAndAsk_WithClient_SetsEverOpenedOnFeatureAdvisor()
+        {
+            var pid = SetCurrentProfile("Игрок один");
+            host.CatalogValue.Add(new RecordEntry("gZZ_sBM_cAll_d14", "ZZ", advanced: false, typeNo: "14", source: "smpl"));
+            AttemptHistory.Append(host.HistoryFile(pid), Attempt());
+            feature.EnsureHistory(); // рекомендации построены, танцы каталога готовы
+            host.AdvisorValue = new AdvisorClient(root, line => { });
+
+            feature.Advisor.AdvisorOpenAndAsk(feature.history, feature.danceRefs!, feature.FindDanceRef);
+
+            Assert.True(feature.Advisor.advisorEverOpened); // не исходное значение: проводка работает
+            Assert.Null(feature.Advisor.advisorLast); // запрос не ушёл: модель не установлена
+            Assert.Empty(host.Calls);
         }
 
         /// <summary>Факт: примечание при отказе модели (T103d2c): «Модель не установлена.» —
