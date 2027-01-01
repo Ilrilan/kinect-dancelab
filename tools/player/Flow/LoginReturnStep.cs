@@ -9,7 +9,6 @@
 namespace DanceLab.Player
 {
     using System;
-    using DanceLab.Core.Flow;
 
     /// <summary>Шаг слоя потока: программный переход возврата в начало (T112s-c9). Ведёт
     /// координатор (Program), тело перехода исполняет фича входа.</summary>
