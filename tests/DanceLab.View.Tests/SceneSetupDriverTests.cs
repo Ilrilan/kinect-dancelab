@@ -5,7 +5,6 @@
 // тест идёт в STA-потоке (StaRunner), геометрия и число тиков от чисел не зависят.
 
 using System.Collections.Generic;
-using System.Windows.Controls;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
 using DanceLab.Player;

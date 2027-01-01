@@ -1,7 +1,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Reconstruction;
@@ -63,8 +62,10 @@ namespace DanceLab.View.Tests
 
             public SceneSettings Scene { get => SceneState; set => SceneState = value; }
 
-            public double ShellWidth => 0.0; // драйверам снимков числа отдаёт заглушка — без окна (T112s-c6f)
-            public double ShellHeight => 0.0;
+            public double ShellWidthValue; // драйверам снимков числа отдаёт заглушка — без окна (T112s-c6f)
+            public double ShellHeightValue;
+            public double ShellWidth => ShellWidthValue;
+            public double ShellHeight => ShellHeightValue;
             public void UpdateShellLayout() { }
 
             public ReconstructedPose? GestureDemoPose { get => GestureDemoPoseResult; set => GestureDemoPoseResult = value; }

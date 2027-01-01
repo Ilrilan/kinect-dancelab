@@ -2,7 +2,6 @@
 // перенесено слово в слово из Features/SceneSetupFeature.cs (разбор arch-facts-login-scene-setup-split.md, С-1).
 
 using System.Collections.Generic;
-using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;

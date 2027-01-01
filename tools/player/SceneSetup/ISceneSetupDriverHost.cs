@@ -3,7 +3,6 @@
 // которых касаются перенесённые тела. Реализует SceneSetupFeature явными реализациями.
 
 using System.Collections.Generic;
-using System.Windows.Controls;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
 

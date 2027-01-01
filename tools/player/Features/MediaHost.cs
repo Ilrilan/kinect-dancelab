@@ -3,7 +3,6 @@
 // явными реализациями (одноимённые члены окна private в файлах других областей).
 using System;
 using System.Collections.Generic;
-using System.Windows.Controls;
 using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player

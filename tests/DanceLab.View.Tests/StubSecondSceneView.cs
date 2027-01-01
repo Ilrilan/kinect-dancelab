@@ -25,11 +25,9 @@ namespace DanceLab.View.Tests
         public int LastGhostPanelColumnSpan = -1;
         public int ShowGhostPanelWrites;    // видимость панели сцены (T112s-c6e)
         public bool? LastShowGhostPanel;
-        public int VideoPanelColumnWrites;  // колонка и протяжение панели видео (T112s-c6f)
-        public int LastVideoPanelColumn = -1;
+        public int LastVideoPanelColumn = -1;   // колонка и протяжение панели видео (T112s-c6f)
         public int LastVideoPanelColumnSpan = -1;
-        public int ShowVideoPanelWrites;    // видимость панели видео (T112s-c6f)
-        public bool? LastShowVideoPanel;
+        public bool? LastShowVideoPanel;        // видимость панели видео (T112s-c6f)
         public int ShowSecondViewPanelWrites; // видимость панели второго вида (T112s-c6e)
         public bool? LastShowSecondViewPanel;
 
@@ -68,12 +66,11 @@ namespace DanceLab.View.Tests
 
         public void SetVideoPanelColumn(int column, int columnSpan)
         {
-            VideoPanelColumnWrites++;
             LastVideoPanelColumn = column;
             LastVideoPanelColumnSpan = columnSpan;
         } // T112s-c6f
 
-        public void ShowVideoPanel(bool visible) { ShowVideoPanelWrites++; LastShowVideoPanel = visible; } // T112s-c6f
+        public void ShowVideoPanel(bool visible) { LastShowVideoPanel = visible; } // T112s-c6f
 
         public void ShowSecondViewPanel(bool visible) { ShowSecondViewPanelWrites++; LastShowSecondViewPanel = visible; } // T112s-c6e
     }

@@ -2,9 +2,10 @@
 // второго круга, находка 1; правило 9 шаблона выноса, specs/player/architecture.md:265;
 // приём T111f5e): SecondViewController не знает элементов окна — показ второй сцены,
 // надпись и раскладка идут данными (bool, double, string), слои — узкие поверхности
-// холстов IGhostCanvasView. Реализует окно явной реализацией интерфейса в
-// MainWindow.Views.cs — тем же кодом, что стоял в правых частях пересылающих свойств
-// IViewsHost; носители (Media, Media2) остаются на IViewsHost за ICarrierView (T112s-c6d).
+// холстов IGhostCanvasView. Реализует окно явной реализацией интерфейса: прежние члены —
+// в MainWindow.Views.cs тем же кодом, что стоял в правых частях пересылающих свойств
+// IViewsHost; операции панели видео (T112s-c6f) — в MainWindow.Media.cs:80-86; носители
+// (Media, Media2) остаются на IViewsHost за ICarrierView (T112s-c6d).
 
 using System.Collections.Generic;
 

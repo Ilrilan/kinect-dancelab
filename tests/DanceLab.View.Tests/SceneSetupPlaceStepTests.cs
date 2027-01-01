@@ -5,7 +5,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
