@@ -54,10 +54,16 @@ namespace DanceLab.Player
             window.shell.UpdateLayout();
             var startButton = MainWindow.FindButtonByText(window.preGame.GestureRoot!, "Старт");
             checks.Assert(startButton != null, "кнопка «Старт» найдена для жеста", "screen=" + window.preGame.CurrentScreen);
-            checks.Assert(ui.ZoneNodAim(window.CollectGestureTargets(window.preGame.GestureRoot!), startButton!, "жесты-карточка",
-                    out var startAimPoint, out var startZone),
+            var startNodOk = ui.ZoneNodAim(window.CollectGestureTargets(window.preGame.GestureRoot!), startButton!, "жесты-карточка",
+                    out var startAimPoint, out var startZone);
+            checks.Assert(startNodOk,
                 "зона «Старта» вмещает кивок", "кнопка=Старт, "
                 + PreGameUiChecks.NodAimText(startZone, startAimPoint, window.shell.ActualHeight));
+            if (!startNodOk)
+            {
+                return; // отказ помощника — конец шага: прицел NaN не подаётся, зависимые проверки шага не выполняются (T112z-e5-e-b)
+            }
+
             var startPointing = window.GesturePointAt(startAimPoint.X, startAimPoint.Y);
             window.DriveGestures(startPointing, 10);
             gestureActivations.Clear();

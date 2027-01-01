@@ -111,10 +111,16 @@ namespace DanceLab.Player
                     "paused=" + window.paused + ", countdown=" + window.countdownRemaining);
                 // прицел кивка — центр зоны без сдвига к свободному краю (T112z-e5-e): кивок
                 // смещает курсор вверх, точка прицела обязана остаться в зоне цели с запасом
-                checks.Assert(ui.ZoneNodAim(window.CollectPauseGestureTargets(), tracksButton!, "жесты-пауза",
-                        out var tracksAimPoint, out var tracksZone),
+                var tracksNodOk = ui.ZoneNodAim(window.CollectPauseGestureTargets(), tracksButton!, "жесты-пауза",
+                        out var tracksAimPoint, out var tracksZone);
+                checks.Assert(tracksNodOk,
                     "зона «К трекам» вмещает кивок", "кнопка=К трекам, "
                     + PreGameUiChecks.NodAimText(tracksZone, tracksAimPoint, window.shell.ActualHeight));
+                if (!tracksNodOk)
+                {
+                    return; // отказ помощника — конец шага: прицел NaN не подаётся, зависимые проверки шага не выполняются (T112z-e5-e-b)
+                }
+
                 var tracksPointing = window.GesturePointAt(tracksAimPoint.X, tracksAimPoint.Y);
                 window.DriveGestures(tracksPointing, 10);
                 checks.Assert(ReferenceEquals(window.gestures.ActiveElement, tracksButton) && window.gestures.HasTarget,

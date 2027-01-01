@@ -75,8 +75,9 @@ namespace DanceLab.View.Tests
         {
             var pick = new Recommendation("s14", RecommendationReason.Progress, 0.64, 5);
             var row = HistoryTexts.RecommendRowText(pick, null);
-            Assert.Contains(Recommendations.RecommendationReasonText(RecommendationReason.Progress), row); // причина тем же построителем, что и на экране
-            Assert.Contains("Последняя оценка 64\u00A0%, попыток 5", row); // неразрывный пробел перед «%» (T112z-g1)
+            Assert.Equal(
+                "s14: есть прогресс, стоит закрепить. Последняя оценка 64\u00A0%, попыток 5",
+                row); // сверка по символам: причина и неразрывный пробел перед «%» — литералы (T112z-e5-e-b)
         }
 
         [Fact]

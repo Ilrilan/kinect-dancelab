@@ -59,9 +59,15 @@ namespace DanceLab.Player
             window.gestureSceneSuppressed = false;
 
             var libTargets = window.CollectGestureTargets(window.preGame.GestureRoot!);
-            checks.Assert(ui.ZoneNodAim(libTargets, locButton!, "жесты-стиль", out var aimPoint, out var aimZone),
+            var locNodOk = ui.ZoneNodAim(libTargets, locButton!, "жесты-стиль", out var aimPoint, out var aimZone);
+            checks.Assert(locNodOk,
                 "зона «Локинг» вмещает кивок", "кнопка=Локинг, "
                 + PreGameUiChecks.NodAimText(aimZone, aimPoint, window.shell.ActualHeight));
+            if (!locNodOk)
+            {
+                return; // отказ помощника — конец шага: прицел NaN не подаётся, зависимые проверки шага не выполняются (T112z-e5-e-b)
+            }
+
             var aimPointing = window.GesturePointAt(aimPoint.X, aimPoint.Y);
             window.DriveGestures(aimPointing, 10);
 var visibleHalos = window.gestureOverlay.Root.Children.OfType<System.Windows.Shapes.Rectangle>()
