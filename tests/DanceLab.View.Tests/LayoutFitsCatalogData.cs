@@ -19,7 +19,7 @@ using static DanceLab.View.Tests.LayoutFitsPages;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Данные-фабрики, часть 1 (T112z-e4-c-c, разбивка по замечанию 5 первого
+    /// <summary>Данные-фабрики, часть 1 (T112z-e4-c-c, разбивка по заметке 3 первого
     /// контура): каталог игры, карточка записи, «Ракурс», «Ракурсы эталона», сценарии
     /// сцены и вход на экраны каталога. Перечни экранов — часть 2, файл
     /// LayoutFitsCatalogData.Screens.cs.</summary>
