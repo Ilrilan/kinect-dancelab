@@ -52,8 +52,8 @@ namespace DanceLab.Player
         private Grid duoCenter => host.DuoCenter;
         private Grid secondViewPanel => host.SecondViewPanel;
         private TextBlock secondViewLabel => host.SecondViewLabel;
-        private MediaElement media => host.Media;
-        private MediaElement media2 => host.Media2;
+        private ICarrierView media => host.Media; // виды носителей окна (T112s-c6d)
+        private ICarrierView media2 => host.Media2;
         private GhostCanvas secondGhost => host.SecondGhost;
         private IReadOnlyList<GhostCanvas> secondSceneCanvases => host.SecondSceneCanvases; // список холстов второй сцены, собран окном (T112a3)
         private bool videoOk => host.VideoOk;
@@ -94,7 +94,7 @@ namespace DanceLab.Player
                 return; // один ракурс: панель скрыта, носитель не ведётся (S136); режим сцены: панели сцены скрыты
             }
 
-            var parts = media2.Visibility == Visibility.Visible ? 2 : 1; // части одна над другой (S131)
+            var parts = media2.Visible ? 2 : 1; // части одна над другой (S131): показ носителя операцией вида (T112s-c6d)
             var duoHeight = secondViewPanel.Parent == duoCenter ? duoCenter.ActualHeight : 0.0; // 0 вне парной игры
             var layout = SecondViewLayout.Compute(ghostPanel.ActualWidth, ghostPanel.ActualHeight, parts, duoHeight);
             if (layout.Width > 0)
@@ -141,7 +141,7 @@ namespace DanceLab.Player
             }
 
             // носитель играет: второй играет тоже (S131); у конца своего файла стоит
-            if (!MediaQuirks.IsAtEnd(media2.Position, media2.NaturalDuration))
+            if (!MediaQuirks.IsAtEnd(media2.Position, media2.Duration))
             {
                 media2.Play();
             }
@@ -195,7 +195,7 @@ namespace DanceLab.Player
                 // один ракурс (S136): второй вид скрыт, носитель второго вида не загружается
                 currentVideoFile2 = null;
                 media2Ok = false;
-                media2.Visibility = Visibility.Collapsed;
+                media2.Visible = false; // носитель скрыт операцией вида (T112s-c6d)
                 ShowSecondScene(Visibility.Collapsed); // вторая сцена и слои игроков
                 // скрыты (S136, S137, T109ze-b2)
                 return;
@@ -235,10 +235,10 @@ namespace DanceLab.Player
                 media2.Pause();
                 media2.Stop();
                 media2.Close();
-                media2.Source = new Uri(file2);
+                media2.Open(new Uri(file2)); // открытие операцией вида (T112s-c6d)
                 media2.Play();
 
-                media2.Visibility = Visibility.Visible;
+                media2.Visible = true; // носитель показан операцией вида (T112s-c6d)
             }
             else
             {
@@ -246,8 +246,8 @@ namespace DanceLab.Player
                 media2Ok = false;
                 media2.Stop();
                 media2.Close();
-                media2.Source = null;
-                media2.Visibility = Visibility.Collapsed;
+                media2.Open(null); // снятие источника операцией вида (T112s-c6d)
+                media2.Visible = false;
             }
         }
 
@@ -273,7 +273,7 @@ namespace DanceLab.Player
                 currentVideoFile2 = null;
                 media2.Stop();
                 media2.Close();
-                media2.Source = null; // второй носитель закрыт: не загружается, пока вид один (S136)
+                media2.Open(null); // второй носитель закрыт: не загружается, пока вид один (S136); снятие источника операцией вида (T112s-c6d)
             }
             else
             {

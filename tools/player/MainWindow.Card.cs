@@ -87,11 +87,11 @@ namespace DanceLab.Player
         // создаёт окно (MainWindow.cs), каждый один раз завёрнут в CarrierView; одна обёртка
         // на элемент, общая для всех мест, которые его отдают ---
         private ICarrierView? _carrierView;
-        private ICarrierView carrierView => _carrierView ??= new CarrierView(media);
+        internal ICarrierView carrierView => _carrierView ??= new CarrierView(media); // internal: переходник CarrierWindowHost (T112s-c6d)
         private ICarrierView? _carrierView2;
-        private ICarrierView carrierView2 => _carrierView2 ??= new CarrierView(media2);
+        internal ICarrierView carrierView2 => _carrierView2 ??= new CarrierView(media2);
         private ICarrierView? _speedCarrierView;
-        private ICarrierView speedCarrierView => _speedCarrierView ??= new CarrierView(speedMedia);
+        internal ICarrierView speedCarrierView => _speedCarrierView ??= new CarrierView(speedMedia);
         ICarrierView IRecordCardFeatureHost.Media => carrierView;
         ICarrierView IRecordCardLoaderHost.Media => ((IRecordCardFeatureHost)this).Media;
         ICarrierView IRecordCardSpeedHost.Media => ((IRecordCardFeatureHost)this).Media;

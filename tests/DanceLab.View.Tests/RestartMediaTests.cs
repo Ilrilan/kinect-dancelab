@@ -1,6 +1,6 @@
 // T111f8x1: RestartMedia.FromZero без окна (T111f8x1, specs/player/architecture.md):
-// записывающий владелец RecordingOwner (IRestartOwner) и настоящие MediaElement с
-// LoadedBehavior Manual — зондом проверено, что Stop/Play/Close без окна не бросают.
+// записывающий владелец RecordingOwner (IRestartOwner) и заглушки вида StubCarrierView
+// (T112s-c6d, без элементов WPF; каждый вызов носителя в журнале заглушки).
 // Обязательные факты — при MediaOk = false носители гарантированно не трогаются.
 // T112s-b11: строку статуса FromZero пишет в IRecordCardActions — владельцем же
 // (RecordingOwner : IRecordCardActions, статусы в Statuses).
@@ -14,19 +14,19 @@ using Xunit;
 namespace DanceLab.View.Tests
 {
     /// <summary>Перезапуск носителей с нуля (T111f8x1) без окна: владелец записывает вызовы,
-    /// носители — настоящие MediaElement; создаётся и вызывается в одном STA-потоке.</summary>
+    /// носители — заглушки вида StubCarrierView (T112s-c6d).</summary>
     public class RestartMediaTests
     {
         /// <summary>Сущность создаётся и вызывается в одном STA-потоке (владение WPF).</summary>
-        private void Run(Action<RecordingOwner, MediaElement, MediaElement, MediaElement> body)
+        private void Run(Action<RecordingOwner, StubCarrierView, StubCarrierView, StubCarrierView> body)
         {
             StaRunner.Run(() =>
             {
                 var owner = new RecordingOwner();
-                // настоящие носители: Manual — Stop/Play/Close без окна работают (зонд T111f8x1)
-                var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
-                var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
-                var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
+                // заглушки вида: каждый вызов носителя попадает в журнал заглушки (T112s-c6d)
+                var media = new StubCarrierView();
+                var media2 = new StubCarrierView();
+                var speedMedia = new StubCarrierView();
                 body(owner, media, media2, speedMedia);
             });
         }
@@ -121,7 +121,7 @@ namespace DanceLab.View.Tests
                 owner.VideoOk = false;
                 owner.SpeedSoundFile = "x.wav";
                 owner.SpeedSoundOpened = true;
-                media.Source = new Uri("file:///C:/tmp/x.wav");
+                media.SourceValue = new Uri("file:///C:/tmp/x.wav"); // источник заглушки (T112s-c6d)
                 RestartMedia.FromZero(owner, media, media2, speedMedia, () => owner, stoppedAtZero: false);
                 Assert.Equal(new[] { "музыка-закрыта", "второй-закрыт" }, owner.Diag);
                 Assert.Equal("file:///C:/tmp/x.wav", media.Source!.ToString()); // источник тот же после закрытия

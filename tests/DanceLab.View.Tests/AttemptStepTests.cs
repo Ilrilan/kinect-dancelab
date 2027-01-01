@@ -42,7 +42,7 @@ namespace DanceLab.View.Tests
             Run((feature, _, host, flow) =>
             {
                 host.CarrierStateValue.MediaOk = true;
-                host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет фича (S102)
+                // носителем управляет фича (S102): заглушка вида ручная по умолчанию (T112s-c6d)
                 flow.Step = "Playing";
                 feature.TogglePlay(); // пауза трека
                 feature.TogglePlay(); // продолжение с места паузы
@@ -99,7 +99,7 @@ namespace DanceLab.View.Tests
             Run((feature, _, host, flow) =>
             {
                 host.CarrierStateValue.MediaOk = true;
-                host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет фича (S102)
+                // носителем управляет фича (S102): заглушка вида ручная по умолчанию (T112s-c6d)
                 host.CarrierStateValue.Halted = true;
                 flow.Step = "PauseMenu";
                 feature.ResumeFromPause();
@@ -116,7 +116,7 @@ namespace DanceLab.View.Tests
         {
             Run((feature, _, host, flow) =>
             {
-                host.MediaValue.LoadedBehavior = MediaState.Manual; // итог останавливает носитель безусловно (C1c-2): носителем управляет ядро
+                // итог останавливает носитель безусловно (C1c-2): носителем управляет ядро, заглушка вида ручная (T112s-c6d)
                 flow.Step = "Playing";
                 feature.FinishPlayback();
             });

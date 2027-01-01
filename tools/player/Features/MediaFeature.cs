@@ -23,7 +23,7 @@ namespace DanceLab.Player
     {
         private readonly IMediaHost host;
         private readonly Func<IRecordCardActions> cardFactory; // лениво: карточка зовёт носители в ответ (правило 9, T111f5b3-2)
-        private readonly MediaElement media;   // носитель: поле окна, передано в конструктор
+        private readonly ICarrierView media;   // вид носителя окна (T112s-c6d), передан в конструктор
 
         // Сущности файла (T111f8sd8): показ записи, подготовленный звук скорости, поиск файлов.
         private readonly PreviewFlow preview;
@@ -34,7 +34,7 @@ namespace DanceLab.Player
         /// чтобы ленивые свойства окна не зацикливались (правило 9, T111f5b3-2).</summary>
         private IRecordCardActions Card => cardFactory();
 
-        internal MediaFeature(IMediaHost host, IMediaView game, MediaElement media, TextBlock soundValue,
+        internal MediaFeature(IMediaHost host, IMediaView game, ICarrierView media, TextBlock soundValue,
             Func<IAttemptActions> attempt, Func<IRecordCardActions> card, Func<IHistoryActions> history,
             Func<ILoginActions> login, MediaFiles files, IClock? clock = null)
         {
@@ -79,7 +79,7 @@ namespace DanceLab.Player
             host.Media2Ok = false; // носитель второго вида: источник выбирает ApplySecondViewSource при загрузке новой записи (T109zb)
             host.Media2.Stop();
             host.Media2.Close();
-            host.Media2.Source = null;
+            host.Media2.Open(null); // снятие источника операцией вида (T112s-c6d)
             host.MediaOk = false;
             host.VideoOk = false;
             host.PendingRestore = null; // новая запись: слот прежней не восстановит позицию на новой (T112y-b2-b)
@@ -140,7 +140,7 @@ namespace DanceLab.Player
                 }
 
                 media.Close();
-                media.Source = new Uri(musicPath);
+                media.Open(new Uri(musicPath)); // открытие операцией вида (T112s-c6d)
                 media.Play();
                 Card.SetStatus(host.UiMode == UiMode.Game
                     ? "Музыка не открылась, открываю заново."
@@ -198,8 +198,8 @@ namespace DanceLab.Player
         internal string Pos() => media.Position.TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture);
 
         /// <summary>Длительность трека (NaturalDuration) для лога; без TimeSpan — «нет».</summary>
-        internal string Dur() => media.NaturalDuration.HasTimeSpan
-            ? media.NaturalDuration.TimeSpan.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture)
+        internal string Dur() => media.Duration != TimeSpan.Zero // без TimeSpan у длительности вид отдаёт ноль (T112s-c6d)
+            ? media.Duration.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture)
             : "нет";
     }
 }

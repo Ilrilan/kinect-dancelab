@@ -52,18 +52,15 @@ namespace DanceLab.View.Tests
         public string? SpeedSoundFileValue = "варианты.wav";
         public double SpeedSoundStepValue = 1.5;
 
-        // WPF-элементы окна: создаются в STA-потоке (SetupWpf)
-        public MediaElement MediaValue = null!;
-        public MediaElement Media2Value = null!;
-        public MediaElement SpeedMediaValue = null!;
+        // носители — заглушки вида без WPF (T112s-c6d); призрак второго вида — WPF, в STA (SetupWpf)
+        public StubCarrierView MediaValue = new StubCarrierView();
+        public StubCarrierView Media2Value = new StubCarrierView();
+        public StubCarrierView SpeedMediaValue = new StubCarrierView();
         public GhostCanvas SecondGhostValue = null!;
 
         public void SetupWpf()
         {
-            // ручное управление, как в окне (MainWindow.cs:73,82,109): обработчики зовут Play/Pause (T112w-d)
-            MediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
-            Media2Value = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
-            SpeedMediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
+            // ручное управление окном прежде (MainWindow.cs:73,82,109) заменено заглушками вида (T112s-c6d)
             SecondGhostValue = new GhostCanvas();
         }
 
@@ -82,10 +79,10 @@ namespace DanceLab.View.Tests
         public void ShowSecondSceneLayers() => Calls.Add("ShowSecondSceneLayers"); // правило слоёв на окне (T109ze-a5)
         public void ApplySpeedSound() => Calls.Add("ApplySpeedSound");
 
-        // элементы окна: созданы в STA
-        public MediaElement Media => MediaValue;
-        public MediaElement Media2 => Media2Value;
-        public MediaElement SpeedMedia => SpeedMediaValue;
+        // виды носителей окна: заглушки (T112s-c6d)
+        public ICarrierView Media => MediaValue;
+        public ICarrierView Media2 => Media2Value;
+        public ICarrierView SpeedMedia => SpeedMediaValue;
         public GhostCanvas SecondGhost => SecondGhostValue;
 
         // флаги и счётчики окна
@@ -127,20 +124,17 @@ namespace DanceLab.View.Tests
         [Fact]
         public void MediaOpened_SetsOpenFlag()
         {
+            // носители — заглушки вида: без STA и без WPF (T112s-c6d)
             var host = new StubCarrierEventsHost();
-            StaRunner.Run(() =>
-            {
-                host.SetupWpf();
-                var attempt = new StubCarrierAttempt();
-                var events = new CarrierEvents(host, () => attempt);
+            var attempt = new StubCarrierAttempt();
+            var events = new CarrierEvents(host, () => attempt);
 
-                events.MediaOpened();
+            events.MediaOpened();
 
-                Assert.True(host.MediaOkValue);
-                Assert.Equal(host.SpeedFactorValue, host.MediaValue.SpeedRatio);
-                Assert.Contains("RestartDiag музыка-открыта", host.Calls);
-                Assert.Contains("UpdatePlayButton", host.Calls);
-            });
+            Assert.True(host.MediaOkValue);
+            Assert.Equal(host.SpeedFactorValue, host.MediaValue.Speed);
+            Assert.Contains("RestartDiag музыка-открыта", host.Calls);
+            Assert.Contains("UpdatePlayButton", host.Calls);
         }
 
         [Fact]
@@ -160,18 +154,15 @@ namespace DanceLab.View.Tests
         [Fact]
         public void MediaEnded_MusicOnly_SetsMusicEndedWithoutFinish()
         {
+            // носители — заглушки вида: без STA и без WPF (T112s-c6d)
             var host = new StubCarrierEventsHost { VideoOkValue = false };
-            StaRunner.Run(() =>
-            {
-                host.SetupWpf();
-                var events = new CarrierEvents(host, () => new StubCarrierAttempt());
+            var events = new CarrierEvents(host, () => new StubCarrierAttempt());
 
-                events.MediaEnded();
+            events.MediaEnded();
 
-                Assert.Equal(1, host.MediaEndedCountValue);
-                Assert.True(host.MusicEndedValue);
-                Assert.DoesNotContain("FinishPlayback", host.Calls);
-            });
+            Assert.Equal(1, host.MediaEndedCountValue);
+            Assert.True(host.MusicEndedValue);
+            Assert.DoesNotContain("FinishPlayback", host.Calls);
         }
 
         [Fact]
@@ -219,7 +210,7 @@ namespace DanceLab.View.Tests
 
                 Assert.Equal(Visibility.Visible, host.SecondGhost.Visibility);
                 Assert.Contains("ShowSecondSceneLayers", host.Calls);
-                Assert.Equal(Visibility.Collapsed, host.Media2.Visibility);
+                Assert.False(host.Media2Value.Visible); // носитель скрыт операцией вида (T112s-c6d)
             });
         }
     }

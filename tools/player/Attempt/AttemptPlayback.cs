@@ -34,7 +34,7 @@ namespace DanceLab.Player
         private readonly PlayState state;   // данные попытки (T111f8t)
         private readonly AttemptFlags flags; // семь признаков хода из шага автомата и данных носителя (C1c-1, C1c-2)
         private readonly CarrierState carrier; // данные носителя «стоит или идёт»: пишут операции носителя этого класса (C1c-2)
-        private readonly MediaElement media, media2, speedMedia;
+        private readonly ICarrierView media, media2, speedMedia; // виды носителей окна (T112s-c6d)
         private readonly DispatcherTimer countdownTimer;
         private readonly SessionJournal? journal;
         private readonly IPlaybackOwner owner; // узкая поверхность владельца (фичи) — правило 9 шаблона выноса
@@ -44,8 +44,8 @@ namespace DanceLab.Player
         private readonly PlayEntries entries; // входы экранов до игры (T111f8sl10)
 
         /// <summary>Конструктор запоминает переданное и собирает вынесенные группы (T111f8sl10).</summary>
-        public AttemptPlayback(IAttemptView game, PlayState state, AttemptFlags flags, CarrierState carrier, MediaElement media, MediaElement media2,
-            MediaElement speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IPlaybackOwner owner, Func<IHistoryActions> history)
+        public AttemptPlayback(IAttemptView game, PlayState state, AttemptFlags flags, CarrierState carrier, ICarrierView media, ICarrierView media2,
+            ICarrierView speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IPlaybackOwner owner, Func<IHistoryActions> history)
         {
             this.game = game;
             this.menu = game;

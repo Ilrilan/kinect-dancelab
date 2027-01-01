@@ -35,7 +35,7 @@ namespace DanceLab.View.Tests
             var flow = new StubAttemptFlow(); // двойник потока: шаг ставит тест, как автомат до действия
             var carrier = new CarrierState(); // данные носителя «стоит или идёт»: пишут операции носителя (C1c-2)
             var flags = new AttemptFlags(flow, carrier);
-            var media = withMedia ? new MediaElement { LoadedBehavior = MediaState.Manual } : null; // диагностика читает SpeedRatio
+            var media = withMedia ? new StubCarrierView { SpeedValue = 1.0 } : null; // диагностика читает Speed: у элемента она по умолчанию 1 (T112s-c6d)
             body(new AttemptRestart(view, state, flags, carrier, media!, null!, null!, timer, null, owner, () => owner, () => owner), view, owner, state, carrier, timer, flow, flags); // историю и карточку держит владелец (T112s-b11)
         });
 

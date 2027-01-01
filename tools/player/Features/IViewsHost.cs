@@ -35,8 +35,8 @@ namespace DanceLab.Player
         Grid SecondViewPanel { get; }
         TextBlock SecondViewLabel { get; }
         List<Button> RingButtons { get; }
-        MediaElement Media { get; }
-        MediaElement Media2 { get; }
+        ICarrierView Media { get; } // вид носителя за поверхностью (T112s-c6d)
+        ICarrierView Media2 { get; }
         GhostCanvas SecondGhost { get; }
 
         /// <summary>Холсты второй сцены (T112a3): список собран окном один раз, порядок:

@@ -32,7 +32,7 @@ namespace DanceLab.Player
         private readonly PlayState state;   // данные попытки (T111f8t)
         private readonly AttemptFlags flags; // семь признаков хода из шага автомата и данных носителя (C1c-1, C1c-2)
         private readonly CarrierState carrier; // данные носителя «стоит или идёт»: пишут операции носителя этого класса (C1c-2)
-        private readonly MediaElement media, media2, speedMedia;
+        private readonly ICarrierView media, media2, speedMedia; // виды носителей окна (T112s-c6d)
         private readonly DispatcherTimer countdownTimer;
         private readonly SessionJournal? journal;
         private readonly IRestartOwner owner; // узкая поверхность владельца (фичи) — правило 9 шаблона выноса
@@ -43,8 +43,8 @@ namespace DanceLab.Player
         internal IClock Clock { get; set; } = SystemClock.Instance;
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public AttemptRestart(IAttemptView game, PlayState state, AttemptFlags flags, CarrierState carrier, MediaElement media,
-            MediaElement media2, MediaElement speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IRestartOwner owner,
+        public AttemptRestart(IAttemptView game, PlayState state, AttemptFlags flags, CarrierState carrier, ICarrierView media,
+            ICarrierView media2, ICarrierView speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IRestartOwner owner,
             Func<IHistoryActions> history, Func<IRecordCardActions> card)
         {
             this.game = game;
@@ -237,7 +237,7 @@ namespace DanceLab.Player
                     + owner.ClockSeconds().ToString("0.000", dinv) + " mediaOk=" + owner.MediaOk + " videoOk=" + owner.VideoOk
                     + " step=" + (fromStep.Length > 0 ? fromStep : "-") + " musicEnded=" + owner.MusicEnded
                     + " speedOpened=" + owner.SpeedSoundOpened + " speedStep=" + owner.SpeedSoundStep.ToString("0.0", dinv)
-                    + " mediaRatio=" + media.SpeedRatio.ToString("0.00", dinv));
+                    + " mediaRatio=" + media.Speed.ToString("0.00", dinv)); // скорость вида (T112s-c6d)
             }
 
             history().AppendAttemptsForAll(done: false, sec: owner.ClockSeconds()); // прерванная попытка до сброса оценки (history, раздел 2; вдвоём — по записи игроку каждому, T107d)

@@ -15,13 +15,13 @@ namespace DanceLab.Player
     {
         private readonly IAttemptCountdownView game;
         private readonly PlayState state;
-        private readonly MediaElement media, media2;
+        private readonly ICarrierView media, media2; // виды носителей окна (T112s-c6d)
         private readonly DispatcherTimer countdownTimer;
         private readonly ICarrierDiagnostics owner;
         private readonly Action closePauseMenu; // меню паузы закрывает AttemptPlayback.SetPauseMenuCore(false)
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public PrepareCountdown(IAttemptCountdownView game, PlayState state, MediaElement media, MediaElement media2,
+        public PrepareCountdown(IAttemptCountdownView game, PlayState state, ICarrierView media, ICarrierView media2,
             DispatcherTimer countdownTimer, ICarrierDiagnostics owner, Action closePauseMenu)
         {
             this.game = game;

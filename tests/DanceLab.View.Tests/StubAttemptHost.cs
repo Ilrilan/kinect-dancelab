@@ -32,10 +32,10 @@ namespace DanceLab.View.Tests
         public bool StartGateSessionDemoValue = false;
         public CanonicalFrame? StopPoseDemoFrameValue = null, StartGateDemoFrameValue = null;
 
-        // устройства: создаются в STA-потоке (SetupWpf); контролы вида фиче не передаются (T111f5e)
-        public MediaElement MediaValue = null!;
-        public MediaElement Media2Value = null!;
-        public MediaElement SpeedMediaValue = null!;
+        // устройства: носители — заглушки вида без WPF (T112s-c6d); контролы вида фиче не передаются (T111f5e)
+        public StubCarrierView MediaValue = null!;
+        public StubCarrierView Media2Value = null!;
+        public StubCarrierView SpeedMediaValue = null!;
         public FrameFollower FollowerValue = null!;
         public PlayerPicker PlayerPickerValue = null!;
         public StubAttemptBody SoloBodyValue = null!;
@@ -56,9 +56,9 @@ namespace DanceLab.View.Tests
 
         public void SetupWpf()
         {
-            MediaValue = new MediaElement();
-            Media2Value = new MediaElement();
-            SpeedMediaValue = new MediaElement();
+            MediaValue = new StubCarrierView(); // носители — заглушки вида (T112s-c6d)
+            Media2Value = new StubCarrierView();
+            SpeedMediaValue = new StubCarrierView();
             FollowerValue = new FrameFollower(new Dictionary<string, CamTrack>());
             PlayerPickerValue = new PlayerPicker();
             SoloBodyValue = new StubAttemptBody();

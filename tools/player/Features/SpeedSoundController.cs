@@ -22,7 +22,7 @@ namespace DanceLab.Player
 
         private readonly IMediaHost host;
         private readonly Func<IAttemptActions> attemptFactory; // лениво: ход танца зовёт носители в ответ (правило 9, T111f3-lite)
-        private readonly MediaElement media;   // носитель: поле окна, передано в конструктор
+        private readonly ICarrierView media;   // вид носителя окна (T112s-c6d), передан в конструктор
         private readonly TextBlock soundValue; // подпись звука: поле окна (инициализатор зовёт Text окна)
 
         /// <summary>Часы сторожа открытия (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
@@ -31,7 +31,7 @@ namespace DanceLab.Player
         /// <summary>Фича хода танца: resolving в момент вызова, не в конструкторе (как Func&lt;IProfilesActions&gt;).</summary>
         private IAttemptActions Attempt => attemptFactory();
 
-        internal SpeedSoundController(IMediaHost host, MediaElement media, TextBlock soundValue,
+        internal SpeedSoundController(IMediaHost host, ICarrierView media, TextBlock soundValue,
             Func<IAttemptActions> attempt)
         {
             this.host = host;
@@ -140,7 +140,7 @@ namespace DanceLab.Player
             host.SpeedSoundPendingSource = null;
             host.SpeedMedia.Stop();
             host.SpeedMedia.Close();
-            host.SpeedMedia.Source = null;
+            host.SpeedMedia.Open(null); // снятие источника операцией вида (T112s-c6d)
             media.IsMuted = false; // носитель снова звучит
             UpdateSoundStatusLine();
         }
@@ -163,7 +163,7 @@ namespace DanceLab.Player
             {
                 var pending = host.SpeedSoundPendingSource;
                 host.SpeedSoundPendingSource = null;
-                host.SpeedMedia.Source = new Uri(pending);
+                host.SpeedMedia.Open(new Uri(pending)); // открытие операцией вида (T112s-c6d)
                 host.SpeedMedia.Play();
                 host.RestartDiag("тик-пуск-второго", "файл=" + Path.GetFileName(pending));
             }
@@ -193,7 +193,7 @@ namespace DanceLab.Player
             }
 
             // носитель играет: второй играет тоже; у конца своего файла стоит (дальше тишина, S4)
-            if (!MediaQuirks.IsAtEnd(host.SpeedMedia.Position, host.SpeedMedia.NaturalDuration))
+            if (!MediaQuirks.IsAtEnd(host.SpeedMedia.Position, host.SpeedMedia.Duration))
             {
                 host.SpeedMedia.Play();
             }

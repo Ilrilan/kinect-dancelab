@@ -15,7 +15,7 @@ namespace DanceLab.Player
         /// пуск, музыка — закрытие и переоткрытие; второй вид и второй носитель звука тем же
         /// путём; без открытого носителя — часы резерва и сообщение. Тело перенесено из
         /// RestartFromZeroCore слово в слово (T111f8x1).</summary>
-        internal static void FromZero(IRestartOwner owner, MediaElement media, MediaElement media2, MediaElement speedMedia, Func<IRecordCardActions> card, bool stoppedAtZero, IClock? clock = null)
+        internal static void FromZero(IRestartOwner owner, ICarrierView media, ICarrierView media2, ICarrierView speedMedia, Func<IRecordCardActions> card, bool stoppedAtZero, IClock? clock = null)
         {
             var now = (clock ?? SystemClock.Instance).UtcNow; // показание часов на момент вызова (T112s-a6)
             if (owner.MediaOk)
@@ -71,10 +71,10 @@ namespace DanceLab.Player
                     owner.RestartClockStartUtc = DateTime.MinValue;
                     owner.RestartClockFixes = 0;
                     // закрыть и открыть заново — надёжный путь тот же, что у сторожа музыки (T91)
-                    var restartSource = media.Source;
+                    var restartSource = media.Source; // источник читается видом (T112s-c6d)
                     media.Close();
                     owner.RestartDiag("музыка-закрыта", string.Empty);
-                    media.Source = restartSource;
+                    media.Open(restartSource);
                     media.Play();
                 }
 

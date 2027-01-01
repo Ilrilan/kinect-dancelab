@@ -19,7 +19,7 @@ namespace DanceLab.Player
         private readonly Func<IAttemptActions> attemptFactory; // лениво: ход танца зовёт носители в ответ (правило 9, T111f3-lite)
         private readonly Func<ILoginActions> loginFactory;     // лениво: вход (правило 9, T111f5b3-2)
         private readonly Func<IHistoryActions> historyFactory; // лениво: история (правило 9, T111f5b3-2)
-        private readonly MediaElement media;   // носитель: поле окна, передано в конструктор
+        private readonly ICarrierView media;   // вид носителя окна (T112s-c6d), передан в конструктор
 
         /// <summary>Фича хода танца: resolving в момент вызова, не в конструкторе (как Func&lt;IProfilesActions&gt;).</summary>
         private IAttemptActions Attempt => attemptFactory();
@@ -29,7 +29,7 @@ namespace DanceLab.Player
         private ILoginActions Login => loginFactory();
         private IHistoryActions History => historyFactory();
 
-        internal PreviewFlow(IMediaHost host, IMediaView game, MediaElement media,
+        internal PreviewFlow(IMediaHost host, IMediaView game, ICarrierView media,
             Func<IAttemptActions> attempt, Func<ILoginActions> login, Func<IHistoryActions> history)
         {
             this.host = host;

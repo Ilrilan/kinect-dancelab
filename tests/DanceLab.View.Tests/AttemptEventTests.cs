@@ -134,7 +134,7 @@ namespace DanceLab.View.Tests
         {
             Run((feature, view, host, flow) =>
             {
-                host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет действие (S102)
+                // носителем управляет действие (S102): заглушка вида ручная по умолчанию (T112s-c6d)
                 flow.Step = PlaySteps.PauseMenu + PlaySteps.StopSuffix; // строка позы остановки ведёт в PauseMenu.Stop до действия: отметку отката даёт шаг (C1c-1)
                 feature.PauseByStopPose(0);
 

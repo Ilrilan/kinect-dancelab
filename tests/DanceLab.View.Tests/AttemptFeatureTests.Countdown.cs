@@ -36,7 +36,7 @@ namespace DanceLab.View.Tests
                 flow.Step = PlaySteps.Playing; // строка PrepareEnd ведёт в Playing до действия: отметку снимает шаг
                 host.CarrierStateValue.Halted = true;
                 feature.CountdownRemaining = 1;
-                host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет действие (S102)
+                // носителем управляет действие (S102): заглушка вида ручная по умолчанию (T112s-c6d)
                 feature.PrepareEnd();
                 Assert.False(feature.ResumeCountdown);
                 Assert.Equal(0, feature.CountdownRemaining);

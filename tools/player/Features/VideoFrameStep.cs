@@ -17,14 +17,14 @@ namespace DanceLab.Player
     internal sealed class VideoFrameStep
     {
         private readonly IVideoFrameView game;
-        private readonly MediaElement media;
+        private readonly ICarrierView media; // вид носителя окна (T112s-c6d)
         private readonly FrameFollower follower;
         private readonly CarrierState carrierState;
         private readonly Func<string?> currentCameraProvider;
         private readonly Func<double> zoomProvider;
 
         /// <summary>Конструктор запоминает переданное (шаблон выноса, п. 2).</summary>
-        internal VideoFrameStep(IVideoFrameView game, MediaElement media, FrameFollower follower,
+        internal VideoFrameStep(IVideoFrameView game, ICarrierView media, FrameFollower follower,
             CarrierState carrierState, Func<string?> currentCameraProvider, Func<double> zoomProvider)
         {
             this.game = game;

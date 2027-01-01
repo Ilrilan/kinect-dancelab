@@ -42,7 +42,7 @@ namespace DanceLab.View.Tests
                 File.WriteAllText(Path.Combine(dir, "mXX1_c03_video.mp4"), "x");
 
                 var host = new FakeHost { VideoOk = true, CurrentVideoFile = Path.Combine(dir, "mXX1_c05_video.mp4") };
-                host.Media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
+                host.Media = new StubCarrierView(); // заглушка вида носителя (T112s-c6d); состав конструктора ViewsFeature от main (c8a)
                 var game = new FakeGame();
                 var feature = new ViewsFeature(host, game, new FakePreGame(),
                     () => new FakeCard(), () => new FakeAttempt(), () => new FakeMedia());

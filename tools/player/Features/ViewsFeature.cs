@@ -144,7 +144,7 @@ namespace DanceLab.Player
         private bool paused => host.Paused;
         private string? viewCamera { get => host.ViewCamera; set => host.ViewCamera = value; }
         private string? currentVideoFile { get => host.CurrentVideoFile; set => host.CurrentVideoFile = value; }
-        private MediaElement media => host.Media;
+        private ICarrierView media => host.Media; // вид носителя окна (T112s-c6d)
         private List<Button> ringButtons => host.RingButtons;
         private bool switchingCamera { get => host.SwitchingCamera; set => host.SwitchingCamera = value; }
         private bool pendingResume { get => host.PendingResume; set => host.PendingResume = value; }
@@ -239,7 +239,7 @@ namespace DanceLab.Player
                 StyleRingButton(b, (string)b.Tag == cam);
             }
 
-            media.Source = new Uri(newPath);
+            media.Open(new Uri(newPath)); // открытие операцией вида (T112s-c6d)
             if (pendingResume)
             {
                 media.Play();

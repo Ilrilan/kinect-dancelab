@@ -1,8 +1,8 @@
 // SecondViewControllerTests.cs — второй вид и число ракурсов без окна (T111f8sl1): ранние
 // выходы UpdateSecondView, подпись окна второго вида в отладке, согласование раскладки при
 // неизменном числе ракурсов, состав окна из двух частей и правило высоты (T109ze-a).
-// Носители MediaElement живые, но файлы не открывают; WPF-элементы требуют STA,
-// каждый факт идёт через StaRunner. Окно не создаётся.
+// Носители — заглушки вида StubCarrierView (T112s-c6d); WPF-элементы (панели, призрак)
+// требуют STA, каждый факт идёт через StaRunner. Окно не создаётся.
 using System;
 using System.IO;
 using System.Windows;
@@ -112,7 +112,7 @@ namespace DanceLab.View.Tests
 
                     Assert.Equal(camera2, host.CurrentVideoFile2); // файл второй камеры найден по имени основного
                     Assert.NotNull(host.Media2.Source); // носитель открыт
-                    Assert.Equal(Visibility.Visible, host.Media2.Visibility); // сверху видео второй камеры (S1)
+                    Assert.True(host.Media2.Visible); // сверху видео второй камеры (S1)
                     Assert.Equal(Visibility.Visible, host.SecondGhost.Visibility); // под ним вторая сцена (S1)
                 }
                 finally
@@ -140,7 +140,7 @@ namespace DanceLab.View.Tests
                 controller.ApplySecondViewSource(); // запись без видео: файла второй камеры нет
 
                 Assert.Null(host.Media2.Source); // носитель закрыт
-                Assert.Equal(Visibility.Collapsed, host.Media2.Visibility); // и свёрнут (S1)
+                Assert.False(host.Media2.Visible); // и свёрнут (S1)
                 Assert.Equal(Visibility.Visible, host.SecondGhost.Visibility); // одна вторая сцена (S1)
                 Assert.Null(host.CurrentVideoFile2);
             });
@@ -166,7 +166,7 @@ namespace DanceLab.View.Tests
 
                     Assert.Null(host.CurrentVideoFile2);
                     Assert.Null(host.Media2.Source); // носитель закрыт
-                    Assert.Equal(Visibility.Collapsed, host.Media2.Visibility); // свёрнут: одна вторая сцена (S1)
+                    Assert.False(host.Media2.Visible); // свёрнут: одна вторая сцена (S1)
                     Assert.Equal(Visibility.Visible, host.SecondGhost.Visibility);
 
                     // размеры одной части (T109ze-a3): UpdateSecondView размеряет окно и призрака
@@ -209,7 +209,7 @@ namespace DanceLab.View.Tests
                 host.SecondViewPanel.Visibility = Visibility.Visible;
                 host.Views.Visibility = Visibility.Visible;
                 host.DuoViews.Visibility = Visibility.Collapsed;
-                host.Media2.Visibility = Visibility.Visible; // файл второй камеры: частей две
+                host.Media2.Visible = true; // файл второй камеры: частей две
                 host.GhostPanel.Measure(new Size(400, 100));
                 host.GhostPanel.Arrange(new Rect(0, 0, 400, 100)); // узкая панель сцены: ActualWidth 400, ActualHeight 100
 

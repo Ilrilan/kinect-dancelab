@@ -78,16 +78,16 @@ namespace DanceLab.View.Tests
                 var flow = new StubAttemptFlow();
                 var carrier = new CarrierState();
                 var flags = new AttemptFlags(flow, carrier);
-                var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
-                var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
-                var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
+                var media = new StubCarrierView(); // заглушки вида носителя (T112s-c6d)
+                var media2 = new StubCarrierView();
+                var speedMedia = new StubCarrierView();
                 var restart = new AttemptRestart(view, state, flags, carrier, media, media2, speedMedia, timer, null, owner,
                     () => owner, () => owner); // main зовёт history() безусловно до FromZero: RecordingRestartOwner реализует оба интерфейса
                 owner.MediaOk = true;
                 owner.VideoOk = false;
                 owner.SpeedSoundFile = "x.wav";
                 owner.SpeedSoundOpened = true;
-                media.Source = new Uri("file:///C:/tmp/x.wav");
+                media.SourceValue = new Uri("file:///C:/tmp/x.wav"); // источник заглушки (T112s-c6d)
                 var clock = new FakeClock(FixedUtc);
                 restart.Clock = clock;
                 restart.RestartFromZeroCore(); // путь RestartCore (AttemptRestart.cs:209-266) доходит до FromZero безусловно

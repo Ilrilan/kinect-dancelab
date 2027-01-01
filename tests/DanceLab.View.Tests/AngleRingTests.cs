@@ -136,10 +136,10 @@ namespace DanceLab.View.Tests
         private TextBlock? secondViewLabel;
         public TextBlock SecondViewLabel => secondViewLabel ??= new TextBlock();
         public List<Button> RingButtons { get; } = new List<Button>();
-        private MediaElement? media;
-        public MediaElement Media => media ??= new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close }; // Manual — иначе Pause/Stop бросает NotSupportedException
-        private MediaElement? media2;
-        public MediaElement Media2 => media2 ??= new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
+        private ICarrierView? media;
+        public ICarrierView Media => media ??= new StubCarrierView(); // заглушка вида носителя (T112s-c6d), без элемента WPF
+        private ICarrierView? media2;
+        public ICarrierView Media2 => media2 ??= new StubCarrierView();
         private GhostCanvas? ghost;
         public GhostCanvas Ghost => ghost ??= new GhostCanvas();
         private GhostCanvas? secondGhost;

@@ -19,5 +19,10 @@ namespace DanceLab.Player
         /// <summary>Ветка TogglePlay (Space на конце): позиция у конца в пределах 200 мс — рестарт с нуля.</summary>
         public static bool IsAtEnd(TimeSpan position, Duration duration) =>
             duration.HasTimeSpan && position >= duration.TimeSpan - TimeSpan.FromMilliseconds(EndThresholdMs);
+
+        /// <summary>То же для длительности вида носителя (T112s-c6d): ноль — «без TimeSpan»
+        /// (Automatic/Forever, носитель не открыт), конец не определяется.</summary>
+        public static bool IsAtEnd(TimeSpan position, TimeSpan duration) =>
+            duration > TimeSpan.Zero && position >= duration - TimeSpan.FromMilliseconds(EndThresholdMs);
     }
 }

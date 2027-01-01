@@ -22,8 +22,8 @@ namespace DanceLab.View.Tests
                 var state = new PlayState();
                 var owner = new SplitOwner();
                 var carrier = new CarrierState();
-                var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual }; // носителем управляет тело
-                var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
+                var media = new StubCarrierView(); // носителем управляет тело: заглушки вида (T112s-c6d)
+                var media2 = new StubCarrierView();
                 var timer = new DispatcherTimer();
                 var calls = new SplitCalls();
                 var countdown = new PrepareCountdown(view, state, media, media2, timer, owner, () => calls.CloseMenu++);

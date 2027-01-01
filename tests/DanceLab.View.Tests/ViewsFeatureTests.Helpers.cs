@@ -139,9 +139,9 @@ namespace DanceLab.View.Tests
         public TextBlock SecondViewLabel { get; } = null!;
         public List<Button> RingButtons { get; } = new List<Button>();
         // Media и Ghost устанавливаемые (T112y-b2): тесты цепочки смен ракурса подставляют
-        // реальные элементы в STA, прежние тесты их не трогают
-        public MediaElement Media { get; set; } = null!;
-        public MediaElement Media2 { get; } = null!;
+        // заглушку вида в STA (T112s-c6d), прежние тесты их не трогают
+        public ICarrierView Media { get; set; } = null!;
+        public ICarrierView Media2 { get; } = null!;
         public GhostCanvas Ghost { get; set; } = null!;
         public GhostCanvas SecondGhost { get; } = null!;
         public GhostCanvas SecondUserLeft { get; } = null!;   // слои игроков второй сцены (S6, T109ze-b)

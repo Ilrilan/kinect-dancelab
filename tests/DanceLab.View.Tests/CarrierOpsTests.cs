@@ -1,7 +1,6 @@
 // T111f8sl10: операции носителя «стоит или идёт» (CarrierOps) без окна: тип строится с
-// SplitOwner (IPlaybackOwner), держателем CarrierState и настоящими MediaElement без источника
-// в STA-потоке (Play/Pause без источника безопасны, файлы не грузятся); открытие меню и кнопка
-// — счётчики обратных вызовов.
+// SplitOwner (IPlaybackOwner), держателем CarrierState и заглушками вида StubCarrierView
+// (T112s-c6d, без элементов WPF); открытие меню и кнопка — счётчики обратных вызовов.
 
 using System;
 using System.Windows.Controls;
@@ -21,9 +20,9 @@ namespace DanceLab.View.Tests
                 var view = new StubAttemptView();
                 var owner = new SplitOwner();
                 var carrier = new CarrierState();
-                var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual }; // носителем управляет тело
-                var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
-                var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
+                var media = new StubCarrierView(); // носителем управляет тело: заглушки вида (T112s-c6d)
+                var media2 = new StubCarrierView();
+                var speedMedia = new StubCarrierView();
                 var calls = new SplitCalls();
                 var carrierOps = new CarrierOps(media, media2, speedMedia, carrier, owner, () => calls.OpenMenu++, () => calls.UpdateButton++);
                 body(carrierOps, view, owner, carrier, calls);

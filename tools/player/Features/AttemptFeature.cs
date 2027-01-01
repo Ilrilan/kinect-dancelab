@@ -38,7 +38,7 @@ namespace DanceLab.Player
         /// присваивает переданные часы своим сущностям, читает тест без окна.</summary>
         internal AttemptParts Parts => parts; // internal: тесты часов рестарта (T112s-a9)
         private readonly CarrierState carrierState; // держатель состояния носителей, владелец — окно (T111f8y)
-        private readonly MediaElement media;
+        private readonly ICarrierView media; // вид носителя окна (T112s-c6d)
         private readonly DispatcherTimer countdownTimer;
 
         // --- члены окна вне области, которые перенесённые тела зовут по именам: чтение и запись
@@ -73,9 +73,9 @@ namespace DanceLab.Player
             SessionJournal? journal,
             RestartState restartState,
             CarrierState carrierState,
-            MediaElement media,
-            MediaElement media2,
-            MediaElement speedMedia,
+            ICarrierView media,
+            ICarrierView media2,
+            ICarrierView speedMedia,
             FrameFollower follower,
             PlayerPicker playerPicker,
             IAttemptBody soloBody,
@@ -464,7 +464,7 @@ namespace DanceLab.Player
         internal bool CarrierClosed() => !mediaOk;
 
         /// <summary>Условие строки «CarrierAtEnd» (B1): носитель на конце файла (T23); только читает.</summary>
-        internal bool CarrierAtEnd() => MediaQuirks.IsAtEnd(media.Position, media.NaturalDuration);
+        internal bool CarrierAtEnd() => MediaQuirks.IsAtEnd(media.Position, media.Duration);
 
         /// <summary>Условие строки «MusicEnded» (B1): музыка кончилась, идёт хвост (S4, T98c); только читает.</summary>
         internal bool MusicEnded() => musicEnded;

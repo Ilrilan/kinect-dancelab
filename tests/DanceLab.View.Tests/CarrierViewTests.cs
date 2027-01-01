@@ -6,6 +6,7 @@
 // StaRunner, как соседние STA-факты.
 
 using System;
+using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Player;
 using Xunit;
@@ -74,20 +75,19 @@ namespace DanceLab.View.Tests
             Assert.Equal(TimeSpan.FromSeconds(3.5), position.Item2); // сеттер дошёл до носителя
         }
 
-        /// <summary>Duration пересылает NaturalDuration.TimeSpan: у неоткрытого носителя
-        /// длительность Automatic, прямой и переносимый чтения падают одинаково —
-        /// сравнение типа и сообщения доказывает пересылку того же члена (ревью T112s-c6a).</summary>
+        /// <summary>Duration пересылает NaturalDuration.TimeSpan; когда у NaturalDuration нет
+        /// TimeSpan (носитель не открыт), вид отдаёт ноль — прежние потребители читали через
+        /// HasTimeSpan и считали конец неопределённым (T112s-c6d, контракт уточнён задачей).</summary>
         [Fact]
-        public void Duration_ForwardsNaturalDuration_SameFailureAsDirectRead()
+        public void Duration_UnopenedCarrier_IsZero()
         {
-            var read = InSta(media =>
+            var duration = InSta(media =>
             {
                 var view = new CarrierView(media);
-                return (Read(() => media.NaturalDuration.TimeSpan), Read(() => view.Duration));
+                return (media.NaturalDuration.HasTimeSpan, view.Duration);
             });
-            Assert.NotNull(read.Item1); // прямой чтении член носителя падает
-            Assert.Equal(read.Item1!.GetType(), read.Item2?.GetType()); // обёртка падает тем же типом
-            Assert.Equal(read.Item1.Message, read.Item2?.Message); // и с тем же сообщением
+            Assert.False(duration.Item1); // у неоткрытого носителя TimeSpan нет
+            Assert.Equal(TimeSpan.Zero, duration.Item2); // вид отдаёт ноль, не бросает
         }
 
         private static Exception? Read(Func<object> read)
@@ -156,6 +156,57 @@ namespace DanceLab.View.Tests
                 return media.Clock;
             });
             Assert.Null(clock);
+        }
+
+        /// <summary>Visible пересылает Visibility обеими сторонами (T112s-c6d): скрытие —
+        /// Collapsed, показ — Visible, как прежний код второго вида ставил носителю.</summary>
+        [Fact]
+        public void Visible_ForwardsVisibility_BothWays()
+        {
+            var state = InSta(media =>
+            {
+                var view = new CarrierView(media);
+                view.Visible = false;
+                var afterHide = (view.Visible, media.Visibility);
+                view.Visible = true;
+                return (afterHide, view.Visible, media.Visibility);
+            });
+            Assert.False(state.Item1.Item1); // чтение вида после скрытия — ложь
+            Assert.Equal(Visibility.Collapsed, state.Item1.Item2); // носитель свёрнут
+            Assert.True(state.Item2);
+            Assert.Equal(Visibility.Visible, state.Item3);
+        }
+
+        /// <summary>Height пересылает высоту носителя обеими сторонами (T112s-c6d).</summary>
+        [Fact]
+        public void Height_ForwardsHeight_BothWays()
+        {
+            var height = InSta(media =>
+            {
+                var view = new CarrierView(media);
+                view.Height = 120.5;
+                return (view.Height, media.Height);
+            });
+            Assert.Equal(120.5, height.Item1); // чтение вида
+            Assert.Equal(120.5, height.Item2); // сеттер дошёл до носителя
+        }
+
+        /// <summary>Open(null) снимает источник, чтение Source отдаёт источник носителя
+        /// (T112s-c6d, квирк смены носителя T106b и переоткрытие музыки рестарта).</summary>
+        [Fact]
+        public void Open_Null_ClearsSourceAndReadReturnsCarrierSource()
+        {
+            var source = InSta(media =>
+            {
+                var view = new CarrierView(media);
+                view.Open(new Uri("file:///C:/temp/v.mp4"));
+                var before = view.Source;
+                view.Open(null);
+                return (before, media.Source, view.Source);
+            });
+            Assert.Equal(new Uri("file:///C:/temp/v.mp4"), source.Item1); // чтение вида
+            Assert.Null(source.Item2); // у носителя источник снят
+            Assert.Null(source.Item3);
         }
     }
 }

@@ -76,8 +76,8 @@ namespace DanceLab.Player
         Grid IViewsHost.SecondViewPanel => secondViewPanel;
         TextBlock IViewsHost.SecondViewLabel => secondViewLabel;
         List<Button> IViewsHost.RingButtons => ringButtons;
-        MediaElement IViewsHost.Media => media;
-        MediaElement IViewsHost.Media2 => media2;
+        ICarrierView IViewsHost.Media => carrierView; // обёртки носителей (T112s-c6d)
+        ICarrierView IViewsHost.Media2 => carrierView2;
         GhostCanvas IViewsHost.SecondGhost => secondGhost;
         IReadOnlyList<GhostCanvas> IViewsHost.SecondSceneCanvases => secondSceneCanvases; // список собран окном один раз (T112a3)
         bool IViewsHost.VideoOk => carrierState.VideoOk;

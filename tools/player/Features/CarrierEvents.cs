@@ -38,7 +38,7 @@ namespace DanceLab.Player
             // назначение источника :75)
             var reopened = host.MediaOk;
             host.MediaOk = true; // носитель открыт: видео или музыка (specs/player/sound.md, раздел 2)
-            host.Media.SpeedRatio = host.SpeedFactor;
+            host.Media.Speed = host.SpeedFactor; // скорость операцией вида (T112s-c6d)
             // видео без звуковой дорожки (specs/player/sound.md, раздел 5): строка состояния
             // называет причину; в игре без имени файла, в отладке с именем
             if (host.VideoOk && !host.Media.HasAudio)
@@ -156,7 +156,7 @@ namespace DanceLab.Player
         internal void Media2Opened()
         {
             host.Media2Ok = true;
-            host.Media2.SpeedRatio = host.SpeedFactor;
+            host.Media2.Speed = host.SpeedFactor; // скорость операцией вида (T112s-c6d)
             // позиция на время трека (S131): главный носитель мог уже уйти или стоять
             // на восстановленной после смены ракурса позиции
             host.Media2.Position = host.Media.Position;
@@ -178,7 +178,7 @@ namespace DanceLab.Player
             host.SetStatus("Видео второго ракурса не открылось: " + message);
             // S133: без нужной камеры второй вид показывает призрак эталона под углом второй камеры;
             // слои игроков показывает правило окна, видны только в парной игре (S6, S7, T109ze-a5)
-            host.Media2.Visibility = Visibility.Collapsed;
+            host.Media2.Visible = false; // носитель скрыт операцией вида (T112s-c6d)
             host.SecondGhost.Visibility = Visibility.Visible;
             host.ShowSecondSceneLayers(); // слои игроков показываются только вдвоём (S6, S7, T109ze-a5)
         }

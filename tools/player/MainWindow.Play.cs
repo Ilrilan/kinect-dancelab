@@ -77,7 +77,7 @@ namespace DanceLab.Player
                 final.FinalStats, final.FinalSoloStack, final.FinalDuoGrid, final.FinalDuoNames, final.FinalDuoTitles, final.FinalDuoBigs,
                 final.FinalDuoStats, final.FinalDuoDuration, ghost, videoPanel, videoZoom, videoPan);
             game.AttachSecondScene(secondGhost); // вторая сцена второго вида кормится вместе с призраком (S135, T109ze-a)
-            return new AttemptFeature(this, game, journal, restartState, carrierState, media, media2, speedMedia, follower,
+            return new AttemptFeature(this, game, journal, restartState, carrierState, carrierView, carrierView2, speedCarrierView, follower, // носители — обёртками (T112s-c6d)
                 playerPicker, attemptSoloBody, attemptDuoPlayers, stopPoseTrackers, settingsState.StopPoseParams,
                 countdownTimer, () => recordCard, () => mediaFeature, () => historyFeature,
                 () => login, () => viewsFeature, () => sceneFeature, attemptFlow, Clock);

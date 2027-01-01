@@ -17,7 +17,7 @@ namespace DanceLab.Player
     {
         private readonly AttemptFlags flags;
         private readonly PlayState state;
-        private readonly MediaElement media;
+        private readonly ICarrierView media; // вид носителя окна (T112s-c6d)
         private readonly IPlaybackOwner owner;
         private readonly CarrierOps carrierOps; // операции носителя «стоит или идёт» (T111f8sl10)
         private readonly PrepareCountdown countdown; // отсчёт «Приготовиться» (T111f8sl10)
@@ -25,7 +25,7 @@ namespace DanceLab.Player
         private readonly Action updatePlayButton; // кнопка плей/пауза остаётся на AttemptPlayback
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public PlayEntries(AttemptFlags flags, PlayState state, MediaElement media, IPlaybackOwner owner,
+        public PlayEntries(AttemptFlags flags, PlayState state, ICarrierView media, IPlaybackOwner owner,
             CarrierOps carrierOps, PrepareCountdown countdown, Action resumePrep, Action updatePlayButton)
         {
             this.flags = flags;
@@ -123,7 +123,7 @@ namespace DanceLab.Player
 
                 // после MediaEnded Play() продолжает с конца и сразу кончается: начинаем с нуля
                 // (порог и сравнение с NaturalDuration — в MediaQuirks.IsAtEnd, T23)
-                if (MediaQuirks.IsAtEnd(media.Position, media.NaturalDuration))
+                if (MediaQuirks.IsAtEnd(media.Position, media.Duration))
                 {
                     owner.RestartFromZeroCore(); // рестарт с нуля (T23)
                     return;

@@ -51,7 +51,7 @@ namespace DanceLab.View.Tests
                 var scene = new StubAttemptScene();
                 var flow = new StubAttemptFlow(); // двойник потока: шаг ставит тест, как автомат до действия
                 var flags = new AttemptFlags(flow, new CarrierState()); // признаки хода из шага и данных носителя (C1c)
-                var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual }; // носителем управляет тело (S102)
+                var media = new StubCarrierView(); // носителем управляет тело (S102): заглушка вида (T112s-c6d)
                 body(new AttemptHudOps(host, view, state, flags, bodyStub, media, () => scene), host, view, state, bodyStub, scene);
             });
         }

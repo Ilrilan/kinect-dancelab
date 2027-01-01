@@ -51,8 +51,8 @@ namespace DanceLab.Player
         TimeSpan? PendingRestore { set; }
         bool PendingResume { set; }
         double SpeedFactor { get; }
-        MediaElement Media2 { get; }
-        MediaElement SpeedMedia { get; }
+        ICarrierView Media2 { get; } // вид носителя за поверхностью (T112s-c6d)
+        ICarrierView SpeedMedia { get; }
         Grid VideoPanel { get; }
         Grid GhostPanel { get; }
         Grid SecondViewPanel { get; }

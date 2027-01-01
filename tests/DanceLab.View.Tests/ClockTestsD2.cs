@@ -62,14 +62,14 @@ namespace DanceLab.View.Tests
             StaRunner.Run(() =>
             {
                 var owner = new RecordingRestartOwner();
-                var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
-                var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
-                var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
+                var media = new StubCarrierView(); // заглушки вида носителя (T112s-c6d)
+                var media2 = new StubCarrierView();
+                var speedMedia = new StubCarrierView();
                 owner.MediaOk = true;
                 owner.VideoOk = false;
                 owner.SpeedSoundFile = "x.wav";
                 owner.SpeedSoundOpened = true;
-                media.Source = new Uri("file:///C:/tmp/x.wav");
+                media.SourceValue = new Uri("file:///C:/tmp/x.wav"); // источник заглушки (T112s-c6d)
                 var clock = new FakeClock(FixedUtc);
                 Func<IRecordCardActions> card = () => throw new NotSupportedException("card не зовётся в тесте FromZero");
                 RestartMedia.FromZero(owner, media, media2, speedMedia, card, stoppedAtZero: false, clock);

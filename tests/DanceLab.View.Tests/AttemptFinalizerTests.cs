@@ -25,9 +25,9 @@ namespace DanceLab.View.Tests
                 var flow = new StubAttemptFlow();
                 var carrier = new CarrierState();
                 var flags = new AttemptFlags(flow, carrier);
-                var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual }; // носителем управляет тело
-                var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
-                var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
+                var media = new StubCarrierView(); // носителем управляет тело: заглушки вида (T112s-c6d)
+                var media2 = new StubCarrierView();
+                var speedMedia = new StubCarrierView();
                 var calls = new SplitCalls();
                 var finalizer = new AttemptFinalizer(null, media, media2, speedMedia, carrier, state, flags, owner, history: () => owner, updatePlayButton: () => calls.UpdateButton++); // историю пишет владелец (IHistoryActions, T112s-b11)
                 body(finalizer, view, owner, state, carrier, flow, calls);

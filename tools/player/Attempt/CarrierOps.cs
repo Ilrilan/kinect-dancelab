@@ -13,14 +13,14 @@ namespace DanceLab.Player
     /// Тела перенесены из AttemptPlayback.cs слово в слово.</summary>
     internal sealed class CarrierOps
     {
-        private readonly MediaElement media, media2, speedMedia;
+        private readonly ICarrierView media, media2, speedMedia; // виды носителей окна (T112s-c6d)
         private readonly CarrierState carrier;
         private readonly ICarrierPlaybackReader owner;
         private readonly Action openPauseMenu; // меню паузы открывает AttemptPlayback.SetPauseMenuCore(true)
         private readonly Action updatePlayButton; // кнопка плей/пауза остаётся на AttemptPlayback
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public CarrierOps(MediaElement media, MediaElement media2, MediaElement speedMedia, CarrierState carrier,
+        public CarrierOps(ICarrierView media, ICarrierView media2, ICarrierView speedMedia, CarrierState carrier,
             ICarrierPlaybackReader owner, Action openPauseMenu, Action updatePlayButton)
         {
             this.media = media;

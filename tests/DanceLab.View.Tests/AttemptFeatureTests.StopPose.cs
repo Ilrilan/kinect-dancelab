@@ -63,7 +63,7 @@ namespace DanceLab.View.Tests
         {
             Run((feature, view, host) =>
             {
-                host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет действие (S102)
+                // носителем управляет действие (S102): заглушка вида ручная по умолчанию (T112s-c6d)
                 feature.PauseByStopPose(0);
                 Assert.Contains("Pos", media.Calls); // RestartDiag("поза-остановки", "clock=" + Pos())
             });

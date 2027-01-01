@@ -24,9 +24,9 @@ namespace DanceLab.Player
         // носителей уехали в Features/CarrierEvents.cs, члены окна остаются на месте,
         // имена интерфейса в PascalCase (T112a5-a) ---
 
-        MediaElement ICarrierEventsHost.Media => window.media;
-        MediaElement ICarrierEventsHost.Media2 => window.media2;
-        MediaElement ICarrierEventsHost.SpeedMedia => window.speedMedia;
+        ICarrierView ICarrierEventsHost.Media => window.carrierView; // обёртки носителей: одна на элемент (T112s-c6d)
+        ICarrierView ICarrierEventsHost.Media2 => window.carrierView2;
+        ICarrierView ICarrierEventsHost.SpeedMedia => window.speedCarrierView;
         GhostCanvas ICarrierEventsHost.SecondGhost => window.secondGhost;
         void ICarrierEventsHost.ShowSecondSceneLayers() => window.ShowSecondSceneLayers(); // правило слоёв одно, на окне (S6, S7, T109ze-a5)
         bool ICarrierEventsHost.MediaOk { get => window.carrierState.MediaOk; set => window.carrierState.MediaOk = value; }

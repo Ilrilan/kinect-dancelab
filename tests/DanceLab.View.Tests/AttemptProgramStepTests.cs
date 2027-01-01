@@ -127,7 +127,7 @@ namespace DanceLab.View.Tests
             Run((feature, _, host, flow) =>
             {
                 host.ReadStep = () => flow.Step; // шаг в момент, когда тело читает у окна длительность отсчёта
-                host.MediaValue.LoadedBehavior = System.Windows.Controls.MediaState.Manual; // старт останавливает носитель безусловно (C1c-2)
+                // старт останавливает носитель безусловно (C1c-2): заглушка вида ручная по умолчанию (T112s-c6d)
                 feature.StartAttempt();
                 Assert.Equal(new[] { PlaySteps.Countdown }, flow.ProgramNotes.Select(p => p.Step).ToArray());
                 Assert.Equal("попытка: старт", flow.ProgramNotes[0].Reason);
@@ -143,7 +143,7 @@ namespace DanceLab.View.Tests
             Run((feature, _, host, flow) =>
             {
                 host.ReadStep = () => flow.Step; // шаг в момент, когда тело читает у окна часы
-                host.MediaValue.LoadedBehavior = System.Windows.Controls.MediaState.Manual; // старт останавливает носитель безусловно (C1c-2)
+                // старт останавливает носитель безусловно (C1c-2): заглушка вида ручная по умолчанию (T112s-c6d)
                 host.StartGateSessionDemoValue = true;
                 feature.StartAttempt();
                 Assert.Equal(new[] { PlaySteps.WaitStartPose }, flow.ProgramNotes.Select(p => p.Step).ToArray());

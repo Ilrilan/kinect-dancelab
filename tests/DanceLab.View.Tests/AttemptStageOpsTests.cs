@@ -45,9 +45,9 @@ namespace DanceLab.View.Tests
                 var carrier = new CarrierState(); // данные носителя «стоит или идёт» (C1c-2)
                 var flags = new AttemptFlags(flow, carrier);
                 var view = new StubAttemptView();
-                var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
-                var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
-                var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
+                var media = new StubCarrierView(); // заглушки вида носителя (T112s-c6d)
+                var media2 = new StubCarrierView();
+                var speedMedia = new StubCarrierView();
                 var splitOwner = new SplitOwner(); // владелец AttemptPlayback (IPlaybackOwner)
                 var restartOwner = new RecordingRestartOwner(); // владелец AttemptRestart (IRestartOwner)
                 var playback = new AttemptPlayback(view, state, flags, carrier, media, media2, speedMedia, new DispatcherTimer(), null, splitOwner, () => splitOwner); // историю пишет владелец (T112s-b11)

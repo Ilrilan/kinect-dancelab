@@ -15,7 +15,7 @@ namespace DanceLab.Player
     internal sealed class AttemptFinalizer
     {
         private readonly SessionJournal? journal;
-        private readonly MediaElement media, media2, speedMedia;
+        private readonly ICarrierView media, media2, speedMedia; // виды носителей окна (T112s-c6d)
         private readonly CarrierState carrier;
         private readonly PlayState state;
         private readonly AttemptFlags flags;
@@ -24,7 +24,7 @@ namespace DanceLab.Player
         private readonly Action updatePlayButton; // кнопка плей/пауза остаётся на AttemptPlayback
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public AttemptFinalizer(SessionJournal? journal, MediaElement media, MediaElement media2, MediaElement speedMedia,
+        public AttemptFinalizer(SessionJournal? journal, ICarrierView media, ICarrierView media2, ICarrierView speedMedia,
             CarrierState carrier, PlayState state, AttemptFlags flags, IPlaybackOwner owner, Func<IHistoryActions> history, Action updatePlayButton)
         {
             this.journal = journal;

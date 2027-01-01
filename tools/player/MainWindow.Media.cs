@@ -26,7 +26,7 @@ namespace DanceLab.Player
         /// лениво, при первом обращении из пересылок. Поверхность хода танца передаётся отложенно
         /// (правило 9, T111f3-lite): resolving в момент вызова, ленивые свойства окна не зацикливаются.
         /// Хранилище поиска файлов строит окно и передаёт фиче параметром (T112s-c6c).</summary>
-        private MediaFeature mediaFeature => _mediaFeature ??= new MediaFeature(this, game, media, debugPanel.SoundValue, () => attemptFeature,
+        private MediaFeature mediaFeature => _mediaFeature ??= new MediaFeature(this, game, carrierView, debugPanel.SoundValue, () => attemptFeature, // носитель фиче отдаёт обёрткой (T112s-c6d)
             () => recordCard, () => historyFeature, () => login, new MediaFiles(this), Clock);
 
         // --- Пересылки: методы зовутся из других областей окна и из проверок (шаблон, шаг 5) ---
@@ -72,8 +72,8 @@ namespace DanceLab.Player
         string? IMediaHost.CurrentMusicFile { get => carrierState.CurrentMusicFile; set => carrierState.CurrentMusicFile = value; }
         int IMediaHost.MediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
         double IMediaHost.SpeedFactor => speedFactor;
-        MediaElement IMediaHost.Media2 => media2;
-        MediaElement IMediaHost.SpeedMedia => speedMedia;
+        ICarrierView IMediaHost.Media2 => carrierView2; // обёртки носителей (T112s-c6d)
+        ICarrierView IMediaHost.SpeedMedia => speedCarrierView;
         Grid IMediaHost.VideoPanel => videoPanel;
         Grid IMediaHost.GhostPanel => ghostPanel;
         Grid IMediaHost.SecondViewPanel => secondViewPanel;

@@ -24,9 +24,9 @@ namespace DanceLab.View.Tests
                 var flow = new StubAttemptFlow(); // двойник потока: шаг ставит тест, как автомат до действия
                 var carrier = new CarrierState(); // данные носителя «стоит или идёт»: пишут операции носителя (C1c-2)
                 var flags = new AttemptFlags(flow, carrier);
-                var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual }; // носители без источника: Play/Pause безопасны, файлы не грузятся
-                var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
-                var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
+                var media = new StubCarrierView(); // заглушки вида (T112s-c6d): файлы не грузятся, вызовы в журнале
+                var media2 = new StubCarrierView();
+                var speedMedia = new StubCarrierView();
                 body(new AttemptPlayback(view, state, flags, carrier, media, media2, speedMedia, new DispatcherTimer(), null, owner, () => owner), view, owner, state, carrier, flow, flags); // историю пишет владелец (IHistoryActions, T112s-b11)
             });
         }

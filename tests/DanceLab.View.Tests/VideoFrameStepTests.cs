@@ -1,8 +1,8 @@
 // T111f8sl15 (T111f8, specs/player/architecture.md): тесты шага кадра видео —
-// вынесенной сущности Features/VideoFrameStep.cs. Без окна: носитель и следящий кадр
-// создаются в STA-потоке StaRunner (владение WPF); путь готового видео (размеры носителя
-// после раскладки) без окна недостижим, поэтому проверяются неготовность и кламп значения
-// кадра: сброс следящего кадра, нулевая панорама, невалидная рамка, значение кадра.
+// вынесенной сущности Features/VideoFrameStep.cs. Без окна: носитель — заглушка вида
+// StubCarrierView (T112s-c6d), следящий кадр в STA-потоке StaRunner; путь готового видео
+// (размеры носителя после раскладки) без окна недостижим, поэтому проверяются неготовность
+// и кламп значения кадра: сброс следящего кадра, нулевая панорама, невалидная рамка.
 
 using System.Collections.Generic;
 using System.Windows.Controls;
@@ -18,9 +18,9 @@ namespace DanceLab.View.Tests
     public class VideoFrameStepTests
     {
         private static VideoFrameStep Build(StubAttemptView view, CarrierState carrier,
-            out MediaElement media, out FrameFollower follower)
+            out ICarrierView media, out FrameFollower follower)
         {
-            media = new MediaElement();
+            media = new StubCarrierView(); // размеры вида нулевые: путь неготового видео (T112s-c6d)
             follower = new FrameFollower(new Dictionary<string, CamTrack>());
             return new VideoFrameStep(view, media, follower, carrier, () => "c01", () => view.ZoomValueValue); // значение кадра — поставщик из заглушки (T111f12c)
         }

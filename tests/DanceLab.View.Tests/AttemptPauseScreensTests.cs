@@ -35,7 +35,7 @@ namespace DanceLab.View.Tests
                 var view = new StubAttemptView();
                 var host = new StubAttemptHost();
                 host.SetupWpf();
-                host.MediaValue.LoadedBehavior = MediaState.Manual; // носителем управляет фича (S102): факт паузы PauseAndOpenPauseCamera
+                // носителем управляет фича (S102), факт паузы PauseAndOpenPauseCamera: заглушка вида ручная по умолчанию (T112s-c6d)
                 var flow = new StubAttemptFlow();
                 var feature = new AttemptFeature(host, view, null, new RestartState(), host.CarrierStateValue, host.MediaValue, host.Media2Value,
                     host.SpeedMediaValue, host.FollowerValue, host.PlayerPickerValue,

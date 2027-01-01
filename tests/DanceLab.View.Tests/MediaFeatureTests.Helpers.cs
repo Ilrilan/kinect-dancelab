@@ -67,12 +67,12 @@ namespace DanceLab.View.Tests
         public string? SpeedSoundPendingSourceValue = null;
         public int SpeedSoundRetriesValue = 0;
 
-        // WPF-элементы окна: создаются в STA-потоке (SetupWpf); носитель с Manual —
-        // конец показа зовёт media.Pause() (заглушка команд Hold рядом с ним)
-        public MediaElement MediaValue = null!;
+        // носители — заглушки вида без WPF (T112s-c6d); WPF-элементы окна (подпись, панели)
+        // создаются в STA-потоке (SetupWpf), конец показа зовёт media.Pause() заглушкой вида
+        public StubCarrierView MediaValue = new StubCarrierView();
         public TextBlock SoundValueValue = null!;
-        public MediaElement Media2Value = null!;
-        public MediaElement SpeedMediaValue = null!;
+        public StubCarrierView Media2Value = new StubCarrierView();
+        public StubCarrierView SpeedMediaValue = new StubCarrierView();
         public Grid VideoPanelValue = null!;
         public Grid GhostPanelValue = null!;
         public Grid SecondViewPanelValue = null!;
@@ -81,10 +81,7 @@ namespace DanceLab.View.Tests
 
         public void SetupWpf()
         {
-            MediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
             SoundValueValue = new TextBlock();
-            Media2Value = new MediaElement();
-            SpeedMediaValue = new MediaElement();
             VideoPanelValue = new Grid();
             GhostPanelValue = new Grid();
             SecondViewPanelValue = new Grid();
@@ -123,8 +120,8 @@ namespace DanceLab.View.Tests
         public TimeSpan? PendingRestore { set => PendingRestoreValue = value; } // сброс носителей слот очищает (T112y-b2-b, T112s-c3)
         public bool PendingResume { set => PendingResumeValue = value; }
         public double SpeedFactor => SpeedFactorValue;
-        public MediaElement Media2 => Media2Value;
-        public MediaElement SpeedMedia => SpeedMediaValue;
+        public ICarrierView Media2 => Media2Value;
+        public ICarrierView SpeedMedia => SpeedMediaValue;
         public Grid VideoPanel => VideoPanelValue;
         public Grid GhostPanel => GhostPanelValue;
         public Grid SecondViewPanel => SecondViewPanelValue;

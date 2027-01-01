@@ -2,9 +2,11 @@
 // MediaElement, живёт рядом с хромом, как GameChrome. Окно создаёт элементы MediaElement
 // (MainWindow.cs) и один раз заворачивает каждый в CarrierView; одна обёртка на элемент,
 // общая для всех мест, которые его отдают. Каждый член пересылает носителю в точности то
-// же действие, что было прямым обращением, поведение не меняется.
+// же действие, что было прямым обращением, поведение не меняется. T112s-c6d: добавлены
+// Visible, Height, чтение Source/HasAudio и раскладки видео для оставшихся носителей.
 
 using System;
+using System.Windows;
 using System.Windows.Controls;
 
 namespace DanceLab.Player
@@ -20,15 +22,29 @@ namespace DanceLab.Player
             this.carrier = carrier;
         }
 
-        /// <summary>Открыть источник (замена присваивания Source).</summary>
-        public void Open(Uri source) => carrier.Source = source;
+        /// <summary>Открыть источник (замена присваивания Source); null снимает источник.</summary>
+        public void Open(Uri? source) => carrier.Source = source;
         public void Play() => carrier.Play();
         public void Pause() => carrier.Pause();
         public void Stop() => carrier.Stop();
         public void Close() => carrier.Close();
         public TimeSpan Position { get => carrier.Position; set => carrier.Position = value; }
-        public TimeSpan Duration => carrier.NaturalDuration.TimeSpan;
+
+        /// <summary>NaturalDuration.TimeSpan; когда у NaturalDuration нет TimeSpan — ноль,
+        /// как читали прежние потребители через HasTimeSpan (T112s-c6d).</summary>
+        public TimeSpan Duration => carrier.NaturalDuration.HasTimeSpan ? carrier.NaturalDuration.TimeSpan : TimeSpan.Zero;
         public double Speed { get => carrier.SpeedRatio; set => carrier.SpeedRatio = value; }
         public bool IsMuted { get => carrier.IsMuted; set => carrier.IsMuted = value; }
+
+        /// <summary>Замена Visibility Visible/Collapsed (T112s-c6d): прежние потребители
+        /// второго вида ставили только эти два значения.</summary>
+        public bool Visible { get => carrier.Visibility == Visibility.Visible; set => carrier.Visibility = value ? Visibility.Visible : Visibility.Collapsed; }
+        public double Height { get => carrier.Height; set => carrier.Height = value; }
+        public Uri? Source => carrier.Source;
+        public bool HasAudio => carrier.HasAudio;
+        public int NaturalVideoWidth => carrier.NaturalVideoWidth;
+        public int NaturalVideoHeight => carrier.NaturalVideoHeight;
+        public double ActualWidth => carrier.ActualWidth;
+        public double ActualHeight => carrier.ActualHeight;
     }
 }

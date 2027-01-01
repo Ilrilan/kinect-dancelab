@@ -5,7 +5,7 @@
 // через узкую поверхность IAttemptHudHost (реализует AttemptFeature), показ — через
 // IAttemptHudOpsView (узкая поверхность по потребителю); данные попытки (PlayState), флаги хода
 // (AttemptFlags) и личное состояние
-// человека (IAttemptBody) переданы конструктором, носитель (MediaElement) — как у фичи,
+// человека (IAttemptBody) переданы конструктором, носитель (вид ICarrierView, T112s-c6d) — как у фичи,
 // сцена — ленивая фабрика (правило 9).
 using System;
 using System.Globalization;
@@ -15,8 +15,8 @@ using DanceLab.Core.Canonical;
 namespace DanceLab.Player
 {
     /// <summary>Узкая поверхность фичи и окна для надписей экрана (T111f8af3): только члены,
-    /// которые читают перенесённые тела. Носитель передан конструктором: тело UpdateGameChrome
-    /// читает NaturalDuration напрямую.</summary>
+    /// которые читают перенесённые тела. Носитель передан конструктором видом ICarrierView
+    /// (T112s-c6d): тело UpdateGameChrome читает длительность носителя через вид.</summary>
     internal interface IAttemptHudHost
     {
         /// <summary>Оформление окна: игровой экран только в UiMode.Game (S53, S54).</summary>
@@ -46,7 +46,7 @@ namespace DanceLab.Player
         private readonly PlayState state;
         private readonly AttemptFlags flags;
         private readonly IAttemptBody soloBody;
-        private readonly MediaElement media;
+        private readonly ICarrierView media; // вид носителя окна (T112s-c6d)
         private readonly Func<ISceneActions> sceneFactory; // лениво: сцена зовёт ход танца в ответ (правило 9, T111f5b3-2)
 
         /// <summary>Часы надписей экрана (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
@@ -54,7 +54,7 @@ namespace DanceLab.Player
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
         public AttemptHudOps(IAttemptHudHost host, IAttemptView game, PlayState state, AttemptFlags flags,
-            IAttemptBody soloBody, MediaElement media, Func<ISceneActions> sceneFactory)
+            IAttemptBody soloBody, ICarrierView media, Func<ISceneActions> sceneFactory)
         {
             this.host = host;
             this.game = game;
@@ -102,9 +102,9 @@ namespace DanceLab.Player
             }
 
             double duration = 0;
-            if (mediaOk && media.NaturalDuration.HasTimeSpan)
+            if (mediaOk && media.Duration != TimeSpan.Zero) // без TimeSpan у длительности вид отдаёт ноль (T112s-c6d)
             {
-                duration = media.NaturalDuration.TimeSpan.TotalSeconds;
+                duration = media.Duration.TotalSeconds;
             }
             else if (track != null && track.Frames.Count > 0)
             {

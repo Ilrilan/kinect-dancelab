@@ -1,7 +1,7 @@
 // T112s-c3 (+ правки по ревью): безоконная проверка операции сброса носителей при загрузке записи
-// (правило 10 эталона) в двух телах. Clock и Source у MediaElement взаимоисключаются, поэтому
-// одно тело закладывает часы носителя второго вида и ловит Stop и Close (оба сбрасывают Clock),
-// второе — источник и поля состояния, ловит снятие источника и чистый лист. Окно не создаётся.
+// (правило 10 эталона) в двух телах, на заглушках вида StubCarrierView (T112s-c6d). Одно тело
+// ловит Stop и Close носителя второго вида по журналу заглушки, второе — снятие источника
+// (Open null) и поля состояния на чистом листе. Окно не создаётся.
 
 using System;
 using System.Windows.Controls;
@@ -15,8 +15,8 @@ namespace DanceLab.View.Tests
     /// владельца MediaFeature.ResetForNewRecord на заглушке носителя.</summary>
     public partial class MediaFeatureTests
     {
-        /// <summary>Тело с часами: Stop и Close вызваны — оба сбрасывают Clock; по отдельности
-        /// без окна неразличимы, пока IMediaHost.Media2 отдаёт конкретный MediaElement.</summary>
+        /// <summary>Тело с часами: Stop и Close вызваны — оба сбрасывают Clock; по журналу
+        /// заглушки носителя второго вида (T112s-c6d).</summary>
         [Fact]
         public void ResetForNewRecord_WithClockOnSecondCarrier_ResetsItByStopAndClose()
         {
@@ -24,11 +24,11 @@ namespace DanceLab.View.Tests
             {
                 host.OptsValue = new Options();
                 host.Media2OkValue = true;
-                host.Media2Value.Clock = (MediaClock)new MediaTimeline(new Uri("file:///second.mp4")).CreateClock(false);
 
                 feature.ResetForNewRecord();
 
-                Assert.Null(host.Media2Value.Clock); // часы сброшены: Stop и Close вызваны (совместно)
+                Assert.Contains("Stop", host.Media2Value.Calls); // Stop и Close вызваны (совместно сбрасывают Clock)
+                Assert.Contains("Close", host.Media2Value.Calls);
             });
         }
 
@@ -50,7 +50,7 @@ namespace DanceLab.View.Tests
                 host.PendingRestoreValue = TimeSpan.FromSeconds(3);
                 host.PendingResumeValue = true;
                 host.SpeedSoundFileValue = "speed.wav"; // непустое: иначе снятие звука скорости выйдет рано (SpeedSoundController.cs:130-136)
-                host.Media2Value.Source = new Uri("file:///second.mp4"); // источник прежнего вида: снятие может упасть
+                host.Media2Value.SourceValue = new Uri("file:///second.mp4"); // источник прежнего вида: снятие может упасть
 
                 feature.ResetForNewRecord();
 
