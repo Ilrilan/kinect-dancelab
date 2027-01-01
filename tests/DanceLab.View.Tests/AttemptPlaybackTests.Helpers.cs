@@ -23,15 +23,16 @@ namespace DanceLab.View.Tests
                 var flow = new StubAttemptFlow(); // двойник потока: шаг ставит тест, как автомат до действия
                 var carrier = new CarrierState(); // данные носителя «стоит или идёт»: пишут операции носителя (C1c-2)
                 var flags = new AttemptFlags(flow, carrier);
-                var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual }; // носителем управляет тело (S102)
+                var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual }; // носители без источника: Play/Pause безопасны, файлы не грузятся
                 var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
                 var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
-                body(new AttemptPlayback(view, state, flags, carrier, media, media2, speedMedia, new DispatcherTimer(), null, owner), view, owner, state, carrier, flow, flags); // носители без источника: Play/Pause безопасны, файлы не грузятся
+                body(new AttemptPlayback(view, state, flags, carrier, media, media2, speedMedia, new DispatcherTimer(), null, owner, () => owner), view, owner, state, carrier, flow, flags); // историю пишет владелец (IHistoryActions, T112s-b11)
             });
         }
 
-        /// <summary>Записывающий владелец (IPlaybackOwner): читаемые флаги и вызовы тел AttemptPlayback.</summary>
-        private sealed class RecordingOwner : IPlaybackOwner
+        /// <summary>Записывающий владелец (IPlaybackOwner): читаемые флаги и вызовы тел AttemptPlayback.
+        /// С T112s-b11 владелец же служит IHistoryActions: историю попытка пишет напрямую.</summary>
+        private sealed class RecordingOwner : IPlaybackOwner, IHistoryActions
         {
             public List<string> Calls = new List<string>();
             public (bool Done, double Sec)? EndPreviewArgs, AppendAttemptsArgs;
@@ -52,6 +53,11 @@ namespace DanceLab.View.Tests
             public void RestartFromZeroByEffect(string fromStep) => Calls.Add("RestartFromZeroByEffect"); // пуск с нуля действием Restart задачи B2 (B1)
             public void ClosePauseCameraScreensCore() => Calls.Add("ClosePauseCameraScreensCore");
             public void ShowFinalOverlayByMode() => Calls.Add("ShowFinalOverlayByMode");
+            // --- IHistoryActions (T112s-b11): факты читают только AppendAttemptsForAll, прочее пусто ---
+            public void EnsureHistory() { }
+            public void DeleteHistoryFile(string profileId) { }
+            public string HistoryPath(string profileId) => "history";
+            public void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title) { style = ""; level = ""; typeNo = ""; title = ""; }
         }
 
         /// <summary>Заглушка часов трека (IAttemptClock): факты не ведут музыку, хранит запись скорости.</summary>

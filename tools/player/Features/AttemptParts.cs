@@ -119,10 +119,10 @@ namespace DanceLab.Player
         {
             this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
             flags = new AttemptFlags(flow, carrierState); // читальщик признаков хода над поверхностью хода и данным носителя (C1c-1, C1c-2)
-            ownerHost = new AttemptOwnerHost(host, restartState, carrierState, state, soloBody, card, mediaActions, history, views, // держатель поверхностей владельца (T111f8af5); лямбды зовут ядро фичи core в момент вызова
+            ownerHost = new AttemptOwnerHost(host, restartState, carrierState, state, soloBody, mediaActions, views, // держатель поверхностей владельца (T111f8af5); лямбды зовут ядро фичи core в момент вызова
                 viaStartGate => core.RestartFromZeroCore(viaStartGate), fromStep => restart!.Restart(fromStep), // поле присвоится ниже; лямбда читает его в момент вызова
                 () => core.ClosePauseCameraScreensCore(), () => core.ShowFinalOverlayByMode(), () => core.HideFinalOverlayCore(),
-                open => core.SetPauseMenuCore(open), () => core.UpdatePlayButton(), () => core.StartGateWanted(), () => core.TogglePlay(),
+                open => core.SetPauseMenuCore(open), () => core.UpdatePlayButton(), () => core.StartGateWanted(),
                 () => core.ResetStopPoseTrackers(), () => core.ResetStartGateHold());
             var opsHost = new AttemptOpsHost(host, state, flags, carrierState, host.DemoInput, duoPlayers, soloBody, journal, countdownTimer, flow, mediaActions, login, // держатель поверхностей сущностей (T111f8af5)
                 () => playback!.PauseFromStopPose(), viaStartGate => core.RestartFromZeroCore(viaStartGate), open => core.SetPauseMenuCore(open), // поле присвоится ниже; лямбда читает его в момент вызова
@@ -130,8 +130,8 @@ namespace DanceLab.Player
                 () => core.ClosePauseCameraScreensCore(), () => core.StartGateWanted(), () => core.StartHeld(), () => core.Start());
             stopPoseOps = new AttemptStopPoseOps(stopPoseTrackers, stopPoseParams, opsHost, game); // логика позы остановки (T111f8af1): владелец StopPoseWatcher (T111f8c) — сущность
             startGateOps = new AttemptStartGateOps(comparison => host.CoverageOk(comparison), opsHost, game); // логика ожидания начальной позы (T111f8af2): CoverageOk фичи — тот же host.CoverageOk — сущность
-            playback = new AttemptPlayback(game, state, flags, carrierState, media, media2, speedMedia, countdownTimer, journal, ownerHost); // управление воспроизведением (T111f8w)
-            restart = new AttemptRestart(game, state, flags, carrierState, media, media2, speedMedia, countdownTimer, journal, ownerHost); // отсчёт и рестарт (T111f8x2)
+            playback = new AttemptPlayback(game, state, flags, carrierState, media, media2, speedMedia, countdownTimer, journal, ownerHost, history); // управление воспроизведением (T111f8w): историю пишет IHistoryActions (T112s-b11)
+            restart = new AttemptRestart(game, state, flags, carrierState, media, media2, speedMedia, countdownTimer, journal, ownerHost, history, card); // отсчёт и рестарт (T111f8x2): история и статус карточки — напрямую (T112s-b11)
             videoFrame = new VideoFrameStep(game, media, follower, carrierState, () => views().CurrentCamera, () => views().ZoomValue); // шаг кадра видео (T111f8sl15): Views фичи — resolving в момент вызова
             userDisplay = new UserBodyDisplay(game, soloBody, state, () => host.Track, () => scene()); // сброс и показ тела человека (T111f8sl15)
             pauseScreens = new PauseScreensOps(game, views, () => host.UiMode, () => host.Stage, carrierState, () => playback.Pause()); // экраны паузы и ракурсов (T111f8sl15); лямбда читает поле playback в момент вызова

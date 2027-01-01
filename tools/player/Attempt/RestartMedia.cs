@@ -7,14 +7,15 @@ using System.Windows.Controls;
 namespace DanceLab.Player
 {
     /// <summary>Статическая сущность «перезапуск носителей с нуля» (T111f8x1): без состояния —
-    /// носители приходят параметрами, остальное читается и пишется через IRestartOwner.</summary>
+    /// носители приходят параметрами, остальное читается и пишется через IRestartOwner; строка
+    /// статуса идёт в IRecordCardActions (T112s-b11).</summary>
     internal static class RestartMedia
     {
         /// <summary>Перезапуск носителей с нуля при рестарте попытки (T111f8x1): видео — стоп и
         /// пуск, музыка — закрытие и переоткрытие; второй вид и второй носитель звука тем же
         /// путём; без открытого носителя — часы резерва и сообщение. Тело перенесено из
         /// RestartFromZeroCore слово в слово (T111f8x1).</summary>
-        internal static void FromZero(IRestartOwner owner, MediaElement media, MediaElement media2, MediaElement speedMedia, bool stoppedAtZero, IClock? clock = null)
+        internal static void FromZero(IRestartOwner owner, MediaElement media, MediaElement media2, MediaElement speedMedia, Func<IRecordCardActions> card, bool stoppedAtZero, IClock? clock = null)
         {
             var now = (clock ?? SystemClock.Instance).UtcNow; // показание часов на момент вызова (T112s-a6)
             if (owner.MediaOk)
@@ -94,7 +95,7 @@ namespace DanceLab.Player
                 {
                     // сторож останавливается: повторное открытие посреди попытки отбросило бы часы трека на ноль
                     owner.MediaGeneration++;
-                    owner.SetStatus(owner.UiMode == UiMode.Game
+                    card().SetStatus(owner.UiMode == UiMode.Game
                         ? "Музыка не открылась. Попытка пойдёт без звука."
                         : "Музыка не открылась: " + owner.CurrentMusicFile + ". Часы трека идут без музыки.");
                 }

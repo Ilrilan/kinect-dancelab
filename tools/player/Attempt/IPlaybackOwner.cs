@@ -17,8 +17,6 @@ namespace DanceLab.Player
 
         void EndPreview(bool done, double sec);
 
-        void AppendAttemptsForAll(bool done, double sec);
-
         void RestartFromZeroCore(bool viaStartGate = false);
 
         /// <summary>Пуск с нуля действием Restart задачи B2, без возврата шага (B1):

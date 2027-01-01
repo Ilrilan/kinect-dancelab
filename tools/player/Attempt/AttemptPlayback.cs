@@ -44,7 +44,7 @@ namespace DanceLab.Player
 
         /// <summary>Конструктор запоминает переданное и собирает вынесенные группы (T111f8sl10).</summary>
         public AttemptPlayback(IAttemptView game, PlayState state, AttemptFlags flags, CarrierState carrier, MediaElement media, MediaElement media2,
-            MediaElement speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IPlaybackOwner owner)
+            MediaElement speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IPlaybackOwner owner, Func<IHistoryActions> history)
         {
             this.game = game;
             this.state = state;
@@ -56,7 +56,7 @@ namespace DanceLab.Player
             this.countdownTimer = countdownTimer;
             this.journal = journal;
             this.owner = owner;
-            this.finalizer = new AttemptFinalizer(journal, media, media2, speedMedia, carrier, state, flags, owner, UpdatePlayButton);
+            this.finalizer = new AttemptFinalizer(journal, media, media2, speedMedia, carrier, state, flags, owner, history, UpdatePlayButton); // историю пишет IHistoryActions напрямую (T112s-b11)
             this.carrierOps = new CarrierOps(media, media2, speedMedia, carrier, owner, () => SetPauseMenuCore(true), UpdatePlayButton);
             this.countdown = new PrepareCountdown(game, state, media, media2, countdownTimer, owner, () => SetPauseMenuCore(false));
             this.entries = new PlayEntries(flags, state, media, owner, carrierOps, countdown, ResumePrep, UpdatePlayButton);

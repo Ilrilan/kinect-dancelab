@@ -20,11 +20,12 @@ namespace DanceLab.Player
         private readonly PlayState state;
         private readonly AttemptFlags flags;
         private readonly IPlaybackOwner owner;
+        private readonly Func<IHistoryActions> history; // история пишется попыткой напрямую (правило 9, T112s-b11)
         private readonly Action updatePlayButton; // кнопка плей/пауза остаётся на AttemptPlayback
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
         public AttemptFinalizer(SessionJournal? journal, MediaElement media, MediaElement media2, MediaElement speedMedia,
-            CarrierState carrier, PlayState state, AttemptFlags flags, IPlaybackOwner owner, Action updatePlayButton)
+            CarrierState carrier, PlayState state, AttemptFlags flags, IPlaybackOwner owner, Func<IHistoryActions> history, Action updatePlayButton)
         {
             this.journal = journal;
             this.media = media;
@@ -34,6 +35,7 @@ namespace DanceLab.Player
             this.state = state;
             this.flags = flags;
             this.owner = owner;
+            this.history = history;
             this.updatePlayButton = updatePlayButton;
         }
 
@@ -67,7 +69,7 @@ namespace DanceLab.Player
 
             carrier.Halted = true;
             state.FinalDurationSec = owner.ClockSeconds(); // длительность трека на конец (T20)
-            owner.AppendAttemptsForAll(done: true, sec: state.FinalDurationSec); // оконченная попытка в историю (history, раздел 2; вдвоём — по записи игроку каждому, T107d)
+            history().AppendAttemptsForAll(done: true, sec: state.FinalDurationSec); // оконченная попытка в историю (history, раздел 2; вдвоём — по записи игроку каждому, T107d)
             owner.ClosePauseCameraScreensCore(); // конец трека закрывает экраны ракурсов: итог не остаётся под ними (S103, T109le3)
             owner.ShowFinalOverlayByMode(); // с оценкой — итоги (T20), без оценки — карточка «Трек закончен» (S28); вдвоём — две колонки (T107d)
         }

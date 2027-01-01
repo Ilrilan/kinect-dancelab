@@ -42,8 +42,6 @@ namespace DanceLab.Player
         Stage Stage { get; }
         /// <summary>Ближайший к сенсору человек кадра (CapturePeople).</summary>
         int NearestUserId(SkeletonFrame frame, string trackerId);
-        /// <summary>Тела кадра как пятна для мест (LoginFeature).</summary>
-        List<BodySpot> CollectBodySpots(SkeletonFrame frame, string trackerId);
     }
 
     /// <summary>Выбор позы человека для жестов (duel, S10, T107f; вход вдвоём и экраны
@@ -141,7 +139,7 @@ namespace DanceLab.Player
             var s = host.Session!;
             var frame = s.Latest;
             gestureMenuSec += 1.0 / 30.0;
-            return host.GestureMenuSlots.Update(frame != null ? host.CollectBodySpots(frame, s.TrackerId) : new List<BodySpot>(), gestureMenuSec);
+            return host.GestureMenuSlots.Update(frame != null ? LoginFeature.CollectBodySpots(frame, s.TrackerId) : new List<BodySpot>(), gestureMenuSec);
         }
     }
 }

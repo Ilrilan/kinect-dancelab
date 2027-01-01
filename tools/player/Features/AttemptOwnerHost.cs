@@ -26,9 +26,7 @@ namespace DanceLab.Player
         private readonly CarrierState carrierState; // держатель состояния носителей, владелец — окно (T111f8y)
         private readonly PlayState state; // данные попытки (T111f8t)
         private readonly IAttemptBody soloBody;
-        private readonly Func<IRecordCardActions> cardFactory;  // лениво: карточка зовёт ход танца в ответ (правило 9, T111f5b3-2)
         private readonly Func<IMediaActions> mediaFactory;      // лениво: носители зовут ход танца в ответ (правило 9, T111f5b3-2)
-        private readonly Func<IHistoryActions> historyFactory;  // лениво: история пишется попыткой (правило 9, T111f5b3-2)
         private readonly Func<IViewsActions> viewsFactory;      // лениво: ракурсы (правило 9, T111f5b3-2)
         private readonly Action<bool> restartFromZeroCore;       // ядро рестарта с нуля — сущность AttemptRestart (T111f8x2)
         private readonly Action<string> restartFromZeroByEffect; // пуск с нуля действием Restart задачи B2: restart.Restart(fromStep)
@@ -38,17 +36,16 @@ namespace DanceLab.Player
         private readonly Action<bool> setPauseMenuCore;          // ядро меню паузы (T111f3c1a)
         private readonly Action updatePlayButton;                // текст кнопки плей/пауза
         private readonly Func<bool> startGateWanted;             // условие включения ожидания начальной позы (T111f8af2)
-        private readonly Action togglePlay;                      // вход плей/пауза (B7d): пауза снята шагом, идёт тело
         private readonly Action resetStopPoseTrackers;           // сброс трекеров позы остановки (T111f8af1)
         private readonly Action resetStartGateHold;              // сброс удержания стартовой позы (T111f8af2)
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
         public AttemptOwnerHost(IAttemptHost host, RestartState restartState, CarrierState carrierState, PlayState state,
-            IAttemptBody soloBody, Func<IRecordCardActions> card, Func<IMediaActions> mediaActions,
-            Func<IHistoryActions> history, Func<IViewsActions> views,
+            IAttemptBody soloBody, Func<IMediaActions> mediaActions,
+            Func<IViewsActions> views,
             Action<bool> restartFromZeroCore, Action<string> restartFromZeroByEffect,
             Action closePauseCameraScreensCore, Action showFinalOverlayByMode, Action hideFinalOverlayCore,
-            Action<bool> setPauseMenuCore, Action updatePlayButton, Func<bool> startGateWanted, Action togglePlay,
+            Action<bool> setPauseMenuCore, Action updatePlayButton, Func<bool> startGateWanted,
             Action resetStopPoseTrackers, Action resetStartGateHold)
         {
             this.host = host;
@@ -56,9 +53,7 @@ namespace DanceLab.Player
             this.carrierState = carrierState;
             this.state = state;
             this.soloBody = soloBody;
-            this.cardFactory = card;
             this.mediaFactory = mediaActions;
-            this.historyFactory = history;
             this.viewsFactory = views;
             this.restartFromZeroCore = restartFromZeroCore;
             this.restartFromZeroByEffect = restartFromZeroByEffect;
@@ -68,7 +63,6 @@ namespace DanceLab.Player
             this.setPauseMenuCore = setPauseMenuCore;
             this.updatePlayButton = updatePlayButton;
             this.startGateWanted = startGateWanted;
-            this.togglePlay = togglePlay;
             this.resetStopPoseTrackers = resetStopPoseTrackers;
             this.resetStartGateHold = resetStartGateHold;
         }
@@ -99,9 +93,7 @@ namespace DanceLab.Player
         private string Pos() => Media.Pos();
         private double ClockSeconds() => host.ClockSeconds();
         private void EndPreview(bool done, double sec) => Media.EndPreview(done, sec);
-        private void AppendAttemptsForAll(bool done, double sec) => History.AppendAttemptsForAll(done, sec);
         private string AttemptPlayersText() => host.AttemptPlayersText();
-        private void SetStatus(string text) => Card.SetStatus(text);
         private void StartDuoAttempt() => host.StartDuoAttempt();
         private void RestartDiag(string who, string extra) => host.RestartDiag(who, extra);
         private void RestartFromZeroCore(bool viaStartGate) => restartFromZeroCore(viaStartGate);
@@ -112,15 +104,12 @@ namespace DanceLab.Player
         private void SetPauseMenuCore(bool open) => setPauseMenuCore(open);
         private void UpdatePlayButton() => updatePlayButton();
         private bool StartGateWanted() => startGateWanted();
-        private void TogglePlay() => togglePlay();
         private void ResetStopPoseTrackers() => resetStopPoseTrackers();
         private void ResetStartGateHold() => resetStartGateHold();
 
         /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
         /// чтобы ленивые свойства окна не зацикливались (правило 9, T111f5b3-2).</summary>
-        private IRecordCardActions Card => cardFactory();
         private IMediaActions Media => mediaFactory();
-        private IHistoryActions History => historyFactory();
         private IViewsActions Views => viewsFactory();
 
         // --- Слои носителя (T112s-b9): ICarrierReader и ICarrierDiagnostics, каждый член слоя —
@@ -147,7 +136,6 @@ namespace DanceLab.Player
         string IPlaybackOwner.MenuHintText => host.MenuHintText;
         IAttemptClock ICarrierPlaybackReader.MusicTailClock => musicTailClock;
         void IPlaybackOwner.EndPreview(bool done, double sec) => EndPreview(done, sec);
-        void IPlaybackOwner.AppendAttemptsForAll(bool done, double sec) => AppendAttemptsForAll(done, sec);
         void IPlaybackOwner.RestartFromZeroCore(bool viaStartGate) => RestartFromZeroCore(viaStartGate);
         void IPlaybackOwner.RestartFromZeroByEffect(string fromStep) => RestartFromZeroByEffect(fromStep);
         void IPlaybackOwner.ShowFinalOverlayByMode() => ShowFinalOverlayByMode();
@@ -162,7 +150,6 @@ namespace DanceLab.Player
         string? IRestartOwner.SpeedSoundPendingSource { set => speedSoundPendingSource = value; }
         DateTime IRestartOwner.RestartClockStartUtc { set => restartState.ClockStartUtc = value; }
         int IRestartOwner.RestartClockFixes { set => restartState.ClockFixes = value; }
-        void IRestartOwner.SetStatus(string text) => SetStatus(text);
         IAttemptClock IRestartOwner.FallbackClock => fallbackClock;
 
         // --- IRestartOwner, группа «отсчёт и рестарт» (T111f8x2, правило 9 шаблона выноса):
@@ -174,7 +161,6 @@ namespace DanceLab.Player
         CanonicalTrack? IRestartOwner.Track => track;
         string IRestartOwner.Seq => opts.Seq;
         string? IRestartOwner.Regress => opts.Regress;
-        ScoringParams IRestartOwner.AttemptParams => attemptParams;
         System.Diagnostics.Stopwatch IRestartOwner.RestartDiagClock => restartState.DiagClock;
         int IRestartOwner.RestartDiagRun { get => restartState.DiagRun; set => restartState.DiagRun = value; }
         List<string> IRestartOwner.RestartDiagLines => restartState.DiagLines;
@@ -184,8 +170,6 @@ namespace DanceLab.Player
         void IRestartOwner.SetPauseMenuCore(bool open) => SetPauseMenuCore(open);
         void IRestartOwner.UpdatePlayButton() => UpdatePlayButton();
         bool IRestartOwner.StartGateWanted() => StartGateWanted();
-        void IRestartOwner.TogglePlay() => TogglePlay();
-        void IRestartOwner.AppendAttemptsForAll(bool done, double sec) => AppendAttemptsForAll(done, sec);
         void IRestartOwner.ResetStopPoseTrackers() => ResetStopPoseTrackers();
         void IRestartOwner.ResetStartGateHold() => ResetStartGateHold();
         bool IRestartOwner.DuoAttemptOn() => DuoAttemptOn();

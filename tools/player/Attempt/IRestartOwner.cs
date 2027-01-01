@@ -5,6 +5,8 @@
 // T112s-b9: общие get-члены носителя переехали в слои ICarrierReader и ICarrierDiagnostics
 // (specs/player/architecture.md:97, :265); установщики MusicEnded и SpeedSoundOpened остаются
 // у владельца (пере-объявлены с set), set-члены рестарта остаются здесь.
+// T112s-b11: проходные члены SetStatus, AttemptParams, TogglePlay и AppendAttemptsForAll
+// убраны: попытка зовёт IRecordCardActions, IAttemptHost и IHistoryActions напрямую.
 
 using System;
 using System.Collections.Generic;
@@ -35,7 +37,6 @@ namespace DanceLab.Player
         CanonicalTrack? Track { get; }
         string Seq { get; }               // opts.Seq: имя записи для строки журнала
         string? Regress { get; }          // opts.Regress: имя прогона проверки или null
-        ScoringParams AttemptParams { get; }
         IAttemptClock FallbackClock { get; }
 
         // --- данные попытки ---
@@ -47,14 +48,11 @@ namespace DanceLab.Player
         void SetTrackScorer(CanonicalTrack? track);
 
         // --- действия фичи и узла ---
-        void SetStatus(string text);
         string AttemptPlayersText();
         void HideFinalOverlayCore();
         void SetPauseMenuCore(bool open);
         void UpdatePlayButton();
         bool StartGateWanted();
-        void TogglePlay();
-        void AppendAttemptsForAll(bool done, double sec);
         void ResetStopPoseTrackers();
         void ResetStartGateHold();
         bool DuoAttemptOn();

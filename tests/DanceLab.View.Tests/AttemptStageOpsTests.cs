@@ -49,8 +49,8 @@ namespace DanceLab.View.Tests
                 var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
                 var splitOwner = new SplitOwner(); // владелец AttemptPlayback (IPlaybackOwner)
                 var restartOwner = new RecordingRestartOwner(); // владелец AttemptRestart (IRestartOwner)
-                var playback = new AttemptPlayback(view, state, flags, carrier, media, media2, speedMedia, new DispatcherTimer(), null, splitOwner);
-                var restart = new AttemptRestart(view, state, flags, carrier, media, media2, speedMedia, new DispatcherTimer(), null, restartOwner);
+                var playback = new AttemptPlayback(view, state, flags, carrier, media, media2, speedMedia, new DispatcherTimer(), null, splitOwner, () => splitOwner); // историю пишет владелец (T112s-b11)
+                var restart = new AttemptRestart(view, state, flags, carrier, media, media2, speedMedia, new DispatcherTimer(), null, restartOwner, () => restartOwner, () => restartOwner); // историю и карточку держит владелец (T112s-b11)
                 var stopHost = new StubStopPoseOpsHost(); // хост сущности позы остановки (T111f8af1)
                 var trackers = new[] { new StopPoseTracker(stopHost.ParamsValue), new StopPoseTracker(stopHost.ParamsValue) };
                 var stopOps = new AttemptStopPoseOps(trackers, stopHost.ParamsValue, stopHost, view);

@@ -2,6 +2,8 @@
 // записывающий владелец RecordingOwner (IRestartOwner) и настоящие MediaElement с
 // LoadedBehavior Manual — зондом проверено, что Stop/Play/Close без окна не бросают.
 // Обязательные факты — при MediaOk = false носители гарантированно не трогаются.
+// T112s-b11: строку статуса FromZero пишет в IRecordCardActions — владельцем же
+// (RecordingOwner : IRecordCardActions, статусы в Statuses).
 
 using System;
 using System.Collections.Generic;
@@ -40,7 +42,7 @@ namespace DanceLab.View.Tests
                 owner.CurrentMusicFile = "mLO1.wav";
                 owner.UiMode = UiMode.Game;
                 owner.MediaGeneration = 5;
-                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: false);
+                RestartMedia.FromZero(owner, media, media2, speedMedia, () => owner, stoppedAtZero: false); // карточка статусов — владелец (T112s-b11)
                 Assert.Equal(6, owner.MediaGeneration); // сторож остановлен: поколение выросло на 1
                 Assert.Equal(new[] { "Музыка не открылась. Попытка пойдёт без звука." }, owner.Statuses);
                 Assert.Empty(owner.Diag); // RestartDiag не зовётся
@@ -57,7 +59,7 @@ namespace DanceLab.View.Tests
             Run((owner, media, media2, speedMedia) =>
             {
                 owner.CurrentMusicFile = "mLO1.wav"; // UiMode.Debug по умолчанию
-                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: false);
+                RestartMedia.FromZero(owner, media, media2, speedMedia, () => owner, stoppedAtZero: false);
                 Assert.Equal(new[] { "Музыка не открылась: mLO1.wav. Часы трека идут без музыки." }, owner.Statuses);
                 Assert.Equal(1, owner.MediaGeneration); // поколение выросло на 1
                 Assert.Equal(1, owner.Fallback.Restarts);
@@ -72,7 +74,7 @@ namespace DanceLab.View.Tests
         {
             Run((owner, media, media2, speedMedia) =>
             {
-                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: false);
+                RestartMedia.FromZero(owner, media, media2, speedMedia, () => owner, stoppedAtZero: false);
                 Assert.Equal(0, owner.MediaGeneration); // поколение не меняется
                 Assert.Empty(owner.Statuses); // SetStatus не зовётся
                 Assert.Empty(owner.Diag);
@@ -94,12 +96,12 @@ namespace DanceLab.View.Tests
                 owner.ViewCount = 2;
                 media.Position = TimeSpan.FromSeconds(7);
                 media2.Position = TimeSpan.FromSeconds(7);
-                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: true);
+                RestartMedia.FromZero(owner, media, media2, speedMedia, () => owner, stoppedAtZero: true);
                 Assert.Equal(0, media.Position.TotalSeconds);
                 Assert.Equal(0, media2.Position.TotalSeconds);
                 media.Position = TimeSpan.FromSeconds(7); // тот же путь при рестарте на ходу
                 media2.Position = TimeSpan.FromSeconds(7);
-                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: false);
+                RestartMedia.FromZero(owner, media, media2, speedMedia, () => owner, stoppedAtZero: false);
                 Assert.Equal(0, media.Position.TotalSeconds);
                 Assert.Equal(0, media2.Position.TotalSeconds);
                 Assert.False(owner.RestartClockWritten || owner.SpeedSoundWritten); // videoOk: окна защиты нет
@@ -120,7 +122,7 @@ namespace DanceLab.View.Tests
                 owner.SpeedSoundFile = "x.wav";
                 owner.SpeedSoundOpened = true;
                 media.Source = new Uri("file:///C:/tmp/x.wav");
-                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: false);
+                RestartMedia.FromZero(owner, media, media2, speedMedia, () => owner, stoppedAtZero: false);
                 Assert.Equal(new[] { "музыка-закрыта", "второй-закрыт" }, owner.Diag);
                 Assert.Equal("file:///C:/tmp/x.wav", media.Source!.ToString()); // источник тот же после закрытия
                 Assert.False(owner.SpeedSoundOpened); // второй закрыт: ждёт переоткрытия
@@ -139,7 +141,7 @@ namespace DanceLab.View.Tests
                 owner.MediaOk = true;
                 owner.VideoOk = false;
                 media.Position = TimeSpan.FromSeconds(7);
-                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: true);
+                RestartMedia.FromZero(owner, media, media2, speedMedia, () => owner, stoppedAtZero: true);
                 Assert.Equal(0, media.Position.TotalSeconds);
                 Assert.Equal(DateTime.MinValue, owner.RestartClockGuardUtcValue);
                 Assert.False(owner.SpeedSoundWritten);
@@ -148,9 +150,10 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Записывающий владелец (IRestartOwner): строки статуса, вызовы диагностики,
-        /// факт записи RestartClock*/SpeedSound* и их значения, счётчик поколения.</summary>
-        private sealed class RecordingOwner : IRestartOwner
+        /// <summary>Записывающий владелец (IRestartOwner, с T112s-b11 ещё IRecordCardActions):
+        /// строки статуса, вызовы диагностики, факт записи RestartClock*/SpeedSound* и их
+        /// значения, счётчик поколения.</summary>
+        private sealed class RecordingOwner : IRestartOwner, IRecordCardActions
         {
             public List<string> Statuses = new List<string>();
             public List<string> Diag = new List<string>();
@@ -166,12 +169,14 @@ namespace DanceLab.View.Tests
             public DateTime RestartClockStartUtc { set => RestartClockWritten = true; }
             public int RestartClockFixes { set => RestartClockWritten = true; }
             public UiMode UiMode { get; set; } = UiMode.Debug;
-            public void RestartDiag(string who, string extra) => Diag.Add(who); public void SetStatus(string text) => Statuses.Add(text);
+            public void RestartDiag(string who, string extra) => Diag.Add(who); public void SetStatus(string text) => Statuses.Add(text); // SetStatus — IRecordCardActions (T112s-b11)
             public RecordingClock Fallback { get; } = new RecordingClock();
             public IAttemptClock FallbackClock => Fallback;
 
             // --- T111f8x2: контракт IRestartOwner дополнен телами группы «отсчёт и рестарт»
-            // (AttemptRestart); реализации ниже — только для сборки, факты этого файла их не зовут ---
+            // (AttemptRestart); реализации ниже — только для сборки, факты этого файла их не зовут.
+            // T112s-b11: проходные AttemptParams, TogglePlay и AppendAttemptsForAll убраны из
+            // контракта и из заглушки ---
             public bool MusicEnded { get; set; }
             public double SpeedSoundStep { get; } = 1.0;
             public System.Diagnostics.Stopwatch RestartDiagClock { get; } = new System.Diagnostics.Stopwatch();
@@ -181,7 +186,6 @@ namespace DanceLab.View.Tests
             public DanceLab.Core.Canonical.CanonicalTrack? Track { get; set; }
             public string Seq { get; } = "seq";
             public string? Regress { get; set; }
-            public DanceLab.Core.Canonical.ScoringParams AttemptParams { get; } = new DanceLab.Core.Canonical.ScoringParams();
             public IAttemptBody SoloBody { get; } = new StubAttemptBody();
             public string AttemptPlayersText() => "игроки";
             public void HideFinalOverlayCore() { }
@@ -189,8 +193,6 @@ namespace DanceLab.View.Tests
             public void ClosePauseCameraScreensCore() { }
             public void UpdatePlayButton() { }
             public bool StartGateWanted() => false;
-            public void TogglePlay() { }
-            public void AppendAttemptsForAll(bool done, double sec) { }
             public void ResetStopPoseTrackers() { }
             public void ResetStartGateHold() { }
             public bool DuoAttemptOn() => false;
@@ -201,6 +203,9 @@ namespace DanceLab.View.Tests
             // --- состояние попытки (T112a4-a2): не используется в этих тестах ---
             public void ResetScoreFields(bool closeAttempt) { }
             public void SetTrackScorer(DanceLab.Core.Canonical.CanonicalTrack? track) { }
+            // --- IRecordCardActions (T112s-b11): статусы выше, прочее пусто ---
+            public void BackToLibrary() { }
+            public RecordEntry? TitleEntry(string seq) => null;
         }
 
         /// <summary>Часы резерва с подсчётом перезапусков (IAttemptClock): общий StubAttemptClock

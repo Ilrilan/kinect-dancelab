@@ -47,7 +47,6 @@ namespace DanceLab.View.Tests
             int? IGesturePoseHost.GesturePersonId => PersonId;
             Stage IGesturePoseHost.Stage => StageValue;
             int IGesturePoseHost.NearestUserId(SkeletonFrame frame, string trackerId) => NearestUserIdValue;
-            List<BodySpot> IGesturePoseHost.CollectBodySpots(SkeletonFrame frame, string trackerId) => BodySpots;
         }
 
         /// <summary>Подставной источник позы: кадры подаёт тест вручную (образец LoginDuoStepTests).</summary>

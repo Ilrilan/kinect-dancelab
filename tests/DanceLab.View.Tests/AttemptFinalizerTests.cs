@@ -29,7 +29,7 @@ namespace DanceLab.View.Tests
                 var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
                 var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual };
                 var calls = new SplitCalls();
-                var finalizer = new AttemptFinalizer(null, media, media2, speedMedia, carrier, state, flags, owner, () => calls.UpdateButton++);
+                var finalizer = new AttemptFinalizer(null, media, media2, speedMedia, carrier, state, flags, owner, history: () => owner, updatePlayButton: () => calls.UpdateButton++); // историю пишет владелец (IHistoryActions, T112s-b11)
                 body(finalizer, view, owner, state, carrier, flow, calls);
             });
         }

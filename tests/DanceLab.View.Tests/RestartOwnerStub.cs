@@ -1,5 +1,7 @@
 // T111f8x2 (T111f8, specs/player/architecture.md): записывающая заглушка владельца
 // IRestartOwner для безоконных фактов AttemptRestart — по строке на член контракта.
+// T112s-b11: владелец же служит IHistoryActions и IRecordCardActions — историю и статус
+// попытка пишет напрямую, вызовы видны через AppendAttemptsArgs и Calls.
 
 using System;
 using System.Collections.Generic;
@@ -12,7 +14,7 @@ namespace DanceLab.View.Tests
     /// <summary>Записывающий владелец (IRestartOwner, T111f8x2): читаемые флаги и вызовы тел
     /// AttemptRestart; SoloBody — StubAttemptBody, FallbackClock — счётные часы,
     /// RestartDiagClock — настоящий Stopwatch.</summary>
-    internal sealed class RecordingRestartOwner : IRestartOwner
+    internal sealed class RecordingRestartOwner : IRestartOwner, IHistoryActions, IRecordCardActions
     {
         public List<string> Calls = new List<string>();
         public (bool Done, double Sec)? AppendAttemptsArgs;
@@ -32,7 +34,6 @@ namespace DanceLab.View.Tests
         public CanonicalTrack? Track { get; set; }
         public string Seq { get; } = "seq";
         public string? Regress { get; set; }
-        public ScoringParams AttemptParams { get; } = new ScoringParams();
         public bool StartGateWantedValue { get; set; } // имя с Value: в контракте есть метод StartGateWanted()
         public CountingClock Clock { get; } = new CountingClock();
         public IAttemptBody SoloBody { get; } = new StubAttemptBody();
@@ -41,16 +42,15 @@ namespace DanceLab.View.Tests
         // (AttemptOwnerHost.ResetScoreFields); заглушка пишет вызов с флагом в журнал,
         // как соседние записи; сбрасываемые поля тесты после рестарта не читают ---
         public void ResetScoreFields(bool closeAttempt) => Calls.Add("ResetScoreFields(" + (closeAttempt ? "true" : "false") + ")");
-        public void SetTrackScorer(CanonicalTrack? track) { if (track != null) { SoloBody.Scorer = new AttemptScorer(track, AttemptParams); } }
+        public void SetTrackScorer(CanonicalTrack? track) { if (track != null) { SoloBody.Scorer = new AttemptScorer(track, new ScoringParams()); } }
         public void RestartDiag(string who, string extra) => Calls.Add("RestartDiag " + who);
-        public void SetStatus(string text) => Calls.Add("SetStatus " + text);
+        public void SetStatus(string text) => Calls.Add("SetStatus " + text); // IRecordCardActions (T112s-b11)
         public string AttemptPlayersText() => "игроки"; public void HideFinalOverlayCore() => Calls.Add("HideFinalOverlayCore");
         public void SetPauseMenuCore(bool open) => Calls.Add("SetPauseMenuCore " + open);
         public void ClosePauseCameraScreensCore() => Calls.Add("ClosePauseCameraScreensCore");
         public void UpdatePlayButton() => Calls.Add("UpdatePlayButton");
         public bool StartGateWanted() => StartGateWantedValue;
-        public void TogglePlay() => Calls.Add("TogglePlay");
-        public void AppendAttemptsForAll(bool done, double sec) { AppendAttemptsArgs = (done, sec); Calls.Add("AppendAttemptsForAll"); }
+        public void AppendAttemptsForAll(bool done, double sec) { AppendAttemptsArgs = (done, sec); Calls.Add("AppendAttemptsForAll"); } // IHistoryActions (T112s-b11)
         public void ResetStopPoseTrackers() => Calls.Add("ResetStopPoseTrackers");
         public void ResetStartGateHold() => Calls.Add("ResetStartGateHold");
         public bool DuoAttemptOn() => false;
@@ -58,6 +58,14 @@ namespace DanceLab.View.Tests
         public double StopPoseStartClock { get; set; } // слой носителя (T112s-b9): факты AttemptRestart его не зовут
         public string Pos() => "pos";
         public double ClockSeconds() => Seconds;
+        // --- IHistoryActions и IRecordCardActions (T112s-b11): факты читают AppendAttemptsForAll
+        // и SetStatus выше, прочее пусто ---
+        public void EnsureHistory() { }
+        public void DeleteHistoryFile(string profileId) { }
+        public string HistoryPath(string profileId) => "history";
+        public void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title) { style = ""; level = ""; typeNo = ""; title = ""; }
+        public void BackToLibrary() { }
+        public RecordEntry? TitleEntry(string seq) => null;
     }
 
     /// <summary>Часы резерва с подсчётом перезапусков (IAttemptClock): факт «Сначала» без носителя

@@ -9,8 +9,10 @@ using DanceLab.Player;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Записывающий владелец (IPlaybackOwner): читаемые флаги и вызовы тел вынесенных типов.</summary>
-    internal sealed class SplitOwner : IPlaybackOwner
+    /// <summary>Записывающий владелец (IPlaybackOwner): читаемые флаги и вызовы тел вынесенных типов.
+    /// С T112s-b11 владелец же служит IHistoryActions: историю AttemptFinalizer пишет напрямую,
+    /// вызовы видны через AppendAttemptsArgs и Calls.</summary>
+    internal sealed class SplitOwner : IPlaybackOwner, IHistoryActions
     {
         public List<string> Calls = new List<string>();
         public (bool Done, double Sec)? EndPreviewArgs, AppendAttemptsArgs;
@@ -40,6 +42,11 @@ namespace DanceLab.View.Tests
         public void RestartFromZeroByEffect(string fromStep) => Calls.Add("RestartFromZeroByEffect");
         public void ClosePauseCameraScreensCore() => Calls.Add("ClosePauseCameraScreensCore");
         public void ShowFinalOverlayByMode() => Calls.Add("ShowFinalOverlayByMode");
+        // --- IHistoryActions (T112s-b11): факты читают только AppendAttemptsForAll, прочее пусто ---
+        public void EnsureHistory() { }
+        public void DeleteHistoryFile(string profileId) { }
+        public string HistoryPath(string profileId) => "history";
+        public void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title) { style = ""; level = ""; typeNo = ""; title = ""; }
     }
 
     /// <summary>Заглушка часов трека (IAttemptClock): факты не ведут музыку, хранят запись скорости.</summary>

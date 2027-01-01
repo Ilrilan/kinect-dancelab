@@ -35,10 +35,13 @@ namespace DanceLab.Player
         private readonly DispatcherTimer countdownTimer;
         private readonly SessionJournal? journal;
         private readonly IRestartOwner owner; // узкая поверхность владельца (фичи) — правило 9 шаблона выноса
+        private readonly Func<IHistoryActions> history; // история пишется попыткой напрямую (правило 9, T112s-b11)
+        private readonly Func<IRecordCardActions> card; // карточка зовёт ход танца в ответ (правило 9, T112s-b11)
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
         public AttemptRestart(IAttemptView game, PlayState state, AttemptFlags flags, CarrierState carrier, MediaElement media,
-            MediaElement media2, MediaElement speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IRestartOwner owner)
+            MediaElement media2, MediaElement speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IRestartOwner owner,
+            Func<IHistoryActions> history, Func<IRecordCardActions> card)
         {
             this.game = game;
             this.state = state;
@@ -50,6 +53,8 @@ namespace DanceLab.Player
             this.countdownTimer = countdownTimer;
             this.journal = journal;
             this.owner = owner;
+            this.history = history;
+            this.card = card;
         }
 
 
@@ -230,7 +235,7 @@ namespace DanceLab.Player
                     + " mediaRatio=" + media.SpeedRatio.ToString("0.00", dinv));
             }
 
-            owner.AppendAttemptsForAll(done: false, sec: owner.ClockSeconds()); // прерванная попытка до сброса оценки (history, раздел 2; вдвоём — по записи игроку каждому, T107d)
+            history().AppendAttemptsForAll(done: false, sec: owner.ClockSeconds()); // прерванная попытка до сброса оценки (history, раздел 2; вдвоём — по записи игроку каждому, T107d)
             owner.HideFinalOverlayCore(); // T20: R, Space на конце, конец отсчёта попытки — финал прячет рестарт (ядро: своя группа, T111f3c1a)
             owner.SetPauseMenuCore(false); // рестарт закрывает меню паузы (S103): паузы больше нет
             owner.ClosePauseCameraScreensCore(); // и экраны ракурсов паузы (T109le)
@@ -260,7 +265,7 @@ namespace DanceLab.Player
                 owner.StartDuoAttempt();
             }
 
-            RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero); // перезапуск носителей с нуля (T111f8x1)
+            RestartMedia.FromZero(owner, media, media2, speedMedia, card, stoppedAtZero); // перезапуск носителей с нуля (T111f8x1)
 
             if (gateHere)
             {

@@ -78,7 +78,6 @@ namespace DanceLab.Player
         int? IGesturePoseHost.GesturePersonId => window.gesturePersonId;
         Stage IGesturePoseHost.Stage => window.stage;
         int IGesturePoseHost.NearestUserId(SkeletonFrame frame, string trackerId) => MainWindow.NearestUserId(frame, trackerId);
-        List<BodySpot> IGesturePoseHost.CollectBodySpots(SkeletonFrame frame, string trackerId) => LoginFeature.CollectBodySpots(frame, trackerId);
 
         // --- Явная реализация IVoiceGateHost (T111f8in2): поверхность VoiceGate ---
         bool IVoiceGateHost.VoiceFrozen => window.voiceFrozen;
