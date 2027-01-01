@@ -78,7 +78,7 @@ namespace DanceLab.Player
                         var name = Seq.Substring(0, start)
                             + "c0" + cam.ToString(CultureInfo.InvariantCulture)
                             + Seq.Substring(start + 4);
-                        if (File.Exists(Path.Combine(Root, "data", "aist", "video", "10M", name + ".mp4")))
+                        if (File.Exists(CarrierFiles.VideoPath(Root, name + ".mp4")))
                         {
                             cameras.Add(cam);
                         }

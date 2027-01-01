@@ -54,7 +54,7 @@ namespace DanceLab.Player
             var cutOne = new List<string>(); // seq/cam с cut > 0 на множителе 1
             foreach (var seq in seqs)
             {
-                var camsPath = Path.Combine(root, "data", "derived", "trial", seq + ".cams.json");
+                var camsPath = CarrierFiles.TrialCamsPath(root, seq);
                 Dictionary<string, CamTrack> cams;
                 if (!File.Exists(camsPath))
                 {

@@ -34,7 +34,7 @@ namespace DanceLab.Player
         {
             var camFiles = new List<(string Cam, string VideoPath)>();
             var videoName = window.track!.Video;
-            if (videoName != null && Regex.IsMatch(videoName, "c\\d\\d"))
+            if (videoName != null && CarrierFiles.CameraCode(videoName) != null)
             {
                 for (var i = 1; i <= 9; i++)
                 {
@@ -67,8 +67,7 @@ namespace DanceLab.Player
         /// tests/DanceLab.View.Tests/TourStepsTests.cs.</summary>
         internal static string BuildCameraVideoName(string videoName, string cam)
         {
-            var camMatch = Regex.Match(videoName, "c\\d\\d");
-            return videoName.Remove(camMatch.Index, camMatch.Length).Insert(camMatch.Index, cam);
+            return CarrierFiles.WithCameraCode(videoName, cam);
         }
 
 

@@ -52,7 +52,7 @@ namespace DanceLab.Player
         /// </summary>
         internal static void LoadTrack(RecordEntry entry, string root)
         {
-            var path = Path.Combine(root, "data", "derived", "trial", entry.Seq + ".canonical.json");
+            var path = CarrierFiles.TrialJsonPath(root, entry.Seq);
             CanonicalTrack? track = null;
             if (File.Exists(path))
             {

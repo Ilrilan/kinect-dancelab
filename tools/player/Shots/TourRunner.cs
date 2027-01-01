@@ -77,7 +77,7 @@ namespace DanceLab.Player
 
                 Directory.CreateDirectory(seqDir); // каталог записи только при загрузившемся эталоне
                 PauseForTour();
-                var canonicalPath = Path.Combine(MainWindow.RepoRoot(), "data", "derived", "trial", window.opts.Seq + ".canonical.json");
+                var canonicalPath = CarrierFiles.TrialJsonPath(MainWindow.RepoRoot(), window.opts.Seq);
                 var source = CanonicalSourceReader.ReadCanonicalSource(canonicalPath);
 
                 // моменты тура: из --tour-times либо пять равномерных точек от длительности эталона
