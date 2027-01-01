@@ -37,14 +37,19 @@ namespace DanceLab.Player
         // StopPreviewByButton, запись идёт командами IAttemptActions) ---
         bool PreviewMode { get; }
 
-        // --- Состояние носителей, скорости и раскладки (хранит окно и его держатель CarrierState, T111f8y) ---
-        bool MediaOk { get; }
-        bool VideoOk { get; }
-        bool MusicEnded { get; }
-        bool Media2Ok { get; }
+        // --- Состояние носителей, скорости и раскладки (хранит окно и его держатель CarrierState, T111f8y).
+        // Флаги носителей и поколение пишет сброс при загрузке записи (T112s-c3), звук скорости — SpeedSoundController ---
+        bool MediaOk { get; set; }
+        bool VideoOk { get; set; }
+        bool MusicEnded { get; set; }
+        bool Media2Ok { get; set; }
         int ViewCount { get; }
-        string? CurrentMusicFile { get; }
-        int MediaGeneration { get; }
+        string? CurrentMusicFile { get; set; }
+        int MediaGeneration { get; set; }
+
+        // слот восстановления и намерение носителя: сброс при загрузке записи их очищает (T112y-b2-b, T112s-c3)
+        TimeSpan? PendingRestore { set; }
+        bool PendingResume { set; }
         double SpeedFactor { get; }
         MediaElement Media2 { get; }
         MediaElement SpeedMedia { get; }

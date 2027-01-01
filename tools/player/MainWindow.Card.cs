@@ -68,10 +68,10 @@ namespace DanceLab.Player
         Dictionary<string, CamTrack> IRecordCardLoaderHost.CamTracks { get => camTracks; set => camTracks = value; }
         FrameFollower IRecordCardLoaderHost.Follower { get => follower; set => follower = value; }
         string? IRecordCardLoaderHost.CurrentMusicFile { get => carrierState.CurrentMusicFile; set => carrierState.CurrentMusicFile = value; }
-        bool IRecordCardLoaderHost.MusicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
+        bool IRecordCardLoaderHost.MusicEnded => carrierState.MusicEnded;
         bool IRecordCardSpeedHost.MusicEnded => ((IRecordCardLoaderHost)this).MusicEnded;
         int IRecordCardFeatureHost.MediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
-        int IRecordCardLoaderHost.MediaGeneration { get => ((IRecordCardFeatureHost)this).MediaGeneration; set => ((IRecordCardFeatureHost)this).MediaGeneration = value; }
+        int IRecordCardLoaderHost.MediaGeneration => ((IRecordCardFeatureHost)this).MediaGeneration;
         double IRecordCardLoaderHost.LastVideoSeconds { get => lastVideoSeconds; set => lastVideoSeconds = value; }
         MediaElement IRecordCardFeatureHost.Media => media;
         MediaElement IRecordCardLoaderHost.Media => ((IRecordCardFeatureHost)this).Media;
@@ -87,14 +87,12 @@ namespace DanceLab.Player
         IReadOnlyList<GhostCanvas> IRecordCardLoaderHost.SecondSceneCanvases => secondSceneCanvases; // список собран окном один раз (T112a3)
         GhostCanvas IRecordCardLoaderHost.ZoneGhostLeft => duoScreen.ZoneGhostLeft;
         GhostCanvas IRecordCardLoaderHost.ZoneGhostRight => duoScreen.ZoneGhostRight;
-        bool IRecordCardLoaderHost.MediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; }
-        TimeSpan? IRecordCardLoaderHost.PendingRestore { set => carrierState.PendingRestore = value; } // загрузчик слот и намерение только очищает (T112y-b2-b)
-        bool IRecordCardLoaderHost.PendingResume { set => carrierState.PendingResume = value; }
+        bool IRecordCardLoaderHost.MediaOk => carrierState.MediaOk;
         bool IRecordCardFeatureHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
         bool IRecordCardSpeedHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
         bool IRecordCardStartHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
         bool IRecordCardLoaderHost.VideoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; }
-        bool IRecordCardLoaderHost.Media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; }
+        bool IRecordCardLoaderHost.Media2Ok => carrierState.Media2Ok;
         bool IRecordCardFeatureHost.Media2Ok => ((IRecordCardLoaderHost)this).Media2Ok;
         bool IRecordCardSpeedHost.Media2Ok => ((IRecordCardLoaderHost)this).Media2Ok;
         bool IRecordCardStartHost.Media2Ok => ((IRecordCardLoaderHost)this).Media2Ok;

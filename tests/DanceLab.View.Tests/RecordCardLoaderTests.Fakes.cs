@@ -17,6 +17,7 @@ namespace DanceLab.View.Tests
     {
         public readonly List<string> Log = new List<string>();
         public Func<string, string?>? MusicResult;
+        public SplitHost? Host; // каркас подключает заглушку окна: сброс носителей пишет её состояние (T112s-c3)
 
         public string Pos() { return "0.000"; }
         public void EndPreview(bool done, double sec) { Log.Add("EndPreview " + done); }
@@ -27,6 +28,27 @@ namespace DanceLab.View.Tests
         public string? FindVideo(string? fileName) { Log.Add("FindVideo " + (fileName ?? "null")); return null; }
         public string? FindMusic(string seq) { Log.Add("FindMusic " + seq); return MusicResult?.Invoke(seq); }
         public string? MusicFromCatalog(string seq) { Log.Add("MusicFromCatalog " + seq); return null; }
+
+        /// <summary>Сброс носителей одной операцией владельца (T112s-c3): эффекты те же и в том
+        /// же порядке, что были строками в загрузчике; журнал получает команды операции.</summary>
+        public void ResetForNewRecord()
+        {
+            Log.Add("ResetForNewRecord");
+            Log.Add("RemoveSpeedSound"); // внутри операции: запись сменилась, второй элемент закрыт (T106b)
+            if (Host == null) { return; }
+
+            Host.Media2OkValue = false;
+            Host.Media2Value.Stop();
+            Host.Media2Value.Close();
+            Host.Media2Value.Source = null;
+            Host.MediaOkValue = false;
+            Host.VideoOkValue = false;
+            Host.PendingRestoreValue = null;
+            Host.PendingResumeValue = false;
+            Host.MusicEndedValue = false;
+            Host.CurrentMusicFileValue = null;
+            Host.MediaGenerationValue++;
+        }
     }
 
     /// <summary>Записывающая заглушка фичи ракурсов, T111f8sl3.</summary>

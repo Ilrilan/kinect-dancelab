@@ -30,8 +30,8 @@ namespace DanceLab.Player
         Dictionary<string, CamTrack> CamTracks { get; set; }
         FrameFollower Follower { get; set; }
         string? CurrentMusicFile { get; set; }
-        bool MusicEnded { get; set; }
-        int MediaGeneration { get; set; }
+        bool MusicEnded { get; } // пишет сброс носителей на фиче Media (T112s-c3)
+        int MediaGeneration { get; } // пишет сброс носителей на фиче Media (T112s-c3)
         double LastVideoSeconds { get; set; }
         MediaElement Media { get; }
         MediaElement Media2 { get; }
@@ -42,14 +42,9 @@ namespace DanceLab.Player
         IReadOnlyList<GhostCanvas> SecondSceneCanvases { get; }
         GhostCanvas ZoneGhostLeft { get; }
         GhostCanvas ZoneGhostRight { get; }
-        bool MediaOk { get; set; }
-
-        // слот восстановления и намерение носителя: загрузчик только очищает их при сбросе
-        // прежней записи, чтобы устаревший слот не восстановил позицию на новой (T112y-b2-b)
-        TimeSpan? PendingRestore { set; }
-        bool PendingResume { set; }
+        bool MediaOk { get; } // пишет сброс носителей на фиче Media (T112s-c3)
         bool VideoOk { get; set; }
-        bool Media2Ok { get; set; }
+        bool Media2Ok { get; } // пишет сброс носителей на фиче Media (T112s-c3)
         string? CurrentCamera { get; set; }
         string? ViewCamera { get; }
         UiMode UiMode { get; }

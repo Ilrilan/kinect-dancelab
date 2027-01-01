@@ -118,6 +118,11 @@ namespace DanceLab.View.Tests
             public string? FindVideo(string? fileName) { Log.Add("FindVideo " + (fileName ?? "null")); return null; }
             public string? FindMusic(string seq) { Log.Add("FindMusic " + seq); return null; }
             public string? MusicFromCatalog(string seq) { Log.Add("MusicFromCatalog " + seq); return null; }
+            public void ResetForNewRecord()
+            {
+                Log.Add("ResetForNewRecord"); // сброс носителей одной операцией владельца (T112s-c3)
+                Log.Add("RemoveSpeedSound"); // внутри операции: запись сменилась, второй элемент закрыт (T106b)
+            }
         }
 
         /// <summary>Записывающая заглушка фичи истории (правило 9, T111f5b3-2): карточка читает

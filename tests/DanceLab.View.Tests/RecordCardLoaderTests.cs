@@ -27,6 +27,7 @@ namespace DanceLab.View.Tests
 
             public Rig()
             {
+                Media.Host = Host; // сброс носителей — операция заглушки фичи носителей, состояние окна пишет она (T112s-c3)
                 Loader = new RecordCardLoader(Host, Game, () => Attempt, () => Media, () => Views, seq => null);
             }
         }

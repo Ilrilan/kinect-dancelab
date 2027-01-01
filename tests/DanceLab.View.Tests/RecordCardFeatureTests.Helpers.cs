@@ -52,7 +52,7 @@ namespace DanceLab.View.Tests
             public Dictionary<string, CamTrack> CamTracksValue = new Dictionary<string, CamTrack>();
             public FrameFollower FollowerValue = new FrameFollower(new Dictionary<string, CamTrack>());
             public string? CurrentMusicFileValue;
-            public bool MusicEndedValue;
+            public bool MusicEndedValue = false; // сброс носителей теперь пишет заглушка фичи носителей (T112s-c3)
             public int MediaGenerationValue;
             public double LastVideoSecondsValue;
             public readonly Slider SpeedSliderValue = new Slider { Width = 120, Minimum = 0.2, Maximum = 2.0, TickFrequency = 0.1, IsSnapToTickEnabled = true, SmallChange = 0.1, Value = 1.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 8, 8) };
@@ -66,10 +66,10 @@ namespace DanceLab.View.Tests
             public readonly GhostCanvas ZoneGhostLeftValue = new GhostCanvas();
             public readonly GhostCanvas ZoneGhostRightValue = new GhostCanvas();
             public bool MediaOkValue;
-            public TimeSpan? PendingRestoreValue;
-            public bool PendingResumeValue;
+            public TimeSpan? PendingRestoreValue = null; // слот очищает заглушка фичи носителей (T112s-c3)
+            public bool PendingResumeValue = false;
             public bool VideoOkValue;
-            public bool Media2OkValue;
+            public bool Media2OkValue = false; // сброс носителей теперь пишет заглушка фичи носителей (T112s-c3)
             public string? SpeedSoundFileValue = null;
             public string? CurrentCameraValue;
             public string? ViewCameraValue = null;
@@ -107,10 +107,10 @@ namespace DanceLab.View.Tests
             Dictionary<string, CamTrack> IRecordCardLoaderHost.CamTracks { get => CamTracksValue; set => CamTracksValue = value; }
             FrameFollower IRecordCardLoaderHost.Follower { get => FollowerValue; set => FollowerValue = value; }
             string? IRecordCardLoaderHost.CurrentMusicFile { get => CurrentMusicFileValue; set => CurrentMusicFileValue = value; }
-            bool IRecordCardLoaderHost.MusicEnded { get => MusicEndedValue; set => MusicEndedValue = value; }
+            bool IRecordCardLoaderHost.MusicEnded => MusicEndedValue;
             bool IRecordCardSpeedHost.MusicEnded => ((IRecordCardLoaderHost)this).MusicEnded;
             int IRecordCardFeatureHost.MediaGeneration { get => MediaGenerationValue; set => MediaGenerationValue = value; }
-            int IRecordCardLoaderHost.MediaGeneration { get => ((IRecordCardFeatureHost)this).MediaGeneration; set => ((IRecordCardFeatureHost)this).MediaGeneration = value; }
+            int IRecordCardLoaderHost.MediaGeneration => ((IRecordCardFeatureHost)this).MediaGeneration;
             double IRecordCardLoaderHost.LastVideoSeconds { get => LastVideoSecondsValue; set => LastVideoSecondsValue = value; }
             MediaElement IRecordCardFeatureHost.Media => MediaValue;
             MediaElement IRecordCardLoaderHost.Media => ((IRecordCardFeatureHost)this).Media;
@@ -127,14 +127,12 @@ namespace DanceLab.View.Tests
             IReadOnlyList<GhostCanvas> IRecordCardLoaderHost.SecondSceneCanvases => new GhostCanvas[] { SecondGhostValue, SecondUserLeftValue, SecondUserRightValue };
             GhostCanvas IRecordCardLoaderHost.ZoneGhostLeft => ZoneGhostLeftValue;
             GhostCanvas IRecordCardLoaderHost.ZoneGhostRight => ZoneGhostRightValue;
-            bool IRecordCardLoaderHost.MediaOk { get => MediaOkValue; set => MediaOkValue = value; }
-            TimeSpan? IRecordCardLoaderHost.PendingRestore { set => PendingRestoreValue = value; }
-            bool IRecordCardLoaderHost.PendingResume { set => PendingResumeValue = value; }
+            bool IRecordCardLoaderHost.MediaOk => MediaOkValue;
             bool IRecordCardFeatureHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
             bool IRecordCardSpeedHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
             bool IRecordCardStartHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
             bool IRecordCardLoaderHost.VideoOk { get => VideoOkValue; set => VideoOkValue = value; }
-            bool IRecordCardLoaderHost.Media2Ok { get => Media2OkValue; set => Media2OkValue = value; }
+            bool IRecordCardLoaderHost.Media2Ok => Media2OkValue;
             bool IRecordCardFeatureHost.Media2Ok => ((IRecordCardLoaderHost)this).Media2Ok;
             bool IRecordCardSpeedHost.Media2Ok => ((IRecordCardLoaderHost)this).Media2Ok;
             bool IRecordCardStartHost.Media2Ok => ((IRecordCardLoaderHost)this).Media2Ok;

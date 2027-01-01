@@ -46,8 +46,7 @@ namespace DanceLab.Player
         protected Dictionary<string, CamTrack> camTracks { get => host.CamTracks; set => host.CamTracks = value; }
         protected FrameFollower follower { get => host.Follower; set => host.Follower = value; }
         protected string? currentMusicFile { get => host.CurrentMusicFile; set => host.CurrentMusicFile = value; }
-        protected bool musicEnded { get => host.MusicEnded; set => host.MusicEnded = value; }
-        protected int mediaGeneration { get => host.MediaGeneration; set => host.MediaGeneration = value; }
+        protected int mediaGeneration => host.MediaGeneration; // поколение пишет сброс носителей на фиче Media (T112s-c3), загрузчик читает
         protected double lastVideoSeconds { get => host.LastVideoSeconds; set => host.LastVideoSeconds = value; }
         protected MediaElement media => host.Media;
         protected MediaElement media2 => host.Media2;
@@ -55,11 +54,7 @@ namespace DanceLab.Player
         protected IReadOnlyList<GhostCanvas> secondSceneCanvases => host.SecondSceneCanvases; // список холстов второй сцены, собран окном (T112a3)
         protected GhostCanvas zoneGhostLeft => host.ZoneGhostLeft;
         protected GhostCanvas zoneGhostRight => host.ZoneGhostRight;
-        protected bool mediaOk { get => host.MediaOk; set => host.MediaOk = value; }
-        protected TimeSpan? pendingRestore { set => host.PendingRestore = value; } // загрузчик слот только очищает (T112y-b2-b)
-        protected bool pendingResume { set => host.PendingResume = value; }
         protected bool videoOk { get => host.VideoOk; set => host.VideoOk = value; }
-        protected bool media2Ok { get => host.Media2Ok; set => host.Media2Ok = value; }
         protected string? currentCamera { get => host.CurrentCamera; set => host.CurrentCamera = value; }
         protected string? viewCamera => host.ViewCamera;
         protected UiMode uiMode => host.UiMode;
@@ -72,7 +67,6 @@ namespace DanceLab.Player
         protected void RestartFromZero() => Attempt.RestartFromZero();
         protected Task EnsureMusicOpenedAsync(int generation, string musicPath) => Media.EnsureMusicOpenedAsync(generation, musicPath);
         protected void ApplySpeedSound() => Media.ApplySpeedSound();
-        protected void RemoveSpeedSound() => Media.RemoveSpeedSound();
         protected string? FindVideo(string? fileName) => Media.FindVideo(fileName);
         protected string? FindMusic(string seq) => Media.FindMusic(seq);
         protected string? MusicFromCatalog(string seq) => Media.MusicFromCatalog(seq);

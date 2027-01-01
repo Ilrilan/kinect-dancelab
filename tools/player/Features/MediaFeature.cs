@@ -69,6 +69,28 @@ namespace DanceLab.Player
 
         string? IMediaActions.MusicFromCatalog(string seq) => MusicFromCatalog(seq);
 
+        void IMediaActions.ResetForNewRecord() => ResetForNewRecord();
+
+        /// <summary>Сброс носителей прежней записи при загрузке новой (T112s-c3, правило 10
+        /// эталона): эффекты перенесены из RecordCardLoader.ResetPreviousRecord слово в слово,
+        /// состав и порядок не менялись; место операции в общем сбросе записи держит загрузчик.
+        /// Файл и коррекции второго вида — область ракурсов, сюда не входят (T112s-c3).</summary>
+        internal void ResetForNewRecord()
+        {
+            RemoveSpeedSound(); // запись сменилась: второй элемент останавливается и закрывается (T106b)
+            host.Media2Ok = false; // носитель второго вида: источник выбирает ApplySecondViewSource ниже (T109zb)
+            host.Media2.Stop();
+            host.Media2.Close();
+            host.Media2.Source = null;
+            host.MediaOk = false;
+            host.VideoOk = false;
+            host.PendingRestore = null; // новая запись: слот прежней не восстановит позицию на новой (T112y-b2-b)
+            host.PendingResume = false;
+            host.MusicEnded = false; // новая запись: часы трека от носителя, а не от конца прежней музыки (S4, T98c)
+            host.CurrentMusicFile = null;
+            host.MediaGeneration++;
+        }
+
         /// <summary>
         /// Раскладка игровой сцены по наличию видео (T96, specs/player/catalog.md, раздел 8):
         /// есть видео — видео в колонке 0, призрак в колонке 1, обе панели видимы; нет видео — призрак

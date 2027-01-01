@@ -53,7 +53,8 @@ namespace DanceLab.Player
         IEnumerable<string?> IMediaHost.DuoProfileIds() => duoPlayers.Select(run => run.ProfileId);
 
         // --- Поля области, оставшиеся в окне (дополнение к T111f5b): доступ фичи через
-        // поверхность. Только чтение — если переносимый код их не пишет. ---
+        // поверхность. Флаги носителей и поколение пишет сброс при загрузке записи (T112s-c3),
+        // звук скорости — SpeedSoundController; остальные — только чтение. ---
         Options IMediaHost.Opts => opts;
         UiMode IMediaHost.UiMode => settingsState.UiMode;
         ProfileStoreState IMediaHost.Profiles => profiles;
@@ -62,19 +63,21 @@ namespace DanceLab.Player
         string IMediaHost.HistoryOwner => historyFeature.historyOwner;
         bool IMediaHost.DemoHistory => historyFeature.demoHistory;
         bool IMediaHost.PreviewMode => previewMode; // только чтение: флаг у AttemptFeature, запись — команды (T111f3-lite)
-        bool IMediaHost.MediaOk => carrierState.MediaOk;
-        bool IMediaHost.VideoOk => carrierState.VideoOk;
-        bool IMediaHost.MusicEnded => carrierState.MusicEnded;
-        bool IMediaHost.Media2Ok => carrierState.Media2Ok;
+        bool IMediaHost.MediaOk { get => carrierState.MediaOk; set => carrierState.MediaOk = value; }
+        bool IMediaHost.VideoOk { get => carrierState.VideoOk; set => carrierState.VideoOk = value; }
+        bool IMediaHost.MusicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
+        bool IMediaHost.Media2Ok { get => carrierState.Media2Ok; set => carrierState.Media2Ok = value; }
         int IMediaHost.ViewCount => viewsFeature.ViewCount;
-        string? IMediaHost.CurrentMusicFile => carrierState.CurrentMusicFile;
-        int IMediaHost.MediaGeneration => carrierState.MediaGeneration;
+        string? IMediaHost.CurrentMusicFile { get => carrierState.CurrentMusicFile; set => carrierState.CurrentMusicFile = value; }
+        int IMediaHost.MediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
         double IMediaHost.SpeedFactor => speedFactor;
         MediaElement IMediaHost.Media2 => media2;
         MediaElement IMediaHost.SpeedMedia => speedMedia;
         Grid IMediaHost.VideoPanel => videoPanel;
         Grid IMediaHost.GhostPanel => ghostPanel;
         Grid IMediaHost.SecondViewPanel => secondViewPanel;
+        TimeSpan? IMediaHost.PendingRestore { set => carrierState.PendingRestore = value; } // сброс при загрузке записи слот очищает (T112y-b2-b)
+        bool IMediaHost.PendingResume { set => carrierState.PendingResume = value; }
         string? IMediaHost.SpeedSoundFile { get => carrierState.SpeedSoundFile; set => carrierState.SpeedSoundFile = value; }
         double IMediaHost.SpeedSoundStep { get => carrierState.SpeedSoundStep; set => carrierState.SpeedSoundStep = value; }
         bool IMediaHost.SpeedSoundOpened { get => carrierState.SpeedSoundOpened; set => carrierState.SpeedSoundOpened = value; }

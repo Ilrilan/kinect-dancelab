@@ -54,6 +54,8 @@ namespace DanceLab.View.Tests
         public int ViewCountValue = 1;
         public string? CurrentMusicFileValue;
         public int MediaGenerationValue = 0;
+        public TimeSpan? PendingRestoreValue;
+        public bool PendingResumeValue;
         public double SpeedFactorValue = 1.0;
         public string? SpeedSoundFileValue;
         public double SpeedSoundStepValue = 1.0;
@@ -111,13 +113,15 @@ namespace DanceLab.View.Tests
         public string HistoryOwner => HistoryOwnerValue;
         public bool DemoHistory => DemoHistoryValue;
         public bool PreviewMode => PreviewModeValue; // только чтение: запись — команды IAttemptActions
-        public bool MediaOk => MediaOkValue;
-        public bool VideoOk => VideoOkValue;
-        public bool MusicEnded => MusicEndedValue;
-        public bool Media2Ok => Media2OkValue;
+        public bool MediaOk { get => MediaOkValue; set => MediaOkValue = value; }
+        public bool VideoOk { get => VideoOkValue; set => VideoOkValue = value; }
+        public bool MusicEnded { get => MusicEndedValue; set => MusicEndedValue = value; }
+        public bool Media2Ok { get => Media2OkValue; set => Media2OkValue = value; }
         public int ViewCount => ViewCountValue;
-        public string? CurrentMusicFile => CurrentMusicFileValue;
-        public int MediaGeneration => MediaGenerationValue;
+        public string? CurrentMusicFile { get => CurrentMusicFileValue; set => CurrentMusicFileValue = value; }
+        public int MediaGeneration { get => MediaGenerationValue; set => MediaGenerationValue = value; }
+        public TimeSpan? PendingRestore { set => PendingRestoreValue = value; } // сброс носителей слот очищает (T112y-b2-b, T112s-c3)
+        public bool PendingResume { set => PendingResumeValue = value; }
         public double SpeedFactor => SpeedFactorValue;
         public MediaElement Media2 => Media2Value;
         public MediaElement SpeedMedia => SpeedMediaValue;

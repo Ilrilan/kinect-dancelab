@@ -47,20 +47,9 @@ namespace DanceLab.Player
         {
             // сброс состояния прежней записи (S66): часы, оценка, следящий кадр и оверлеи — с чистого листа
             media.Close();
-            RemoveSpeedSound(); // запись сменилась: второй элемент останавливается и закрывается (T106b)
-            media2Ok = false; // носитель второго вида: источник выбирает ApplySecondViewSource ниже (T109zb)
-            currentVideoFile2 = null;
+            Media.ResetForNewRecord(); // сброс носителей прежней записи одной операцией фичи носителей (T112s-c3): звук скорости, media2, флаги, слот восстановления, поколение
+            currentVideoFile2 = null; // файл и коррекции второго вида — область ракурсов, не носителей (T112s-c3): источник выбирает ApplySecondViewSource ниже
             secondViewCorrections = 0;
-            media2.Stop();
-            media2.Close();
-            media2.Source = null;
-            mediaOk = false;
-            videoOk = false;
-            pendingRestore = null; // новая запись: слот прежней не восстановит позицию на новой (T112y-b2-b)
-            pendingResume = false;
-            musicEnded = false; // новая запись: часы трека от носителя, а не от конца прежней музыки (S4, T98c)
-            currentMusicFile = null;
-            mediaGeneration++;
             track = null;
             Attempt.ResetAttemptState(); // сброс прежней оценки одной операцией фичи попытки (T112a4-a): оценщик, оценка, время, покрытие, попытка
             camTracks = new Dictionary<string, CamTrack>();
