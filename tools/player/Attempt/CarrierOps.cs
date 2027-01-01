@@ -15,13 +15,13 @@ namespace DanceLab.Player
     {
         private readonly MediaElement media, media2, speedMedia;
         private readonly CarrierState carrier;
-        private readonly IPlaybackOwner owner;
+        private readonly ICarrierPlaybackReader owner;
         private readonly Action openPauseMenu; // меню паузы открывает AttemptPlayback.SetPauseMenuCore(true)
         private readonly Action updatePlayButton; // кнопка плей/пауза остаётся на AttemptPlayback
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
         public CarrierOps(MediaElement media, MediaElement media2, MediaElement speedMedia, CarrierState carrier,
-            IPlaybackOwner owner, Action openPauseMenu, Action updatePlayButton)
+            ICarrierPlaybackReader owner, Action openPauseMenu, Action updatePlayButton)
         {
             this.media = media;
             this.media2 = media2;

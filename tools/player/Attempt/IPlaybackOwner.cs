@@ -8,17 +8,11 @@ using System;
 namespace DanceLab.Player
 {
     /// <summary>Узкая поверхность владельца (фичи) для AttemptPlayback (T111f8w, правило 9 шаблона
-    /// выноса, образец IRecordCardClock): ровно те члены, которые зовут перенесённые тела. Слой
-    /// носителя наследуется от ICarrierDiagnostics (T112s-b9). Реализует AttemptFeature явными
+    /// выноса, образец IRecordCardClock): ровно те члены, которые зовут перенесённые тела. Слои
+    /// носителя наследуются от ICarrierPlaybackReader (T112s-b9). Реализует AttemptFeature явными
     /// реализациями (одна строка на член).</summary>
-    internal interface IPlaybackOwner : ICarrierDiagnostics
+    internal interface IPlaybackOwner : ICarrierPlaybackReader
     {
-        double SpeedFactor { get; }
-
-        string MenuHintText { get; }
-
-        IAttemptClock MusicTailClock { get; }
-
         void EndPreview(bool done, double sec);
 
         void AppendAttemptsForAll(bool done, double sec);

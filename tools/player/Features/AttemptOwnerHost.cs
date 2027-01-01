@@ -141,9 +141,9 @@ namespace DanceLab.Player
 
         // --- IPlaybackOwner: узкая поверхность владельца для AttemptPlayback (T111f8w, правило 9
         // шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
-        double IPlaybackOwner.SpeedFactor => speedFactor;
+        double ICarrierPlaybackReader.SpeedFactor => speedFactor;
         string IPlaybackOwner.MenuHintText => host.MenuHintText;
-        IAttemptClock IPlaybackOwner.MusicTailClock => musicTailClock;
+        IAttemptClock ICarrierPlaybackReader.MusicTailClock => musicTailClock;
         void IPlaybackOwner.EndPreview(bool done, double sec) => EndPreview(done, sec);
         void IPlaybackOwner.AppendAttemptsForAll(bool done, double sec) => AppendAttemptsForAll(done, sec);
         void IPlaybackOwner.RestartFromZeroCore(bool viaStartGate) => RestartFromZeroCore(viaStartGate);
