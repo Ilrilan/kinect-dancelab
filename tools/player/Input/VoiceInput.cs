@@ -14,6 +14,7 @@ namespace DanceLab.Player
     using System.Collections.Generic;
     using System.Globalization;
     using DanceLab.Core.Flow;
+    using DanceLab.Core.Profiles;
     using DanceLab.Voice;
 
     /// <summary>Перевод голосовых фраз в команды одной таблицей (T111f11b,
@@ -58,8 +59,8 @@ namespace DanceLab.Player
                     CommandKind.Press,
                     Targets.Camera("c" + command.TypeNumber.Value.ToString("00", CultureInfo.InvariantCulture)),
                     FlowSource.Voice),
-            [VoiceAction.ViewsTwo] = command => new FlowCommand(CommandKind.Press, Targets.PauseViewsCount(2), FlowSource.Voice),
-            [VoiceAction.ViewsOne] = command => new FlowCommand(CommandKind.Press, Targets.PauseViewsCount(1), FlowSource.Voice),
+            [VoiceAction.ViewsTwo] = command => new FlowCommand(CommandKind.Press, Targets.PauseViewsCount(ViewModes.Max), FlowSource.Voice),
+            [VoiceAction.ViewsOne] = command => new FlowCommand(CommandKind.Press, Targets.PauseViewsCount(ViewModes.Min), FlowSource.Voice),
         };
 
         private readonly VoiceController? voice;

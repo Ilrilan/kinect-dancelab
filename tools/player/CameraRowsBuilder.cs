@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
+using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
@@ -51,7 +52,7 @@ namespace DanceLab.Player
         internal static List<BandItem> BuildPauseViewsItems(int viewCount)
         {
             return BuildViewsItems(viewCount,
-                count => new BandItem(count == 1 ? "Один ракурс" : "Два ракурса",
+                count => new BandItem(ViewModes.Label(count),
                     CommandKind.Press, Targets.PauseViewsCount(count), viewCount == count),
                 () => new BandItem("Второй ›", CommandKind.Press, Targets.PauseSecondRow));
         }

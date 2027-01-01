@@ -10,6 +10,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
@@ -87,7 +88,7 @@ namespace DanceLab.Player
         /// </summary>
         internal void UpdateSecondView()
         {
-            if (viewCount != 2 || secondViewPanel.Visibility != Visibility.Visible
+            if (viewCount != ViewModes.Max || secondViewPanel.Visibility != Visibility.Visible
                 || (views.Visibility != Visibility.Visible && duoViews.Visibility != Visibility.Visible))
             {
                 return; // один ракурс: панель скрыта, носитель не ведётся (S136); режим сцены: панели сцены скрыты
@@ -189,7 +190,7 @@ namespace DanceLab.Player
         /// </summary>
         internal void ApplySecondViewSource()
         {
-            if (viewCount != 2)
+            if (viewCount != ViewModes.Max)
             {
                 // один ракурс (S136): второй вид скрыт, носитель второго вида не загружается
                 currentVideoFile2 = null;
@@ -258,7 +259,7 @@ namespace DanceLab.Player
         /// </summary>
         internal void SetViewCount(int count)
         {
-            var next = count == 2 ? 2 : 1;
+            var next = ViewModes.Clamp(count);
             if (next == viewCount)
             {
                 ApplyVideoLayout(); // видимость панели согласована с числом ракурсов

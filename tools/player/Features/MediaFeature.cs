@@ -11,6 +11,7 @@ using System.Globalization;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
@@ -95,7 +96,7 @@ namespace DanceLab.Player
             // панель второго вида (S136): видна только при двух ракурсах, у любой записи —
             // с видео (окно носителя) и без (второй призрак); в парной игре лежит в средней
             // колонке вместе с перенесённым host.GhostPanel (UpdateDuoLayout)
-            host.SecondViewPanel.Visibility = host.ViewCount == 2 ? Visibility.Visible : Visibility.Collapsed;
+            host.SecondViewPanel.Visibility = host.ViewCount == ViewModes.Max ? Visibility.Visible : Visibility.Collapsed;
         }
 
         /// <summary>

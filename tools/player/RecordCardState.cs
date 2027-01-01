@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Windows.Controls;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
+using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
@@ -189,7 +190,7 @@ namespace DanceLab.Player
         /// и «Ракурсы эталона» перестраиваются.</summary>
         public void SetViewsState(int viewCount, string secondCamera)
         {
-            var count = viewCount == 2 ? 2 : 1;
+            var count = ViewModes.Clamp(viewCount);
             if (count == 1)
             {
                 host.SecondRowOpen = false; // один ракурс: ряда второго вида нет
@@ -214,7 +215,7 @@ namespace DanceLab.Player
             if (host.CurrentScreen == PreGameScreen.Camera)
             {
                 var number = ViewCameraLabels.ViewCameraNumber(
-                    host.ShownViewCount == 2 && host.SecondRowOpen ? shownSecondCamera : shownViewCamera);
+                    host.ShownViewCount == ViewModes.Max && host.SecondRowOpen ? shownSecondCamera : shownViewCamera);
                 foreach (var pair in host.CameraButtons)
                 {
                     TargetButtons.MarkTargetSelected(pair.Value, pair.Key == number);

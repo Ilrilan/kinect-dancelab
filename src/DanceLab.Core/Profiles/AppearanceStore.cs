@@ -25,7 +25,7 @@ namespace DanceLab.Core.Profiles
         /// <summary>Значения вне диапазона (viewCount не 1..2, secondCamera не «c01»..«c09») заменяются умолчаниями.</summary>
         public AppearanceSettings(int viewCount, string? secondCamera)
         {
-            ViewCount = viewCount == 1 || viewCount == 2 ? viewCount : 1;
+            ViewCount = ViewModes.Clamp(viewCount);
             SecondCamera = IsKnownCamera(secondCamera) ? secondCamera! : "c03";
         }
 

@@ -177,7 +177,7 @@ namespace DanceLab.Player
         private readonly List<(Button Button, double Step)> recordSpeedButtons = new List<(Button Button, double Step)>();
 
         /// <summary>Число ракурсов эталона из последнего SetViewsState (S130, T109zc): 1 или 2.</summary>
-        private int shownViewCount = 1;
+        private int shownViewCount = ViewModes.Min;
 
         /// <summary>Подпись «Исполнение N из M» ряда карточки записи (S145): не цель жеста
         /// (подвид `BandFrame`, T111f8l); партиалы вида сбрасывают её при перестройке.</summary>

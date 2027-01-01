@@ -106,7 +106,7 @@ namespace DanceLab.Player
             // исполняет зарегистрированное действие окна (Views.Count:1/2; Camera.SecondRow
             // открывает ряд второго ракурса и экран «Ракурс»; MainWindow.Flow.Record.cs)
             var items = CameraRowsBuilder.BuildViewsItems(shownViewCount,
-                count => new BandItem(count == 1 ? "Один ракурс" : "Два ракурса",
+                count => new BandItem(ViewModes.Label(count),
                     CommandKind.Press, Targets.ViewsCount(count), shownViewCount == count),
                 () => new BandItem("Второй ›", CommandKind.Press, Targets.CameraSecondRow));
             band.SetBand(false, items.ToArray());
