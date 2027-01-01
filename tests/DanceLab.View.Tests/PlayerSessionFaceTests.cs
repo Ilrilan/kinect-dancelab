@@ -206,11 +206,12 @@ namespace DanceLab.View.Tests
             session.FaceBodyId = PlayerId;
             Assert.Equal(PlayerId, capable.FaceBodyId);
 
-            // заглушка без умения: сеттер не пишет никуда и не бросает (как Nuitrack и запись).
+            // заглушка без умения: FakeSource запечатан и способность не реализует, сеттер не пишет
+            // никуда и не бросает (как Nuitrack и запись); само отсутствие умения гарантирует компилятор.
             var plain = new FakeSource();
             using var session2 = new PlayerSession("kinect", plain, () => null, () => "test");
             session2.FaceBodyId = PlayerId;
-            Assert.False(plain is IFaceBodyIdSource);
+            Assert.Equal(PlayerId, session2.FaceBodyId);
         }
 
         /// <summary>Заглушка с умением лица (IFaceBodyIdSource): сеттер сессии пишет номер сюда.</summary>
@@ -236,6 +237,11 @@ namespace DanceLab.View.Tests
 
             public void Dispose()
             {
+            }
+
+            public void Push(SkeletonFrame frame)
+            {
+                FrameReceived?.Invoke(frame);
             }
         }
 
