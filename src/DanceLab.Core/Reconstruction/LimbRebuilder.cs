@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using DanceLab.Capture;
 
 namespace DanceLab.Core.Reconstruction
 {
@@ -20,7 +19,7 @@ namespace DanceLab.Core.Reconstruction
             this.gate = gate;
         }
 
-        internal void ProcessLimb(LimbState s, long timeUs, double step, RawJoint rootRaw, RawJoint midRaw, RawJoint endRaw, Dictionary<string, ReconstructedJoint> output)
+        internal void ProcessLimb(LimbState s, long timeUs, double step, SourceJoint rootRaw, SourceJoint midRaw, SourceJoint endRaw, Dictionary<string, ReconstructedJoint> output)
         {
             var rootOk = !JointGate.IsMissing(rootRaw);
             if (!rootOk)
@@ -123,8 +122,8 @@ namespace DanceLab.Core.Reconstruction
             s.LostBoth += step;
         }
 
-        private static ReconstructedJoint Measured(RawJoint j) => new ReconstructedJoint(j.Name, j.X, j.Y, j.Z, JointOrigin.Measured, JointGate.MeasuredConfidence(j));
+        private static ReconstructedJoint Measured(SourceJoint j) => new ReconstructedJoint(j.Name, j.X, j.Y, j.Z, JointOrigin.Measured, JointGate.MeasuredConfidence(j));
 
-        private static ReconstructedJoint Invalid(RawJoint j) => new ReconstructedJoint(j.Name, j.X, j.Y, j.Z, JointOrigin.Invalid, 0);
+        private static ReconstructedJoint Invalid(SourceJoint j) => new ReconstructedJoint(j.Name, j.X, j.Y, j.Z, JointOrigin.Invalid, 0);
     }
 }

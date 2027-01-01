@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using DanceLab.Core.Reconstruction;
 
 namespace DanceLab.Capture
 {
@@ -57,6 +59,9 @@ namespace DanceLab.Capture
 
         /// <summary>tracked, inferred, not-tracked или null, если трекер состояние не даёт.</summary>
         public string? State { get; }
+
+        /// <summary>Перевод в минимальный тип ядра Reconstruction (T112s-a1): делегирует Conversion.ToCore.</summary>
+        public static implicit operator SourceJoint(RawJoint j) => Conversion.ToCore(j);
     }
 
     public sealed class TrackedUser
@@ -168,6 +173,9 @@ namespace DanceLab.Capture
 
             return anklesReady ? FloorSource.Ankles : FloorSource.Estimating;
         }
+
+        /// <summary>Перевод в минимальный кадр ядра Reconstruction (T112s-a1): время, люди и суставы; сцена ядром не читается.</summary>
+        public static implicit operator SourceFrame(SkeletonFrame f) => Conversion.ToCore(f);
     }
 
     /// <summary>Кадр глубины или цвета как отдал трекер, без преобразования. Буфер принадлежит получателю.</summary>
@@ -218,5 +226,46 @@ namespace DanceLab.Capture
         event Action<ImageFrame> DepthReceived;
 
         event Action<ImageFrame> ColorReceived;
+    }
+
+    /// <summary>
+    /// Граница захвата и Reconstruction (T112s-a1, D1): перевод типов захвата в минимальные типы
+    /// ядра (ToCore, одна функция перевода) и достроенной позы обратно в кадр захвата (ToFrame,
+    /// логика переехала из DanceLab.Core.Reconstruction.Conversion без изменений; ядро больше
+    /// не ссылается на захват). Неявные операторы на RawJoint и SkeletonFrame делегируют ToCore.
+    /// </summary>
+    public static class Conversion
+    {
+        public const string StateReconstructed = "reconstructed";
+        public const string StateExtrapolated = "extrapolated";
+
+        /// <summary>Кадр захвата в минимальный кадр ядра: время, люди, суставы; сцена и пол ядром не читаются.</summary>
+        public static SourceFrame ToCore(SkeletonFrame f) =>
+            new SourceFrame(f.DeviceTimeUs, f.HostTimeUtcTicks, f.Users.Select(u => new SourceUser(u.Id, u.Joints.Select(ToCore).ToList())).ToList());
+
+        /// <summary>Сустав захвата в минимальный сустав ядра.</summary>
+        public static SourceJoint ToCore(RawJoint j) => new SourceJoint(j.Name, j.X, j.Y, j.Z, j.Conf, j.State);
+
+        /// <summary>
+        /// Достроенная поза обратно в кадр слоя захвата (для просмотрщика и записи): Measured: tracked, Reconstructed: reconstructed, Extrapolated: extrapolated,
+        /// Invalid: нули, уверенность 0, not-tracked. Время, сцена и идентификатор человека берутся из исходного кадра.
+        /// </summary>
+        public static SkeletonFrame ToFrame(ReconstructedPose pose, SkeletonFrame source)
+        {
+            if (pose.Joints.Count == 0 || source.Users.Count == 0)
+            {
+                return new SkeletonFrame(source.DeviceTimeUs, source.HostTimeUtcTicks, new List<TrackedUser>(), source.Scene);
+            }
+
+            var joints = new List<RawJoint>(pose.Joints.Count);
+            foreach (var j in pose.Joints)
+            {
+                var state = j.Origin == JointOrigin.Measured ? "tracked" : j.Origin == JointOrigin.Reconstructed ? StateReconstructed : j.Origin == JointOrigin.Extrapolated ? StateExtrapolated : "not-tracked";
+                var pos = j.Origin == JointOrigin.Invalid ? (0.0, 0.0, 0.0) : (j.X, j.Y, j.Z);
+                joints.Add(new RawJoint(j.Name, pos.Item1, pos.Item2, pos.Item3, j.Origin == JointOrigin.Invalid ? 0 : j.Confidence, state));
+            }
+
+            return new SkeletonFrame(source.DeviceTimeUs, source.HostTimeUtcTicks, new List<TrackedUser> { new TrackedUser(source.Users[0].Id, joints) }, source.Scene);
+        }
     }
 }

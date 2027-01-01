@@ -1,45 +1,67 @@
 using System.Collections.Generic;
-using DanceLab.Capture;
 
 namespace DanceLab.Core.Reconstruction
 {
-    public static class Conversion
+    /// <summary>
+    /// Минимальные типы входа Reconstruction (T112s-a1, D1): только члены, которые ядро читает из
+    /// кадра захвата. Ядро не знает типов захвата: перевод типов захвата в эти типы делает
+    /// Conversion.ToCore на границе (DanceLab.Capture), неявные операторы на Capture.RawJoint и
+    /// Capture.SkeletonFrame делегируют ему. Прежний класс Conversion (перевод достроенной позы
+    /// в кадр захвата) переехал в DanceLab.Capture, ядро от него освободилось.
+    /// </summary>
+    public sealed class SourceJoint
     {
-        public const string StateReconstructed = "reconstructed";
-        public const string StateExtrapolated = "extrapolated";
-
-        /// <summary>
-        /// Достроенная поза обратно в кадр слоя захвата (для просмотрщика и записи): Measured: tracked, Reconstructed: reconstructed, Extrapolated: extrapolated,
-        /// Invalid: нули, уверенность 0, not-tracked. Время, сцена и идентификатор человека берутся из исходного кадра.
-        /// </summary>
-        public static SkeletonFrame ToFrame(ReconstructedPose pose, SkeletonFrame source)
+        public SourceJoint(string name, double x, double y, double z, double? conf = null, string? state = null)
         {
-            if (pose.Joints.Count == 0 || source.Users.Count == 0)
-            {
-                return new SkeletonFrame(source.DeviceTimeUs, source.HostTimeUtcTicks, new List<TrackedUser>(), source.Scene);
-            }
-
-            var joints = new List<RawJoint>(pose.Joints.Count);
-            foreach (var j in pose.Joints)
-            {
-                switch (j.Origin)
-                {
-                    case JointOrigin.Measured:
-                        joints.Add(new RawJoint(j.Name, j.X, j.Y, j.Z, j.Confidence, "tracked"));
-                        break;
-                    case JointOrigin.Reconstructed:
-                        joints.Add(new RawJoint(j.Name, j.X, j.Y, j.Z, j.Confidence, StateReconstructed));
-                        break;
-                    case JointOrigin.Extrapolated:
-                        joints.Add(new RawJoint(j.Name, j.X, j.Y, j.Z, j.Confidence, StateExtrapolated));
-                        break;
-                    default:
-                        joints.Add(new RawJoint(j.Name, 0, 0, 0, 0, "not-tracked"));
-                        break;
-                }
-            }
-
-            return new SkeletonFrame(source.DeviceTimeUs, source.HostTimeUtcTicks, new List<TrackedUser> { new TrackedUser(source.Users[0].Id, joints) }, source.Scene);
+            Name = name;
+            X = x;
+            Y = y;
+            Z = z;
+            Conf = conf;
+            State = state;
         }
+
+        public string Name { get; }
+
+        public double X { get; }
+
+        public double Y { get; }
+
+        public double Z { get; }
+
+        public double? Conf { get; }
+
+        /// <summary>tracked, inferred, not-tracked или null, если трекер состояние не даёт.</summary>
+        public string? State { get; }
+    }
+
+    public sealed class SourceUser
+    {
+        public SourceUser(int id, IReadOnlyList<SourceJoint> joints)
+        {
+            Id = id;
+            Joints = joints;
+        }
+
+        public int Id { get; }
+
+        public IReadOnlyList<SourceJoint> Joints { get; }
+    }
+
+    /// <summary>Кадр источника позы в минимальном виде: время, люди и их суставы; сцена Reconstruction не читает.</summary>
+    public sealed class SourceFrame
+    {
+        public SourceFrame(long deviceTimeUs, long hostTimeUtcTicks, IReadOnlyList<SourceUser> users)
+        {
+            DeviceTimeUs = deviceTimeUs;
+            HostTimeUtcTicks = hostTimeUtcTicks;
+            Users = users;
+        }
+
+        public long DeviceTimeUs { get; }
+
+        public long HostTimeUtcTicks { get; }
+
+        public IReadOnlyList<SourceUser> Users { get; }
     }
 }

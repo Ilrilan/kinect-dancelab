@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using DanceLab.Capture;
 
 namespace DanceLab.Core.Reconstruction
 {
@@ -23,7 +22,7 @@ namespace DanceLab.Core.Reconstruction
         }
 
         /// <summary>Запомнить измеренное положение сустава в истории (вызывается для каждого измерённого сустава кадра).</summary>
-        internal void Observe(RawJoint j)
+        internal void Observe(SourceJoint j)
         {
             history.TryGetValue(j.Name, out var h);
             history[j.Name] = (new V(j.X, j.Y, j.Z), h.N > 0 ? h.P1 : new V(j.X, j.Y, j.Z), Math.Min(h.N + 1, 3));
@@ -36,15 +35,15 @@ namespace DanceLab.Core.Reconstruction
             lastMeasured.Clear();
         }
 
-        internal static bool IsMissing(RawJoint j) =>
+        internal static bool IsMissing(SourceJoint j) =>
             j.State == "not-tracked" || j.Conf == 0 || (Math.Abs(j.X) < 0.01 && Math.Abs(j.Y) < 0.01 && Math.Abs(j.Z) < 0.01);
 
-        internal static double MeasuredConfidence(RawJoint j) => j.Conf.HasValue ? Math.Max(0, Math.Min(1, j.Conf.Value)) : 1.0;
+        internal static double MeasuredConfidence(SourceJoint j) => j.Conf.HasValue ? Math.Max(0, Math.Min(1, j.Conf.Value)) : 1.0;
 
-        internal static V Pos(RawJoint j) => new V(j.X, j.Y, j.Z);
+        internal static V Pos(SourceJoint j) => new V(j.X, j.Y, j.Z);
 
         /// <summary>Базовая надёжность по признакам трекера (S4): пометка Kinect, уверенность Nuitrack.</summary>
-        internal bool BaseReliable(RawJoint j)
+        internal bool BaseReliable(SourceJoint j)
         {
             if (IsMissing(j))
             {
@@ -59,7 +58,7 @@ namespace DanceLab.Core.Reconstruction
             return j.State != "inferred";
         }
 
-        internal bool SpeedOk(RawJoint j, long timeUs)
+        internal bool SpeedOk(SourceJoint j, long timeUs)
         {
             if (!lastMeasured.TryGetValue(j.Name, out var last))
             {
@@ -75,7 +74,7 @@ namespace DanceLab.Core.Reconstruction
             return (Pos(j) - last.Pos).Length / elapsed <= p.MaxSpeedMps;
         }
 
-        internal bool JitterOk(RawJoint j)
+        internal bool JitterOk(SourceJoint j)
         {
             if (double.IsPositiveInfinity(p.JitterSecondDifferenceM) || !history.TryGetValue(j.Name, out var h) || h.N < 2)
             {
@@ -86,6 +85,6 @@ namespace DanceLab.Core.Reconstruction
             return second.Length <= p.JitterSecondDifferenceM;
         }
 
-        internal void MarkMeasured(RawJoint j, long timeUs) => lastMeasured[j.Name] = (Pos(j), timeUs);
+        internal void MarkMeasured(SourceJoint j, long timeUs) => lastMeasured[j.Name] = (Pos(j), timeUs);
     }
 }

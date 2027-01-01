@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using DanceLab.Capture;
 
 namespace DanceLab.Core.Reconstruction
 {
@@ -75,7 +74,7 @@ namespace DanceLab.Core.Reconstruction
             }
         }
 
-        public ReconstructedPose Process(SkeletonFrame frame)
+        public ReconstructedPose Process(SourceFrame frame)
         {
             if (frame.Users.Count == 0)
             {
@@ -91,7 +90,7 @@ namespace DanceLab.Core.Reconstruction
             }
 
             var step = dt > 0 ? dt : DefaultDt;
-            var raw = new Dictionary<string, RawJoint>();
+            var raw = new Dictionary<string, SourceJoint>();
             foreach (var j in user.Joints)
             {
                 raw[j.Name] = j;
