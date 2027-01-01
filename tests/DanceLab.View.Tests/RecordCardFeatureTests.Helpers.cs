@@ -9,7 +9,8 @@
 // и действия фичи, и снятие показаний заглушек идут в STA-потоке, наружу выходят строки.
 // Методы с медиа и файлами (LoadRecord в части видео/эталона, EnsureMusicOpenedAsync,
 // ApplySpeedSound, PopulateAngles) без окна не проверяются — заглушки окна фиксируют только
-// сам факт вызова.
+// сам факт вызова; с T112s-c6c проверяется и факт вызова LoadRecord (заголовок на виде от
+// переданного фиче загрузчика), видео и эталон по-прежнему не проверяются.
 
 
 using System;
@@ -175,11 +176,27 @@ namespace DanceLab.View.Tests
                 var media = new StubMedia();
                 var views = new StubViews();
                 var login = new StubLogin();
-                var feature = new RecordCardFeature(host, view, game, () => attempt, () => media, () => history, () => views, () => login, host, host, host);
+                // хранилище чтения записи строит окно-аналог и передаёт фиче (T112s-c6c);
+                // заголовок по имени записи, как вне каталога (RecordCardLoaderTests)
+                var loader = new RecordCardLoader(host, game, () => attempt, () => media, () => views, seq => null);
+                var feature = new RecordCardFeature(host, view, game, () => attempt, () => media, () => history, () => views, () => login, host, host, host, loader);
                 result = action(feature, view, game, host, attempt, media, history, views, login);
             });
             return result;
         }
 
+        /// <summary>Факт (T112s-c6c): фича читает запись переданным ей загрузчиком — хранилище
+        /// доходит до соавтора: после LoadRecord заголовок трека на игровом экране поставил
+        /// переданный загрузчик (SetTrack на виде); потеря передачи упала бы как NRE.</summary>
+        [Fact]
+        public void LoadRecord_UsesLoaderPassedFromWindow()
+        {
+            var gameLog = InSta((feature, _, game, _, _, _, _, _, _) =>
+            {
+                feature.LoadRecord("abc");
+                return game.Log.ToArray();
+            });
+            Assert.Contains("SetTrack abc", gameLog);
+        }
     }
 }

@@ -28,7 +28,7 @@ namespace DanceLab.Player
         // Сущности файла (T111f8sd8): показ записи, подготовленный звук скорости, поиск файлов.
         private readonly PreviewFlow preview;
         private readonly SpeedSoundController speed;
-        private readonly MediaFiles files;
+        private readonly MediaFiles files; // хранилище поиска файлов строит окно, фича получает параметром (T112s-c6c)
 
         /// <summary>Поверхность карточки записи: resolving в момент вызова, не в конструкторе,
         /// чтобы ленивые свойства окна не зацикливались (правило 9, T111f5b3-2).</summary>
@@ -36,7 +36,7 @@ namespace DanceLab.Player
 
         internal MediaFeature(IMediaHost host, IMediaView game, MediaElement media, TextBlock soundValue,
             Func<IAttemptActions> attempt, Func<IRecordCardActions> card, Func<IHistoryActions> history,
-            Func<ILoginActions> login, IClock? clock = null)
+            Func<ILoginActions> login, MediaFiles files, IClock? clock = null)
         {
             this.host = host;
             this.cardFactory = card;
@@ -46,7 +46,7 @@ namespace DanceLab.Player
             preview.Clock = opsClock; // показ записи живёт на часах окна (T112s-a9)
             speed = new SpeedSoundController(host, media, soundValue, attempt);
             speed.Clock = opsClock; // звук скорости живёт на часах окна (T112s-a9)
-            files = new MediaFiles(host);
+            this.files = files;
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3-2): методы

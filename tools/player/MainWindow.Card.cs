@@ -24,9 +24,11 @@ namespace DanceLab.Player
 
         /// <summary>Фича карточки записи и каталога (T111f5b): вид и окно передаются поверхностями.
         /// Поверхность хода танца — отложенно (правило 9, T111f3-lite): resolving в момент вызова,
-        /// ленивые свойства окна не зацикливаются.</summary>
+        /// ленивые свойства окна не зацикливаются. Хранилище чтения записи строит окно и передаёт
+        /// фиче параметром (T112s-c6c); колбэк заголовка тот же TitleEntry окна.</summary>
         private RecordCardFeature recordCard => _recordCard ??= new RecordCardFeature(this, preGame, game, () => attemptFeature,
-            () => mediaFeature, () => historyFeature, () => viewsFeature, () => login, this, this, this);
+            () => mediaFeature, () => historyFeature, () => viewsFeature, () => login, this, this, this,
+            new RecordCardLoader(this, game, () => attemptFeature, () => mediaFeature, () => viewsFeature, TitleEntry));
 
         // --- пересылки (шаблон выноса, шаг 5): зовут другие области окна и проверки ---
         internal void SetStatus(string text) => recordCard.SetStatus(text);

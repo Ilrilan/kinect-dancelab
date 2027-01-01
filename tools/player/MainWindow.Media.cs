@@ -24,9 +24,10 @@ namespace DanceLab.Player
 
         /// <summary>Фича «носители» (видео, музыка, скорость) и показ (T111f5b): создаётся
         /// лениво, при первом обращении из пересылок. Поверхность хода танца передаётся отложенно
-        /// (правило 9, T111f3-lite): resolving в момент вызова, ленивые свойства окна не зацикливаются.</summary>
+        /// (правило 9, T111f3-lite): resolving в момент вызова, ленивые свойства окна не зацикливаются.
+        /// Хранилище поиска файлов строит окно и передаёт фиче параметром (T112s-c6c).</summary>
         private MediaFeature mediaFeature => _mediaFeature ??= new MediaFeature(this, game, media, debugPanel.SoundValue, () => attemptFeature,
-            () => recordCard, () => historyFeature, () => login, Clock);
+            () => recordCard, () => historyFeature, () => login, new MediaFiles(this), Clock);
 
         // --- Пересылки: методы зовутся из других областей окна и из проверок (шаблон, шаг 5) ---
         private void ApplyVideoLayout() => mediaFeature.ApplyVideoLayout();

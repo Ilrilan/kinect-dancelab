@@ -49,7 +49,8 @@ namespace DanceLab.View.Tests
         private StubMediaLogin Login = null!;
 
         /// <summary>Фича с заглушками создаётся и вызывается в одном STA-потоке (владение WPF).</summary>
-        private void Run(Action<MediaFeature, StubMediaView, StubMediaHost, StubMediaAttempt> body, bool videoOk = false, int viewCount = 1)
+        private void Run(Action<MediaFeature, StubMediaView, StubMediaHost, StubMediaAttempt> body, bool videoOk = false, int viewCount = 1,
+            string? filesRoot = null)
         {
             Card = new StubMediaCard();
             History = new StubMediaHistory(root);
@@ -60,7 +61,10 @@ namespace DanceLab.View.Tests
                 var host = new StubMediaHost(root);
                 host.SetupWpf();
                 var attempt = new StubMediaAttempt(host);
-                var feature = new MediaFeature(host, view, host.MediaValue, host.SoundValueValue, () => attempt, () => Card, () => History, () => Login);
+                // хранилище поиска файлов строит окно-аналог и передаёт фиче (T112s-c6c);
+                // filesRoot задаёт чужой корень для факта работы с переданным хранилищем
+                var files = new MediaFiles(filesRoot == null ? host : new StubMediaHost(filesRoot));
+                var feature = new MediaFeature(host, view, host.MediaValue, host.SoundValueValue, () => attempt, () => Card, () => History, () => Login, files);
                 host.VideoOkValue = videoOk;
                 host.ViewCountValue = viewCount;
                 body(feature, view, host, attempt);
@@ -96,6 +100,31 @@ namespace DanceLab.View.Tests
                 Assert.Equal(Visibility.Visible, host.GhostPanel.Visibility);
                 Assert.Equal(Visibility.Visible, host.SecondViewPanel.Visibility);
             }, viewCount: 2);
+        }
+
+        /// <summary>Факт 3 (T112s-c6c): фича ищет файлы переданным ей хранилищем. Хранилище
+        /// построено от чужого корня и музыка лежит только там: путь нашёлся — работает с
+        /// переданным; своей сборки хранилища в фиче больше нет, потеря передачи упала бы
+        /// как NRE или null.</summary>
+        [Fact]
+        public void FindMusic_UsesFilesPassedFromWindow()
+        {
+            var filesRoot = Path.Combine(Path.GetTempPath(), "media-feature-files-" + Guid.NewGuid().ToString("N"));
+            var music = Path.Combine(filesRoot, "data", "aist", "audio", "wav", "mXX1.wav");
+            Directory.CreateDirectory(Path.GetDirectoryName(music)!);
+            File.WriteAllText(music, "wav");
+            try
+            {
+                Run((feature, _, _, _) =>
+                {
+                    Assert.Equal(music, feature.FindMusic("mXX1_hogehoge"));
+                    Assert.Null(feature.FindMusic("hogehoge")); // токена в имени нет — null
+                }, filesRoot: filesRoot);
+            }
+            finally
+            {
+                try { Directory.Delete(filesRoot, recursive: true); } catch (Exception) { } // занятый файл не роняет тесты
+            }
         }
     }
 }

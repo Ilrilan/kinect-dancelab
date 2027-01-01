@@ -59,7 +59,7 @@ namespace DanceLab.Player
         private readonly Func<ILoginActions> loginFactory;     // лениво: вход зовёт карточку в ответ (правило 9, T111f5b3-2)
         private readonly RecordCardTakes takes;   // ряд исполнений связки (T111f8sl3)
         private readonly RecordCardStart start;   // старт попытки и предложение показа (T111f8sl3)
-        private readonly RecordCardLoader loader; // чтение записи (T111f8sl3)
+        private readonly RecordCardLoader loader; // чтение записи (T111f8sl3); хранилище строит окно (T112s-c6c)
         private readonly RecordCardSpeed speed;   // смена скорости (T111f8sl23)
         private readonly RecordCardTitleLookup titleLookup; // запись для заголовка трека (T111f8sl23)
 
@@ -77,7 +77,7 @@ namespace DanceLab.Player
         public RecordCardFeature(IRecordCardFeatureHost host, IRecordCardView preGame, IRecordCardGameView game,
             Func<IAttemptActions> attempt, Func<IMediaActions> media, Func<IHistoryActions> history,
             Func<IViewsActions> views, Func<ILoginActions> login,
-            IRecordCardLoaderHost loaderHost, IRecordCardSpeedHost speedHost, IRecordCardStartHost startHost)
+            IRecordCardLoaderHost loaderHost, IRecordCardSpeedHost speedHost, IRecordCardStartHost startHost, RecordCardLoader loader)
         {
             this.host = host;
             this.preGame = preGame;
@@ -88,7 +88,7 @@ namespace DanceLab.Player
             this.viewsFactory = views;
             this.loginFactory = login;
             takes = new RecordCardTakes(() => host.Catalog);
-            loader = new RecordCardLoader(loaderHost, game, attempt, media, views, TitleEntry);
+            this.loader = loader;
             start = new RecordCardStart(startHost, preGame, attempt, history, login, LoadRecord);
             speed = new RecordCardSpeed(speedHost, preGame, game, attempt, media);
             titleLookup = new RecordCardTitleLookup(() => host.Catalog, host.RepoRoot);
