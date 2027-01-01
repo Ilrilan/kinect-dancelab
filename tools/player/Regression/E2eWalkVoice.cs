@@ -28,23 +28,52 @@ namespace DanceLab.Player
         internal E2eComboCard? CardCarry;
 
         /// <summary>Отметка журнала перед подачей команды: число строк файла журнала
-        /// регрессии; журнала нет или файла ещё нет: 0, факт поданной команды тогда
-        /// недоступен, AwaitApplied даст отказ.</summary>
+        /// регрессии; журнала нет, файла ещё нет или чтение не удалось: 0, факт поданной
+        /// команды тогда недоступен, AwaitApplied даст отказ. Чтение с совместным
+        /// доступом (ReadJournalLines): журнал пишется продуктом во время записи.</summary>
         private int JournalMark()
         {
             var journal = window.journal;
-            return journal == null || !File.Exists(journal.Path)
-                ? 0
-                : File.ReadAllLines(journal.Path).Length;
+            if (journal == null || !File.Exists(journal.Path))
+            {
+                return 0;
+            }
+
+            var lines = ReadJournalLines(journal.Path);
+            return lines == null ? 0 : lines.Length;
         }
 
-        /// <summary>Ожидание факта поданной команды (T112z-b1-e-i-b, пункт 1): журнал
-        /// регрессии получает строку применённой команды ввода (строка Press с целью или
-        /// голосовая строка с фразой; чтение журнала по образцу CheckE2eFlowJournal,
-        /// E2eRegression.cs:179-190). От отметки JournalMark шаг ждёт новую строку с
-        /// пределом времени VoiceAppliedLimit; строка не пришла: ложь, отказ печатает,
-        /// чего ждали. Строки sensor и gap фоном командой не считаются: фильтр по Kind
-        /// и по фразе.</summary>
+        /// <summary>Чтение строк журнала регрессии без спора с писателем: файл открыт
+        /// продуктом на запись, File.ReadAllLines ловил IOException и ронял прогон e2e
+        /// 254 во всех восьми сочетаниях (T112z-b1-e-i-c, пункт 1); читается потоком
+        /// с FileShare.ReadWrite и FileShare.Delete; не открылось: null, вызывающий
+        /// повторяет в пределах своего предела ожидания. Хвоста строк, события добавления
+        /// строки или метода чтения у писателя нет (SessionJournal, JournalFile): чтение
+        /// файла с совместным доступом остаётся способом получить строки.</summary>
+        private static string[]? ReadJournalLines(string path)
+        {
+            try
+            {
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+                    FileShare.ReadWrite | FileShare.Delete);
+                using var reader = new StreamReader(stream);
+                return reader.ReadToEnd().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            }
+            catch (IOException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Ожидание факта поданной команды (T112z-b1-e-i-b, пункт 1; условие
+        /// приведено к фактической строке T112z-b1-e-i-c, пункт 2): журнал регрессии
+        /// получает строку input голосовой команды (what voice, в details каноническая
+        /// фраза и действие, VoiceInput.cs:61; Parse возвращает команду с Text равным
+        /// основной фразе, варианты в details не попадают, VoicePhraseTable.cs:289).
+        /// От отметки JournalMark шаг ждёт новую строку с пределом времени
+        /// VoiceAppliedLimit; строка не пришла: ложь, отказ печатает, чего ждали.
+        /// Файл читается с совместным доступом (ReadJournalLines); не читалось:
+        /// повтор на следующей уступке в пределах того же предела.</summary>
         private async Task<bool> AwaitApplied(int mark, string phrase)
         {
             var journal = window.journal;
@@ -56,24 +85,18 @@ namespace DanceLab.Player
             var deadline = DateTime.UtcNow + VoiceAppliedLimit;
             while (DateTime.UtcNow < deadline)
             {
-                try
+                var lines = ReadJournalLines(journal.Path);
+                if (lines != null)
                 {
-                    var lines = File.ReadAllLines(journal.Path);
                     for (var i = mark; i < lines.Length; i++)
                     {
                         var line = JournalLine.Parse(lines[i]);
-                        if (line.Kind == "press" || line.Kind == "voice"
-                            || line.What.IndexOf("Press [", StringComparison.Ordinal) >= 0
-                            || line.What.IndexOf(phrase, StringComparison.Ordinal) >= 0
-                            || line.Details.IndexOf(phrase, StringComparison.Ordinal) >= 0)
+                        if (line.Kind == "input" && line.What == "voice"
+                            && line.Details.IndexOf(phrase, StringComparison.OrdinalIgnoreCase) >= 0)
                         {
                             return true;
                         }
                     }
-                }
-                catch (IOException)
-                {
-                    // журнал пишется продуктом: не дочиталось, попытка на следующей уступке
                 }
 
                 await Task.Delay(30);
@@ -87,8 +110,8 @@ namespace DanceLab.Player
         private string AwaitAppliedReason()
         {
             return window.journal == null
-                ? "команда не дошла: в журнале нет строки поданной команды (press или голосовая строка), журнала регрессии нет"
-                : "команда не дошла: в журнале нет строки поданной команды (press или голосовая строка)";
+                ? "команда не дошла: в журнале нет голосовой строки поданной команды, журнала регрессии нет"
+                : "команда не дошла: в журнале нет голосовой строки поданной команды";
         }
 
         /// <summary>Голос фикстурой (T82, T93): FeedFixture подаёт WAV в слушатель
