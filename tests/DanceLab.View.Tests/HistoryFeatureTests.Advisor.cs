@@ -117,5 +117,28 @@ namespace DanceLab.View.Tests
 
             Assert.Contains("SayDebug advisor: проверка", host.Calls);
         }
+
+        /// <summary>Факт: собственный маршрут фичи с включённым авто-советчиком доходит до
+        /// советчика (T112s-p1, ревью T112s-b8): показ «Что потренировать» через
+        /// OnPreGameScreenShown открывает модель у советчика фичи; признак запуска читается тем
+        /// членом, которым пользуется окно; клиент модели есть, модель не установлена, поэтому
+        /// запрос не уходит.</summary>
+        [Fact]
+        public void OnPreGameScreenShown_NextUpWithAuto_OpensAdvisor()
+        {
+            var pid = SetCurrentProfile("Игрок один");
+            host.CatalogValue.Add(new RecordEntry("gZZ_sBM_cAll_d14", "ZZ", advanced: false, typeNo: "14", source: "smpl"));
+            AttemptHistory.Append(host.HistoryFile(pid), Attempt());
+            feature.EnsureHistory(); // рекомендации построены, танцы каталога готовы
+            host.AdvisorValue = new AdvisorClient(root, line => { });
+            host.AdvisorAutoEnabledValue = true;
+            view.RecommendVisibleValue = true;
+
+            feature.OnPreGameScreenShown(PreGameScreen.NextUp);
+
+            Assert.True(feature.Advisor.advisorEverOpened); // маршрут дошёл до AdvisorOpenAndAsk
+            Assert.Null(feature.Advisor.advisorLast); // модель не установлена: запрос не ушёл
+            Assert.Empty(host.Calls);
+        }
     }
 }

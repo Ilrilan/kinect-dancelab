@@ -24,7 +24,7 @@ namespace DanceLab.Player
 
         private readonly IHistoryView view;
 
-        private readonly INextUpAdvisorHistory historyRead; // признак демо-истории: поверхность владельца HistoryFeature (правило 9, T112s-b8)
+        private readonly INextUpAdvisorHistory historyOwner; // признак демо-истории: поверхность владельца HistoryFeature (правило 9, T112s-b8)
 
         /// <summary>Модель запускалась хотя бы раз за прогон окна: проверка снимков в регрессии (T103d2b).</summary>
         internal bool advisorEverOpened;
@@ -45,11 +45,11 @@ namespace DanceLab.Player
         /// <summary>Шаблонная фраза текущих вариантов: ею раздел отвечает на неудачу модели (S9).</summary>
         private string advisorFallback = string.Empty;
 
-        internal NextUpAdvisor(INextUpAdvisorHost host, IHistoryView view, INextUpAdvisorHistory historyRead)
+        internal NextUpAdvisor(INextUpAdvisorHost host, IHistoryView view, INextUpAdvisorHistory historyOwner)
         {
             this.host = host;
             this.view = view;
-            this.historyRead = historyRead;
+            this.historyOwner = historyOwner;
         }
 
         /// <summary>Исход запроса к модели для шага живой проверки: ответ или причина, секунды,
@@ -148,7 +148,7 @@ namespace DanceLab.Player
         internal void AdvisorOpenAndAsk(IReadOnlyList<AttemptRecord> history,
             List<DanceRef>? danceRefs, Func<string, DanceRef?> findDanceRef)
         {
-            if (host.Advisor == null || historyRead.DemoHistory || recommendations.Count == 0)
+            if (host.Advisor == null || historyOwner.DemoHistory || recommendations.Count == 0)
             {
                 return;
             }
