@@ -255,7 +255,7 @@ namespace DanceLab.Player
         {
             duo = true;
             playersCount = 2;
-            FillDemoPlayer(0, PlayerSide.Left, profiles.Profiles.FirstOrDefault(p => p.Name == "Аня"));
+            FillDemoPlayer(0, PlayerSide.Left, profiles.Profiles.FirstOrDefault(p => p.Name == DemoProfiles.DemoProfileName));
             FillDemoPlayer(1, PlayerSide.Right, profiles.Profiles.FirstOrDefault(p => p.Name == "Гость"));
             preGame.SetDuoHeader(true, DuoHeaderText());
             preGame.SetPlayersSwitch(true, playersCount);
@@ -299,7 +299,7 @@ namespace DanceLab.Player
             var demo = DemoProfiles.Build(withDemo: false, demoCurrent: false);
             foreach (var p in demo.Profiles)
             {
-                if (p.Name == "Аня")
+                if (p.Name == DemoProfiles.DemoProfileName)
                 {
                     return new ProfileStoreState(demo.Profiles, p.Id);
                 }
