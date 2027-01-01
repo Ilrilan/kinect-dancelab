@@ -5,7 +5,6 @@
 // Панели видов и сцены — операции показа ShowViews/ShowSceneView на узкой поверхности
 // ISensorSessionView (правило 9 шаблона выноса, T112s-c7, T112s-c8a): типы окна в показе нет.
 using System;
-using System.Windows.Controls;
 using DanceLab.Capture;
 using DanceLab.Core.Canonical;
 
@@ -15,9 +14,10 @@ namespace DanceLab.Player
     /// реализует интерфейс явно; хост подаётся параметром метода (как solver.Solve(this)).</summary>
     internal interface ISensorSessionHost
     {
-        // элементы окна: боксы режима и трекера (кнопка сенсора ушла в операции SetSensorButton*, T112s-c6f)
-        ComboBox ModeBox { get; }
-        ComboBox TrackerBox { get; }
+        // режим «Сцена сенсора»: окно отдаёт условие «выбран индекс 1» своего списка панели
+        // отладки (индекс 0 — «Игра», индекс 1 — «Сцена сенсора», DebugPanelView); список
+        // остаётся у окна, контроллер читает условие (правило 9 шаблона, T112s-c6g)
+        bool SensorSceneModeSelected { get; }
 
         // режим окна (S16: игра либо сцена сенсора; AppMode — внутренний тип в AppMode.cs (T111f8mw10),
         // поэтому наружу идёт узкий флаг), сеанс сенсора, ключ трекера, Opts, журнал,
@@ -31,7 +31,8 @@ namespace DanceLab.Player
         DateTime LastSensorFrameUtc { set; }
 
         // операции окна: строка состояния, калибровка тела, часы воспроизведения, подписки кадров,
-        // запись скелета сеанса, запись кнопкой, кнопка сенсора, индикатор сенсора, поверхность сцены
+        // запись скелета сеанса, запись кнопкой, доступность списка трекера, кнопка сенсора,
+        // индикатор сенсора, поверхность сцены
         void SetStatus(string text);
         void ResetBodyCalibration();
         void ResetReplayClock();
@@ -45,6 +46,9 @@ namespace DanceLab.Player
         /// <summary>Доступность кнопки сенсора (sensorButton.IsEnabled): элемент остаётся у окна,
         /// контроллер зовёт операцию с данными (правило 9 шаблона, T112s-c6f).</summary>
         void SetSensorButtonEnabled(bool enabled);
+        /// <summary>Доступность списка трекера (trackerBox.IsEnabled): элемент остаётся у окна,
+        /// контроллер зовёт операцию с данными (правило 9 шаблона, T112s-c6g).</summary>
+        void SetTrackerBoxEnabled(bool enabled);
         /// <summary>Текст кнопки сенсора (sensorButton.Content): элемент остаётся у окна,
         /// контроллер зовёт операцию с данными (правило 9 шаблона, T112s-c6f).</summary>
         void SetSensorButtonText(string text);

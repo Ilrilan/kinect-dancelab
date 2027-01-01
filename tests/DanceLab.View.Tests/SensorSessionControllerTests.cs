@@ -1,13 +1,15 @@
 // SensorSessionControllerTests.cs — безоконная проверка сеанса сенсора (T109ze-a4, T112a2-a,
 // specs/player/arch-critic-t109-change.md, сценарии У1-У3): индикатор сенсора идёт операцией
 // хоста SetSensorIndicator (класс вида PreGameChrome контроллеру не отдаётся), сырой пол
-// сбрасывается через узкую поверхность ISceneActions. Заглушка ISensorSessionHost: живые
-// элементы WPF (STA, StaRunner), операции показа панелей видов и сцены — в заглушке вида
-// ISensorSessionView (T112s-c8a); SceneFeature над заглушками StubSceneHost/StubSceneView из
-// SceneFeatureTests.cs, обёрнутая в записывающий декоратор CountingSceneActions. Сенсор не
-// запускается: удачный и неудачный старт идут по --replay; запись синтетическая, пишется
-// библиотекой захвата во временный каталог (как в ReplayControllerTests), настоящие записи
-// не используются; неудачный старт — путь записи, которого нет. Окно не создаётся.
+// сбрасывается через узкую поверхность ISceneActions. Заглушка ISensorSessionHost: элементы
+// окна заменены записываемыми значениями и операциями (T112a2-a, T112s-c6f, T112s-c6g),
+// сборка SceneFeature идёт в STA (StaRunner); операции показа панелей видов и сцены — в
+// заглушке вида ISensorSessionView (T112s-c8a); SceneFeature над заглушками
+// StubSceneHost/StubSceneView из SceneFeatureTests.cs, обёрнутая в записывающий декоратор
+// CountingSceneActions. Сенсор не запускается: удачный и неудачный старт идут по --replay;
+// запись синтетическая, пишется библиотекой захвата во временный каталог (как в
+// ReplayControllerTests), настоящие записи не используются; неудачный старт — путь записи,
+// которого нет. Окно не создаётся.
 
 using System;
 using System.Collections.Generic;
@@ -16,7 +18,6 @@ using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Controls;
 using System.Windows.Threading;
 using DanceLab.Capture;
 using DanceLab.Core.Canonical;
@@ -42,7 +43,7 @@ namespace DanceLab.View.Tests
     }
 
     /// <summary>Заглушка вида панелей (T112s-c8a): операции показа панелей видов и сцены
-    /// пишут списки значений; элементы окна остаются в заглушке хоста.</summary>
+    /// пишут списки значений.</summary>
     internal sealed class StubSensorSessionView : ISensorSessionView
     {
         public readonly List<bool> ViewsShownCalls = new List<bool>(); // операции показа панелей (T112s-c7)
@@ -51,33 +52,30 @@ namespace DanceLab.View.Tests
         public void ShowSceneView(bool visible) { SceneViewShownCalls.Add(visible); }
     }
 
-    /// <summary>Заглушка хоста сеанса сенсора (T109ze-a4): элементы окна создаются в STA
-    /// (SetupWpf), команды окна и чужих фич ведут журнал строк, индикатор сенсора и кнопка
-    /// сенсора — записываемые значения операций вместо элементов (T112a2-a, T112s-c6f).</summary>
+    /// <summary>Заглушка хоста сеанса сенсора (T109ze-a4): элементы окна заменены записываемыми
+    /// значениями и операциями (T112a2-a, T112s-c6f, T112s-c6g), команды окна и чужих фич ведут
+    /// журнал строк; SceneFeature над заглушками собирается в STA (SetupWpf).</summary>
     internal sealed class StubSensorSessionHost : ISensorSessionHost
     {
         public readonly List<string> Log = new List<string>();
         public readonly List<bool> SensorIndicatorCalls = new List<bool>();
 
-        public ComboBox ModeBoxValue = null!;  // элементы и фичи создаёт SetupWpf (STA)
-        public ComboBox TrackerBoxValue = null!;
         public bool SensorButtonEnabledValue = true; // кнопка сенсора: значения операций вместо элемента (T112s-c6f)
         public string SensorButtonTextValue = "";
+        public bool SensorSceneModeSelected { get; set; } // режим «Сцена сенсора»: записываемое значение вместо списка окна (T112s-c6g)
+        public readonly List<bool> TrackerBoxEnabledCalls = new List<bool>(); // доступность списка трекера: значения операций вместо элемента (T112s-c6g)
         public SceneFeature SceneValue = null!;
         public CountingSceneActions SceneActionsValue = null!;
         public Options OptsValue = Options.Parse(Array.Empty<string>());
 
         public void SetupWpf()
         {
-            ModeBoxValue = new ComboBox();
-            TrackerBoxValue = new ComboBox();
             var view = new StubSceneView();
             SceneValue = new SceneFeature(new StubSceneHost(), view);
             SceneActionsValue = new CountingSceneActions((ISceneActions)SceneValue);
         }
 
-        public ComboBox ModeBox => ModeBoxValue;
-        public ComboBox TrackerBox => TrackerBoxValue;
+        public void SetTrackerBoxEnabled(bool enabled) => TrackerBoxEnabledCalls.Add(enabled);
         public void SetSensorButtonEnabled(bool enabled) => SensorButtonEnabledValue = enabled;
         public void SetSensorButtonText(string text) => SensorButtonTextValue = text;
 
@@ -175,6 +173,7 @@ namespace DanceLab.View.Tests
                         Assert.True(call);
                         Assert.Equal("Стоп сенсора", host.SensorButtonTextValue); // текст кнопки после удачного старта (T112s-c6f)
                         Assert.True(host.SensorButtonEnabledValue); // кнопка снова доступна (T112s-c6f)
+                        Assert.Equal(new[] { false, true }, host.TrackerBoxEnabledCalls); // список трекера: недоступен на время старта, доступен после (T112s-c6g)
                     }
                     finally
                     {
@@ -200,6 +199,7 @@ namespace DanceLab.View.Tests
                 Assert.Equal(1, host.SceneActionsValue.ClearRawFloorCalls);
                 Assert.Equal("Старт сенсора", host.SensorButtonTextValue); // текст кнопки после остановки (T112s-c6f)
                 Assert.True(host.SensorButtonEnabledValue);
+                Assert.Equal(new[] { false, true }, host.TrackerBoxEnabledCalls); // список трекера: недоступен на время остановки, доступен после (T112s-c6g)
             });
         }
 
@@ -228,8 +228,7 @@ namespace DanceLab.View.Tests
         {
             Run((c, h) =>
             {
-                h.ModeBoxValue.ItemsSource = new[] { "игра", "сцена сенсора" };
-                h.ModeBoxValue.SelectedIndex = 1; // режим «Сцена сенсора»
+                h.SensorSceneModeSelected = true; // окно выбрало «Сцену сенсора» в своём списке (T112s-c6g)
                 c.OnModeChanged(h);
                 return Task.CompletedTask;
             }, (c, host, view) =>

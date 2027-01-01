@@ -41,7 +41,7 @@ namespace DanceLab.Player
         /// <summary>Переключение режима мгновенное (S16): сессия сенсора не трогается, видео продолжает играть.</summary>
         internal void OnModeChanged(ISensorSessionHost host)
         {
-            var scene = host.ModeBox.SelectedIndex == 1;
+            var scene = host.SensorSceneModeSelected; // условие «выбран индекс 1» отдаёт окно (T112s-c6g)
             if (scene == host.SceneMode)
             {
                 return;
@@ -139,7 +139,7 @@ namespace DanceLab.Player
         internal async Task StartAsync(ISensorSessionHost host)
         {
             Busy = true;
-            host.TrackerBox.IsEnabled = false;
+            host.SetTrackerBoxEnabled(false);
             host.SetSensorButtonEnabled(false);
             var key = host.SelectedKey;
             host.SetStatus(key == "nuitrack-ai" ? "Запускаю Nuitrack AI (загрузка нейросети, несколько секунд)..." : key == "nuitrack-native" ? "Запускаю Nuitrack нативный..." : "Запускаю Kinect SDK...");
@@ -204,14 +204,14 @@ namespace DanceLab.Player
             }
 
             Busy = false;
-            host.TrackerBox.IsEnabled = true;
+            host.SetTrackerBoxEnabled(true);
             host.SetSensorButtonEnabled(true);
         }
 
         internal async Task StopAsync(ISensorSessionHost host)
         {
             Busy = true;
-            host.TrackerBox.IsEnabled = false;
+            host.SetTrackerBoxEnabled(false);
             host.SetSensorButtonEnabled(false);
             host.SetStatus("Останавливаю сенсор...");
             host.StopRecorder();
@@ -243,7 +243,7 @@ namespace DanceLab.Player
             }
 
             Busy = false;
-            host.TrackerBox.IsEnabled = true;
+            host.SetTrackerBoxEnabled(true);
             host.SetSensorButtonEnabled(true);
         }
     }

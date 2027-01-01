@@ -21,6 +21,6 @@ namespace DanceLab.Player
         /// <summary>Тёмная подпись на выбранной (синей) кнопке камеры (S24): тёмный текст на синем.</summary>
         internal static readonly Brush RingActiveText = Frozen(new SolidColorBrush(Color.FromRgb(0x10, 0x11, 0x14))); // internal: части окна (T111f8mw10)
 
-        private static Brush Frozen(Brush brush) => SettingsFeature.Frozen(brush);
+        private static Brush Frozen(Brush brush) => SettingsStyles.Frozen(brush); // тело в SettingsStyles (T111f8sl8); обёртка SettingsFeature.Frozen снята (T112s-c6g)
     }
 }

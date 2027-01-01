@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
@@ -50,8 +49,6 @@ namespace DanceLab.View.Tests
         public System.Windows.WindowStyle WindowStyleValue = System.Windows.WindowStyle.SingleBorderWindow;
         public System.Windows.ResizeMode ResizeModeValue = System.Windows.ResizeMode.CanResize;
         public System.Windows.WindowState WindowStateValue = System.Windows.WindowState.Normal;
-        public Brush RingIdleValue = null!;
-        public Brush TextValue = null!;
         public ISettingsGestures GesturesValue = null!;
         public VoiceController VoiceValue = null!;
         public InputOptions InputOptionsValue = null!;
@@ -84,10 +81,6 @@ namespace DanceLab.View.Tests
         public System.Windows.ResizeMode ResizeMode { set => ResizeModeValue = value; }
 
         public System.Windows.WindowState WindowState { set => WindowStateValue = value; }
-
-        public Brush RingIdle => RingIdleValue;
-
-        public Brush Text => TextValue;
 
         public SessionJournal? Journal => null; // журнал не проверяется без окна: строка журнала не пишется
 

@@ -17,8 +17,10 @@ namespace DanceLab.View.Tests
     public partial class SettingsFeatureTests
     {
 
-        /// <summary>Тёмный стиль кнопки (S23): фон и подпись из кистей окна, шаблон с тремя
-        /// триггерами — наведение и нажатие светят вуаль на «hover», отключение тускнит «bg».</summary>
+        /// <summary>Тёмный стиль кнопки (S23): фон и подпись из поданных кистей — статический
+        /// способ SettingsStyles.CreateDarkButtonStyle, единое место сборки стиля (T112s-c6g);
+        /// шаблон с тремя триггерами — наведение и нажатие светят вуаль на «hover»,
+        /// отключение тускнит «bg».</summary>
         [Fact]
         public void CreateDarkButtonStyle_BuildsTemplateWithTriggers()
         {
@@ -26,10 +28,8 @@ namespace DanceLab.View.Tests
             {
                 var ringIdle = Frozen(new SolidColorBrush(Color.FromRgb(0x2a, 0x2c, 0x34)));
                 var text = Frozen(new SolidColorBrush(Color.FromRgb(0xe6, 0xe6, 0xea)));
-                host.RingIdleValue = ringIdle;
-                host.TextValue = text;
 
-                var style = feature.CreateDarkButtonStyle();
+                var style = SettingsStyles.CreateDarkButtonStyle(ringIdle, text);
 
                 Assert.Equal(typeof(Button), style.TargetType);
                 Assert.Same(ringIdle, ValueOf(style, Control.BackgroundProperty));

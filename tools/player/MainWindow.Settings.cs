@@ -30,9 +30,11 @@ namespace DanceLab.Player
 
         internal void ApplyFullScreen(bool on) => settingsFeature.ApplyFullScreen(on); // internal: WindowKeys (T111f8mw1)
 
-        /// <summary>Пересылка стиля кнопки: тело переехало в SettingsFeature (T111f5b); метод
-        /// стал экземплярным — кисти окна фича читает через ISettingsHost.</summary>
-        internal Style CreateDarkButtonStyle() => settingsFeature.CreateDarkButtonStyle(); // internal: WindowChromeSetup (T111f8mw3)
+        /// <summary>Тёмный стиль кнопки (S23, аудит 2026-11-23): сборка переехала из фичи в окно
+        /// (T112s-c6g) — те же кисти окна, что возвращали снятые члены ISettingsHost
+        /// (WindowBrushes.RingIdle и WindowBrushes.Text), идут тем же статическим способом
+        /// SettingsStyles.CreateDarkButtonStyle (T111f8sl8): единое место сборки стиля.</summary>
+        internal Style CreateDarkButtonStyle() => SettingsStyles.CreateDarkButtonStyle(WindowBrushes.RingIdle, WindowBrushes.Text); // internal: WindowChromeSetup (T111f8mw3)
 
 
 
@@ -58,10 +60,6 @@ namespace DanceLab.Player
         double ISettingsHost.NormalMaxWidth => settingsState.NormalMaxWidth;
 
         double ISettingsHost.NormalMaxHeight => settingsState.NormalMaxHeight;
-
-        Brush ISettingsHost.RingIdle => WindowBrushes.RingIdle;
-
-        Brush ISettingsHost.Text => WindowBrushes.Text;
 
         double ISettingsHost.MaxWidth { set => MaxWidth = value; }
 

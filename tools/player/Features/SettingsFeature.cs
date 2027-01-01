@@ -74,8 +74,6 @@ namespace DanceLab.Player
         System.Windows.WindowStyle WindowStyle { set; } // рамка окна (полный экран)
         System.Windows.ResizeMode ResizeMode { set; }   // изменение размера окна (полный экран)
         System.Windows.WindowState WindowState { set; } // состояние окна (полный экран)
-        Brush RingIdle { get; }                         // кисть спокойного кольца: стиль кнопки
-        Brush Text { get; }                             // кисть текста: стиль кнопки
 
         // --- Устройства и члены окна, создаваемые в конструкторе окна: фича читает их
         // в момент вызова (правка после влива 03c8cd4: конструктор фичи не запоминает
@@ -122,8 +120,6 @@ namespace DanceLab.Player
         private RitualTracker ritual { get => host.Ritual; set => host.Ritual = value; }
         private RitualTracker[] duoRitual => host.DuoRitual;
         private RitualLeader ritualLeader { get => host.RitualLeader; set => host.RitualLeader = value; }
-        private Brush RingIdle => host.RingIdle;   // кисти тёмного стиля кнопки (SettingsStyles)
-        private Brush Text => host.Text;
         private SessionJournal? journal => host.Journal;                // устройство: назначается окном, может остаться null
         private ISettingsGestures gestures => host.Gestures;            // устройство: владелец курсора, ссылка постоянная
         private VoiceController voice => host.Voice;                    // устройство: владелец голосового управления
@@ -168,9 +164,6 @@ namespace DanceLab.Player
         /// HudShellView (T112s-c8a, ревью).</summary>
         public void UsePlayAreaView(IPlayAreaView view) => playArea = view;
 
-
-        internal static Brush Frozen(Brush brush) => SettingsStyles.Frozen(brush); // тело в SettingsStyles (T111f8sl8)
-
         /// <summary>Размеры игровой площади в окне (T109lf): считает PlayArea.
         /// Окно не уже 1,65 к 1 — площадь равна окну; окно уже — площадь ниже и по центру
         /// по вертикали, сверху и снизу полосы цвета фона окна (фон окна и так заливает).
@@ -192,15 +185,6 @@ namespace DanceLab.Player
         /// обычное окно: рамка и заголовок, прежние MaxWidth и MaxHeight из конструктора (S2).
         /// </summary>
         internal void ApplyFullScreen(bool on) => windowChrome.ApplyFullScreen(on); // тело в SettingsWindowChrome (T111f8sl8)
-
-        /// <summary>
-        /// Тёмный стиль кнопки (S23, аудит 2026-11-23): фон RingIdle и светлая подпись всегда;
-        /// наведение и нажатие — светлая полупрозрачная вуаль поверх (hover Opacity 0.12,
-        /// pressed 0.24), цвет фона и подпись триггеры не меняют — текст читаем под курсором.
-        /// Отключённая кнопка тускнеет (bg Opacity 0.4). Шаблон построен кодом (FrameworkElementFactory),
-        /// регистрируется как умолчание окна: Resources.Add(typeof(Button), ...).
-        /// </summary>
-        internal Style CreateDarkButtonStyle() => SettingsStyles.CreateDarkButtonStyle(RingIdle, Text); // тело в SettingsStyles (T111f8sl8)
 
         /// <summary>
         /// Тёмный стиль ComboBox (E32, 2026-11-23): полный шаблон по образцу Aero2 —
