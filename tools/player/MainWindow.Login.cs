@@ -150,12 +150,17 @@ namespace DanceLab.Player
         internal void UpdateLoginMode(double dt) => login.UpdateLoginMode(dt); // internal: StartupDuoShots (T111f8st2)
         internal void SwitchLoginMode(bool toDuo) => login.SwitchLoginMode(toDuo); // internal: Regression/DuoLoginConfirmRegression (T111f8sr)
 
-        // --- Возврат в начало по программе (S131, T131b2): тело — в части фичи входа LoginReturn
-        // (T111f6b); пересылка нужна, пока метод зовёт наблюдатель новичка (MainWindow.Capture.cs) ---
+        // --- Возврат в начало по программе (S131, T131b2): координатор держит слой потока
+        // (LoginReturnStep, T112s-c9), тело — часть фичи входа LoginReturn (T111f6b); пересылка
+        // нужна, пока метод зовёт наблюдатель новичка (MainWindow.Capture.cs) ---
 
         private LoginReturn? _loginReturn;
+        private LoginReturnStep? _loginReturnStep;
 
-        private void ReturnToStart(string reason) => (_loginReturn ??= new LoginReturn(
-                this, journal, () => Profiles, BackToLibrary, () => login.ShowLogin(), coordinator)).ReturnToStart(reason);
+        private void ReturnToStart(string reason)
+        {
+            _loginReturn ??= new LoginReturn(this, journal, () => Profiles, BackToLibrary, () => login.ShowLogin());
+            (_loginReturnStep ??= new LoginReturnStep(coordinator, _loginReturn)).ReturnToStart(reason);
+        }
     }
 }

@@ -75,9 +75,10 @@ namespace DanceLab.View.Tests
             var libraryCalls = 0;
             var feature = new LoginReturn(
                 host, journal, () => profiles, () => libraryCalls++,
-                () => lens = FlowState.PreGame(PreGameScreen.Login), coordinator);
+                () => lens = FlowState.PreGame(PreGameScreen.Login));
+            var step = new LoginReturnStep(coordinator, feature); // шаг слоя потока ведёт координатор (T112s-c9)
 
-            feature.ReturnToStart("причина");
+            step.ReturnToStart("причина");
 
             Assert.Equal(
                 "Play → PreGame.Login; Program; возврат в начало: причина",
@@ -102,9 +103,10 @@ namespace DanceLab.View.Tests
             var libraryCalls = 0;
             var feature = new LoginReturn(
                 host, journal, () => profiles, () => libraryCalls++,
-                () => lens = FlowState.PreGame(PreGameScreen.Login), coordinator);
+                () => lens = FlowState.PreGame(PreGameScreen.Login));
+            var step = new LoginReturnStep(coordinator, feature); // шаг слоя потока ведёт координатор (T112s-c9)
 
-            feature.ReturnToStart("причина");
+            step.ReturnToStart("причина");
 
             Assert.Equal(0, libraryCalls); // вне Play сброс попытки не нужен
             Assert.Equal(
@@ -132,9 +134,10 @@ namespace DanceLab.View.Tests
             var libraryCalls = 0;
             var feature = new LoginReturn(
                 host, null, () => profiles, () => libraryCalls++,
-                () => lens = FlowState.PreGame(PreGameScreen.Login), coordinator);
+                () => lens = FlowState.PreGame(PreGameScreen.Login));
+            var step = new LoginReturnStep(coordinator, feature); // шаг слоя потока ведёт координатор (T112s-c9)
 
-            feature.ReturnToStart("причина");
+            step.ReturnToStart("причина");
 
             Assert.Equal(1, libraryCalls); // сброс попытки тем же кодом, что «К трекам»
             Assert.False(Assert.Single(profiles.ApplyCalls)); // ApplyProfiles(openLibrary: false)
@@ -159,9 +162,10 @@ namespace DanceLab.View.Tests
             var libraryCalls = 0;
             var feature = new LoginReturn(
                 host, journal, () => profiles, () => libraryCalls++,
-                () => lens = FlowState.PreGame(PreGameScreen.Login), coordinator);
+                () => lens = FlowState.PreGame(PreGameScreen.Login));
+            var step = new LoginReturnStep(coordinator, feature); // шаг слоя потока ведёт координатор (T112s-c9)
 
-            feature.ReturnToStart("причина");
+            step.ReturnToStart("причина");
 
             Assert.Equal(profile.Id, Assert.Single(host.Profiles.Profiles).Id); // список профилей тот же
             Assert.Null(host.Profiles.CurrentId); // текущего профиля больше нет
