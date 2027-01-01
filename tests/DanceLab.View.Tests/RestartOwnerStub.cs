@@ -55,6 +55,8 @@ namespace DanceLab.View.Tests
         public void ResetStartGateHold() => Calls.Add("ResetStartGateHold");
         public bool DuoAttemptOn() => false;
         public void StartDuoAttempt() => Calls.Add("StartDuoAttempt");
+        public double StopPoseStartClock { get; set; } // слой носителя (T112s-b9): факты AttemptRestart его не зовут
+        public string Pos() => "pos";
         public double ClockSeconds() => Seconds;
     }
 

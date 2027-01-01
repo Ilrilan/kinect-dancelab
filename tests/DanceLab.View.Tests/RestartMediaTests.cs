@@ -195,6 +195,8 @@ namespace DanceLab.View.Tests
             public void ResetStartGateHold() { }
             public bool DuoAttemptOn() => false;
             public void StartDuoAttempt() { }
+            public double StopPoseStartClock { get; set; } // слой носителя (T112s-b9): не используется в этих тестах
+            public string Pos() => "pos";
             public double ClockSeconds() => 0;
             // --- состояние попытки (T112a4-a2): не используется в этих тестах ---
             public void ResetScoreFields(bool closeAttempt) { }
