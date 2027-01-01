@@ -14,8 +14,8 @@ namespace DanceLab.Player
     internal sealed partial class GameScreenShots
     {
         // Состояния без плана, ждущие открытого носителя: шаги паузы ставят паузу и меню
-        // только при MediaOk (GameScreenShots.cs:118, :229), preview ждёт игру с нуля
-        // (GameScreenShots.cs:283-285). Хода им не нужно — ход ведёт план (T112z-e2-e,
+        // только при MediaOk (GameScreenShots.cs:124, :236), preview ждёт игру с нуля
+        // (GameScreenShots.cs:291-298). Хода им не нужно — ход ведёт план (T112z-e2-e,
         // замечание «а» первого контура: отдельный список состояний с ходом убран).
         private static readonly string[] WaitsForOpenCarrier = { "pause", "pause-menu", "gesture-pause", "preview" };
 
@@ -24,7 +24,7 @@ namespace DanceLab.Player
         /// у записи без видео носитель — музыка, MediaOk ставит только событие MediaOpened
         /// (Features/CarrierEvents.cs:40) после загрузки записи (Features/RecordCardLoader.cs:164-165),
         /// лестница его не ждёт; состояния ставят паузу только при открытом носителе
-        /// (GameScreenShots.cs:118, :157, :219, :234) — без него меню паузы, кнопка «Нет»
+        /// (GameScreenShots.cs:124, :163, :221, :236) — без него меню паузы, кнопка «Нет»
         /// и возобновление не срабатывают. Ход носителя ведёт план: ждут состояния с
         /// plan.CarrierRunning (T112z-e2-e, замечание «а» первого контура — отдельный список
         /// состояний с ходом убран). Без плана ждут открытия четыре состояния, чьи шаги ставят
@@ -34,7 +34,7 @@ namespace DanceLab.Player
         /// снимка задан заново, не перенесён из прежнего состояния. Остальные состояния ведут
         /// носитель сами (start-gate держит на нуле, two-views и итоги остаются на паузе).
         /// Возврат: true — снимок можно делать; false — носитель не открылся за 15 с, напечатана
-        /// строка отказа вида лестницы (matrix_shots.sh:86, :90) и снимок не делается
+        /// строка отказа вида лестницы (matrix_shots.sh:87, :92) и снимок не делается
         /// (T112z-e2-e, замечание «б» — результат WaitFor не отбрасывается).</summary>
         private async Task<bool> WaitCarrierRunningForShot()
         {
