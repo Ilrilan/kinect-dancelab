@@ -242,7 +242,11 @@ namespace DanceLab.Player
                 window.shell.UpdateLayout();
                 var from = window.preGame.CurrentScreen;
                 var root = window.preGame.GestureRoot;
-                var back = root == null ? null : new CatalogUi(window).FindButtonStartingWith(root, "‹ ");
+                var ui = new CatalogUi(window);
+                var back = root == null
+                    ? null
+                    : ui.FindBackButton(root) // кнопка возврата шапки, команда Back (T112z-r2)
+                        ?? ui.FindButtonStartingWith(root, "‹ "); // шапки нет: прежний поиск по префиксу
                 DriveSilence(); // тишина перед кивком: взвод с чистого состояния (пункт А)
                 if (back != null)
                 {

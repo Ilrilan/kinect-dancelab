@@ -6,6 +6,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using System.Windows.Threading;
 using DanceLab.Core.Flow;
 
 namespace DanceLab.Player
@@ -111,6 +112,23 @@ namespace DanceLab.Player
             }
 
             return false;
+        }
+
+        /// <summary>Ожидание применения поданной команды и одна уступка диспетчера
+        /// (T112z-r3, прогон 255): AwaitApplied ждёт строку поданной команды в журнале,
+        /// после факта очередь диспетчера окна разбирается одной уступкой (no-op в
+        /// очереди на приоритете ниже ввода), и только после этого шаг подаёт следующую
+        /// фикстуру. Фиксированных пауз нет: уступка — элемент очереди, не время.
+        /// Команда не дошла: ложь, вызывающий печатает отказ.</summary>
+        internal async Task<bool> AwaitAppliedAndYield(int mark, string phrase)
+        {
+            if (!await AwaitApplied(mark, phrase))
+            {
+                return false;
+            }
+
+            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
+            return true;
         }
     }
 }

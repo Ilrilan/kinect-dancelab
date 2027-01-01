@@ -67,7 +67,7 @@ namespace DanceLab.Player
                 return false;
             }
 
-            if (!await AwaitApplied(mark, phrase))
+            if (!await AwaitAppliedAndYield(mark, phrase))
             {
                 StepFact(expected, "голос", false, label + " «" + phrase + "»",
                     AwaitAppliedReason(), note);
@@ -114,7 +114,7 @@ namespace DanceLab.Player
                 return false;
             }
 
-            if (!await AwaitApplied(mark, phrase))
+            if (!await AwaitAppliedAndYield(mark, phrase))
             {
                 StepFact(expected, "голос", false, label + " «" + phrase + "»", AwaitAppliedReason(), note);
                 return false;
@@ -161,7 +161,7 @@ namespace DanceLab.Player
                 return null;
             }
 
-            if (!await AwaitApplied(mark, phrase))
+            if (!await AwaitAppliedAndYield(mark, phrase))
             {
                 StepFact(expected, "голос", false, "голос «" + phrase + "»", AwaitAppliedReason());
                 return null;

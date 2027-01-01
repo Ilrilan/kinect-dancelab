@@ -102,12 +102,16 @@ namespace DanceLab.Core.Flow
 
                 // PreviewDone: «Танцевать» — попытка из окна строками с условиями
                 // (T111f4h): ожидание начальной позы (GateWanted) или отсчёт; «К трекам» —
-                // безусловный Show(Menu) (RecordCardFeature.cs:431).
+                // безусловный Show(Menu) (RecordCardFeature.cs:431); голосовое «к трекам»
+                // (ToTracks без цели, VoiceInput.cs:101) ведёт в меню тем же действием,
+                // что кнопка (T112z-r1, specs/player/pregame-states.md, «Записи и показ»).
                 [S(PreGameScreen.PreviewDone)] = RecordPressRow(
                     StepCell(CommandKind.Press, Targets.PreviewDoneDance,
                         (PlayGuards.GateWanted, PlaySteps.State(PlaySteps.WaitStartPose), Targets.RecordDance),
                         (null, PlaySteps.State(PlaySteps.Countdown), Targets.RecordDance)),
-                    PressCell(Targets.PreviewDoneLibrary, S(PreGameScreen.Menu), Targets.PreviewDoneLibrary)),
+                    PressCell(Targets.PreviewDoneLibrary, S(PreGameScreen.Menu), Targets.PreviewDoneLibrary),
+                    StepCell(CommandKind.ToTracks, null,
+                        (null, S(PreGameScreen.Menu), Targets.PreviewDoneLibrary))),
 
                 // Camera: выбор положения — PickCardViewAndClose безусловно зовёт Show(Record)
                 // (PreGameChrome.Camera.cs, T111f5d2a4), явный экран Record, не мост; клетка

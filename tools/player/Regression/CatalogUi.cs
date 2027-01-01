@@ -118,6 +118,35 @@ namespace DanceLab.Player
         public bool IsSelected(Button? button) => button != null
             && button.Background is SolidColorBrush brush && brush.Color == GameStyle.AccentColor;
 
+        // кнопка возврата шапки («‹ Назад», T112z-r2): в корне ищется кнопка с командой
+        // Back (FlowDecl.Kind); команду Back ставит только шапка (HeaderView.cs:109), у
+        // кнопок карточек её нет. Шапки на экране нет: null, вызывающий ищет по префиксу,
+        // как раньше (жест возврата в меню вёл на первую кнопку «‹ …» — прогон 255,
+        // после смены текстов стрелок (b3a8ade9) под префикс попала кнопка исполнений).
+        public Button? FindBackButton(DependencyObject root)
+        {
+            var count = VisualTreeHelper.GetChildrenCount(root);
+            for (var i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is Button button && FlowDecl.GetKind(button) == CommandKind.Back)
+                {
+                    return button;
+                }
+
+                if (child is Visual || child is Visual3D)
+                {
+                    var nested = FindBackButton(child);
+                    if (nested != null)
+                    {
+                        return nested;
+                    }
+                }
+            }
+
+            return null;
+        }
+
         // первая кнопка с текстом на таком начале: вкладка «Полные N» — число танцев своё
         // у каждого стиля, по точному тексту вкладку не найти (T101d)
         public Button? FindButtonStartingWith(DependencyObject root, string prefix)

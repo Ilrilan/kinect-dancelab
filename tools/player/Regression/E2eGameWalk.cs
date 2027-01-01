@@ -113,6 +113,7 @@ namespace DanceLab.Player
                 return false;
             }
 
+            var mark = JournalMark();
             try
             {
                 var pcm = MainWindow.ReadWavPcm16(path);
@@ -122,6 +123,16 @@ namespace DanceLab.Player
             {
                 StepGame(state, "голос", false, label + " «" + phrase + "»",
                     "фикстура не прочитана (" + ex.GetType().Name + ")", note);
+                return false;
+            }
+
+            // T112z-r3: следующая фикстура подаётся после применения команды (строка
+            // поданной команды в журнале) и одной уступки диспетчера, не в тот же тик
+            // (прогон 255: «сначала» и «медленнее» поданы в одну миллисекунду, применение
+            // «медленнее» потеряно); команда не дошла: отказ с причиной ожидания.
+            if (!await AwaitAppliedAndYield(mark, phrase))
+            {
+                StepGame(state, "голос", false, label + " «" + phrase + "»", AwaitAppliedReason(), note);
                 return false;
             }
 
