@@ -169,6 +169,20 @@ namespace DanceLab.View.Tests
             Assert.False(VoiceInput.Translate(new VoiceCommand("непонятно", 1.0, 0.0, VoiceAction.None, null, null)).HasValue);
         }
 
+        /// <summary>T112s-b4: таблица обработчиков полная. Для каждого значения VoiceAction
+        /// из перечисления в VoiceInput.Handlers есть запись; исключения перечислены явно:
+        /// None это заглушка «команда не задана», перевода нет (T111f11b).</summary>
+        [Fact]
+        public void Translate_EveryVoiceAction_HasHandlerExceptListedDefaults()
+        {
+            var inDefault = new[] { VoiceAction.None };
+            foreach (VoiceAction action in Enum.GetValues(typeof(VoiceAction)))
+            {
+                var hasHandler = VoiceInput.Handlers.ContainsKey(action);
+                Assert.Equal(!inDefault.Contains(action), hasHandler);
+            }
+        }
+
         /// <summary>(д) Отладочное оформление: ни одной команды (К3), строка ввода есть.</summary>
         [Fact]
         public void DebugMode_NoCommands_InputLineWritten()
