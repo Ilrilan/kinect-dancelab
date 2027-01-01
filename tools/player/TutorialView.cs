@@ -69,9 +69,8 @@ namespace DanceLab.Player
         /// <summary>Счёт времени шага «Остановка танца» (S137, T109ze): «Держите N,N секунды»
         /// под сценой наставника; виден только на этом шаге. Число — время удержания из
         /// настроек, окно подаёт его SetTutorialHoldText (specs/player/settings.md,
-        /// S1, T110ae2, T110ae4); начальный текст — из умолчания.</summary>
-        private readonly TextBlock _holdText = GameStyle.MakeText(
-            "Держите " + TuningSettings.HoldWords(TuningSettings.DefaultHoldSec), 20, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
+        /// S1, T110ae2, T110ae4); начальный текст — из умолчания-параметра конструктора (T112s-b6-b).</summary>
+        private readonly TextBlock _holdText;
 
         private Button? _skipButton;
         private Button? _practiceButton;
@@ -79,10 +78,14 @@ namespace DanceLab.Player
 
         /// <summary>Построение экрана обучения: root — корневая сетка класса, tutorialInfoPanel,
         /// tutorialTitle и tutorialDotsPanel — элементы из других частей класса, buildDots —
-        /// метод окна BuildTutorialDots; код перенесён слово в слово, порядок тот же.</summary>
-        public TutorialView(RootGrid root, StackPanel tutorialInfoPanel, TextBlock tutorialTitle, StackPanel tutorialDotsPanel, Action buildDots)
+        /// метод окна BuildTutorialDots; код перенесён слово в слово, порядок тот же.
+        /// Удержание начального текста приходит при сборке параметром (T112s-b6-b).</summary>
+        public TutorialView(RootGrid root, StackPanel tutorialInfoPanel, TextBlock tutorialTitle, StackPanel tutorialDotsPanel, Action buildDots,
+            double tutorialHoldSec = TuningSettings.DefaultHoldSec)
         {
             _dotsPanel = tutorialDotsPanel;
+            _holdText = GameStyle.MakeText(
+                "Держите " + TuningSettings.HoldWords(tutorialHoldSec), 20, GameStyle.Solid(GameStyle.AccentColor), semiBold: true);
             // экран обучения жестам (specs/player/gesture-menu.md, S80-S82, T78; раскладка
             // specs/player/layout-gesture.md, «Обучение», T109ze): та же сетка и шапка, что у
             // прочих экранов (текст шага и кнопки в рядах ставит RebuildTutorial), наставник с

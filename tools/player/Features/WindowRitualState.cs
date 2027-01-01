@@ -12,8 +12,14 @@ namespace DanceLab.Player
     internal sealed class WindowRitualState
     {
         /// <summary>Наставник ритуала в темпе настройки (S3): один экземпляр на ритуал,
-        /// пересоздаётся в ApplyTuning.</summary>
-        public RitualLeader RitualLeader { get; set; } = new RitualLeader(TuningSettings.DefaultHoldSec);
+        /// пересоздаётся в ApplyTuning. Умолчание темпа приходит при сборке параметром
+        /// конструктора (T112s-b6-b).</summary>
+        public RitualLeader RitualLeader { get; set; }
+
+        public WindowRitualState(double ritualHoldSec = TuningSettings.DefaultHoldSec)
+        {
+            RitualLeader = new RitualLeader(ritualHoldSec);
+        }
 
         public RitualTracker Ritual { get; set; } = null!; // создаёт WindowSettingsLoader.ApplyTuning в темпе настройки (T110ae2, T111f8mw3)
         public double RitualT { get; set; }               // часы ритуала, секунды

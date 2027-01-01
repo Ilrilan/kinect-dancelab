@@ -54,8 +54,9 @@ namespace DanceLab.Player
         /// при перестройке включателями (SetTuning).</summary>
         private int settingsPage;
 
-        /// <summary>Последняя подача окна (SetTuning): значения включателей экрана и шапки.</summary>
-        private TuningSettings settingsTuning = TuningSettings.Default;
+        /// <summary>Последняя подача окна (SetTuning): значения включателей экрана и шапки.
+        /// Умолчание приходит при сборке параметром конструктора (T112s-b6-b).</summary>
+        private TuningSettings settingsTuning;
 
         /// <summary>Маска включённых способов (SetConfirmMethods, S156): подсказки экранов.</summary>
         private ConfirmMethods confirmMethods = ConfirmMethods.All;
@@ -280,8 +281,9 @@ namespace DanceLab.Player
 
         // --- T111f8pg: члены перенесены сюда из PreGameChrome.cs по основному месту использования, текст без изменений ---
         /// <summary>Удержание, поданное окном через SetTuning (specs/player/settings.md,
-        /// T110ae2); текст значения строит RebuildSettings.</summary>
-        private double holdSec = TuningSettings.DefaultHoldSec;
+        /// T110ae2); текст значения строит RebuildSettings. Умолчание приходит при сборке
+        /// параметром конструктора (T112s-b6-b).</summary>
+        private double holdSec;
         /// <summary>Кнопки «−» и «+» полосы экрана настроек (S2, T110ae3); другого экрана — null
         /// (сбрасываются в Show, замечание критика T110ac, пункт 6).</summary>
         private Button? settingsMinusButton;

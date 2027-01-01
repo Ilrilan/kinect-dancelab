@@ -30,9 +30,11 @@ namespace DanceLab.Player
         }
 
         /// <summary>Строит карточку первой записи связки (S144): длительность из Stats записи,
-        /// шкала сложности Difficulty(DifficultyScale.Default); Stats нет — прочерк.</summary>
-        public FrameworkElement Create(RecordEntry first, string title)
+        /// шкала сложности — параметр сборки (T112s-b6-b); без передачи — умолчание ядра
+        /// DifficultyScale.Default; Stats нет — прочерк.</summary>
+        public FrameworkElement Create(RecordEntry first, string title, DifficultyScale? difficultyScale = null)
         {
+            var scale = difficultyScale ?? DifficultyScale.Default;
             var body = new StackPanel
             {
                 VerticalAlignment = VerticalAlignment.Center,
@@ -52,7 +54,7 @@ namespace DanceLab.Player
             duration.HorizontalAlignment = HorizontalAlignment.Center;
             duration.Margin = new Thickness(0, 6, 0, 0);
             body.Children.Add(duration);
-            var stars = makeStars(first.Stats?.Difficulty(DifficultyScale.Default));
+            var stars = makeStars(first.Stats?.Difficulty(scale));
             stars.HorizontalAlignment = HorizontalAlignment.Center;
             stars.Margin = new Thickness(0, 6, 0, 0);
             body.Children.Add(stars);

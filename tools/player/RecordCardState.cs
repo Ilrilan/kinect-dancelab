@@ -87,9 +87,14 @@ namespace DanceLab.Player
         /// «Ракурс c05».</summary>
         private bool shownViewGameForm;
 
-        public RecordCardState(IPreGameCardHost host)
+        /// <summary>Шкала сложности строки состояния (T112s-b6-b): приходит при сборке параметром;
+        /// без передачи — умолчание ядра DifficultyScale.Default.</summary>
+        private readonly DifficultyScale difficultyScale;
+
+        public RecordCardState(IPreGameCardHost host, DifficultyScale? difficultyScale = null)
         {
             this.host = host;
+            this.difficultyScale = difficultyScale ?? DifficultyScale.Default;
         }
 
         /// <summary>Запись из последнего SetRecord (S65, T69): переходник класса и проверки.</summary>
@@ -257,7 +262,7 @@ namespace DanceLab.Player
             var title = RecordCardTexts.RecordTitle(entry);
             var difficulty = entry.Stats == null
                 ? "Сложность —"
-                : "Сложность " + entry.Stats.Difficulty(DifficultyScale.Default).ToString(System.Globalization.CultureInfo.InvariantCulture) + "/5";
+                : "Сложность " + entry.Stats.Difficulty(difficultyScale).ToString(System.Globalization.CultureInfo.InvariantCulture) + "/5";
             var cameraText = ViewCameraLabels.ViewLabelText(shownViewCamera, shownViewGameForm);
             var takeIndex = TakesOrder.IndexOf(takes, takeCurrent);
             var takeText = takeCurrent == null

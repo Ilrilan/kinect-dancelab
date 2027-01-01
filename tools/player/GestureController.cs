@@ -54,10 +54,11 @@ namespace DanceLab.Player
         private PointingState? lastPointing;                   // покой и рука последнего кадра (S149, T110y2)
 
         /// <summary>Слой жестов окна: обработчикам нажатий (GesturePresses) нужен трекер ноги
-        /// контроллера (S153, T153b).</summary>
-        public GestureController()
+        /// контроллера (S153, T153b). Удержание курсора приходит при сборке параметром (T112s-b6-b).</summary>
+        public GestureController(double holdSec = TuningSettings.DefaultHoldSec)
         {
             presses = new GesturePresses(footTracker);
+            HoldSec = holdSec;
         }
 
         /// <summary>Клавиша G: жесты включены.</summary>
@@ -72,8 +73,8 @@ namespace DanceLab.Player
 
         /// <summary>Время удержания из настроек игры (S154, T154a): окно — единственный
         /// писатель — ставит его из TuningSettings.HoldSec при старте и в ApplyTuning.
-        /// До первой установки — умолчание настройки.</summary>
-        public double HoldSec { get; set; } = TuningSettings.DefaultHoldSec;
+        /// Умолчание приходит параметром конструктора (T112s-b6-b).</summary>
+        public double HoldSec { get; set; }
 
         /// <summary>Маска включённых способов подтверждения (S156, T156): окно — единственный
         /// писатель — собирает её из TuningSettings при старте и в ApplyTuning. Выключенный

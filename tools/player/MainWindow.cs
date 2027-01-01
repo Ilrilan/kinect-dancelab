@@ -166,7 +166,7 @@ namespace DanceLab.Player
         /// <summary>Приём показа быстрой проверки (S114, T110s3): тот же счётчик удержаний, что
         /// в полной настройке (SceneSetupShowAccept, T110s2) — время удержания из настроек,
         /// сброс при дрейфе больше 3 градусов. Порог задаёт конструктор из настройки (T110ae2).</summary>
-        internal readonly SceneSetupShowAccept sceneCheckAccept = new(TuningSettings.DefaultHoldSec, SceneSetupState.SceneSetupHoldDriftDeg); // internal: WindowSettingsLoader (T111f8mw3)
+        internal readonly SceneSetupShowAccept sceneCheckAccept; // internal: WindowSettingsLoader (T111f8mw3); создаёт конструктор из параметра сборки (T112s-b6-b)
 
         /// <summary>Выключатель «плоскости нет вовсе» для отладки и регрессии (T109u, T110d): временно прячет и демо-подмену сцены.</summary>
         internal bool gestureSceneSuppressed; // internal: Regression/PreGameStyleGesturesRegression (К16-j)
@@ -264,9 +264,10 @@ namespace DanceLab.Player
         {
         }
 
-        public MainWindow(Options options)
+        public MainWindow(Options options, double sceneCheckHoldSec = TuningSettings.DefaultHoldSec)
         {
             opts = options;
+            sceneCheckAccept = new(sceneCheckHoldSec, SceneSetupState.SceneSetupHoldDriftDeg); // приём показа быстрой проверки собирается при сборке окна (T112s-b6-b); до загрузки файла — умолчание
             secondSceneCanvases = new[] { secondGhost, secondUserLeft, secondUserRight }; // вторая сцена списком: один массив на все тики (S6, T109ze-b2)
             WindowJournal.Start(this);
 

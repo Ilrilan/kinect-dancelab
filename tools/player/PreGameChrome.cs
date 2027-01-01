@@ -259,8 +259,14 @@ namespace DanceLab.Player
         /// подстановки подсказки жестов; для безоконных проверок шагов полной настройки.</summary>
         internal string StatusLineText => statusHint.Text;
 
-        public PreGameChrome()
+        public PreGameChrome(DanceLab.Core.Settings.TuningSettings? startupTuning = null, int profilesPerPage = ProfilesLibrary.ProfilesPerPage)
         {
+            // умолчания настроек и раскладки приходят при сборке (T112s-b6-b): параметры
+            // конструктора; при старте окно уточняет их в ApplyTuning (SetTuning) из файла
+            settingsTuning = startupTuning ?? DanceLab.Core.Settings.TuningSettings.Default;
+            holdSec = settingsTuning.HoldSec;
+            ProfilesPerPage = profilesPerPage;
+
             // подвид рамки с полосой (T111f8l): связь с видом — действия конструктора
             band = new BandFrame(root, header, statusHint, contentPanel,
                 SetStatusLine, UpdateGridMetrics, UpdateRecordCardGeometry,

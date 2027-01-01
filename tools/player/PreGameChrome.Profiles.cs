@@ -387,8 +387,9 @@ namespace DanceLab.Player
         private List<DanceRef> recommendCatalog => profilesLibrary.recommendCatalog;
         /// <summary>Сводка игрока в строке состояния «Профиля» — живёт в ProfilesLibrary (T111f8pr2); пишет RebuildProfile.</summary>
         private string profileStatusText { get => profilesLibrary.profileStatusText; set => profilesLibrary.profileStatusText = value; }
-        /// <summary>Кнопок на странице полосы «Кто играет» — констант живёт в ProfilesLibrary (T111f8pr2).</summary>
-        private static int ProfilesPerPage => ProfilesLibrary.ProfilesPerPage;
+        /// <summary>Кнопок на странице полосы «Кто играет» — источник константы ProfilesLibrary
+        /// (T111f8pr2); значение приходит при сборке параметром конструктора (T112s-b6-b).</summary>
+        private int ProfilesPerPage { get; }
         /// <summary>Строк-карточек на странице «Истории» и «Что потренировать» — констант живёт в ProfilesLibrary (T111f8pr2).</summary>
         private static int ListRowsPerPage => ProfilesLibrary.ListRowsPerPage;
     }

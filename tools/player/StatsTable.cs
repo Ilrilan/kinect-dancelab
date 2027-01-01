@@ -22,8 +22,9 @@ namespace DanceLab.Player
         /// (каталог создаётся при необходимости). Код возврата 0, если у всех записей
         /// есть показатели, иначе 1.
         /// </summary>
-        public static int Run(string root, string setPath, string outPath)
+        public static int Run(string root, string setPath, string outPath, DifficultyScale? difficultyScale = null)
         {
+            var scale = difficultyScale ?? DifficultyScale.Default; // шкала приходит при сборке (T112s-b6-b); без передачи — умолчание ядра
             var entries = RecordCatalog.Load(setPath);
             RecordCatalog.EnsureStats(entries, root);
 
@@ -35,7 +36,7 @@ namespace DanceLab.Player
                 {
                     complete = false;
                     lines.Add(entry.Seq + "\t" + entry.GenreCode + "\t" + Level(entry) + "\t" + entry.TypeNo
-                              + "\t" + entry.Source + "\t-\t-\t-\t-\t-\t-");
+                              + "\t" + entry.Source + "\t-\t-\t-\t-\t-");
                     continue;
                 }
 
@@ -43,7 +44,7 @@ namespace DanceLab.Player
                 lines.Add(entry.Seq + "\t" + entry.GenreCode + "\t" + Level(entry) + "\t" + entry.TypeNo
                           + "\t" + entry.Source + "\t" + F6(s.DurationSec) + "\t" + F6(s.TempoRadPerSec)
                           + "\t" + F6(s.LowPoseFrac) + "\t" + F6(s.TurnsPerMin) + "\t" + F6(s.ArmsUpFrac)
-                          + "\t" + s.Difficulty(DifficultyScale.Default));
+                          + "\t" + s.Difficulty(scale));
             }
 
             var dir = Path.GetDirectoryName(outPath);
