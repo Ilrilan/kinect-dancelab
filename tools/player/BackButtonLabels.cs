@@ -1,8 +1,8 @@
-// BackButtonLabels.cs — подпись кнопки «‹ Назад» шапки по уровню экрана (S142, словарь меток):
-// чистое соответствие «экран -> текст». Вынесено из PreGameChrome.Navigation.cs, метод
-// BackButtonText (T111f8sl4, specs/player/architecture.md): switch перенесён слово в слово,
-// обращения к приватным членам (ProfileReturnScreen, editBack, editBackCloses) заменены
-// параметрами, поведение прежнее.
+// BackButtonLabels.cs — подпись кнопки «‹ Назад» шапки (S142, словарь меток): статичную
+// строку читает из таблицы дескрипторов ScreenTable, два динамических экрана считает по
+// правилу из дескриптора (T112s-b3, specs/player/architecture.md, принцип 7). Раньше
+// переключался по экрану (T111f8sl4): строки перенесены в дескрипторы слово в слово,
+// поведение прежнее.
 
 using DanceLab.Core.Flow;
 
@@ -10,7 +10,7 @@ namespace DanceLab.Player
 {
     /// <summary>
     /// Подписи «‹ Назад» (S142, словарь меток specs/player/labels.md): куда ведёт кнопка
-    /// шапки. Вынесено из PreGameChrome.BackButtonText (T111f8sl4).
+    /// шапки. Статичные строки живут в ScreenTable (T112s-b3).
     /// </summary>
     internal static class BackButtonLabels
     {
@@ -19,48 +19,23 @@ namespace DanceLab.Player
         /// профиля (S147, T107c3).</summary>
         public static string For(PreGameScreen screen, PreGameScreen profileReturnScreen, PreGameScreen editBack, bool editBackCloses)
         {
-            switch (screen)
+            ScreenDescriptor descriptor = ScreenTable.Describe(screen);
+            switch (descriptor.BackLabelRule)
             {
-                case PreGameScreen.Styles:
-                case PreGameScreen.Tutorial:
-                case PreGameScreen.SceneCheck: // шапка общая на быстрой проверке (S114, T109t4)
-                case PreGameScreen.SceneParams: // параметры сцены открыты из главного меню (S117, T109t1)
-                case PreGameScreen.Settings: // настройки открыты из главного меню — экран первого уровня (S2, specs/player/settings.md, T110ae4)
-                case PreGameScreen.SceneSetup:
-                case PreGameScreen.Scene3d:
-                case PreGameScreen.Stub:
-                    return "‹ Главное";
-                case PreGameScreen.Records:
-                    return "‹ Стили";
-                case PreGameScreen.Record:
-                    return "‹ Записи";
-                case PreGameScreen.Views:
-                    return "‹ Ракурс"; // «‹ Назад» с «Ракурсов эталона» ведёт на «Ракурс» (S146, T109zc2)
-                case PreGameScreen.Profiles:
+                case BackLabelRule.ByProfileReturnScreen:
                     return profileReturnScreen == PreGameScreen.Menu
                         ? "‹ Главное"
                         : profileReturnScreen == PreGameScreen.Login ? "‹ Назад"
                         : profileReturnScreen == PreGameScreen.Styles ? "‹ Стили" : "‹ Записи";
-                case PreGameScreen.Profile:
-                    return "‹ Кто играет"; // S147, T109ld
-                case PreGameScreen.ProfileEdit:
+                case BackLabelRule.ByEditorState:
                     if (editBackCloses)
                     {
                         return "‹ Назад"; // создание со входа: закрытие экранов профилей (S67, T107c3)
                     }
 
                     return editBack == PreGameScreen.Profiles ? "‹ Кто играет" : "‹ Профиль";
-                case PreGameScreen.ProfileColours:
-                case PreGameScreen.ProfileDelete:
-                case PreGameScreen.History:
-                case PreGameScreen.NextUp:
-                case PreGameScreen.Measures:
-                    return "‹ Профиль"; // S147, T109ld
-                case PreGameScreen.PreviewOffer:
-                case PreGameScreen.PreviewDone:
-                    return "‹ Назад"; // ведёт на карточку записи, подпись без уровня (S106, 19.12.2026; T109lm)
                 default:
-                    return "‹ Назад";
+                    return descriptor.BackLabel;
             }
         }
     }

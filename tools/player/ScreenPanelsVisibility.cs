@@ -1,7 +1,11 @@
 // ScreenPanelsVisibility.cs — показ и скрытие фиксированных панелей по экрану. Вынесено из
 // PreGameChrome.Show (T111f8sl27, specs/player/architecture.md): блок видимостей панелей
-// перенесён слово в слово, элементы панелей тип получает конструктором.
+// перенесён слово в слово, элементы панелей тип получает конструктором. С T112s-b3 набор
+// панелей экрана читает из таблицы дескрипторов ScreenTable (принцип 7), правило шага
+// точек и постоянная подсказка остаются здесь.
 
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
@@ -51,22 +55,23 @@ namespace DanceLab.Player
             this.sceneSetupTopStrip = sceneSetupTopStrip;
         }
 
-        /// <summary>Ставит видимости панелей по экрану; слой точек и верхняя строка показаны
-        /// только на «Полной настройке сцены» на шаге точек.</summary>
+        /// <summary>Ставит видимости панелей по набору из дескриптора (T112s-b3); подсказка
+        /// видна всегда; слой точек и верхняя строка показаны только на «Полной настройке
+        /// сцены» на шаге точек.</summary>
         public void Show(PreGameScreen screen, SceneSetupStep sceneSetupStep)
         {
-            loginScreen.Visibility = screen == PreGameScreen.Login ? Visibility.Visible : Visibility.Collapsed;
-            measuresScreen.Visibility = screen == PreGameScreen.Measures ? Visibility.Visible : Visibility.Collapsed;
+            IReadOnlyList<PanelId> panels = ScreenTable.Describe(screen).VisiblePanels;
+            bool pointsStep = sceneSetupStep == SceneSetupStep.Points;
+            loginScreen.Visibility = panels.Contains(PanelId.Login) ? Visibility.Visible : Visibility.Collapsed;
+            measuresScreen.Visibility = panels.Contains(PanelId.Measures) ? Visibility.Visible : Visibility.Collapsed;
             statusHint.Visibility = Visibility.Visible; // подсказка видна и на «Изменить» (правка T110y2f)
-            tutorialMentorPanel.Visibility = screen == PreGameScreen.Tutorial ? Visibility.Visible : Visibility.Collapsed;
-            sceneCheckScreen.Visibility = screen == PreGameScreen.SceneCheck ? Visibility.Visible : Visibility.Collapsed;
-            sceneSetupScreen.Visibility = screen == PreGameScreen.SceneSetup ? Visibility.Visible : Visibility.Collapsed;
-            scene3dScreen.Visibility = screen == PreGameScreen.Scene3d ? Visibility.Visible : Visibility.Collapsed;
-            sceneParamsTable.Visibility = screen == PreGameScreen.SceneParams ? Visibility.Visible : Visibility.Collapsed;
-            sceneSetupPointsLayer.Visibility = screen == PreGameScreen.SceneSetup
-                && sceneSetupStep == SceneSetupStep.Points ? Visibility.Visible : Visibility.Hidden;
-            sceneSetupTopStrip.Visibility = screen == PreGameScreen.SceneSetup
-                && sceneSetupStep == SceneSetupStep.Points ? Visibility.Visible : Visibility.Hidden;
+            tutorialMentorPanel.Visibility = panels.Contains(PanelId.Mentor) ? Visibility.Visible : Visibility.Collapsed;
+            sceneCheckScreen.Visibility = panels.Contains(PanelId.SceneCheck) ? Visibility.Visible : Visibility.Collapsed;
+            sceneSetupScreen.Visibility = panels.Contains(PanelId.SceneSetup) ? Visibility.Visible : Visibility.Collapsed;
+            scene3dScreen.Visibility = panels.Contains(PanelId.Scene3d) ? Visibility.Visible : Visibility.Collapsed;
+            sceneParamsTable.Visibility = panels.Contains(PanelId.SceneParamsTable) ? Visibility.Visible : Visibility.Collapsed;
+            sceneSetupPointsLayer.Visibility = panels.Contains(PanelId.PointsLayer) && pointsStep ? Visibility.Visible : Visibility.Hidden;
+            sceneSetupTopStrip.Visibility = panels.Contains(PanelId.TopStrip) && pointsStep ? Visibility.Visible : Visibility.Hidden;
         }
     }
 }
