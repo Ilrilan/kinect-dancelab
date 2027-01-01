@@ -4,6 +4,8 @@
 // манифеста — SKIP «нет фикстуры», не отказ (бриф T112z-b1-b, пункт 6). Подача без
 // утверждения (VoiceSkip) — для «связки N» (бриф T112z-b1-b, пункт 2); подача с ожиданием
 // обработки и утверждением экрана (VoiceStays) — для «сцена настроена» (T112z-b1-e-d, пункт 2).
+// Чтение журнала регрессии (JournalMark, ReadJournalLines, AwaitApplied, VoiceAppliedLimit)
+// вынесено в E2eWalkVoice.Journal.cs (T112z-b1-e-i-d, пункт 1).
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -15,95 +17,11 @@ namespace DanceLab.Player
     /// строка шага с причиной и пометкой.</summary>
     internal sealed partial class E2eWalk
     {
-        /// <summary>Предел ожидания строки поданной команды в журнале регрессии (T112z-b1-e-i-b,
-        /// пункт 1): синтез распознаётся до ~1,8 с после подачи (журнал прогона 253,
-        /// data/preview/sessions/20270101-052659); фиксированные паузы запрещены (решение
-        /// T112z-y-a2): шаг ждёт факт, а не время.</summary>
-        private static readonly TimeSpan VoiceAppliedLimit = TimeSpan.FromSeconds(5.0);
-
         /// <summary>Карточка записи сочетания, найденная сегментом «карточка и показ»
         /// (T112z-b1-e-i, решение 3): после ответа «Сразу танцевать» на предложение попытка
         /// уже открыта, часть «игра» продолжает её с этой карточкой — без EnsureMenu и
         /// повторного поиска карточки.</summary>
         internal E2eComboCard? CardCarry;
-
-        /// <summary>Отметка журнала перед подачей команды: число строк файла журнала
-        /// регрессии; журнала нет, файла ещё нет или чтение не удалось: 0, факт поданной
-        /// команды тогда недоступен, AwaitApplied даст отказ. Чтение с совместным
-        /// доступом (ReadJournalLines): журнал пишется продуктом во время записи.</summary>
-        private int JournalMark()
-        {
-            var journal = window.journal;
-            if (journal == null || !File.Exists(journal.Path))
-            {
-                return 0;
-            }
-
-            var lines = ReadJournalLines(journal.Path);
-            return lines == null ? 0 : lines.Length;
-        }
-
-        /// <summary>Чтение строк журнала регрессии без спора с писателем: файл открыт
-        /// продуктом на запись, File.ReadAllLines ловил IOException и ронял прогон e2e
-        /// 254 во всех восьми сочетаниях (T112z-b1-e-i-c, пункт 1); читается потоком
-        /// с FileShare.ReadWrite и FileShare.Delete; не открылось: null, вызывающий
-        /// повторяет в пределах своего предела ожидания. Хвоста строк, события добавления
-        /// строки или метода чтения у писателя нет (SessionJournal, JournalFile): чтение
-        /// файла с совместным доступом остаётся способом получить строки.</summary>
-        private static string[]? ReadJournalLines(string path)
-        {
-            try
-            {
-                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
-                    FileShare.ReadWrite | FileShare.Delete);
-                using var reader = new StreamReader(stream);
-                return reader.ReadToEnd().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-            }
-            catch (IOException)
-            {
-                return null;
-            }
-        }
-
-        /// <summary>Ожидание факта поданной команды (T112z-b1-e-i-b, пункт 1; условие
-        /// приведено к фактической строке T112z-b1-e-i-c, пункт 2): журнал регрессии
-        /// получает строку input голосовой команды (what voice, в details каноническая
-        /// фраза и действие, VoiceInput.cs:61; Parse возвращает команду с Text равным
-        /// основной фразе, варианты в details не попадают, VoicePhraseTable.cs:289).
-        /// От отметки JournalMark шаг ждёт новую строку с пределом времени
-        /// VoiceAppliedLimit; строка не пришла: ложь, отказ печатает, чего ждали.
-        /// Файл читается с совместным доступом (ReadJournalLines); не читалось:
-        /// повтор на следующей уступке в пределах того же предела.</summary>
-        private async Task<bool> AwaitApplied(int mark, string phrase)
-        {
-            var journal = window.journal;
-            if (journal == null)
-            {
-                return false;
-            }
-
-            var deadline = DateTime.UtcNow + VoiceAppliedLimit;
-            while (DateTime.UtcNow < deadline)
-            {
-                var lines = ReadJournalLines(journal.Path);
-                if (lines != null)
-                {
-                    for (var i = mark; i < lines.Length; i++)
-                    {
-                        var line = JournalLine.Parse(lines[i]);
-                        if (line.Kind == "input" && line.What == "voice"
-                            && line.Details.IndexOf(phrase, StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            return true;
-                        }
-                    }
-                }
-
-                await Task.Delay(30);
-            }
-
-            return false;
-        }
 
         /// <summary>Причина отказа, когда строка поданной команды не пришла: текст говорит,
         /// чего ждали (T112z-b1-e-i-b, пункт 1).</summary>

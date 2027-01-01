@@ -18,3 +18,8 @@
 
 ## Тесты
 - bash .pm/copy_test.sh t112zb1eic t112zb1eic view Tests из C:/work/dancelab, фоном, после коммита; результат в строке COPY TEST RESULT (ожидалась OK).
+
+## Правки первого контура (T112z-b1-e-i-d)
+1. Предел 200 строк кода: помощники чтения журнала вынесены в tools/player/Regression/E2eWalkVoice.Journal.cs (partial, тот же DanceLab.Player.E2eWalk): VoiceAppliedLimit, новое поле LastJournalLength, JournalMark, ReadJournalLines, AwaitApplied; вызовы не менялись. Строк кода: E2eWalkVoice.cs 181 (было 237), E2eWalkVoice.Journal.cs 69 (подсчёт по строкам записанных файлов); node tools/code_size/code_size.ts 200 из копии: «over 200 code lines: 0» (до правки файл был единственным сверх предела, 237).
+2. Ложное «дошла»: JournalMark при неудачном чтении возвращает последнюю успешно прочитанную позицию LastJournalLength, а не 0 (E2eWalkVoice.Journal.cs:44-47); позиция хранится и обновляется при каждом успешном чтении (E2eWalkVoice.Journal.cs:23-27, :49, :98), старые строки AwaitApplied не пересматривает; повтор на следующей уступке в пределах VoiceAppliedLimit не менялся. Комментарий перед JournalMark приведён к коду (E2eWalkVoice.Journal.cs:29-34).
+3. Тест ReadJournalLines: tests/DanceLab.View.Tests/E2eWalkJournalReadTests.cs, класс E2eWalkJournalReadTests: ReadJournalLines_ReadsFileOpenForReadWrite (файл, открытый писателем с FileShare.ReadWrite, читается) и ReadJournalLines_ReadFailureReturnsNullWithoutThrow (писатель с FileShare.None: возвращается null без исключения). Помощник достижим: ProjectReference на Player.csproj и InternalsVisibleTo("DanceLab.View.Tests") (tools/player/InternalsVisibleTo.cs:3); ради теста ReadJournalLines переведён из private в internal static (E2eWalkVoice.Journal.cs:60), JournalMark остался private.
