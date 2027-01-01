@@ -24,6 +24,7 @@ namespace DanceLab.Player
         private readonly IMediaHost host;
         private readonly Func<IRecordCardActions> cardFactory; // лениво: карточка зовёт носители в ответ (правило 9, T111f5b3-2)
         private readonly ICarrierView media;   // вид носителя окна (T112s-c6d), передан в конструктор
+        private readonly ISecondSceneView secondScene; // вид второго вида: операции раскладки вместо элементов окна (T112s-c6e)
 
         // Сущности файла (T111f8sd8): показ записи, подготовленный звук скорости, поиск файлов.
         private readonly PreviewFlow preview;
@@ -34,13 +35,14 @@ namespace DanceLab.Player
         /// чтобы ленивые свойства окна не зацикливались (правило 9, T111f5b3-2).</summary>
         private IRecordCardActions Card => cardFactory();
 
-        internal MediaFeature(IMediaHost host, IMediaView game, ICarrierView media, TextBlock soundValue,
-            Func<IAttemptActions> attempt, Func<IRecordCardActions> card, Func<IHistoryActions> history,
-            Func<ILoginActions> login, MediaFiles files, IClock? clock = null)
+        internal MediaFeature(IMediaHost host, IMediaView game, ICarrierView media, ISecondSceneView secondScene,
+            TextBlock soundValue, Func<IAttemptActions> attempt, Func<IRecordCardActions> card,
+            Func<IHistoryActions> history, Func<ILoginActions> login, MediaFiles files, IClock? clock = null)
         {
             this.host = host;
             this.cardFactory = card;
             this.media = media;
+            this.secondScene = secondScene;
             var opsClock = clock ?? SystemClock.Instance; // часы окна (T112s-a9)
             preview = new PreviewFlow(host, game, media, attempt, login, history);
             preview.Clock = opsClock; // показ записи живёт на часах окна (T112s-a9)
@@ -101,25 +103,23 @@ namespace DanceLab.Player
             {
                 Grid.SetColumn(host.VideoPanel, 0);
                 Grid.SetColumnSpan(host.VideoPanel, 1);
-                Grid.SetColumn(host.GhostPanel, 1);
-                Grid.SetColumnSpan(host.GhostPanel, 1);
+                secondScene.SetGhostPanelColumn(1, 1); // панель сцены операцией вида (T112s-c6e)
                 host.VideoPanel.Visibility = Visibility.Visible;
-                host.GhostPanel.Visibility = Visibility.Visible;
+                secondScene.ShowGhostPanel(true);
             }
             else
             {
                 Grid.SetColumn(host.VideoPanel, 0);
                 Grid.SetColumnSpan(host.VideoPanel, 1);
-                Grid.SetColumn(host.GhostPanel, 0);
-                Grid.SetColumnSpan(host.GhostPanel, 2);
+                secondScene.SetGhostPanelColumn(0, 2); // призрак занимает обе колонки views операцией вида (T112s-c6e)
                 host.VideoPanel.Visibility = Visibility.Collapsed;
-                host.GhostPanel.Visibility = Visibility.Visible;
+                secondScene.ShowGhostPanel(true);
             }
 
             // панель второго вида (S136): видна только при двух ракурсах, у любой записи —
             // с видео (окно носителя) и без (второй призрак); в парной игре лежит в средней
-            // колонке вместе с перенесённым host.GhostPanel (UpdateDuoLayout)
-            host.SecondViewPanel.Visibility = host.ViewCount == ViewModes.Max ? Visibility.Visible : Visibility.Collapsed;
+            // колонке вместе с панелью сцены (UpdateDuoLayout); видима операцией вида (T112s-c6e)
+            secondScene.ShowSecondViewPanel(host.ViewCount == ViewModes.Max);
         }
 
         /// <summary>

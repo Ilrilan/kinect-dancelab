@@ -1,7 +1,7 @@
 // StubSecondSceneView.cs — записывающая заглушка вида второго вида (ISecondSceneView,
-// T112s-c6b) для безоконных тестов SecondViewController: операции показа пишут число записей
-// и последние значения, чтение раскладки задаёт тест; элементов WPF нет — StaRunner не нужен.
-// Отдельный файл — правило размеров (ревью T112s-c7).
+// T112s-c6b) для безоконных тестов SecondViewController, CarrierEvents и MediaFeature:
+// операции показа пишут число записей и последние значения, чтение раскладки задаёт тест;
+// элементов WPF нет — StaRunner не нужен. Отдельный файл — правило размеров (ревью T112s-c7).
 
 using System.Collections.Generic;
 using DanceLab.Player;
@@ -20,6 +20,15 @@ namespace DanceLab.View.Tests
         public int SizeWrites;
         public double LastWidth = double.NaN;
         public double LastHeight = double.NaN;
+        public int ShowSecondGhostWrites;   // показ призрака эталона операцией ShowSecondGhost (T112s-c6e)
+        public bool? LastShowSecondGhost;
+        public int GhostPanelColumnWrites;  // колонка и протяжение панели сцены (T112s-c6e)
+        public int LastGhostPanelColumn = -1;
+        public int LastGhostPanelColumnSpan = -1;
+        public int ShowGhostPanelWrites;    // видимость панели сцены (T112s-c6e)
+        public bool? LastShowGhostPanel;
+        public int ShowSecondViewPanelWrites; // видимость панели второго вида (T112s-c6e)
+        public bool? LastShowSecondViewPanel;
 
         // --- чтение раскладки: значения задаёт тест ---
         public bool SecondViewVisible { get; set; }
@@ -44,5 +53,18 @@ namespace DanceLab.View.Tests
             LastWidth = width;
             LastHeight = height;
         }
+
+        public void ShowSecondGhost(bool visible) { ShowSecondGhostWrites++; LastShowSecondGhost = visible; } // T112s-c6e
+
+        public void SetGhostPanelColumn(int column, int columnSpan)
+        {
+            GhostPanelColumnWrites++;
+            LastGhostPanelColumn = column;
+            LastGhostPanelColumnSpan = columnSpan;
+        }
+
+        public void ShowGhostPanel(bool visible) { ShowGhostPanelWrites++; LastShowGhostPanel = visible; } // T112s-c6e
+
+        public void ShowSecondViewPanel(bool visible) { ShowSecondViewPanelWrites++; LastShowSecondViewPanel = visible; } // T112s-c6e
     }
 }

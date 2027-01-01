@@ -1,7 +1,8 @@
 // IRecordCardLoaderHost.cs — поверхность окна для ветки мост-загрузчик (T112a4-b,
 // specs/player/arch-critic-t109-change.md, К6): 28 линз RecordCardHostBridge после снятия
 // состояния попытки (T112a4-a) и слота с намерением (T112y-b2-b) плюс RepoRoot и
-// LoadCamRoot, всего 30 членов; установщик у линзы только там,
+// LoadCamRoot, всего 29 членов (T112s-c6e снял SecondSceneCanvases: слои отдаёт
+// ISecondSceneView); установщик у линзы только там,
 // где RecordCardLoader пишет через неё (записи сверены по коду RecordCardLoader.cs).
 // Строка состояния — операция ShowStatus на IRecordCardView, призраки зон — узкая
 // поверхность IGhostCanvasView (правило 9 шаблона выноса, T112s-c7, T112s-c8a):
@@ -36,10 +37,7 @@ namespace DanceLab.Player
         ICarrierView Media { get; } // вид носителя окна (T112s-c6a)
         ICarrierView Media2 { get; } // вид второго носителя окна (T112s-c6a)
         IGhostCanvasView Ghost { get; }
-
-        /// <summary>Холсты второй сцены (T112a3): список собран окном один раз, порядок:
-        /// призрак эталона, слой левого игрока, слой правого игрока.</summary>
-        IReadOnlyList<GhostCanvas> SecondSceneCanvases { get; }
+        // холсты второй сцены ушли на ISecondSceneView.SecondSceneLayers (T112s-c6e)
         IGhostCanvasView ZoneGhostLeft { get; }
         IGhostCanvasView ZoneGhostRight { get; }
         bool MediaOk { get; } // пишет сброс носителей на фиче Media (T112s-c3)

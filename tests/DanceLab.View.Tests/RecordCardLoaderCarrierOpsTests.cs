@@ -4,9 +4,10 @@
 // Stop и Close (порядок операций). Только заглушки, без STA: хост OpsHost не создаёт
 // ни одного элемента WPF — строка состояния идёт операцией ShowStatus (T112s-c7),
 // призраки — StubGhostCanvas, носители — StubCarrierView. Единственный элемент,
-// которого без окна не избежать, — GhostCanvas; здесь его нет: SecondSceneCanvases
-// отдаёт пустой список,LoadReference до холстов в этой ветке не доходит. Строка
-// состояния — операция ShowStatus вида IRecordCardView (T112s-c7, T112s-c8a).
+// которого без окна не избежать, — GhostCanvas; здесь его нет: слои второй сцены —
+// пустая заглушка StubSecondSceneView (T112s-c6e), LoadReference до холстов в этой
+// ветке не доходит. Строка состояния — операция ShowStatus вида IRecordCardView
+// (T112s-c7, T112s-c8a).
 
 using System;
 using System.Collections.Generic;
@@ -54,7 +55,6 @@ namespace DanceLab.View.Tests
             ICarrierView IRecordCardLoaderHost.Media => MediaValue;
             ICarrierView IRecordCardLoaderHost.Media2 => Media2Value;
             IGhostCanvasView IRecordCardLoaderHost.Ghost => GhostStub;
-            IReadOnlyList<GhostCanvas> IRecordCardLoaderHost.SecondSceneCanvases => Array.Empty<GhostCanvas>();
             IGhostCanvasView IRecordCardLoaderHost.ZoneGhostLeft => ZoneLeftStub;
             IGhostCanvasView IRecordCardLoaderHost.ZoneGhostRight => ZoneRightStub;
             bool IRecordCardLoaderHost.MediaOk => false;
@@ -105,8 +105,8 @@ namespace DanceLab.View.Tests
         /// <summary>Стенд: безэлементный хост, заглушки чужих фич и видов, чтение записи.</summary>
         private static RecordCardLoader Loader(OpsHost host, OpsMedia media, CarrierOpsCardView cardView)
         {
-            return new RecordCardLoader(host, cardView, new SplitGameView(), () => new SplitAttempt(),
-                () => media, () => new SplitViews(), _ => null);
+            return new RecordCardLoader(host, cardView, new StubSecondSceneView(), new SplitGameView(), () => new SplitAttempt(),
+                () => media, () => new SplitViews(), _ => null); // слои второй сцены — пустая заглушка (T112s-c6e)
         }
 
         /// <summary>Музыкальная ветка (эталона нет, видео нет): загрузчик закрывает прежний

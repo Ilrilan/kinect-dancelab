@@ -57,5 +57,20 @@ namespace DanceLab.Player
         /// левого игрока, слой правого игрока; узкие поверхности над теми же холстами
         /// (GhostCanvas реализует IGhostCanvasView, T112s-c7).</summary>
         IReadOnlyList<IGhostCanvasView> SecondSceneLayers { get; }
+
+        /// <summary>Показ или сворачивание призрака эталона второй сцены
+        /// (secondGhost.Visibility: true — Visible, false — Collapsed).</summary>
+        void ShowSecondGhost(bool visible); // T112s-c6e
+
+        /// <summary>Колонка и протяжение панели сцены в сетке views
+        /// (Grid.SetColumn и Grid.SetColumnSpan, T96).</summary>
+        void SetGhostPanelColumn(int column, int columnSpan); // T112s-c6e
+
+        /// <summary>Панель сцены видима (ghostPanel.Visibility: true — Visible, false — Collapsed).</summary>
+        void ShowGhostPanel(bool visible); // T112s-c6e
+
+        /// <summary>Панель второго вида видима (secondViewPanel.Visibility: true — Visible,
+        /// false — Collapsed, S136).</summary>
+        void ShowSecondViewPanel(bool visible); // T112s-c6e
     }
 }

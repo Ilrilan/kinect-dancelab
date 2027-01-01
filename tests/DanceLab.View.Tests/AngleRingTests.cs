@@ -182,6 +182,16 @@ namespace DanceLab.View.Tests
             SecondViewPanel.Height = height;
         }
 
+        public void ShowSecondGhost(bool visible) => SecondGhost.Visibility = visible ? Visibility.Visible : Visibility.Collapsed; // T112s-c6e
+        public void SetGhostPanelColumn(int column, int columnSpan)
+        {
+            Grid.SetColumn(GhostPanel, column);
+            Grid.SetColumnSpan(GhostPanel, columnSpan);
+        }
+
+        public void ShowGhostPanel(bool visible) => GhostPanel.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        public void ShowSecondViewPanel(bool visible) => SecondViewPanel.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+
         public bool SecondViewInDuoCenter => SecondViewPanel.Parent == DuoCenter;
         public double DuoCenterHeight => DuoCenter.ActualHeight;
         public double GhostAreaWidth => GhostPanel.ActualWidth;

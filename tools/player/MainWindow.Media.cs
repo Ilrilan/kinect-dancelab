@@ -26,7 +26,8 @@ namespace DanceLab.Player
         /// лениво, при первом обращении из пересылок. Поверхность хода танца передаётся отложенно
         /// (правило 9, T111f3-lite): resolving в момент вызова, ленивые свойства окна не зацикливаются.
         /// Хранилище поиска файлов строит окно и передаёт фиче параметром (T112s-c6c).</summary>
-        private MediaFeature mediaFeature => _mediaFeature ??= new MediaFeature(this, game, carrierView, debugPanel.SoundValue, () => attemptFeature, // носитель фиче отдаёт обёрткой (T112s-c6d)
+        private MediaFeature mediaFeature => _mediaFeature ??= new MediaFeature(this, game, carrierView, this, debugPanel.SoundValue, () => attemptFeature, // носитель фиче отдаёт обёрткой (T112s-c6d)
+            // второй вид — окно за поверхностью ISecondSceneView (T112s-c6e)
             () => recordCard, () => historyFeature, () => login, new MediaFiles(this), Clock);
 
         // --- Пересылки: методы зовутся из других областей окна и из проверок (шаблон, шаг 5) ---
@@ -75,8 +76,7 @@ namespace DanceLab.Player
         ICarrierView IMediaHost.Media2 => carrierView2; // обёртки носителей (T112s-c6d)
         ICarrierView IMediaHost.SpeedMedia => speedCarrierView;
         Grid IMediaHost.VideoPanel => videoPanel;
-        Grid IMediaHost.GhostPanel => ghostPanel;
-        Grid IMediaHost.SecondViewPanel => secondViewPanel;
+        // GhostPanel и SecondViewPanel ушли на ISecondSceneView (T112s-c6e)
         TimeSpan? IMediaHost.PendingRestore { set => carrierState.PendingRestore = value; } // сброс при загрузке записи слот очищает (T112y-b2-b)
         bool IMediaHost.PendingResume { set => carrierState.PendingResume = value; }
         string? IMediaHost.SpeedSoundFile { get => carrierState.SpeedSoundFile; set => carrierState.SpeedSoundFile = value; }

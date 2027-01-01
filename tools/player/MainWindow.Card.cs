@@ -36,7 +36,7 @@ namespace DanceLab.Player
             preGame.UseCardStatus(status);
             return new RecordCardFeature(this, preGame, game, () => attemptFeature,
                 () => mediaFeature, () => historyFeature, () => viewsFeature, () => login, this, this,
-                new RecordCardLoader(this, preGame, game, () => attemptFeature, () => mediaFeature, () => viewsFeature, TitleEntry));
+                new RecordCardLoader(this, preGame, this, game, () => attemptFeature, () => mediaFeature, () => viewsFeature, TitleEntry)); // окно — и ISecondSceneView (T112s-c6e)
         }
 
         // --- пересылки (шаблон выноса, шаг 5): зовут другие области окна и проверки ---
@@ -103,7 +103,7 @@ namespace DanceLab.Player
         ICarrierView IRecordCardFeatureHost.SpeedMedia => speedCarrierView;
         ICarrierView IRecordCardStartHost.SpeedMedia => ((IRecordCardFeatureHost)this).SpeedMedia;
         IGhostCanvasView IRecordCardLoaderHost.Ghost => ghost;
-        IReadOnlyList<GhostCanvas> IRecordCardLoaderHost.SecondSceneCanvases => secondSceneCanvases; // список собран окном один раз (T112a3)
+        // SecondSceneCanvases ушла на ISecondSceneView.SecondSceneLayers (T112s-c6e)
         IGhostCanvasView IRecordCardLoaderHost.ZoneGhostLeft => duoScreen.ZoneGhostLeft;
         IGhostCanvasView IRecordCardLoaderHost.ZoneGhostRight => duoScreen.ZoneGhostRight;
         bool IRecordCardLoaderHost.MediaOk => carrierState.MediaOk;

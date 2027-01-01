@@ -19,15 +19,17 @@ namespace DanceLab.Player
     {
         protected readonly IRecordCardLoaderHost host;
         protected readonly IRecordCardView cardView; // строка состояния — операция вида (T112s-c8a)
+        protected readonly ISecondSceneView secondScene; // вид второго вида: слои второй сцены (T112s-c6e)
         protected readonly Func<IAttemptActions> attemptFactory;
         protected readonly Func<IMediaActions> mediaFactory;
         protected readonly Func<IViewsActions> viewsFactory;
 
-        protected RecordCardHostBridge(IRecordCardLoaderHost host, IRecordCardView cardView,
+        protected RecordCardHostBridge(IRecordCardLoaderHost host, IRecordCardView cardView, ISecondSceneView secondScene,
             Func<IAttemptActions> attemptFactory, Func<IMediaActions> mediaFactory, Func<IViewsActions> viewsFactory)
         {
             this.host = host;
             this.cardView = cardView;
+            this.secondScene = secondScene;
             this.attemptFactory = attemptFactory;
             this.mediaFactory = mediaFactory;
             this.viewsFactory = viewsFactory;
@@ -53,7 +55,7 @@ namespace DanceLab.Player
         protected ICarrierView media => host.Media; // вид носителя окна (T112s-c6a)
         protected ICarrierView media2 => host.Media2; // вид второго носителя окна (T112s-c6a)
         protected IGhostCanvasView ghost => host.Ghost;
-        protected IReadOnlyList<GhostCanvas> secondSceneCanvases => host.SecondSceneCanvases; // список холстов второй сцены, собран окном (T112a3)
+        protected IReadOnlyList<IGhostCanvasView> secondSceneCanvases => secondScene.SecondSceneLayers; // слои второй сцены отдаёт вид (T112s-c6e), порядок прежний (T112a3)
         protected IGhostCanvasView zoneGhostLeft => host.ZoneGhostLeft;
         protected IGhostCanvasView zoneGhostRight => host.ZoneGhostRight;
         protected bool videoOk { get => host.VideoOk; set => host.VideoOk = value; }

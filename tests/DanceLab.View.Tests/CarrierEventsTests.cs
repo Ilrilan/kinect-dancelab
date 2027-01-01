@@ -1,6 +1,7 @@
 // T111f8ce1: безоконная проверка CarrierEvents (specs/player/architecture.md, раздел «Фичи»,
 // шаг 6): обработчики событий носителей вызываются с записывающей заглушкой ICarrierEventsHost;
-// состояние окна хранят простые поля, элементы создаются в STA-потоке, окно не создаётся.
+// состояние окна хранят простые поля, второй вид — записывающая заглушка ISecondSceneView
+// (T112s-c6e); элементов WPF нет, окно не создаётся.
 
 using System;
 using System.Collections.Generic;
@@ -13,7 +14,7 @@ using Xunit;
 namespace DanceLab.View.Tests
 {
     /// <summary>Записывающая заглушка окна: члены ICarrierEventsHost; состояние окна (флаги и
-    /// счётчики области) хранят простые поля, элементы создаются в STA (SetupWpf).</summary>
+    /// счётчики области) хранят простые поля, второй вид — StubSecondSceneView (T112s-c6e).</summary>
     internal sealed class StubCarrierEventsHost : ICarrierEventsHost
     {
         public List<string> Calls { get; } = new List<string>();
@@ -52,17 +53,12 @@ namespace DanceLab.View.Tests
         public string? SpeedSoundFileValue = "варианты.wav";
         public double SpeedSoundStepValue = 1.5;
 
-        // носители — заглушки вида без WPF (T112s-c6d); призрак второго вида — WPF, в STA (SetupWpf)
+        // носители — заглушки вида без WPF (T112s-c6d); второй вид — записывающая заглушка
+        // поверхности, без элементов (T112s-c6e)
         public StubCarrierView MediaValue = new StubCarrierView();
         public StubCarrierView Media2Value = new StubCarrierView();
         public StubCarrierView SpeedMediaValue = new StubCarrierView();
-        public GhostCanvas SecondGhostValue = null!;
-
-        public void SetupWpf()
-        {
-            // ручное управление окном прежде (MainWindow.cs:73,82,109) заменено заглушками вида (T112s-c6d)
-            SecondGhostValue = new GhostCanvas();
-        }
+        public readonly StubSecondSceneView SecondScene = new StubSecondSceneView();
 
         // операции окна: записывают вызовы
         public void SetStatus(string text) => Calls.Add("SetStatus " + text);
@@ -83,7 +79,6 @@ namespace DanceLab.View.Tests
         public ICarrierView Media => MediaValue;
         public ICarrierView Media2 => Media2Value;
         public ICarrierView SpeedMedia => SpeedMediaValue;
-        public GhostCanvas SecondGhost => SecondGhostValue;
 
         // флаги и счётчики окна
         public bool MediaOk { get => MediaOkValue; set => MediaOkValue = value; } // чтение добавлено T112y-b2
@@ -127,7 +122,7 @@ namespace DanceLab.View.Tests
             // носители — заглушки вида: без STA и без WPF (T112s-c6d)
             var host = new StubCarrierEventsHost();
             var attempt = new StubCarrierAttempt();
-            var events = new CarrierEvents(host, () => attempt);
+            var events = new CarrierEvents(host, host.SecondScene,() => attempt);
 
             events.MediaOpened();
 
@@ -141,7 +136,7 @@ namespace DanceLab.View.Tests
         public void MediaFailed_SetsStatusWithMessage()
         {
             var host = new StubCarrierEventsHost { PauseCameraOpenValue = true };
-            var events = new CarrierEvents(host, () => new StubCarrierAttempt());
+            var events = new CarrierEvents(host, host.SecondScene,() => new StubCarrierAttempt());
 
             events.MediaFailed("файл исчез");
 
@@ -156,7 +151,7 @@ namespace DanceLab.View.Tests
         {
             // носители — заглушки вида: без STA и без WPF (T112s-c6d)
             var host = new StubCarrierEventsHost { VideoOkValue = false };
-            var events = new CarrierEvents(host, () => new StubCarrierAttempt());
+            var events = new CarrierEvents(host, host.SecondScene,() => new StubCarrierAttempt());
 
             events.MediaEnded();
 
@@ -169,7 +164,7 @@ namespace DanceLab.View.Tests
         public void MediaEnded_Video_CallsFinishPlayback()
         {
             var host = new StubCarrierEventsHost { VideoOkValue = true };
-            var events = new CarrierEvents(host, () => new StubCarrierAttempt());
+            var events = new CarrierEvents(host, host.SecondScene,() => new StubCarrierAttempt());
 
             events.MediaEnded();
 
@@ -182,7 +177,7 @@ namespace DanceLab.View.Tests
         public void SpeedMediaFailed_MarksTargetAndReappliesSpeedSound()
         {
             var host = new StubCarrierEventsHost();
-            var events = new CarrierEvents(host, () => new StubCarrierAttempt());
+            var events = new CarrierEvents(host, host.SecondScene,() => new StubCarrierAttempt());
 
             events.SpeedMediaFailed("нет файла вариантов");
 
@@ -201,17 +196,14 @@ namespace DanceLab.View.Tests
         public void Media2Failed_ShowsSecondScene_AndUserLayers()
         {
             var host = new StubCarrierEventsHost();
-            StaRunner.Run(() =>
-            {
-                host.SetupWpf();
-                var events = new CarrierEvents(host, () => new StubCarrierAttempt());
+            var events = new CarrierEvents(host, host.SecondScene, () => new StubCarrierAttempt());
 
-                events.Media2Failed("нет файла второй камеры");
+            events.Media2Failed("нет файла второй камеры");
 
-                Assert.Equal(Visibility.Visible, host.SecondGhost.Visibility);
-                Assert.Contains("ShowSecondSceneLayers", host.Calls);
-                Assert.False(host.Media2Value.Visible); // носитель скрыт операцией вида (T112s-c6d)
-            });
+            Assert.True(host.SecondScene.LastShowSecondGhost); // призрак эталона показан операцией вида (T112s-c6e)
+            Assert.Equal(1, host.SecondScene.ShowSecondGhostWrites);
+            Assert.Contains("ShowSecondSceneLayers", host.Calls);
+            Assert.False(host.Media2Value.Visible); // носитель скрыт операцией вида (T112s-c6d)
         }
     }
 }

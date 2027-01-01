@@ -54,8 +54,7 @@ namespace DanceLab.Player
         ICarrierView Media2 { get; } // вид носителя за поверхностью (T112s-c6d)
         ICarrierView SpeedMedia { get; }
         Grid VideoPanel { get; }
-        Grid GhostPanel { get; }
-        Grid SecondViewPanel { get; }
+        // GhostPanel и SecondViewPanel ушли на ISecondSceneView (T112s-c6e)
         string? SpeedSoundFile { get; set; }
         double SpeedSoundStep { get; set; }
         bool SpeedSoundOpened { get; set; }

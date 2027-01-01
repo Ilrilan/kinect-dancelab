@@ -60,9 +60,7 @@ namespace DanceLab.View.Tests
             public readonly StubCarrierView Media2Value = new StubCarrierView(); // второй вид, заглушка без элемента WPF (T112s-c6a)
             public readonly StubCarrierView SpeedMediaValue = new StubCarrierView(); // носитель звука скорости, заглушка (T112s-c6a)
             public readonly GhostCanvas GhostValue = new GhostCanvas { UserAtReferenceRoot = true };
-            public readonly GhostCanvas SecondGhostValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false };
-            public readonly GhostCanvas SecondUserLeftValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 }; // слой игрока второй сцены (S6, T109ze-b)
-            public readonly GhostCanvas SecondUserRightValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 };
+            // холсты второй сцены ушли: слои отдаёт ISecondSceneView.SecondSceneLayers (T112s-c6e)
             public readonly GhostCanvas ZoneGhostLeftValue = new GhostCanvas();
             public readonly GhostCanvas ZoneGhostRightValue = new GhostCanvas();
             public bool MediaOkValue;
@@ -122,8 +120,7 @@ namespace DanceLab.View.Tests
             ICarrierView IRecordCardFeatureHost.SpeedMedia => SpeedMediaValue;
             ICarrierView IRecordCardStartHost.SpeedMedia => ((IRecordCardFeatureHost)this).SpeedMedia;
             IGhostCanvasView IRecordCardLoaderHost.Ghost => GhostValue;
-            /// <summary>Холсты второй сцены одним членом (T112a3): те же холсты, что заглушка держит поимённо.</summary>
-            IReadOnlyList<GhostCanvas> IRecordCardLoaderHost.SecondSceneCanvases => new GhostCanvas[] { SecondGhostValue, SecondUserLeftValue, SecondUserRightValue };
+            // SecondSceneCanvases ушла на ISecondSceneView.SecondSceneLayers (T112s-c6e)
             IGhostCanvasView IRecordCardLoaderHost.ZoneGhostLeft => ZoneGhostLeftValue;
             IGhostCanvasView IRecordCardLoaderHost.ZoneGhostRight => ZoneGhostRightValue;
             bool IRecordCardLoaderHost.MediaOk => MediaOkValue;
@@ -177,7 +174,7 @@ namespace DanceLab.View.Tests
                 var login = new StubLogin();
                 // хранилище чтения записи строит окно-аналог и передаёт фиче (T112s-c6c);
                 // заголовок по имени записи, как вне каталога (RecordCardLoaderTests)
-                var loader = new RecordCardLoader(host, view, game, () => attempt, () => media, () => views, seq => null);
+                var loader = new RecordCardLoader(host, view, new StubSecondSceneView(), game, () => attempt, () => media, () => views, seq => null); // слои второй сцены — пустая заглушка (T112s-c6e)
                 var feature = new RecordCardFeature(host, view, game, () => attempt, () => media, () => history, () => views, () => login, host, host, loader);
                 result = action(feature, view, game, host, attempt, media, history, views, login);
             });

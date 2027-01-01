@@ -23,8 +23,7 @@ namespace DanceLab.View.Tests
             var attempt = new StubCarrierAttempt();
             StaRunner.Run(() =>
             {
-                host.SetupWpf();
-                var events = new CarrierEvents(host, () => attempt);
+                var events = new CarrierEvents(host, host.SecondScene, () => attempt);
 
                 events.MediaOpened();
 
@@ -46,8 +45,7 @@ namespace DanceLab.View.Tests
             var attempt = new StubCarrierAttempt { HoldAtZeroReturnValue = true };
             StaRunner.Run(() =>
             {
-                host.SetupWpf();
-                var events = new CarrierEvents(host, () => attempt);
+                var events = new CarrierEvents(host, host.SecondScene, () => attempt);
 
                 events.MediaOpened();
 
@@ -69,8 +67,7 @@ namespace DanceLab.View.Tests
             var attempt = new StubCarrierAttempt { ApplyStepToCarrierReturnValue = true };
             StaRunner.Run(() =>
             {
-                host.SetupWpf();
-                var events = new CarrierEvents(host, () => attempt);
+                var events = new CarrierEvents(host, host.SecondScene, () => attempt);
 
                 events.MediaOpened();
 
@@ -92,8 +89,7 @@ namespace DanceLab.View.Tests
             var attempt = new StubCarrierAttempt();
             StaRunner.Run(() =>
             {
-                host.SetupWpf();
-                var events = new CarrierEvents(host, () => attempt);
+                var events = new CarrierEvents(host, host.SecondScene, () => attempt);
 
                 events.MediaOpened();
 
@@ -119,8 +115,7 @@ namespace DanceLab.View.Tests
             var attempt = new StubCarrierAttempt();
             StaRunner.Run(() =>
             {
-                host.SetupWpf();
-                var events = new CarrierEvents(host, () => attempt);
+                var events = new CarrierEvents(host, host.SecondScene, () => attempt);
 
                 events.MediaOpened();
 
@@ -148,8 +143,7 @@ namespace DanceLab.View.Tests
             var attempt = new StubCarrierAttempt();
             StaRunner.Run(() =>
             {
-                host.SetupWpf();
-                var events = new CarrierEvents(host, () => attempt);
+                var events = new CarrierEvents(host, host.SecondScene, () => attempt);
 
                 events.MediaOpened();
 

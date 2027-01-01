@@ -1,7 +1,8 @@
 // Обработчики событий носителей — вынесены из конструктора MainWindow при дроблении по правилу
 // размеров владельца (T111f8ce1, один тип в файле). Тела семи обработчиков MediaElement перенесены
 // слово в слово; сообщения об ошибке открытия приходят параметром, обращения к окну идут через
-// ICarrierEventsHost (интерфейс реализует переходник CarrierWindowHost, члены окна остаются на месте).
+// ICarrierEventsHost (интерфейс реализует переходник CarrierWindowHost, члены окна остаются на месте),
+// показ призрака второго вида — операцией вида ISecondSceneView (T112s-c6e).
 using System;
 using System.Globalization;
 using System.IO;
@@ -17,14 +18,16 @@ namespace DanceLab.Player
     internal sealed class CarrierEvents
     {
         private readonly ICarrierEventsHost host;
+        private readonly ISecondSceneView secondScene; // вид второго вида: показ призрака операцией поверхности (T112s-c6e)
         private readonly Func<IAttemptActions> attemptFactory; // лениво: операции попытки зовутся при открытии носителя (правило 9, T111f3-lite)
 
         /// <summary>Фича хода танца: resolving в момент вызова, не в конструкторе (как Func&lt;IProfilesActions&gt;).</summary>
         private IAttemptActions Attempt => attemptFactory();
 
-        internal CarrierEvents(ICarrierEventsHost host, Func<IAttemptActions> attempt)
+        internal CarrierEvents(ICarrierEventsHost host, ISecondSceneView secondScene, Func<IAttemptActions> attempt)
         {
             this.host = host;
+            this.secondScene = secondScene;
             this.attemptFactory = attempt;
         }
 
@@ -179,7 +182,7 @@ namespace DanceLab.Player
             // S133: без нужной камеры второй вид показывает призрак эталона под углом второй камеры;
             // слои игроков показывает правило окна, видны только в парной игре (S6, S7, T109ze-a5)
             host.Media2.Visible = false; // носитель скрыт операцией вида (T112s-c6d)
-            host.SecondGhost.Visibility = Visibility.Visible;
+            secondScene.ShowSecondGhost(true); // призрак эталона второй сцены виден операцией вида (T112s-c6e)
             host.ShowSecondSceneLayers(); // слои игроков показываются только вдвоём (S6, S7, T109ze-a5)
         }
 

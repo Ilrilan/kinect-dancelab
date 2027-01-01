@@ -1,13 +1,15 @@
 // RecordCardLoaderSecondSceneTests.cs — холсты второй сцены при чтении записи (T112a3, факт Х3):
-// после загрузки карточки длины костей и сдвиг пола применены каждому холсту списка хоста
-// карточки. В файл фактов загрузчика (RecordCardLoaderTests) факт не влезает в лимит 200 строк
-// кода, поэтому живёт отдельным файлом (то же правило, что у факта Х2). Проверка без окна:
-// каноническая фикстура во временном каталоге; читаемого свойства длины у GhostCanvas нет —
-// проверка той же проекцией, что в GhostCanvasRootTests: эталонные ReferenceRootX/Y холста-зонда
-// с ожидаемыми значениями против холстов заглушки; статичный вид ставится после загрузки, чтобы
-// проекция считалась на применённых значениях. WPF-элементы требуют STA, факт идёт через
-// StaRunner (SplitHost/SplitAttempt/SplitMedia/SplitViews/SplitGameView, как в RecordCardLoaderTests).
+// после загрузки карточки длины костей и сдвиг пола применены каждому холсту списка слоёв вида
+// второй сцены. В файл фактов загрузчика (RecordCardLoaderTests) факт не влезает в лимит 200 строк
+// кода, поэтому живёт отдельным файлом (то же правило, что у факта Х2). Слои отдаёт записывающая
+// заглушка StubSecondSceneView (T112s-c6e), в её список тест кладёт реальные GhostCanvas —
+// читаемого свойства длины у GhostCanvas нет, проверка той же проекцией, что в
+// GhostCanvasRootTests: эталонные ReferenceRootX/Y холста-зонда с ожидаемыми значениями против
+// холстов списка; статичный вид ставится после загрузки, чтобы проекция считалась на применённых
+// значениях. WPF-элементы требуют STA, факт идёт через StaRunner
+// (SplitHost/SplitAttempt/SplitMedia/SplitViews/SplitGameView, как в RecordCardLoaderTests).
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Windows;
 using DanceLab.Core.Canonical;
@@ -83,8 +85,8 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Пропорции и пол второй сцены (T109zb, T109ze-b, T112a3, факт Х3): после
-        /// загрузки записи длины костей и сдвиг пола применены каждому холсту списка хоста
-        /// карточки SecondSceneCanvases.</summary>
+        /// загрузки записи длины костей и сдвиг пола применены каждому холсту списка слоёв
+        /// SecondSceneLayers вида второй сцены (T112s-c6e).</summary>
         [Fact]
         public void LoadRecord_AppliesLengthsAndGroundShift_ToEverySecondSceneCanvas()
         {
@@ -108,9 +110,23 @@ namespace DanceLab.View.Tests
                 {
                     var host = new SplitHost();
                     host.RepoRootValue = root;
-                    var loader = new RecordCardLoader(host, new SplitView(), new SplitGameView(), () => new SplitAttempt(),
+                    // слои второй сцены — реальные GhostCanvas в заглушке вида (T112s-c6e):
+                    // тот же список читает загрузчик (T112a3); состав прежний — призрак эталона,
+                    // слой левого игрока, слой правого игрока (S6, T109ze-b)
+                    var secondScene = new StubSecondSceneView();
+                    var canvases = new List<GhostCanvas>
+                    {
+                        new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false },
+                        new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 }, // слой игрока (S6, T109ze-b)
+                        new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 }
+                    };
+                    foreach (var canvas in canvases)
+                    {
+                        secondScene.LayerList.Add(canvas);
+                    }
+
+                    var loader = new RecordCardLoader(host, new SplitView(), secondScene, new SplitGameView(), () => new SplitAttempt(),
                         () => new SplitMedia(), () => new SplitViews(), seq => null);
-                    var canvases = ((IRecordCardHost)host).SecondSceneCanvases; // тот же список, что читает загрузчик (T112a3)
                     var probe = Probe(track.Frames[0]);
                     foreach (var canvas in canvases)
                     {

@@ -82,7 +82,7 @@ namespace DanceLab.Player
         // Поле окна readonly, присваивание в конструкторе
         internal static CarrierEvents MakeCarrierEvents(MainWindow window)
         {
-            return new CarrierEvents(new CarrierWindowHost(window), () => window.attempt);
+            return new CarrierEvents(new CarrierWindowHost(window), window, () => window.attempt); // окно — и ISecondSceneView (T112s-c6e)
         }
 
         internal static void SubscribeCarriers(MainWindow window)

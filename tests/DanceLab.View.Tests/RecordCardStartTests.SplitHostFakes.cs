@@ -45,9 +45,7 @@ namespace DanceLab.View.Tests
         public readonly StubCarrierView MediaValue = new StubCarrierView(); // вид носителя без элемента WPF (T112s-c6a)
         public readonly StubCarrierView Media2Value = new StubCarrierView(); // второй вид, заглушка без элемента WPF (T112s-c6a)
         public readonly StubCarrierView SpeedMediaValue = new StubCarrierView(); // носитель звука скорости, заглушка (T112s-c6a)
-        public readonly GhostCanvas SecondGhostValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false };
-        public readonly GhostCanvas SecondUserLeftValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 }; // слой игрока второй сцены (S6, T109ze-b)
-        public readonly GhostCanvas SecondUserRightValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 };
+        // холсты второй сцены ушли: слои отдаёт ISecondSceneView.SecondSceneLayers (T112s-c6e)
         public readonly StubGhostCanvas GhostStub = new StubGhostCanvas(); // записывающие заглушки призраков: ревью
         public readonly StubGhostCanvas ZoneGhostLeftStub = new StubGhostCanvas(); // T112s-c7 проверяет вызовы
         public readonly StubGhostCanvas ZoneGhostRightStub = new StubGhostCanvas(); // ResetFrame/SetGroundShift
@@ -109,8 +107,7 @@ namespace DanceLab.View.Tests
         ICarrierView IRecordCardFeatureHost.SpeedMedia => SpeedMediaValue;
         ICarrierView IRecordCardStartHost.SpeedMedia => ((IRecordCardFeatureHost)this).SpeedMedia;
         IGhostCanvasView IRecordCardLoaderHost.Ghost => GhostStub;
-        /// <summary>Холсты второй сцены одним членом (T112a3): те же холсты, что заглушка держит поимённо.</summary>
-        IReadOnlyList<GhostCanvas> IRecordCardLoaderHost.SecondSceneCanvases => new GhostCanvas[] { SecondGhostValue, SecondUserLeftValue, SecondUserRightValue };
+        // SecondSceneCanvases ушла на ISecondSceneView.SecondSceneLayers (T112s-c6e)
         IGhostCanvasView IRecordCardLoaderHost.ZoneGhostLeft => ZoneGhostLeftStub;
         IGhostCanvasView IRecordCardLoaderHost.ZoneGhostRight => ZoneGhostRightStub;
         bool IRecordCardLoaderHost.MediaOk => MediaOkValue;

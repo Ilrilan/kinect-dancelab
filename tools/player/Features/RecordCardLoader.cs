@@ -23,10 +23,10 @@ namespace DanceLab.Player
         private readonly IRecordCardGameView game;
         private readonly Func<string, RecordEntry?> titleEntry; // запись для заголовка трека — RecordCardFeature
 
-        public RecordCardLoader(IRecordCardLoaderHost host, IRecordCardView cardView, IRecordCardGameView game,
-            Func<IAttemptActions> attempt, Func<IMediaActions> media, Func<IViewsActions> views,
-            Func<string, RecordEntry?> titleEntry)
-            : base(host, cardView, attempt, media, views)
+        public RecordCardLoader(IRecordCardLoaderHost host, IRecordCardView cardView, ISecondSceneView secondScene,
+            IRecordCardGameView game, Func<IAttemptActions> attempt, Func<IMediaActions> media,
+            Func<IViewsActions> views, Func<string, RecordEntry?> titleEntry)
+            : base(host, cardView, secondScene, attempt, media, views)
         {
             this.game = game;
             this.titleEntry = titleEntry;
@@ -73,7 +73,7 @@ namespace DanceLab.Player
                 var ghostLen = Attempt.SetAttemptTrack(track); // оценщик и длины призрака по эталону одной операцией фичи попытки (T112a4-a)
                 ghost.SetLengths(ghostLen);
                 // призрак второго вида и слои игроков второй сцены тех же пропорций (T109zb, T109ze-b):
-                // список холстов второй сцены отдаёт хост окна (T112a3)
+                // слои второй сцены отдаёт вид ISecondSceneView (T112s-c6e), порядок прежний (T112a3)
                 foreach (var canvas in secondSceneCanvases)
                 {
                     canvas.SetLengths(ghostLen);

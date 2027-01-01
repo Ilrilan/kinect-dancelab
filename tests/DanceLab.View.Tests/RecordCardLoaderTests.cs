@@ -24,12 +24,13 @@ namespace DanceLab.View.Tests
             public readonly SplitViews Views = new SplitViews();
             public readonly SplitGameView Game = new SplitGameView();
             public readonly SplitView CardView = new SplitView(); // строка состояния — операция вида (T112s-c8a)
+            public readonly StubSecondSceneView SecondScene = new StubSecondSceneView(); // слои второй сцены — пустая заглушка (T112s-c6e)
             public readonly RecordCardLoader Loader;
 
             public Rig()
             {
                 Media.Host = Host; // сброс носителей — операция заглушки фичи носителей, состояние окна пишет она (T112s-c3)
-                Loader = new RecordCardLoader(Host, CardView, Game, () => Attempt, () => Media, () => Views, seq => null);
+                Loader = new RecordCardLoader(Host, CardView, SecondScene, Game, () => Attempt, () => Media, () => Views, seq => null);
             }
         }
 

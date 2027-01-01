@@ -65,7 +65,7 @@ namespace DanceLab.View.Tests
                 // хранилище поиска файлов строит окно-аналог и передаёт фиче (T112s-c6c);
                 // filesRoot задаёт чужой корень для факта работы с переданным хранилищем
                 var files = new MediaFiles(filesRoot == null ? host : new StubMediaHost(filesRoot));
-                var feature = new MediaFeature(host, view, host.MediaValue, host.SoundValueValue, () => attempt, () => Card, () => History, () => Login, files);
+                var feature = new MediaFeature(host, view, host.MediaValue, host.SecondScene, host.SoundValueValue, () => attempt, () => Card, () => History, () => Login, files);
                 host.VideoOkValue = videoOk;
                 host.ViewCountValue = viewCount;
                 body(feature, view, host, attempt);
@@ -80,10 +80,11 @@ namespace DanceLab.View.Tests
             {
                 feature.ApplyVideoLayout();
                 Assert.Equal(0, Grid.GetColumn(host.VideoPanel));
-                Assert.Equal(1, Grid.GetColumn(host.GhostPanel));
+                Assert.Equal(1, host.SecondScene.LastGhostPanelColumn); // панель сцены в колонке 1 операцией вида (T112s-c6e)
+                Assert.Equal(1, host.SecondScene.LastGhostPanelColumnSpan);
                 Assert.Equal(Visibility.Visible, host.VideoPanel.Visibility);
-                Assert.Equal(Visibility.Visible, host.GhostPanel.Visibility);
-                Assert.Equal(Visibility.Collapsed, host.SecondViewPanel.Visibility); // viewCount = 1 (S136)
+                Assert.True(host.SecondScene.LastShowGhostPanel); // панель сцены видима операцией вида (T112s-c6e)
+                Assert.False(host.SecondScene.LastShowSecondViewPanel); // viewCount = 1 (S136)
             }, videoOk: true);
         }
 
@@ -95,11 +96,11 @@ namespace DanceLab.View.Tests
             Run((feature, _, host, _) =>
             {
                 feature.ApplyVideoLayout();
-                Assert.Equal(0, Grid.GetColumn(host.GhostPanel));
-                Assert.Equal(2, Grid.GetColumnSpan(host.GhostPanel));
+                Assert.Equal(0, host.SecondScene.LastGhostPanelColumn); // призрак занимает обе колонки операцией вида (T112s-c6e)
+                Assert.Equal(2, host.SecondScene.LastGhostPanelColumnSpan);
                 Assert.Equal(Visibility.Collapsed, host.VideoPanel.Visibility);
-                Assert.Equal(Visibility.Visible, host.GhostPanel.Visibility);
-                Assert.Equal(Visibility.Visible, host.SecondViewPanel.Visibility);
+                Assert.True(host.SecondScene.LastShowGhostPanel);
+                Assert.True(host.SecondScene.LastShowSecondViewPanel); // два ракурса, панель второго вида видима (S136)
             }, viewCount: 2);
         }
 

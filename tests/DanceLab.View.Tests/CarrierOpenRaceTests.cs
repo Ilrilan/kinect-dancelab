@@ -96,8 +96,7 @@ namespace DanceLab.View.Tests
             var attempt = new StubCarrierAttempt();
             StaRunner.Run(() =>
             {
-                host.SetupWpf();
-                var events = new CarrierEvents(host, () => attempt);
+                var events = new CarrierEvents(host, host.SecondScene, () => attempt);
 
                 events.MediaFailed("файл ракурса не открылся"); // отказ при занятом слоте
 
@@ -128,8 +127,7 @@ namespace DanceLab.View.Tests
             var attempt = new StubCarrierAttempt();
             StaRunner.Run(() =>
             {
-                host.SetupWpf();
-                var events = new CarrierEvents(host, () => attempt);
+                var events = new CarrierEvents(host, host.SecondScene, () => attempt);
 
                 events.MediaOpened(); // восстановление цепочки: позиция 1.0, пуск
 
@@ -156,8 +154,7 @@ namespace DanceLab.View.Tests
             var attempt = new StubCarrierAttempt { ApplyStepToCarrierReturnValue = true };
             StaRunner.Run(() =>
             {
-                host.SetupWpf();
-                var events = new CarrierEvents(host, () => attempt);
+                var events = new CarrierEvents(host, host.SecondScene, () => attempt);
                 host.MediaValue.Position = TimeSpan.FromSeconds(4.0);
 
                 events.MediaOpened();
@@ -182,8 +179,7 @@ namespace DanceLab.View.Tests
             var attempt = new StubCarrierAttempt { ApplyStepToCarrierReturnValue = true };
             StaRunner.Run(() =>
             {
-                host.SetupWpf();
-                var events = new CarrierEvents(host, () => attempt);
+                var events = new CarrierEvents(host, host.SecondScene, () => attempt);
                 host.MediaValue.Position = TimeSpan.FromSeconds(3.0);
 
                 events.MediaOpened();
