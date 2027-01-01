@@ -81,7 +81,7 @@ namespace DanceLab.View.Tests
                 var media = new StubCarrierView(); // заглушки вида носителя (T112s-c6d)
                 var media2 = new StubCarrierView();
                 var speedMedia = new StubCarrierView();
-                var restart = new AttemptRestart(view, state, flags, carrier, media, media2, speedMedia, timer, null, owner,
+                var restart = new AttemptRestart(view, view, state, flags, carrier, media, media2, speedMedia, timer, null, owner,
                     () => owner, () => owner); // main зовёт history() безусловно до FromZero: RecordingRestartOwner реализует оба интерфейса
                 owner.MediaOk = true;
                 owner.VideoOk = false;

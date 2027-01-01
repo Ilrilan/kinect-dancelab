@@ -27,7 +27,7 @@ namespace DanceLab.View.Tests
                 var media = new StubCarrierView(); // заглушки вида (T112s-c6d): файлы не грузятся, вызовы в журнале
                 var media2 = new StubCarrierView();
                 var speedMedia = new StubCarrierView();
-                body(new AttemptPlayback(view, state, flags, carrier, media, media2, speedMedia, new DispatcherTimer(), null, owner, () => owner), view, owner, state, carrier, flow, flags); // историю пишет владелец (IHistoryActions, T112s-b11)
+                body(new AttemptPlayback(view, view, view, state, flags, carrier, media, media2, speedMedia, new DispatcherTimer(), null, owner, () => owner), view, owner, state, carrier, flow, flags); // историю пишет владелец (IHistoryActions, T112s-b11)
             });
         }
 

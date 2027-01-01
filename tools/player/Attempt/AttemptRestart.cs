@@ -43,12 +43,12 @@ namespace DanceLab.Player
         internal IClock Clock { get; set; } = SystemClock.Instance;
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public AttemptRestart(IAttemptView game, PlayState state, AttemptFlags flags, CarrierState carrier, ICarrierView media,
+        public AttemptRestart(IAttemptCountdownView countdown, IStartGateShowView gate, PlayState state, AttemptFlags flags, CarrierState carrier, ICarrierView media,
             ICarrierView media2, ICarrierView speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IRestartOwner owner,
             Func<IHistoryActions> history, Func<IRecordCardActions> card)
         {
-            this.game = game;
-            this.gate = game;
+            this.game = countdown;
+            this.gate = gate;
             this.state = state;
             this.flags = flags;
             this.carrier = carrier;

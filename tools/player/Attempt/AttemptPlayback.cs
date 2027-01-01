@@ -44,11 +44,11 @@ namespace DanceLab.Player
         private readonly PlayEntries entries; // входы экранов до игры (T111f8sl10)
 
         /// <summary>Конструктор запоминает переданное и собирает вынесенные группы (T111f8sl10).</summary>
-        public AttemptPlayback(IAttemptView game, PlayState state, AttemptFlags flags, CarrierState carrier, ICarrierView media, ICarrierView media2,
+        public AttemptPlayback(IAttemptPlaybackView game, IAttemptPlayMenuView menu, IAttemptCountdownView prepareCountdownView, PlayState state, AttemptFlags flags, CarrierState carrier, ICarrierView media, ICarrierView media2,
             ICarrierView speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IPlaybackOwner owner, Func<IHistoryActions> history)
         {
             this.game = game;
-            this.menu = game;
+            this.menu = menu;
             this.state = state;
             this.flags = flags;
             this.carrier = carrier;
@@ -60,7 +60,7 @@ namespace DanceLab.Player
             this.owner = owner;
             this.finalizer = new AttemptFinalizer(journal, media, media2, speedMedia, carrier, state, flags, owner, history, UpdatePlayButton); // историю пишет IHistoryActions напрямую (T112s-b11)
             this.carrierOps = new CarrierOps(media, media2, speedMedia, carrier, owner, () => SetPauseMenuCore(true), UpdatePlayButton);
-            this.countdown = new PrepareCountdown(game, state, media, media2, countdownTimer, owner, owner, () => SetPauseMenuCore(false)); // guardOps — тот же owner: IPlaybackOwner наследует IRestartClockGuardOps (T112s-c10a)
+            this.countdown = new PrepareCountdown(prepareCountdownView, state, media, media2, countdownTimer, owner, owner, () => SetPauseMenuCore(false)); // guardOps — тот же owner: IPlaybackOwner наследует IRestartClockGuardOps (T112s-c10a)
             this.entries = new PlayEntries(flags, state, media, owner, carrierOps, countdown, ResumePrep, UpdatePlayButton);
         }
 

@@ -57,7 +57,7 @@ namespace DanceLab.Player
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2): контролы
         /// вида не передаются, показ — через IAttemptFlowCommandsView.</summary>
-        public AttemptFlowCommands(IAttemptCommandsHost host, IAttemptView game)
+        public AttemptFlowCommands(IAttemptCommandsHost host, IAttemptFlowCommandsView game)
         {
             this.host = host;
             this.game = game;

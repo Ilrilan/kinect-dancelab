@@ -36,7 +36,7 @@ namespace DanceLab.View.Tests
             var carrier = new CarrierState(); // данные носителя «стоит или идёт»: пишут операции носителя (C1c-2)
             var flags = new AttemptFlags(flow, carrier);
             var media = withMedia ? new StubCarrierView { SpeedValue = 1.0 } : null; // диагностика читает Speed: у элемента она по умолчанию 1 (T112s-c6d)
-            body(new AttemptRestart(view, state, flags, carrier, media!, null!, null!, timer, null, owner, () => owner, () => owner), view, owner, state, carrier, timer, flow, flags); // историю и карточку держит владелец (T112s-b11)
+            body(new AttemptRestart(view, view, state, flags, carrier, media!, null!, null!, timer, null, owner, () => owner, () => owner), view, owner, state, carrier, timer, flow, flags); // историю и карточку держит владелец (T112s-b11)
         });
 
         /// <summary>Факт 1: полный отсчёт попытки — остаток 3/4/5 по CountdownIndex 0/1/2, табло

@@ -53,7 +53,7 @@ namespace DanceLab.Player
         internal IClock Clock { get; set; } = SystemClock.Instance;
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public AttemptHudOps(IAttemptHudHost host, IAttemptView game, PlayState state, AttemptFlags flags,
+        public AttemptHudOps(IAttemptHudHost host, IAttemptHudOpsView game, PlayState state, AttemptFlags flags,
             IAttemptBody soloBody, ICarrierView media, Func<ISceneActions> sceneFactory)
         {
             this.host = host;
