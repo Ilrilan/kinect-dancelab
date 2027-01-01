@@ -58,10 +58,6 @@ namespace DanceLab.Player
         /// (GhostCanvas реализует IGhostCanvasView, T112s-c7).</summary>
         IReadOnlyList<IGhostCanvasView> SecondSceneLayers { get; }
 
-        /// <summary>Показ или сворачивание призрака эталона второй сцены
-        /// (secondGhost.Visibility: true — Visible, false — Collapsed).</summary>
-        void ShowSecondGhost(bool visible); // T112s-c6e
-
         /// <summary>Колонка и протяжение панели сцены в сетке views
         /// (Grid.SetColumn и Grid.SetColumnSpan, T96).</summary>
         void SetGhostPanelColumn(int column, int columnSpan); // T112s-c6e

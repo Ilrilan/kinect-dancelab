@@ -6,7 +6,6 @@
 
 using System;
 using System.IO;
-using System.Windows.Controls;
 using DanceLab.Core.Flow;
 using DanceLab.Player;
 using Xunit;

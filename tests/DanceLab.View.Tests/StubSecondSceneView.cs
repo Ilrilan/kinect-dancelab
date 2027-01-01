@@ -20,8 +20,6 @@ namespace DanceLab.View.Tests
         public int SizeWrites;
         public double LastWidth = double.NaN;
         public double LastHeight = double.NaN;
-        public int ShowSecondGhostWrites;   // показ призрака эталона операцией ShowSecondGhost (T112s-c6e)
-        public bool? LastShowSecondGhost;
         public int GhostPanelColumnWrites;  // колонка и протяжение панели сцены (T112s-c6e)
         public int LastGhostPanelColumn = -1;
         public int LastGhostPanelColumnSpan = -1;
@@ -53,8 +51,6 @@ namespace DanceLab.View.Tests
             LastWidth = width;
             LastHeight = height;
         }
-
-        public void ShowSecondGhost(bool visible) { ShowSecondGhostWrites++; LastShowSecondGhost = visible; } // T112s-c6e
 
         public void SetGhostPanelColumn(int column, int columnSpan)
         {

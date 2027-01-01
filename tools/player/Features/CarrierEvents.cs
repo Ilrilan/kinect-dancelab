@@ -6,8 +6,6 @@
 using System;
 using System.Globalization;
 using System.IO;
-using System.Windows;
-using System.Windows.Controls;
 using DanceLab.Core.Flow;
 
 namespace DanceLab.Player
@@ -182,7 +180,7 @@ namespace DanceLab.Player
             // S133: без нужной камеры второй вид показывает призрак эталона под углом второй камеры;
             // слои игроков показывает правило окна, видны только в парной игре (S6, S7, T109ze-a5)
             host.Media2.Visible = false; // носитель скрыт операцией вида (T112s-c6d)
-            secondScene.ShowSecondGhost(true); // призрак эталона второй сцены виден операцией вида (T112s-c6e)
+            secondScene.SecondGhostVisible = true; // призрак эталона второй сцены показан сеттером вида (T112s-c6e)
             host.ShowSecondSceneLayers(); // слои игроков показываются только вдвоём (S6, S7, T109ze-a5)
         }
 

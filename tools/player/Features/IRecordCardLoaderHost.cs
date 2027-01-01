@@ -1,8 +1,8 @@
 // IRecordCardLoaderHost.cs — поверхность окна для ветки мост-загрузчик (T112a4-b,
-// specs/player/arch-critic-t109-change.md, К6): 28 линз RecordCardHostBridge после снятия
+// specs/player/arch-critic-t109-change.md, К6): линзы RecordCardHostBridge после снятия
 // состояния попытки (T112a4-a) и слота с намерением (T112y-b2-b) плюс RepoRoot и
-// LoadCamRoot, всего 29 членов (T112s-c6e снял SecondSceneCanvases: слои отдаёт
-// ISecondSceneView); установщик у линзы только там,
+// LoadCamRoot, всего 26 членов: 24 свойства и два метода (T112s-c6e снял SecondSceneCanvases:
+// слои отдаёт ISecondSceneView); установщик у линзы только там,
 // где RecordCardLoader пишет через неё (записи сверены по коду RecordCardLoader.cs).
 // Строка состояния — операция ShowStatus на IRecordCardView, призраки зон — узкая
 // поверхность IGhostCanvasView (правило 9 шаблона выноса, T112s-c7, T112s-c8a):

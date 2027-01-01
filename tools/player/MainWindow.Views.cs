@@ -106,7 +106,6 @@ namespace DanceLab.Player
         double ISecondSceneView.GhostAreaWidth => ghostPanel.ActualWidth;
         double ISecondSceneView.GhostAreaHeight => ghostPanel.ActualHeight;
         IReadOnlyList<IGhostCanvasView> ISecondSceneView.SecondSceneLayers => secondSceneCanvases; // те же холсты списком окна (T112a3), GhostCanvas реализует IGhostCanvasView (T112s-c7)
-        void ISecondSceneView.ShowSecondGhost(bool visible) => secondGhost.Visibility = visible ? Visibility.Visible : Visibility.Collapsed; // тот же элемент (T112s-c6e)
         void ISecondSceneView.SetGhostPanelColumn(int column, int columnSpan)
         {
             Grid.SetColumn(ghostPanel, column);

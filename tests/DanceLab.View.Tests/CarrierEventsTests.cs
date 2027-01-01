@@ -122,7 +122,7 @@ namespace DanceLab.View.Tests
             // носители — заглушки вида: без STA и без WPF (T112s-c6d)
             var host = new StubCarrierEventsHost();
             var attempt = new StubCarrierAttempt();
-            var events = new CarrierEvents(host, host.SecondScene,() => attempt);
+            var events = new CarrierEvents(host, host.SecondScene, () => attempt);
 
             events.MediaOpened();
 
@@ -136,7 +136,7 @@ namespace DanceLab.View.Tests
         public void MediaFailed_SetsStatusWithMessage()
         {
             var host = new StubCarrierEventsHost { PauseCameraOpenValue = true };
-            var events = new CarrierEvents(host, host.SecondScene,() => new StubCarrierAttempt());
+            var events = new CarrierEvents(host, host.SecondScene, () => new StubCarrierAttempt());
 
             events.MediaFailed("файл исчез");
 
@@ -151,7 +151,7 @@ namespace DanceLab.View.Tests
         {
             // носители — заглушки вида: без STA и без WPF (T112s-c6d)
             var host = new StubCarrierEventsHost { VideoOkValue = false };
-            var events = new CarrierEvents(host, host.SecondScene,() => new StubCarrierAttempt());
+            var events = new CarrierEvents(host, host.SecondScene, () => new StubCarrierAttempt());
 
             events.MediaEnded();
 
@@ -164,7 +164,7 @@ namespace DanceLab.View.Tests
         public void MediaEnded_Video_CallsFinishPlayback()
         {
             var host = new StubCarrierEventsHost { VideoOkValue = true };
-            var events = new CarrierEvents(host, host.SecondScene,() => new StubCarrierAttempt());
+            var events = new CarrierEvents(host, host.SecondScene, () => new StubCarrierAttempt());
 
             events.MediaEnded();
 
@@ -177,7 +177,7 @@ namespace DanceLab.View.Tests
         public void SpeedMediaFailed_MarksTargetAndReappliesSpeedSound()
         {
             var host = new StubCarrierEventsHost();
-            var events = new CarrierEvents(host, host.SecondScene,() => new StubCarrierAttempt());
+            var events = new CarrierEvents(host, host.SecondScene, () => new StubCarrierAttempt());
 
             events.SpeedMediaFailed("нет файла вариантов");
 
@@ -200,8 +200,8 @@ namespace DanceLab.View.Tests
 
             events.Media2Failed("нет файла второй камеры");
 
-            Assert.True(host.SecondScene.LastShowSecondGhost); // призрак эталона показан операцией вида (T112s-c6e)
-            Assert.Equal(1, host.SecondScene.ShowSecondGhostWrites);
+            Assert.True(host.SecondScene.LastGhostVisible); // призрак эталона показан сеттером вида (T112s-c6e)
+            Assert.Equal(1, host.SecondScene.GhostVisibleWrites);
             Assert.Contains("ShowSecondSceneLayers", host.Calls);
             Assert.False(host.Media2Value.Visible); // носитель скрыт операцией вида (T112s-c6d)
         }
