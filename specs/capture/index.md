@@ -113,6 +113,10 @@ S6. Тестовый просмотрщик (tools/sensor_view, WPF) показ�
   - void StopImages()
   - event Action<ImageFrame> DepthReceived
   - event Action<ImageFrame> ColorReceived
+- interface IFaceBodyIdSource (способность источника позы: привязка лица Kinect к номеру тела игрока, S132; объявляют только источники с лицом, остальные источники её не реализуют; T112s-a3)
+  - int? FaceBodyId { get; set; } // номер тела игрока (TrackedUser.Id кадра), к которому привязывается лицо Kinect; null не задан; set пишет сессия игрока
+- interface IRecordDurationSource (способность источника позы: длительность записи; объявляет только источник «из записи»; T112s-a3)
+  - double DurationSec { get; } // время последнего кадра от первого, с
 - sealed class ImageFrame: long DeviceTimeUs, long HostTimeUtcTicks, int Width, int Height, string Format, byte[] Data (кадр как отдал трекер, без преобразования; буфер принадлежит получателю)
 - sealed class SensorInfo: string Id, string Serial, FrameSize Depth, FrameSize Color
 - sealed class FrameSize: int Width, int Height, double Fps, string Format
