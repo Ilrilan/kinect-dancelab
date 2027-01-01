@@ -59,7 +59,9 @@ namespace DanceLab.Player
             window.gestureSceneSuppressed = false;
 
             var libTargets = window.CollectGestureTargets(window.preGame.GestureRoot!);
-            var aimPoint = ui.ZoneAim(libTargets, locButton!, "жесты-стиль");
+            checks.Assert(ui.ZoneNodAim(libTargets, locButton!, "жесты-стиль", out var aimPoint, out var aimZone),
+                "зона «Локинг» вмещает кивок", "кнопка=Локинг, "
+                + PreGameUiChecks.NodAimText(aimZone, aimPoint, window.shell.ActualHeight));
             var aimPointing = window.GesturePointAt(aimPoint.X, aimPoint.Y);
             window.DriveGestures(aimPointing, 10);
 var visibleHalos = window.gestureOverlay.Root.Children.OfType<System.Windows.Shapes.Rectangle>()

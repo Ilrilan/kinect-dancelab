@@ -54,7 +54,10 @@ namespace DanceLab.Player
             window.shell.UpdateLayout();
             var startButton = MainWindow.FindButtonByText(window.preGame.GestureRoot!, "Старт");
             checks.Assert(startButton != null, "кнопка «Старт» найдена для жеста", "screen=" + window.preGame.CurrentScreen);
-            var startAimPoint = ui.ZoneAim(window.CollectGestureTargets(window.preGame.GestureRoot!), startButton!, "жесты-карточка");
+            checks.Assert(ui.ZoneNodAim(window.CollectGestureTargets(window.preGame.GestureRoot!), startButton!, "жесты-карточка",
+                    out var startAimPoint, out var startZone),
+                "зона «Старта» вмещает кивок", "кнопка=Старт, "
+                + PreGameUiChecks.NodAimText(startZone, startAimPoint, window.shell.ActualHeight));
             var startPointing = window.GesturePointAt(startAimPoint.X, startAimPoint.Y);
             window.DriveGestures(startPointing, 10);
             gestureActivations.Clear();

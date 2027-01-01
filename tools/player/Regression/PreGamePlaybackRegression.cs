@@ -41,7 +41,6 @@ namespace DanceLab.Player
 
         
 
-        private (double X, double Y) ZoneAim(List<GestureTarget> targets, FrameworkElement element, string label) => ui.ZoneAim(targets, element, label);
 
         public async Task Run(PlayerSession? sessionBefore)
         {
@@ -110,14 +109,21 @@ namespace DanceLab.Player
                 var tracksButton = MainWindow.FindButtonByText(window.game.PauseMenuRoot!, "К трекам");
                 checks.Assert(tracksButton != null, "кнопка «К трекам» меню паузы найдена для жеста",
                     "paused=" + window.paused + ", countdown=" + window.countdownRemaining);
-                var tracksAimPoint = ZoneAim(window.CollectPauseGestureTargets(), tracksButton!, "жесты-пауза");
+                // прицел кивка — центр зоны без сдвига к свободному краю (T112z-e5-e): кивок
+                // смещает курсор вверх, точка прицела обязана остаться в зоне цели с запасом
+                checks.Assert(ui.ZoneNodAim(window.CollectPauseGestureTargets(), tracksButton!, "жесты-пауза",
+                        out var tracksAimPoint, out var tracksZone),
+                    "зона «К трекам» вмещает кивок", "кнопка=К трекам, "
+                    + PreGameUiChecks.NodAimText(tracksZone, tracksAimPoint, window.shell.ActualHeight));
                 var tracksPointing = window.GesturePointAt(tracksAimPoint.X, tracksAimPoint.Y);
                 window.DriveGestures(tracksPointing, 10);
                 checks.Assert(ReferenceEquals(window.gestures.ActiveElement, tracksButton) && window.gestures.HasTarget,
                     "на паузе наведение выбирает «К трекам»",
                     "target=" + window.gestures.HasTarget);
                 window.DriveGestures(MainWindow.WithHeadShift(tracksPointing, 0.0, -0.10), 3);
-                checks.Assert(window.stage == Stage.PreGame, "кивок на «К трекам» возвращает к экранам до трека", "stage=" + window.stage);
+                checks.Assert(window.stage == Stage.PreGame, "кивок на «К трекам» возвращает к экранам до трека", "stage=" + window.stage
+                    + ", " + PreGameUiChecks.NodAimText(tracksZone, tracksAimPoint, window.shell.ActualHeight,
+                        window.gestures.CursorX, window.gestures.CursorY));
                 checks.Say("шаг=к-трекам stage=" + window.stage + " paused=" + window.paused + " session=" + (ReferenceEquals(window.session, sessionBefore) ? "тот же" : "другой"));
                 checks.Assert(window.stage == Stage.PreGame, "возврат на ступень PreGame", "stage=" + window.stage);
                 checks.Assert(window.paused, "видео на паузе", "paused=" + window.paused);
