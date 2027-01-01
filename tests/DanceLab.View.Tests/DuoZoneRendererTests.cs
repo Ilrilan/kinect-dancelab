@@ -14,48 +14,6 @@ using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Заглушка холста призрака (IGhostCanvasView, T112s-c7): операции показа
-    /// записываются, масштаб, линия пола и размеры — поля, перевод точки — настроенный
-    /// сдвиг; элемента WPF нет.</summary>
-    internal sealed class StubGhostCanvas : IGhostCanvasView
-    {
-        public double ScaleValue = 125.0;
-        public double FloorYValue = 368.0;
-        public double WidthValue = 300.0;
-        public double HeightValue = 400.0;
-        public double TranslateTopY; // Y точки (0, 0) в системе холста отсчёта (сдвиг верха)
-
-        public int SetLengthsCalls;
-        public int SetReferenceCalls;
-        public int SetStaticViewCalls;
-        public int ScaleReads;
-        public GhostLengths? LastLengths;
-        public CanonicalFrame? LastUserFrame;
-        public double[]? LastUserDeviation;
-        public double LastStaticFloor = double.NaN;
-
-        public void ResetFrame() { }
-        public void SetLengths(GhostLengths newLengths) { SetLengthsCalls++; LastLengths = newLengths; }
-        public void SetGroundShift(double legUnits) { }
-        public void SetReference(CanonicalFrame frame) { SetReferenceCalls++; }
-        public void SetUser(CanonicalFrame? frame, double[]? deviationRad) { LastUserFrame = frame; LastUserDeviation = deviationRad; }
-        public void SetStaticView(double scalePxPerM, double floorScreenY, double centerScreenX)
-        {
-            SetStaticViewCalls++;
-            LastStaticFloor = floorScreenY;
-        }
-
-        public double ScalePxPerM
-        {
-            get { ScaleReads++; return ScaleValue; }
-        }
-
-        public double FloorScreenY => FloorYValue;
-        public double ActualWidth => WidthValue;
-        public double ActualHeight => HeightValue;
-        public double TranslatePointY(double x, double y, IGhostCanvasView relativeTo) => TranslateTopY;
-    }
-
     /// <summary>Отрисовка зон игроков (T111f8du2): тик зон и подача вида.</summary>
     public class DuoZoneRendererTests
     {
@@ -226,6 +184,10 @@ namespace DanceLab.View.Tests
                 Assert.Same(frame, h.SecondUserLeft.LastUserFrame);  // и слою второй сцены (S6)
                 Assert.Equal(CanonicalFrame.BoneCount, h.ZoneGhostLeft.LastUserDeviation!.Length); // краска отклонений
                 Assert.Equal(1, h.ZoneGhostLeft.SetStaticViewCalls);
+                // перевод точки: ревью T112s-c7 — проверены оба аргумента, холст отсчёта и точка
+                Assert.Same(h.Ghost, h.ZoneGhostLeft.LastTranslateRelativeTo); // отсчёт — центральный призрак
+                Assert.Equal(0, h.ZoneGhostLeft.LastTranslateX, 10);           // точка (0, 0) — верх холста зоны
+                Assert.Equal(0, h.ZoneGhostLeft.LastTranslateY, 10);
                 // линия пола зоны — пол центра минус сдвиг верха зоны операцией TranslatePointY (T112s-c7)
                 Assert.Equal(h.Ghost.FloorYValue - 10, h.ZoneGhostLeft.LastStaticFloor, 10);
             });

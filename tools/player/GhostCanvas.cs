@@ -354,7 +354,8 @@ namespace DanceLab.Player
         private void UpdateCameraTarget() => scene.UpdateCameraTarget();
 
         /// <summary>Горизонтальный корень позы в мире: heading-фрейм на RootForward/RootSide (высота добавляется отдельно в Solve).
-        /// internal: окно зовёт для зон игрового экрана вдвоём (duel, T107f) — прежняя копия GhostRootOf удалена.</summary>
+        /// Делегат GhostPoseSolver.RootOf; после T112s-c7 рендерер зон зовёт GhostPoseSolver.RootOf напрямую,
+        /// вызывающих у члена не осталось.</summary>
         internal static GhostVec RootOf(CanonicalFrame f, GhostLengths len) => GhostPoseSolver.RootOf(f, len);
 
         /// <summary>

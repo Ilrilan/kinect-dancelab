@@ -52,6 +52,9 @@ namespace DanceLab.View.Tests
         public readonly GhostCanvas SecondUserRightValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 };
         public readonly GhostCanvas ZoneGhostLeftValue = new GhostCanvas();
         public readonly GhostCanvas ZoneGhostRightValue = new GhostCanvas();
+        public readonly StubGhostCanvas GhostStub = new StubGhostCanvas(); // записывающие заглушки призраков: ревью
+        public readonly StubGhostCanvas ZoneGhostLeftStub = new StubGhostCanvas(); // T112s-c7 проверяет вызовы
+        public readonly StubGhostCanvas ZoneGhostRightStub = new StubGhostCanvas(); // ResetFrame/SetGroundShift
         public bool MediaOkValue;
         public TimeSpan? PendingRestoreValue;
         public bool PendingResumeValue;
@@ -114,11 +117,11 @@ namespace DanceLab.View.Tests
         MediaElement IRecordCardStartHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
         MediaElement IRecordCardFeatureHost.SpeedMedia => SpeedMediaValue;
         MediaElement IRecordCardStartHost.SpeedMedia => ((IRecordCardFeatureHost)this).SpeedMedia;
-        IGhostCanvasView IRecordCardLoaderHost.Ghost => GhostValue;
+        IGhostCanvasView IRecordCardLoaderHost.Ghost => GhostStub;
         /// <summary>Холсты второй сцены одним членом (T112a3): те же холсты, что заглушка держит поимённо.</summary>
         IReadOnlyList<GhostCanvas> IRecordCardLoaderHost.SecondSceneCanvases => new GhostCanvas[] { SecondGhostValue, SecondUserLeftValue, SecondUserRightValue };
-        IGhostCanvasView IRecordCardLoaderHost.ZoneGhostLeft => ZoneGhostLeftValue;
-        IGhostCanvasView IRecordCardLoaderHost.ZoneGhostRight => ZoneGhostRightValue;
+        IGhostCanvasView IRecordCardLoaderHost.ZoneGhostLeft => ZoneGhostLeftStub;
+        IGhostCanvasView IRecordCardLoaderHost.ZoneGhostRight => ZoneGhostRightStub;
         bool IRecordCardLoaderHost.MediaOk => MediaOkValue;
         bool IRecordCardFeatureHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
         bool IRecordCardSpeedHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;

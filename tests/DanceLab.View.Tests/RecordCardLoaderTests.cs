@@ -130,6 +130,37 @@ namespace DanceLab.View.Tests
   ]
 }";
 
+        /// <summary>Сброс и сдвиг пола призраков при чтении записи (ревью T112s-c7): загрузчик
+        /// зовёт ResetFrame у призрака и SetGroundShift у призрака и обеих зон со сдвигом
+        /// эталона фикстуры. Записывающие заглушки GhostStub/ZoneGhost*Stub; носители Media
+        /// остаются в поверхности окна (задача c6a) — на сбойной среде тест падает вместе с
+        /// классом на создании MediaElement, на здоровой машине зелёный.</summary>
+        [Fact]
+        public void LoadRecord_ResetsGhost_AndAppliesGroundShift_ToZoneGhosts()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "record-card-loader-ghost-" + Guid.NewGuid().ToString("N"));
+            var dir = Path.Combine(root, "data", "derived", "trial");
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "zz.canonical.json"), CanonicalJson);
+            try
+            {
+                var host = InSta(rig =>
+                {
+                    rig.Host.RepoRootValue = root;
+                    rig.Loader.LoadRecord("zz");
+                    return rig.Host;
+                });
+                Assert.Equal(1, host.GhostStub.ResetFrameCalls); // сброс кадра призрака (RecordCardLoader.ResetPreviousRecord)
+                Assert.NotEqual(0, host.GhostStub.LastGroundShift, 10); // сдвиг пола фикстуры отличим от нуля
+                Assert.Equal(1, host.ZoneGhostLeftStub.SetGroundShiftCalls); // та же поправка зонам (T107e)
+                Assert.Equal(1, host.ZoneGhostRightStub.SetGroundShiftCalls);
+            }
+            finally
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+
         [Fact]
         public void LoadRecord_MissingCanonical_TrackStaysNull_VideoNotFoundStatus()
         {
