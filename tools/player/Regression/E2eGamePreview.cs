@@ -161,7 +161,7 @@ namespace DanceLab.Player
             if (now == null)
             {
                 // FAIL за причину уже напечатан один раз: «Посмотреть» нет — RequireButton
-                // (:102), пресс не прошёл — GesturePressGame (:110-111); второй FAIL на ту же
+                // (:112), пресс не прошёл — GesturePressGame (:120-121); второй FAIL на ту же
                 // причину снят (review-t112zb1ec, заметка 1). Кнопку вне предложения строит
                 // только экран предложения (PreviewScreens.BuildOffer) — SKIP с именем экрана.
                 walk.SkipFact(PreGameScreen.PreviewOffer, "жест",

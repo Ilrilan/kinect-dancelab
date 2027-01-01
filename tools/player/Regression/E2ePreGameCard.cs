@@ -141,6 +141,13 @@ namespace DanceLab.Player
                 () => window.viewsFeature.ViewCount == 2);
             await walk.Voice("один ракурс", PreGameScreen.Record, "«один ракурс» ставит один",
                 () => window.viewsFeature.ViewCount == 1);
+
+            // T112z-r5-b, S92 (specs/player/voice-menu.md:39): «медленнее» подаётся на
+            // карточке записи до первого «старта»: скорость 0.5 действует на попытку,
+            // которая стартует, и проверяется уже в игре (E2eGamePause.cs). Применение
+            // ждёт помощник Voice (AwaitAppliedAndYield), фиксированных пауз нет.
+            await walk.Voice("медленнее", PreGameScreen.Record, "«медленнее» даёт 0.5 перед «стартом»",
+                () => Math.Abs(window.speedFactor - 0.5) <= 0.01);
         }
 
         /// <summary>«Ракурс ›» и «Ракурсы ›» жестом, «назад» голосом, «старт» голосом в

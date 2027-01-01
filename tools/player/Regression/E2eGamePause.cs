@@ -73,20 +73,27 @@ namespace DanceLab.Player
                 return await RunPreviewPhase();
             }
 
-            if (!await walk.VoiceGame("медленнее", "play", "«медленнее» даёт 0.5",
+            // T112z-r5-b, S92 (specs/player/voice-menu.md:39): «медленнее» подаётся на
+            // карточке записи до «старта» (E2ePreGameCard.RunVoice), во время игры
+            // микрофон не слушает; здесь проверка переноса скорости попытки: карточка
+            // пишет speedFactor окна (RecordCardSpeed.cs:100, MainWindow.Card.cs:56),
+            // игра берёт его при входе (MainWindow.ModeView.cs:94, game.SetSpeed).
+            var cardSpeed = Math.Abs(window.speedFactor - 0.5) <= 0.01;
+            walk.StepGame("play", "голос", cardSpeed, "«медленнее» даёт 0.5",
+                "скорость попытки не 0.5, перенос с карточки (S92)");
+            if (!cardSpeed)
+            {
+                return await RunPreviewPhase();
+            }
+
+            if (!await walk.VoiceGame("быстрее", "play", "«быстрее» на Play скорость не меняет",
                 () => Math.Abs(window.speedFactor - 0.5) <= 0.01))
             {
                 return await RunPreviewPhase();
             }
 
-            if (!await walk.VoiceGame("быстрее", "play", "«быстрее» даёт 1.0",
-                () => Math.Abs(window.speedFactor - 1.0) <= 0.01))
-            {
-                return await RunPreviewPhase();
-            }
-
-            await walk.VoiceGame("обычная скорость", "play", "«обычная скорость» оставляет 1.0",
-                () => Math.Abs(window.speedFactor - 1.0) <= 0.01);
+            await walk.VoiceGame("обычная скорость", "play", "«обычная скорость» на Play скорость не меняет",
+                () => Math.Abs(window.speedFactor - 0.5) <= 0.01);
             return await RunPreviewPhase();
         }
 
