@@ -6,9 +6,10 @@ using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Потребители SetGhostCameraYaw в SwitchAngle (ревью T112s-c8, замечание 3 и
-    /// дополнение ревью): обе ветки — запись без видео и с видео — идут через операцию вида
-    /// «азимут призрака». Тест падает, если вызов операции убрать или заменить.</summary>
+    /// <summary>Потребители операций вида в SwitchAngle (ревью T112s-c8, замечание 3 и
+    /// дополнение ревью): обе ветки — запись без видео и с видео — идут через операции вида
+    /// «азимут призрака» и «выбранная кнопка кольца» (T112s-c8c). Тест падает, если вызов
+    /// операции убрать или заменить.</summary>
     public class ViewsFeatureGhostYawTests
     {
         [Fact]
@@ -25,6 +26,7 @@ namespace DanceLab.View.Tests
 
             Assert.Equal("c03", feature.CurrentCamera);
             Assert.Equal(ViewsFeature.YawRad("c03"), game.GhostYawRad); // операция вида «азимут призрака»
+            Assert.Equal(new[] { "c03" }, game.SelectedRingButtons); // операция вида «выбранная кнопка кольца» (T112s-c8c)
             Assert.Contains("SetCamera c03 False", game.Calls); // вид: код камеры для отладки
         }
 
@@ -52,6 +54,7 @@ namespace DanceLab.View.Tests
 
                 Assert.Equal("c03", feature.CurrentCamera);
                 Assert.Equal(ViewsFeature.YawRad("c03"), game.GhostYawRad); // операция вида «азимут призрака»
+                Assert.Equal(new[] { "c03" }, game.SelectedRingButtons); // операция вида «выбранная кнопка кольца» (T112s-c8c)
             });
         }
     }

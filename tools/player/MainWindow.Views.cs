@@ -70,7 +70,6 @@ namespace DanceLab.Player
 
         void IViewsHost.ShowSecondSceneLayers() => ShowSecondSceneLayers(); // правило окна слоёв (S137, T109ze-a7, T112a8-a)
 
-        List<Button> IViewsHost.RingButtons => ringButtons;
         ICarrierView IViewsHost.Media => carrierView; // обёртки носителей (T112s-c6d)
         ICarrierView IViewsHost.Media2 => carrierView2;
         bool IViewsHost.VideoOk => carrierState.VideoOk;

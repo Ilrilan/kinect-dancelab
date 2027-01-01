@@ -136,7 +136,6 @@ namespace DanceLab.View.Tests
         public Grid SecondViewPanel => secondViewPanel ??= new Grid();
         private TextBlock? secondViewLabel;
         public TextBlock SecondViewLabel => secondViewLabel ??= new TextBlock();
-        public List<Button> RingButtons { get; } = new List<Button>();
         private ICarrierView? media;
         public ICarrierView Media => media ??= new StubCarrierView(); // заглушка вида носителя (T112s-c6d), без элемента WPF
         private ICarrierView? media2;

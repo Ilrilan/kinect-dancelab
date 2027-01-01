@@ -1,8 +1,9 @@
 // Features/AngleRing.cs — кольцо кнопок ракурсов (T111f8sl1): построение ряда кнопок c01..c09
-// по файлу видео или без него, позиции из CameraRing.Layout, подсветка выбранной кнопки.
-// Вынесено из ViewsFeature.cs слово в слово (PopulateAngles, AddRingButton, StyleRingButton);
-// текущий ракурс живёт здесь, окно читает и пишет его через ViewsFeature.CurrentCamera,
-// переключение ракурса остаётся во ViewsFeature и правит подсветку через StyleRingButton.
+// по файлу видео или без него, позиции из CameraRing.Layout. Вынесено из ViewsFeature.cs слово
+// в слово (PopulateAngles, AddRingButton); текущий ракурс живёт здесь, окно читает и пишет его
+// через ViewsFeature.CurrentCamera, переключение ракурса остаётся во ViewsFeature. T112s-c8c:
+// подсветка выбранной кнопки — операция вида game.SelectAngleRingButton, член StyleRingButton
+// снят.
 // T112s-c8 (правило 9 шаблона): холст кольца и призрак фиче не передаются — фича зовёт
 // операции вида ClearAngleRing, AddAngleRingButton и SetGhostCameraYaw; T112s-c8a: операции
 // в части IAngleRingView поверхности IViewsView, кнопку строит вид по данным; ракурс камеры
@@ -11,9 +12,6 @@
 using System;
 using System.Globalization;
 using System.IO;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
 using DanceLab.View;
 
 namespace DanceLab.Player
@@ -42,10 +40,6 @@ namespace DanceLab.Player
         private string? currentCamera { get => CurrentCamera; set => CurrentCamera = value; }
         private UiMode uiMode => host.UiMode;
         private string? viewCamera { get => host.ViewCamera; set => host.ViewCamera = value; }
-        private Brush Text => host.Text;
-        private Brush RingIdle => host.RingIdle;
-        private Brush RingActive => host.RingActive;
-        private Brush RingActiveText => host.RingActiveText;
         private static double YawRad(string cam) => CameraCodes.YawRad(cam);
         private string AngleButtonLabel(string cam) => CameraCodes.AngleButtonLabel(cam, uiMode);
 
@@ -106,13 +100,6 @@ namespace DanceLab.Player
         {
             var (left, top) = CameraRing.Layout(int.Parse(cam.Substring(1), CultureInfo.InvariantCulture));
             game.AddAngleRingButton(cam, AngleButtonLabel(cam), left, top, cam == currentCamera, anglePicked);
-        }
-
-        /// <summary>Цвета кнопки камеры (S24): выбранная — RingActive с тёмной подписью, остальная — RingIdle со светлой.</summary>
-        internal void StyleRingButton(Button button, bool selected)
-        {
-            button.Background = selected ? RingActive : RingIdle;
-            button.Foreground = selected ? RingActiveText : Text;
         }
     }
 }

@@ -65,5 +65,17 @@ namespace DanceLab.Player
 
         /// <summary>Азимут камеры сцены призрака (S18): пишет GhostCanvas.CameraYawRad.</summary>
         public void SetGhostCameraYaw(double yawRad) => viewsGhost.CameraYawRad = yawRad;
+
+        /// <summary>Подсветка выбранной кнопки кольца (T112s-c8c): прежнее тело цикла
+        /// SwitchAngle слово в слово, кисти те же, что в AddAngleRingButton.</summary>
+        public void SelectAngleRingButton(string camera)
+        {
+            foreach (var b in viewsRingButtons)
+            {
+                var selected = (string)b.Tag == camera;
+                b.Background = selected ? WindowBrushes.RingActive : WindowBrushes.RingIdle;
+                b.Foreground = selected ? WindowBrushes.RingActiveText : WindowBrushes.Text;
+            }
+        }
     }
 }

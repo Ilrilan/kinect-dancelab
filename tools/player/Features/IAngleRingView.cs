@@ -26,5 +26,9 @@ namespace DanceLab.Player
 
         /// <summary>Азимут камеры сцены призрака (S18): пишет GhostCanvas.CameraYawRad.</summary>
         void SetGhostCameraYaw(double yawRad);
+
+        /// <summary>Подсветка выбранной кнопки кольца по данным (T112s-c8c): кнопка с кодом
+        /// камеры, равным camera, получает стиль выбранной, остальные — стиль остальных.</summary>
+        void SelectAngleRingButton(string camera);
     }
 }

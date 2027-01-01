@@ -30,7 +30,6 @@ namespace DanceLab.Player
         void ShowSecondSceneLayers();
 
         // общее состояние приложения (читают и пишут разные области)
-        List<Button> RingButtons { get; }
         ICarrierView Media { get; } // вид носителя за поверхностью (T112s-c6d)
         ICarrierView Media2 { get; }
         bool VideoOk { get; }

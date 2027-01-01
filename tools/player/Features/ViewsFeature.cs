@@ -16,7 +16,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Windows.Controls;
 
 namespace DanceLab.Player
 {
@@ -104,7 +103,6 @@ namespace DanceLab.Player
         // поверхности — в PascalCase (T111f5b2).
         private void ClosePauseCameraScreens() => Attempt.ClosePauseCameraScreens();
         private void SetStatus(string text) => Card.SetStatus(text);
-        private void StyleRingButton(Button button, bool selected) => ring.StyleRingButton(button, selected);
 
         // --- Состояние ракурсов (правило 10, T111f8z): живёт в вынесенных частях — текущий
         // ракурс в кольце (AngleRing.CurrentCamera), число ракурсов и второй ракурс во втором
@@ -145,7 +143,6 @@ namespace DanceLab.Player
         private string? viewCamera { get => host.ViewCamera; set => host.ViewCamera = value; }
         private string? currentVideoFile { get => host.CurrentVideoFile; set => host.CurrentVideoFile = value; }
         private ICarrierView media => host.Media; // вид носителя окна (T112s-c6d)
-        private List<Button> ringButtons => host.RingButtons;
         private bool switchingCamera { get => host.SwitchingCamera; set => host.SwitchingCamera = value; }
         private bool pendingResume { get => host.PendingResume; set => host.PendingResume = value; }
         private TimeSpan? pendingRestore { get => host.PendingRestore; set => host.PendingRestore = value; }
@@ -181,10 +178,7 @@ namespace DanceLab.Player
                 game.SetCamera(currentCamera, uiMode == UiMode.Game);
                 ClosePauseCameraScreens(); // выбор ракурса закрывает экраны ракурсов (S55, T109le)
                 game.SetGhostCameraYaw(YawRad(cam));
-                foreach (var b in ringButtons)
-                {
-                    StyleRingButton(b, (string)b.Tag == cam);
-                }
+                game.SelectAngleRingButton(cam);
 
                 return;
             }
@@ -234,10 +228,7 @@ namespace DanceLab.Player
             game.SetCamera(currentCamera, uiMode == UiMode.Game);
             ClosePauseCameraScreens(); // выбор ракурса закрывает экраны ракурсов (S55, T109le)
             game.SetGhostCameraYaw(YawRad(cam)); // сцена поворачивается вместе с видео
-            foreach (var b in ringButtons)
-            {
-                StyleRingButton(b, (string)b.Tag == cam);
-            }
+            game.SelectAngleRingButton(cam);
 
             media.Open(new Uri(newPath)); // открытие операцией вида (T112s-c6d)
             if (pendingResume)

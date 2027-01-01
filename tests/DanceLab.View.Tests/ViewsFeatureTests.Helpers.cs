@@ -82,6 +82,11 @@ namespace DanceLab.View.Tests
         public double GhostYawRad { get; private set; } = double.NaN;
 
         public void SetGhostCameraYaw(double yawRad) => GhostYawRad = yawRad;
+
+        /// <summary>Камеры, переданные операции «выбранная кнопка кольца» (T112s-c8c).</summary>
+        public List<string> SelectedRingButtons { get; } = new List<string>();
+
+        public void SelectAngleRingButton(string camera) => SelectedRingButtons.Add(camera);
     }
 
     /// <summary>Записывающая заглушка вида до игры (PreGameChrome).</summary>
@@ -133,7 +138,6 @@ namespace DanceLab.View.Tests
         // Члены второго вида сняты из IViewsHost (T112s-c6b) и из заглушки: вид второго
         // вида фича получает отдельной узкой поверхностью (StubSecondSceneView в тестах).
 
-        public List<Button> RingButtons { get; } = new List<Button>();
         // Media и Ghost устанавливаемые (T112y-b2): тесты цепочки смен ракурса подставляют
         // заглушку вида в STA (T112s-c6d), прежние тесты их не трогают
         public ICarrierView Media { get; set; } = null!;
