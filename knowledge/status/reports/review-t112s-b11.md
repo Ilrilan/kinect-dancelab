@@ -1,0 +1,90 @@
+# Ревью T112s-b11: проходные члены поверхностей (I4), коммит 87c169f0
+
+Актуальный вердикт после правки 511418d0: в разделе «Дополнение по 511418d0» в конце файла. Текст ниже относится к коммиту 87c169f0 и не менялся, кроме двух опечаток, отмеченных в дополнении.
+
+Вердикт: блокирующее одно, условное. Продукт по статическому чтению поведение не меняет, все места вызова изменённых членов найдены и переведены. Но факт GestureMenuClock_TicksAndPlayTakesAttemptSlots после правки получает вместо пустого списка пятен результат настоящего расчёта по кадру с двумя телами: по коду он должен упасть или потерять смысл. Тесты не запускал никто (исполнитель: среда сломана). До приёма нужен прогон tests/DanceLab.View.Tests. Если факт зелёный, пункт «Блокирует 1» понижается до «стоит поправить» (потеря подстановки, мёртвое поле).
+
+Диапазон: смотрел 87c169f0^..87c169f0, родитель 0c9eb15e, совпадает с брифом. Команда git diff main..t112sb11 сейчас показывает лишние файлы (main ушёл вперёд), для диффа её использовать нельзя.
+
+Блокирует
+
+1. GesturePosePickerTests.cs:166-180, факт GestureMenuClock_TicksAndPlayTakesAttemptSlots: его посылка нарушена прямым статическим вызовом.
+   До правки пятна пикеру давала заглушка: GesturePosePickerTests.cs:35 «public List<BodySpot> BodySpots = new List<BodySpot>();», возвращалось пусто, оба места пустые. Строка 175: «Assert.Equal(2, views.Count); // места левое и правое, оба пустые», строка 176: «Assert.Equal(1.0 / 30.0, host.GestureMenuSlotsValue.Slots[0].EmptySinceSec); // первый тик: 1/30 с».
+   После правки GesturePosePicker.cs:142 «return host.GestureMenuSlots.Update(frame != null ? LoginFeature.CollectBodySpots(frame, s.TrackerId) : new List<BodySpot>(), gestureMenuSec);» считает по настоящему кадру. Тело расчёта Login/DuoLoginText.cs:154-164 добавляет пятно каждому человеку с корневым суставом без NaN: «if (j.Name == rootJoint && !double.IsNaN(j.X) && !double.IsNaN(j.Z)) { spots.Add(new BodySpot(u.Id, -sign * j.X, Math.Abs(j.Z))); break; }». Мерок и профилей метод не читает.
+   Кадр факта: GesturePosePickerTests.cs:70 «Body(7, -0.9, 1.6), Body(8, 0.9, 1.6)», строка 81 даёт каждому «new RawJoint("SpineBase", cx, 1.0, 2.5, 0.9, "tracked")». Если Topology.Root("kinect-sdk-2") это SpineBase, расчёт даёт 2 пятна (id 7 и 8), места заняты, комментарий :175 и ожидание :176 про пустое место неверны.
+   Обоснование исполнителя (нет мерок профилей, комментарий CapturePeople.cs:42) к этому методу не относится.
+   Принцип 11, specs/player/architecture.md:26: после шага идут «тесты затронутых частей и тот прогон с окном, который проходит через них». Прогона не было.
+
+Стоит поправить
+
+1. Мёртвое поле заглушки: GesturePosePickerTests.cs:35 «public List<BodySpot> BodySpots = new List<BodySpot>();». Единственный читатель удалён этим коммитом (было :50 «List<BodySpot> IGesturePoseHost.CollectBodySpots(SkeletonFrame frame, string trackerId) => BodySpots;»), других обращений в файле нет (файл прочитан целиком). Заглушка больше не может подать пикеру пятна: ветка «места заняты» в GestureDuoSlotViews безоконно не проверяема. Убирается вместе с правкой факта из «Блокирует 1».
+2. Неточность комментария IRestartOwner.cs:8-9: «проходные члены SetStatus, AttemptParams, TogglePlay и AppendAttemptsForAll убраны: попытка зовёт IRecordCardActions, IAttemptHost и IHistoryActions напрямую». IAttemptHost попытка не зовёт: у AttemptParams и TogglePlay потребителей не было вовсе (.pm/out/explore-solid-b.md:244 «Члены IRestartOwner без вызовов потребителей: AttemptParams (:42), TogglePlay (:62)»), вызова IAttemptHost в диффе не появилось.
+3. Комментарий поля AttemptRestart.cs:39 «private readonly Func<IRecordCardActions> card; // карточка зовёт ход танца в ответ (правило 9, T112s-b11)»: текст скопирован с обоснования ленивой фабрики AttemptOwnerHost (удалённая строка «cardFactory; // лениво: карточка зовёт ход танца в ответ (правило 9, T111f5b3-2)») и не описывает поле.
+4. Возможно устаревший комментарий вне диффа: AttemptFeature.cs:398 «/// имени шага; зовут явная реализация IPlaybackOwner (TogglePlay на конце трека) и». У IPlaybackOwner члена TogglePlay нет, последняя пересылка TogglePlay через AttemptOwnerHost удалена этим коммитом. Целиком комментарий не читал.
+
+Заметки
+
+1. Расхождение с формулировкой вопроса 2 брифа: AttemptOwnerHost фабрики больше не получает и вниз не передаёт. Из конструктора убраны «Func<IRecordCardActions> card,» (строка 47 до правки) и «Func<IHistoryActions> history,» (строка 48 до правки), поля cardFactory и historyFactory и свойства Card, History удалены. Фабрики идут из AttemptParts.cs:133-134 напрямую: «new AttemptPlayback(..., ownerHost, history)» и «new AttemptRestart(..., ownerHost, history, card)». Это короче и совпадает с отчётом исполнителя, код править не нужно, неточен бриф.
+2. Прямой статический вызов LoginFeature.CollectBodySpots расходится с буквой правила 9 (specs/player/architecture.md:265: «фича зовёт другую фичу только через узкую поверхность, объявленную в файле той фичи (образец: IRecordCardClock); окно передаёт её в конструктор»), но соответствует его первому предложению (проходной член снимается) и прецеденту DuoAttemptRunner.cs:192. Цена этой развязки: «Блокирует 1» и «Стоит поправить 1».
+3. В рабочем дереве копии лежит незакоммиченный commit-msg-1.txt (git status --short: «?? commit-msg-1.txt»). В коммите его нет, не добавить при доработке.
+4. Номера строк брифа сдвинуты: определение LoginFeature.CollectBodySpots в копии на LoginFeature.cs:223 (пересылка в DuoLoginText на :225), в брифе :220. Вызов в пикере теперь GesturePosePicker.cs:142.
+
+Ответы по вопросам
+
+1. Подтверждено. Член интерфейса удалён: дифф GesturePosePicker.cs, минус «List<BodySpot> CollectBodySpots(SkeletonFrame frame, string trackerId);» с док-комментарием. Пересылка удалена: дифф InputWindowHost.cs, минус «List<BodySpot> IGesturePoseHost.CollectBodySpots(SkeletonFrame frame, string trackerId) => LoginFeature.CollectBodySpots(frame, trackerId);». Пикер зовёт статический метод с теми аргументами: GesturePosePicker.cs:142. Определение: LoginFeature.cs:223 «internal static List<BodySpot> CollectBodySpots(SkeletonFrame frame, string trackerId)». Заглушка GesturePosePickerTests.cs поправлена (минус одна строка). Других потребителей нет: grep CollectBodySpots по tools/player и tests даёт LoginFeature.cs:223, :225, :275, Login/DuoLoginText.cs:149, LoginDuoStep.cs:91, DuoAttemptRunner.cs:192, GesturePosePicker.cs:142 и комментарии. Реализаторы IGesturePoseHost: InputWindowHost.cs:21 и HostStub (GesturePosePickerTests.cs:20), других нет. Последствие для факта: «Блокирует 1».
+2. Подтверждено, с оговоркой из «Заметки 1». Удалены: член IPlaybackOwner.cs «void AppendAttemptsForAll(bool done, double sec);», член IRestartOwner.cs, пересылка AttemptOwnerHost.cs «private void AppendAttemptsForAll(bool done, double sec) => History.AppendAttemptsForAll(done, sec);» и обе явные реализации. AttemptFinalizer.cs:28 параметр «Func<IHistoryActions> history», вызов :72 «history().AppendAttemptsForAll(done: true, sec: state.FinalDurationSec);». AttemptRestart.cs:44 параметры «Func<IHistoryActions> history, Func<IRecordCardActions> card», вызов :238 «history().AppendAttemptsForAll(done: false, sec: owner.ClockSeconds());». Аргументы прежние: в диффе заменён только получатель. Фабрика зовётся в момент вызова: хранится делегат, в точке вызова history(). AttemptPlayback.cs:47 принимает history и :59 передаёт в AttemptFinalizer. Фабрика та же, что раньше уходила в AttemptOwnerHost (AttemptParts.cs:133).
+3. Подтверждено. Удалены: член IRestartOwner.cs «void SetStatus(string text);», пересылка AttemptOwnerHost.cs «private void SetStatus(string text) => Card.SetStatus(text);» и явная реализация. RestartMedia.cs:18 параметр «Func<IRecordCardActions> card», вызов :98 «card().SetStatus(owner.UiMode == UiMode.Game», остальная часть строки в дифф не попала, текст тот же. AttemptRestart.cs:268 передаёт card в FromZero.
+4. Подтверждено: потребителей не было. На родителе 87c169f0^ grep AttemptParams|TogglePlay по всем файлам с IRestartOwner (tools/player, включая Regression, и tests) даёт только: объявления IRestartOwner.cs:38 и :56, явные реализации AttemptOwnerHost.cs:177 и :187, закрытые члены AttemptOwnerHost.cs:97 и :115, заглушки RestartMediaTests.cs:184 и :192, RestartOwnerStub.cs:35 и :52 (плюс :44, где заглушка читает своё же свойство), комментарии AttemptRestart.cs:12 и :149. Вызовов вида owner.AttemptParams и owner.TogglePlay() нет; RestartMedia.cs, AttemptRestartTests.cs, AttemptStageOpsTests.cs попаданий не дали. В Regression window.TogglePlay() идёт через конкретный MainWindow: UiPreviewOfferRegression.cs:229, MainWindow.Play.cs:189 «internal void TogglePlay(bool fromStopPose = false) => attemptFeature.TogglePlay(fromStopPose);». Закрытое свойство attemptParams (AttemptOwnerHost.cs:91) мёртвым не стало, читается :202 «soloBody.Scorer = new AttemptScorer(track, attemptParams);».
+5. Продукт: статически без изменений (вопросы 1-3). Тесты: в диффе нет ни одной изменённой строки с Assert., Skip, pragma, SuppressMessage, [Fact], [Theory] (grep по добавленным и удалённым строкам диффа tests и tools/player: пусто). Правки тестов только в заглушках и аргументах конструкторов, 8 файлов. Единственная правка тела заглушки: RestartOwnerStub.cs:44 «new AttemptScorer(track, new ScoringParams())» вместо удалённого свойства, семантика та же. Факт GestureMenuClock не тронут (в GesturePosePickerTests.cs одна удалённая строка :50), но его посылка нарушена: «Блокирует 1».
+6. Реализаторы приведены к новым поверхностям, других нет. IPlaybackOwner: AttemptOwnerHost.cs:22, SplitOwner (PlaybackSplitTests.Doubles.cs:15 «: IPlaybackOwner, IHistoryActions»), RecordingOwner (AttemptPlaybackTests.Helpers.cs:35). IRestartOwner: AttemptOwnerHost.cs:22, RecordingOwner (RestartMediaTests.cs:156 «: IRestartOwner, IRecordCardActions»), RecordingRestartOwner (RestartOwnerStub.cs:17 «: IRestartOwner, IHistoryActions, IRecordCardActions»). IGesturePoseHost: InputWindowHost.cs:21, HostStub (GesturePosePickerTests.cs:20). Все места вызова изменённых членов: new AttemptFinalizer( 1 (AttemptPlayback.cs:59), new AttemptPlayback( 3 (AttemptParts.cs:133, AttemptPlaybackTests.Helpers.cs:29, AttemptStageOpsTests.cs:52), new AttemptRestart( 3 (AttemptParts.cs:134, AttemptStageOpsTests.cs:53, AttemptRestartTests.cs:39), RestartMedia.FromZero( 8 (AttemptRestart.cs:268 и RestartMediaTests.cs:45, :62, :77, :99, :104, :125, :144), new AttemptOwnerHost( 1 (AttemptParts.cs:122). Все с новыми аргументами. code_size 200 из корня копии: «files: 1868; over 200 code lines: 1; 151-200: 246; total code lines: 154590», выше лимита только «206 tests/DanceLab.View.Tests/PlayerSessionFaceTests.cs (total 277)», в коммите его нет. Состав коммита: 19 файлов, все файлы задачи (10 продуктовых, 8 тестов, отчёт T112s-b11.md), commit-msg*.txt нет.
+
+Не подтверждено
+
+1. Прогон тестов: не запускал по брифу, исполнитель тоже не запускал (T112s-b11.md: «Прогон тестов не выполнялся (среда), обе сборки зелёные»). Исход факта GestureMenuClock известен только прогоном.
+2. Topology.Root("kinect-sdk-2") равно SpineBase: не читал, от этого зависит число пятен в «Блокирует 1».
+3. Семантика PlayerSlots.Update для занятого места (что попадает в EmptySinceSec): не читал.
+4. Сборки exit 0: заявлены исполнителем, статически подтверждена только полнота мест вызова (вопрос 6). Полные составы IRecordCardActions и IHistoryActions не сверял: заглушки реализуют SetStatus, BackToLibrary, TitleEntry и AppendAttemptsForAll, EnsureHistory, DeleteHistoryFile, HistoryPath, CatalogHistoryFields.
+5. Полный текст комментария AttemptFeature.cs:398 («Стоит поправить 4») не читал.
+
+Просмотрено: дифф 87c169f0^..87c169f0 (19 файлов), GesturePosePickerTests.cs целиком, Login/DuoLoginText.cs:149-179, GesturePosePicker.cs:132-142, .pm/out/explore-solid-b.md:212-244, specs/player/architecture.md:22-265, grep по tools/player и tests, code_size; вызовов инструментов 14
+
+Дополнение по 511418d0 (правка по ревью, поверх 87c169f0)
+
+Вердикт по правке: блокирующее снято. Шов возвращает факту GestureMenuClock его исходный вход (пустой список пятен), продукт идёт прежним путём: та же функция, те же аргументы, в той же точке. «Не подтверждено 2 и 3» первого отчёта закрываются прогоном ведущего до правки (1 упало на Assert.Equal). Остаётся условие приёмки, не дефект коммита: зелёный прогон затронутых частей на рабочей среде (принцип 11, specs/player/architecture.md:26). Исполнитель заявляет 6 из 6 по GesturePosePickerTests и 11 из 21 по AttemptRestartTests, PlaybackSplitTests, RestartMediaTests, где 10 падают по заявленной средовой причине (Win32Exception на создании STA-потока, StaRunner.cs:34). Я прогоны не запускал.
+
+Коммит: родитель 87c169f0, HEAD копии 511418d0, 6 файлов, +24/-12, все файлы задачи, commit-msg*.txt в коммите нет. В рабочем дереве копии теперь два незакоммиченных файла: commit-msg-1.txt и commit-msg-2.txt (git status --short). code_size 200: «files: 1868; over 200 code lines: 1; 151-200: 246; total code lines: 154592», выше лимита только PlayerSessionFaceTests.cs (206), не менялся.
+
+Ответы по пунктам ведущего
+
+1. Шов источника пятен. Подтверждено.
+   Параметр: GesturePosePicker.cs:62 «public GesturePosePicker(IGesturePoseHost host, Func<SkeletonFrame, string, List<BodySpot>>? collectBodySpots = null)». Умолчание фактически LoginFeature.CollectBodySpots через :65 «this.collectBodySpots = collectBodySpots ?? LoginFeature.CollectBodySpots;» (буквально умолчание null, а не группа методов: значение по умолчанию должно быть константой времени компиляции). Поле :55 не допускает null. Вызов :147 «return host.GestureMenuSlots.Update(frame != null ? collectBodySpots(frame, s.TrackerId) : new List<BodySpot>(), gestureMenuSec);»: охрана frame != null и аргументы прежние.
+   Место сборки: MainWindow.Input.cs:202 «new GesturePosePicker(inputHost, LoginFeature.CollectBodySpots)», единственное продуктовое место (grep new GesturePosePicker( по tools/player и tests: продукт 1, тесты 6).
+   Член в IGesturePoseHost не возвращён: в диффе GesturePosePicker.cs нет правки интерфейса, grep по tools/player и tests не находит ни объявления CollectBodySpots в интерфейсе, ни IGesturePoseHost.CollectBodySpots.
+   Тест: GesturePosePickerTests.cs:172 «var picker = new GesturePosePicker(host, (frame, trackerId) => new List<BodySpot>());», ожидания факта не менялись (в диффе только док-комментарий факта и эта строка). Остальные 5 фактов зовут конструктор без фабрики и пятна не читают.
+   Поведение продукции прежнее: подтверждаю статически.
+2. Мёртвое поле. Подтверждено: удалена строка «public List<BodySpot> BodySpots = new List<BodySpot>();», других упоминаний BodySpots в GesturePosePickerTests.cs нет. «Стоит поправить 1» первого отчёта закрыт.
+3. Комментарии. Подтверждено.
+   IRestartOwner.cs:8-10: «T112s-b11: проходные члены SetStatus, AttemptParams, TogglePlay и AppendAttemptsForAll убраны: AttemptParams и TogglePlay потребителей не имели, историю и статус попытка зовёт IHistoryActions и IRecordCardActions напрямую.» Соответствует фактам и коду. «Стоит поправить 2» закрыт.
+   AttemptRestart.cs:39: «private readonly Func<IRecordCardActions> card; // строка статуса рестарта идёт в карточку (правило 9, T112s-b11)». Соответствует коду: card уходит в RestartMedia.FromZero ради SetStatus. «Стоит поправить 3» закрыт.
+   AttemptFeature.cs:397-401 прочитан: «без шага и без возврата имени шага; зовут явная реализация IPlaybackOwner (TogglePlay на конце трека) и IAttemptActions.BeginPreview». Это описание вызывающих RestartFromZeroCore: явная реализация IPlaybackOwner.RestartFromZeroCore есть (AttemptOwnerHost.cs:139), в скобках назван путь вызова, а не член TogglePlay у IPlaybackOwner. Комментарий верен, моё «Стоит поправить 4» снят.
+
+Замечания по 511418d0
+
+Блокирует: нет. Стоит поправить: нет.
+
+Заметки
+
+1. Умолчание и явная передача дублируют одну развязку. В продукте умолчание не используется никогда (единственное место сборки передаёт явно), в тестах им пользуются 5 фактов, которые пятна не читают. При этом GesturePosePicker.cs:65 по-прежнему ссылается на LoginFeature статически: файл пикера зависит от чужой фичи без участия окна, что расходится с правилом 9 (specs/player/architecture.md:265: «окно передаёт её в конструктор»). Форма задана ведущим, поэтому дефектом не считаю. Если захочется убрать дубль: снять умолчание и в 5 тестовых вызовах передать пустые пятна явно.
+2. Постороннее изменение в коммите: иначе разбит переносом комментарий GesturePosePicker.cs:101-102 («двойной счёт повторил бы нажатие»), к правке отношения не имеет, на поведение не влияет.
+3. Неточности в отчёте исполнителя (T112s-b11.md, раздел «Правка по ревью»): вызов через поле назван GesturePosePicker.cs:148, фактически :147; подстановка в тесте названа GesturePosePickerTests.cs:178, фактически :172.
+4. Ветка «места заняты» GestureDuoSlotViews осталась без безоконного факта; после шва его можно написать (подать непустые пятна). Поведение не менялось, поэтому не требуется.
+
+Не подтверждено (по 511418d0)
+
+1. Прогоны: 6 из 6 по GesturePosePickerTests и 11 из 21 по трём классам не запускал, журналы не читал (бриф называет только коммит). Средовую причину 10 падений не подтверждаю: знаю её только из отчёта исполнителя (Win32Exception в StaRunner.cs:34), стек не видел.
+2. Сборка exit 0 и 0 предупреждений: заявлена исполнителем, журнал C:/work/dancelab/.pm/out/b11fix_build.out не читал.
+3. PlayEntries.cs:128 как вызывающий RestartFromZeroCore (из отчёта исполнителя): не читал; для вывода по AttemptFeature.cs:398 хватило AttemptOwnerHost.cs:139.
+
+Правка собственного текста: инструмент Edit недоступен, файл перезаписан целиком через Write. Заодно исправлены две опечатки первого отчёта без изменения смысла: «по всем файлам» (было «файлм») и цитата «card().SetStatus(owner.UiMode == UiMode.Game» (был пропущен знак точки).
+
+Просмотрено: дифф 87c169f0..511418d0 (6 файлов), AttemptFeature.cs:392-407, grep CollectBodySpots, new GesturePosePicker(, BodySpots по tools/player и tests, code_size 200; вызовов инструментов в дополнении 5, всего 19
