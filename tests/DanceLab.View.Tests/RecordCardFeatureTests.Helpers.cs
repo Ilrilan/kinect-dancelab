@@ -178,6 +178,7 @@ namespace DanceLab.View.Tests
                 var attempt = new StubAttempt(host.Log);
                 var history = new StubHistory(host.Log);
                 var media = new StubMedia();
+                media.Host = host; // сброс носителей — операция заглушки, состояние окна пишет она (T112s-c3)
                 var views = new StubViews();
                 var login = new StubLogin();
                 // хранилище чтения записи строит окно-аналог и передаёт фиче (T112s-c6c);

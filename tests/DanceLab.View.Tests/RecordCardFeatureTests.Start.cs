@@ -28,7 +28,7 @@ namespace DanceLab.View.Tests
             var (viewLog, gameLog, optsSeq, attemptLog, mediaLog, viewsLog, loginLog) = InSta((feature, view, game, host, attempt, media, history, views, login) =>
             {
                 host.CatalogValue.Add(Entry("gLO_sBM_cAll_d04_mLO5_ch02", "LO", false, "5"));
-                host.MediaOkValue = true; // носитель открыт: предложение показа ставит его на паузу командой хода
+                host.MediaOkValue = true; // носитель открыт до загрузки: сброс носителей фичи Media (T112s-c3) закрывает его, и предложение показа паузу не ставит
                 feature.OpenRecord("gLO_sBM_cAll_d04_mLO5_ch02");
                 host.Log.Clear();
                 view.Log.Clear();

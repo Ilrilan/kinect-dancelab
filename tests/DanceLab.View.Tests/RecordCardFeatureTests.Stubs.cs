@@ -105,10 +105,14 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Записывающая заглушка фичи носителей (правило 9, T111f5b3-2): карточка зовёт
-        /// музыку и звук скорости на прежнем месте.</summary>
+        /// музыку и звук скорости на прежнем месте. Сброс носителей (T112s-c3) эмулирует эффекты
+        /// операции владельца, как SplitMedia: флаги носителей сбрасываются, второй элемент
+        /// закрывается (без эмуляции MediaOk оставался бы true и ветки носителей карточки
+        /// шли бы не по продукту).</summary>
         private sealed class StubMedia : IMediaActions
         {
             public readonly List<string> Log = new List<string>();
+            public StubHost? Host; // каркас подключает заглушку окна: сброс носителей пишет её состояние (T112s-c3)
             public string Pos() { Log.Add("Pos"); return "0.000"; }
             public void EndPreview(bool done, double sec) { Log.Add("EndPreview " + done); }
             public void ApplyVideoLayout() { Log.Add("ApplyVideoLayout"); }
@@ -121,6 +125,16 @@ namespace DanceLab.View.Tests
             {
                 Log.Add("ResetForNewRecord"); // сброс носителей одной операцией владельца (T112s-c3)
                 Log.Add("RemoveSpeedSound"); // внутри операции: запись сменилась, второй элемент закрыт (T106b)
+                if (Host == null) { return; }
+
+                Host.Media2OkValue = false;
+                Host.Media2Value.Stop();
+                Host.Media2Value.Close();
+                Host.MediaOkValue = false;
+                Host.VideoOkValue = false;
+                Host.MusicEndedValue = false;
+                Host.CurrentMusicFileValue = null;
+                Host.MediaGenerationValue++;
             }
         }
 
