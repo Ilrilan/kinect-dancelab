@@ -52,7 +52,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void TutorialScreen_BandButtons_ToggledByStep()
         {
-            var point = BuildScreen(RootWidth, chrome => LayoutFitsCatalogData.TutorialInto(chrome, TutorialStep.Point));
+            var point = BuildScreen(RootWidth, chrome => TutorialIntoMentorPose(chrome, TutorialStep.Point));
             Assert.True(point.Chrome.IsBandFrame, "обучение в новой рамке");
             Assert.Single(point.BandBounds); // одна кнопка «Пропустить»
             Assert.Empty(point.RowBounds);
@@ -62,7 +62,7 @@ namespace DanceLab.View.Tests
 
             foreach (var yesStep in new[] { TutorialStep.Nod, TutorialStep.SideArm, TutorialStep.Foot, TutorialStep.Hold })
             {
-                var yes = BuildScreen(RootWidth, chrome => LayoutFitsCatalogData.TutorialInto(chrome, yesStep));
+                var yes = BuildScreen(RootWidth, chrome => TutorialIntoMentorPose(chrome, yesStep));
                 Assert.Equal(2, yes.BandBounds.Count); // «Пропустить» и «Нажмите жестом»
                 var yesTitles = yes.Chrome.BandTitles;
                 Assert.True(yesTitles.Count == 2 && yesTitles[0] == "Пропустить"
@@ -100,7 +100,7 @@ namespace DanceLab.View.Tests
                     var layout = BuildScreen(width, height, chrome =>
                     {
                         chrome.ShowTutorialPlan(plan);
-                        LayoutFitsCatalogData.TutorialInto(chrome, step);
+                        TutorialIntoMentorPose(chrome, step);
                     });
                     var place = "шаг " + step + ", корень " + width.ToString("0", CultureInfo.InvariantCulture)
                         + "x" + height.ToString("0", CultureInfo.InvariantCulture) + ": ";
@@ -144,7 +144,7 @@ namespace DanceLab.View.Tests
                          (TutorialNarrowRootWidth, TutorialNarrowRootHeight),
                      })
             {
-                var layout = BuildScreen(width, height, chrome => LayoutFitsCatalogData.TutorialInto(chrome, TutorialStep.Point));
+                var layout = BuildScreen(width, height, chrome => TutorialIntoMentorPose(chrome, TutorialStep.Point));
                 var place = "корень " + width.ToString("0", CultureInfo.InvariantCulture)
                     + "x" + height.ToString("0", CultureInfo.InvariantCulture) + ": ";
                 Assert.True(layout.MentorLeft.HasValue && layout.MentorRight.HasValue,
@@ -175,7 +175,7 @@ namespace DanceLab.View.Tests
             {
                 foreach (var step in new[] { TutorialStep.Point, TutorialStep.Nod })
                 {
-                    var layout = BuildScreen(width, height, chrome => LayoutFitsCatalogData.TutorialInto(chrome, step));
+                    var layout = BuildScreen(width, height, chrome => TutorialIntoMentorPose(chrome, step));
                     var place = "шаг " + step + ", корень " + width.ToString("0", CultureInfo.InvariantCulture)
                         + "x" + height.ToString("0", CultureInfo.InvariantCulture) + ": ";
                     Assert.True(layout.Chrome.IsBandFrame, place + "обучение не в новой рамке");
@@ -205,6 +205,22 @@ namespace DanceLab.View.Tests
                         + width.ToString("0.0", CultureInfo.InvariantCulture));
                 }
             }
+        }
+
+        /// <summary>Экран обучения на заданном шаге с собственной позой наставника (как
+        /// окно ShowTutorialStep, T109ze): на «Остановке танца» наставник в позе остановки.
+        /// Имя TutorialIntoMentorPose: у общего помощника LayoutFitsCatalogData.TutorialInto
+        /// другое тело (SetTutorialSpeaker и LayoutFitsAsserts.ShowTutorialStep), ревью 2
+        /// T112z-r6.</summary>
+        private static void TutorialIntoMentorPose(PreGameChrome chrome, TutorialStep step)
+        {
+            DemoProfilesInto(chrome);
+            chrome.Show(PreGameScreen.Tutorial);
+            var shift = GestureLeader.HeadShift(step, 0.3);
+            var leader = step == TutorialStep.Stop
+                ? StopPoseDemo.Pose()
+                : GestureLeader.PoseAt(step, 0.3);
+            chrome.ShowTutorial(step, leader, null, shift.XM, shift.YM, 0.3);
         }
     }
 }

@@ -2,7 +2,9 @@
 // (T112z-b1-e-i-d, пункт 1): помощники чтения журнала ReadJournalLines и JournalMark
 // и связанное с ними (предел ожидания VoiceAppliedLimit, ожидание факта AwaitApplied)
 // вынесены из E2eWalkVoice.cs, чтобы оба файла держались в пределах 200 строк кода;
-// вызовы не менялись. Отказ чтения даёт «нет отметки» (T112z-r6, пункт 2).
+// вызовы не менялись. Отказ чтения даёт «нет отметки» (T112z-r6, пункт 2); ядро
+// JournalMark и цикл AwaitApplied подняты до internal static по пути файла для тестов
+// (ревью 2 T112z-r6).
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -22,21 +24,30 @@ namespace DanceLab.Player
         private static readonly TimeSpan VoiceAppliedLimit = TimeSpan.FromSeconds(5.0);
 
         /// <summary>Отметка журнала перед подачей команды: число строк файла журнала
-        /// регрессии; журнала нет или файла ещё нет: 0, строк нет вовсе. Чтение не удалось:
-        /// -1, отметки нет (T112z-r6, пункт 2): при отказе первого чтения ноль означал бы
-        /// «весь файл новый», и ожидание приняло бы старую строку за «дошла». Ожидание
-        /// повторяет чтение в пределах VoiceAppliedLimit и принимает только строку,
-        /// появившуюся после успешной отметки. Чтение с совместным доступом
-        /// (ReadJournalLines): журнал пишется продуктом во время записи.</summary>
+        /// регрессии; журнала нет или файла ещё нет: 0, строк нет вовсе. Чтение не
+        /// удалось: -1, отметки нет (T112z-r6, пункт 2): при отказе первого чтения
+        /// ноль означал бы «весь файл новый», и ожидание приняло бы старую строку за
+        /// «дошла». Ожидание повторяет чтение в пределах VoiceAppliedLimit и принимает
+        /// только строку, появившуюся после успешной отметки.</summary>
         private int JournalMark()
         {
             var journal = window.journal;
-            if (journal == null || !File.Exists(journal.Path))
+            return journal == null ? 0 : JournalMark(journal.Path);
+        }
+
+        /// <summary>Ядро отметки по пути файла журнала (internal для тестов, ревью 2
+        /// T112z-r6, InternalsVisibleTo): файла ещё нет: 0, строк нет вовсе; чтение
+        /// не удалось: -1, отметки нет (T112z-r6, пункт 2); иначе число строк файла.
+        /// Чтение с совместным доступом (ReadJournalLines): журнал пишется продуктом
+        /// во время записи.</summary>
+        internal static int JournalMark(string path)
+        {
+            if (!File.Exists(path))
             {
                 return 0;
             }
 
-            var lines = ReadJournalLines(journal.Path);
+            var lines = ReadJournalLines(path);
             if (lines == null)
             {
                 return -1; // отказ чтения: отметки нет, ожидание повторяет чтение (T112z-r6)
@@ -71,8 +82,7 @@ namespace DanceLab.Player
         /// отметки не было (отказ чтения перед командой, mark меньше нуля): отметкой
         /// становится текущее число строк, старые строки «дошедшими» не считаются;
         /// отметка есть: строка input голосовой команды с фразой ищется строго после
-        /// отметки. Отметка обновляется для следующих чтений. Internal для тестов
-        /// сценария отказа чтения (InternalsVisibleTo).</summary>
+        /// отметки. Отметка обновляется для следующих чтений.</summary>
         internal static bool AppliedAfterMark(ref int mark, string[] lines, string phrase)
         {
             if (mark < 0)
@@ -93,29 +103,28 @@ namespace DanceLab.Player
             return false;
         }
 
-        /// <summary>Ожидание факта поданной команды (T112z-b1-e-i-b, пункт 1; условие
-        /// приведено к фактической строке T112z-b1-e-i-c, пункт 2): журнал регрессии
-        /// получает строку input голосовой команды (what voice, в details каноническая
-        /// фраза и действие, VoiceInput.cs:61; Parse возвращает команду с Text равным
-        /// основной фразе, варианты в details не попадают, VoicePhraseTable.cs:289).
-        /// От отметки JournalMark шаг ждёт новую строку с пределом времени
-        /// VoiceAppliedLimit; строка не пришла: ложь, отказ печатает, чего ждали.
-        /// Отметки не было (JournalMark вернул -1 при отказе чтения): отметка берётся
-        /// от первого успешного чтения, старые строки не пересматриваются (T112z-r6,
-        /// пункт 2). Файл читается с совместным доступом (ReadJournalLines); не
-        /// читалось: повтор на следующей уступке в пределах того же предела.</summary>
+        /// <summary>Ожидание факта поданной команды в журнале текущего окна: путь файла
+        /// даёт window.journal; журнала нет: ложь. Смотрите перегрузку по пути файла.</summary>
         private async Task<bool> AwaitApplied(int mark, string phrase)
         {
             var journal = window.journal;
-            if (journal == null)
-            {
-                return false;
-            }
+            return journal != null && await AwaitApplied(journal.Path, mark, phrase);
+        }
 
+        /// <summary>Цикл ожидания по пути файла журнала (T112z-b1-e-i-b, пункт 1;
+        /// internal для тестов, ревью 2 T112z-r6): от отметки JournalMark ждёт новую
+        /// строку input голосовой команды с фразой с пределом времени VoiceAppliedLimit;
+        /// строка не пришла: ложь. Отметки не было (JournalMark вернул -1 при отказе
+        /// чтения): отметка берётся от первого успешного чтения, старые строки не
+        /// пересматриваются (T112z-r6, пункт 2). Файл читается с совместным доступом
+        /// (ReadJournalLines); не читалось: повтор на следующей уступке в пределах
+        /// того же предела.</summary>
+        internal static async Task<bool> AwaitApplied(string path, int mark, string phrase)
+        {
             var deadline = DateTime.UtcNow + VoiceAppliedLimit;
             while (DateTime.UtcNow < deadline)
             {
-                var lines = ReadJournalLines(journal.Path);
+                var lines = ReadJournalLines(path);
                 if (lines != null && AppliedAfterMark(ref mark, lines, phrase))
                 {
                     return true;

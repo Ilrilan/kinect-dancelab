@@ -57,5 +57,49 @@ namespace DanceLab.View.Tests
                 File.Delete(path);
             }
         }
+
+        /// <summary>Строка input голосовой команды в формате журнала (ключи по
+        /// контракту, JournalLine.Parse): фраза «старт» в details.</summary>
+        private const string VoiceLineJson =
+            "{\"seq\":1,\"t\":1.5,\"kind\":\"input\",\"what\":\"voice\",\"from\":\"\","
+            + "\"to\":\"\",\"reason\":\"\",\"details\":\"старт\"}";
+
+        /// <summary>Отказ первого чтения журнала (T112z-r6, пункт 2, ревью 2): отметка
+        /// берётся через JournalMark, а не руками; ожидание идёт через цикл AwaitApplied:
+        /// старая строка, лежавшая до отметки, «дошедшей» не считается, новая строка
+        /// после восстановления чтения считается.</summary>
+        [Fact]
+        public void JournalMark_AwaitApplied_FirstReadFailed_OldLineSkipped_NewLineApplied()
+        {
+            var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+            try
+            {
+                // старая строка поданной команды уже в журнале
+                File.WriteAllText(path, VoiceLineJson);
+                using (var blocker = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    // первое чтение не удалось: отметки нет
+                    var mark = E2eWalk.JournalMark(path);
+                    Assert.Equal(-1, mark);
+
+                    // цикл ожидания повторяет неудачные чтения, ответа пока нет
+                    var applied = E2eWalk.AwaitApplied(path, mark, "старт");
+                    Assert.False(applied.IsCompleted);
+
+                    blocker.Dispose(); // чтение восстановилось
+                    // старая строка, лежавшая до отметки, «дошедшей» не считается
+                    Assert.False(applied.Wait(1000));
+
+                    // новая строка, появившаяся после отметки, считается дошедшей
+                    File.AppendAllText(path, VoiceLineJson);
+                    Assert.True(applied.Wait(3000));
+                    Assert.True(applied.GetAwaiter().GetResult());
+                }
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
     }
 }
