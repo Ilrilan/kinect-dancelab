@@ -53,8 +53,8 @@ namespace DanceLab.Player
 
         /// <summary>Страничные операции листаемого экрана (T112s-a2): чтение и сброс страницы,
         /// переворот и число страниц; набор экранов в карте совпадает с листаемыми
-        /// в ScreenTable (Pageable).</summary>
-        private sealed class PageOps
+        /// в ScreenTable (Pageable), сверяет тест PageOpsByScreen_KeysMatchTablePageable.</summary>
+        internal sealed class PageOps
         {
             public PageOps(Func<IScreenPagingHost, int> page, Action<IScreenPagingHost, int> setPage,
                 Action<IScreenPagingHost, int> turn, Func<IScreenPagingHost, int> pageCount)
@@ -75,7 +75,7 @@ namespace DanceLab.Player
         /// у «Записей» и «Что потренировать» число страниц считает окно (PageCount,
         /// RecommendationsCount), у «Истории» — формуле по HistoryCount, у остальных —
         /// методы окна.</summary>
-        private static readonly Dictionary<PreGameScreen, PageOps> PageOpsByScreen =
+        internal static readonly Dictionary<PreGameScreen, PageOps> PageOpsByScreen =
             new Dictionary<PreGameScreen, PageOps>
             {
                 [PreGameScreen.Styles] = new PageOps(h => h.StylesPage, (h, p) => h.StylesPage = p,
@@ -150,8 +150,8 @@ namespace DanceLab.Player
         }
 
         /// <summary>Сброс страниц при показе экрана (S142, S146, S147): вход на листаемый
-        /// экран открывает первую страницу (контракт «Листание»); порядок блоков прежний
-        /// (перенос из Show, T111f8pgn1).</summary>
+        /// экран открывает первую страницу (контракт «Листание»), один SetPage(host, 0)
+        /// по карте PageOpsByScreen (T112s-a2; перенос из Show, T111f8pgn1).</summary>
         public void ResetOnShow(PreGameScreen screen)
         {
             PageOps ops;
