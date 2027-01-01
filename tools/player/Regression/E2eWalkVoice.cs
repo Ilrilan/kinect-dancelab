@@ -15,15 +15,11 @@ namespace DanceLab.Player
     /// строка шага с причиной и пометкой.</summary>
     internal sealed partial class E2eWalk
     {
-        /// <summary>Число уступок диспетчеру ожидания обработки голосовой команды
-        /// (T112z-b1-e-d, пункт 2): счётчика обработанных команд голоса у продукта нет
-        /// (VoiceGate.cs, VoiceInput.cs, UserInput — команда идёт через очередь диспетчера
-        /// за один цикл: FeedFixture → VoiceInput.Command → UserInput), поэтому фиксированное
-        /// число: 50 тиков по 50 мс = 2,5 с — синтез распознаётся до ~1,8 с после подачи
-        /// (журнал прогона 253, data/preview/sessions/20270101-052659: «назад» шага пришло
-        /// через ~1,8 с после конца шага, T112z-b1-e-i, решение 2); прежние 6 тиков (0,3 с)
-        /// такую задержку не покрывали, и команда срабатывала после конца шага.</summary>
-        private const int VoiceSettleTicks = 50;
+        /// <summary>Предел ожидания строки поданной команды в журнале регрессии (T112z-b1-e-i-b,
+        /// пункт 1): синтез распознаётся до ~1,8 с после подачи (журнал прогона 253,
+        /// data/preview/sessions/20270101-052659); фиксированные паузы запрещены (решение
+        /// T112z-y-a2): шаг ждёт факт, а не время.</summary>
+        private static readonly TimeSpan VoiceAppliedLimit = TimeSpan.FromSeconds(5.0);
 
         /// <summary>Карточка записи сочетания, найденная сегментом «карточка и показ»
         /// (T112z-b1-e-i, решение 3): после ответа «Сразу танцевать» на предложение попытка
@@ -31,10 +27,76 @@ namespace DanceLab.Player
         /// повторного поиска карточки.</summary>
         internal E2eComboCard? CardCarry;
 
+        /// <summary>Отметка журнала перед подачей команды: число строк файла журнала
+        /// регрессии; журнала нет или файла ещё нет: 0, факт поданной команды тогда
+        /// недоступен, AwaitApplied даст отказ.</summary>
+        private int JournalMark()
+        {
+            var journal = window.journal;
+            return journal == null || !File.Exists(journal.Path)
+                ? 0
+                : File.ReadAllLines(journal.Path).Length;
+        }
+
+        /// <summary>Ожидание факта поданной команды (T112z-b1-e-i-b, пункт 1): журнал
+        /// регрессии получает строку применённой команды ввода (строка Press с целью или
+        /// голосовая строка с фразой; чтение журнала по образцу CheckE2eFlowJournal,
+        /// E2eRegression.cs:179-190). От отметки JournalMark шаг ждёт новую строку с
+        /// пределом времени VoiceAppliedLimit; строка не пришла: ложь, отказ печатает,
+        /// чего ждали. Строки sensor и gap фоном командой не считаются: фильтр по Kind
+        /// и по фразе.</summary>
+        private async Task<bool> AwaitApplied(int mark, string phrase)
+        {
+            var journal = window.journal;
+            if (journal == null)
+            {
+                return false;
+            }
+
+            var deadline = DateTime.UtcNow + VoiceAppliedLimit;
+            while (DateTime.UtcNow < deadline)
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(journal.Path);
+                    for (var i = mark; i < lines.Length; i++)
+                    {
+                        var line = JournalLine.Parse(lines[i]);
+                        if (line.Kind == "press" || line.Kind == "voice"
+                            || line.What.IndexOf("Press [", StringComparison.Ordinal) >= 0
+                            || line.What.IndexOf(phrase, StringComparison.Ordinal) >= 0
+                            || line.Details.IndexOf(phrase, StringComparison.Ordinal) >= 0)
+                        {
+                            return true;
+                        }
+                    }
+                }
+                catch (IOException)
+                {
+                    // журнал пишется продуктом: не дочиталось, попытка на следующей уступке
+                }
+
+                await Task.Delay(30);
+            }
+
+            return false;
+        }
+
+        /// <summary>Причина отказа, когда строка поданной команды не пришла: текст говорит,
+        /// чего ждали (T112z-b1-e-i-b, пункт 1).</summary>
+        private string AwaitAppliedReason()
+        {
+            return window.journal == null
+                ? "команда не дошла: в журнале нет строки поданной команды (press или голосовая строка), журнала регрессии нет"
+                : "команда не дошла: в журнале нет строки поданной команды (press или голосовая строка)";
+        }
+
         /// <summary>Голос фикстурой (T82, T93): FeedFixture подаёт WAV в слушатель
         /// (VoiceController.cs:116-133), команда идёт путём VoiceInput в единый вход;
         /// нет модели — отказ с причиной; нет записи манифеста — SKIP «нет фикстуры»,
-        /// не отказ (бриф T112z-b1-b, пункт 6). Отказ по факту печатает заданную причину,
+        /// не отказ (бриф T112z-b1-b, пункт 6). Шаг ждёт факт поданной команды в журнале
+        /// регрессии (AwaitApplied, T112z-b1-e-i-b, пункт 1), после факта утверждает экран
+        /// и факт результата (Await). Отказ по факту печатает заданную причину,
         /// а не «ожидалось X, фактически X» (заметка 3 review-t112zb1ec).</summary>
         internal async Task<bool> Voice(string phrase, PreGameScreen expected, string label,
             Func<bool>? fact = null, string? note = null)
@@ -52,7 +114,7 @@ namespace DanceLab.Player
                 return false;
             }
 
-            var wasOnScreen = window.preGame.CurrentScreen == expected;
+            var mark = JournalMark();
             try
             {
                 var pcm = MainWindow.ReadWavPcm16(path);
@@ -64,33 +126,24 @@ namespace DanceLab.Player
                 return false;
             }
 
-            var startedUtc = DateTime.UtcNow;
-            var ok = await Await(expected, fact, 5.0);
-            if (ok && wasOnScreen && (DateTime.UtcNow - startedUtc).TotalSeconds < 1.0)
+            if (!await AwaitApplied(mark, phrase))
             {
-                // Await вернулся на совпавшем экране до обработки команды: шаг не завершается,
-                // пока команда не пришла (распознавание синтеза до ~1,8 с, VoiceSettleTicks);
-                // экран уполз — это и есть честный исход шага (T112z-b1-e-i, решение 2)
-                for (var tick = 0; tick < VoiceSettleTicks && window.preGame.CurrentScreen == expected; tick++)
-                {
-                    await Task.Delay(50);
-                }
-
-                window.shell.UpdateLayout();
-                ok = window.preGame.CurrentScreen == expected && (fact == null || fact());
+                StepFact(expected, "голос", false, label + " «" + phrase + "»",
+                    AwaitAppliedReason(), note);
+                return false;
             }
 
+            var ok = await Await(expected, fact, 5.0);
             StepFact(expected, "голос", ok, label + " «" + phrase + "»",
-                ok ? null : "команда не распознана или переход не случился", note);
+                ok ? null : "команда распознана, переход или факт не случились", note);
             return ok;
         }
 
         /// <summary>Голосовая команда на экране, который она менять не должен (T112z-b1-e-d,
         /// пункт 2; замечание 1 review-t112zb1ec): Await здесь не годится — на совпавшем
-        /// экране он возвращается истинным сразу, до обработки команды, и строка OK печаталась
-        /// бы при любой реакции продукта. После подачи — VoiceSettleTicks уступок диспетчеру
-        /// (команда доходит через очередь диспетчера), затем утверждение экрана. Экран
-        /// сменился (дефект «Confirm с сценой открывает полную настройку») — FAIL, не OK;
+        /// экране он возвращается истинным сразу, до обработки команды. Шаг ждёт факт
+        /// поданной команды (AwaitApplied, T112z-b1-e-i-b, пункт 1), затем утверждает экран.
+        /// Экран сменился (дефект «Confirm с сценой открывает полную настройку») — FAIL, не OK;
         /// путь продолжается возвратом EnsureMenu у вызывающего.</summary>
         internal async Task<bool> VoiceStays(string phrase, PreGameScreen expected, string label,
             string? note = null)
@@ -108,6 +161,7 @@ namespace DanceLab.Player
                 return false;
             }
 
+            var mark = JournalMark();
             try
             {
                 var pcm = MainWindow.ReadWavPcm16(path);
@@ -119,9 +173,10 @@ namespace DanceLab.Player
                 return false;
             }
 
-            for (var tick = 0; tick < VoiceSettleTicks; tick++)
+            if (!await AwaitApplied(mark, phrase))
             {
-                await Task.Delay(50); // уступка диспетчеру: очередь команды обрабатывается
+                StepFact(expected, "голос", false, label + " «" + phrase + "»", AwaitAppliedReason(), note);
+                return false;
             }
 
             window.shell.UpdateLayout();
@@ -132,9 +187,11 @@ namespace DanceLab.Player
         }
 
         /// <summary>Подача фикстуры без утверждения перехода (связка N, бриф T112z-b1-b,
-        /// пункт 2): команда подана всегда; исход не утверждается, шаг SKIP с причиной.
-        /// Заметка 4 review-t112zb1b: возвращает экран, на который ушла команда, если она
-        /// сменила экран (следующий шаг знает, что путь ушёл с места подачи), иначе null.</summary>
+        /// пункт 2): пропуск по отсутствию фикстуры законен (T112z-b1-e-i-b, пункт 2);
+        /// фикстура подана: команда ждётся тем же фактом журнала (AwaitApplied), не
+        /// дождались: отказ. Заметка 4 review-t112zb1b: возвращает экран, на который
+        /// ушла команда, если она сменила экран (следующий шаг знает, что путь ушёл
+        /// с места подачи), иначе null.</summary>
         internal async Task<PreGameScreen?> VoiceSkip(string phrase, PreGameScreen expected, string reason)
         {
             var path = MainWindow.VoiceFixturePath(phrase);
@@ -150,16 +207,22 @@ namespace DanceLab.Player
                 return null;
             }
 
+            var mark = JournalMark();
             var before = window.preGame.CurrentScreen;
             try
             {
                 var pcm = MainWindow.ReadWavPcm16(path);
                 window.voice.FeedFixture(pcm, pcm.Length);
-                await Await(expected, null, 1.0); // команде даём дойти, исход не утверждаем
             }
             catch (Exception ex)
             {
                 StepFact(expected, "голос", false, "голос «" + phrase + "»", "фикстура не прочитана (" + ex.GetType().Name + ")");
+                return null;
+            }
+
+            if (!await AwaitApplied(mark, phrase))
+            {
+                StepFact(expected, "голос", false, "голос «" + phrase + "»", AwaitAppliedReason());
                 return null;
             }
 

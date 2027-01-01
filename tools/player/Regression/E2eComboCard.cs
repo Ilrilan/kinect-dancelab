@@ -43,17 +43,12 @@ namespace DanceLab.Player
         /// странице, запись которой того же стиля, класса и номера типа (первый дубль после
         /// сортировки «с видео сначала, номер танцора, имя» ставит сам продукт,
         /// RecordsCardFactory.cs:77-78, набор сортировку не повторяет). Карточки нет: строка
-        /// отказа помощника и null. Записи сочетания в каталоге нет: null без строки —
-        /// вызывающий ведёт прямой путь.</summary>
+        /// отказа помощника и null (замечание 5 review-t112zb1eh: ветки «нет в каталоге» нет,
+        /// все вызывающие проверяют каталог сами).</summary>
         internal static async Task<E2eComboCard?> FindAsync(MainWindow window, E2eWalk walk,
             CultureInfo inv, string label)
         {
-            var combo = window.catalog.FirstOrDefault(e => e.Seq == window.opts.Seq);
-            if (combo == null)
-            {
-                return null;
-            }
-
+            var combo = window.catalog.First(e => e.Seq == window.opts.Seq);
             if (combo.Full)
             {
                 walk.StepFact(PreGameScreen.Record, "жест", false, label,

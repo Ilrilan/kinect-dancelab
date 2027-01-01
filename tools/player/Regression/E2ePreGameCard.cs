@@ -71,49 +71,49 @@ namespace DanceLab.Player
             return await RunViewsAndPreview();
         }
 
-    /// <summary>«Танцевать», «лок» голосом, карточка записи сочетания помощником E2eComboCard
-    /// (вкладка класса и страницы «Записей», как у пользователя; T112z-b1-e-h, пункты 2 и 6):
-    /// чужая запись под подписью «карточка записи жестом» не открывается, карточки нет —
-    /// отказ помощника (SKIP здесь запрещён). Каталог в среде есть (PrepareE2eRun →
-    /// RecordCatalog.LoadGame); записи --seq в каталоге нет только на прямом пути (--seq вне
-    /// каталога): загрузка по идентификатору остаётся единственным исключением из запрета
-    /// внутренних вызовов (бриф T112z-b1, пункт 2); признак видео — от записи тем же
-    /// источником, что у продукта (track.Video, RecordCardLoader.cs:124), не константа
-    /// (T112z-b1-e-f, пункт 2).</summary>
-    private async Task<bool> OpenCard()
-    {
-        var dance = walk.RequireButton("Танцевать", PreGameScreen.Menu, "«Танцевать» главного меню");
-        if (dance == null)
+        /// <summary>«Танцевать», «лок» голосом, карточка записи сочетания помощником E2eComboCard
+        /// (вкладка класса и страницы «Записей», как у пользователя; T112z-b1-e-h, пункты 2 и 6):
+        /// чужая запись под подписью «карточка записи жестом» не открывается, карточки нет —
+        /// отказ помощника (SKIP здесь запрещён). Каталог в среде есть (PrepareE2eRun →
+        /// RecordCatalog.LoadGame); записи --seq в каталоге нет только на прямом пути (--seq вне
+        /// каталога): загрузка по идентификатору остаётся единственным исключением из запрета
+        /// внутренних вызовов (бриф T112z-b1, пункт 2); признак видео — от записи тем же
+        /// источником, что у продукта (track.Video, RecordCardLoader.cs:124), не константа
+        /// (T112z-b1-e-f, пункт 2).</summary>
+        private async Task<bool> OpenCard()
         {
-            return false; // FAIL с именем кнопки и экраном печатает RequireButton (пункт 4)
-        }
+            var dance = walk.RequireButton("Танцевать", PreGameScreen.Menu, "«Танцевать» главного меню");
+            if (dance == null)
+            {
+                return false; // FAIL с именем кнопки и экраном печатает RequireButton (пункт 4)
+            }
 
-        if (!await walk.GesturePress(dance, PreGameScreen.Styles, "«Танцевать» главного меню"))
-        {
-            return false;
-        }
+            if (!await walk.GesturePress(dance, PreGameScreen.Styles, "«Танцевать» главного меню"))
+            {
+                return false;
+            }
 
-        if (!await walk.Voice("лок", PreGameScreen.Records, "голос «лок» открывает записи"))
-        {
-            return false;
-        }
+            if (!await walk.Voice("лок", PreGameScreen.Records, "голос «лок» открывает записи"))
+            {
+                return false;
+            }
 
-        if (window.catalog.All(e => e.Seq != window.opts.Seq))
-        {
-            window.LoadRecord(window.opts.Seq);
-            return walk.StepDirectLoad("загрузка записи по идентификатору", duo: false,
-                window.track?.Video != null);
-        }
+            if (window.catalog.All(e => e.Seq != window.opts.Seq))
+            {
+                window.LoadRecord(window.opts.Seq);
+                return walk.StepDirectLoad("загрузка записи по идентификатору", duo: false,
+                    window.track?.Video != null);
+            }
 
-        var combo = await E2eComboCard.FindAsync(window, walk, inv, "карточка записи жестом");
-        if (combo == null)
-        {
-            return false; // строку отказа с вкладкой, страницами и заголовками печатает помощник
-        }
+            var combo = await E2eComboCard.FindAsync(window, walk, inv, "карточка записи жестом");
+            if (combo == null)
+            {
+                return false; // строку отказа с вкладкой, страницами и заголовками печатает помощник
+            }
 
-        walk.CardCarry = combo; // карточка сочетания для части «игра» (T112z-b1-e-i, решение 3)
-        return await walk.GesturePress(combo.Element, PreGameScreen.Record, "карточка записи жестом");
-    }
+            walk.CardCarry = combo; // карточка сочетания для части «игра» (T112z-b1-e-i, решение 3)
+            return await walk.GesturePress(combo.Element, PreGameScreen.Record, "карточка записи жестом");
+        }
 
         /// <summary>Голос на карточке: скорость («медленнее», «быстрее», «обычная скорость»),
         /// «ракурс N» и ориентации, «два ракурса» и «один ракурс» (манифест фикстур).</summary>
@@ -198,17 +198,10 @@ namespace DanceLab.Player
                 window.startGateSessionDemo = true;
                 walk.Say("e2e: подмена среды: суррогат сессии: ожидание начальной позы открывается без сенсора (T109zg)");
                 var now = walk.RequireButton("Сразу танцевать", PreGameScreen.PreviewOffer, "«Сразу танцевать» предложения");
+                // строку шага печатает GesturePressGame (E2eGameWalk.cs:85), второй строки нет
                 var gate = now != null && await walk.GesturePressGame(now, "start-gate",
                     "«Сразу танцевать» предложения: ожидание начальной позы",
                     () => window.startGate && window.paused, 5.0, "суррогат сессии (сенсора нет)");
-                walk.StepFact(PreGameScreen.PreviewOffer, "жест", gate,
-                    "ответ «Сразу танцевать»: ожидание начальной позы");
-                walk.SkipFact(PreGameScreen.PreviewOffer, "жест", "показ пропущен: попытка начата с предложения",
-                    "«Посмотреть»: показ идёт");
-                walk.SkipFact(PreGameScreen.PreviewOffer, "жест", "показ пропущен: попытка начата с предложения",
-                    "поза остановки остановила показ");
-                walk.SkipFact(PreGameScreen.PreviewOffer, "жест", "показ пропущен: попытка начата с предложения",
-                    "«к трекам» голосом с «Показа закончен»");
                 if (!gate)
                 {
                     window.startGateSessionDemo = false;
@@ -216,6 +209,12 @@ namespace DanceLab.Player
                     return false;
                 }
 
+                walk.SkipFact(PreGameScreen.PreviewOffer, "жест", "показ пропущен: попытка начата с предложения",
+                    "«Посмотреть»: показ идёт");
+                walk.SkipFact(PreGameScreen.PreviewOffer, "жест", "показ пропущен: попытка начата с предложения",
+                    "поза остановки остановила показ");
+                walk.SkipFact(PreGameScreen.PreviewOffer, "жест", "показ пропущен: попытка начата с предложения",
+                    "«к трекам» голосом с «Показа закончен»");
                 return true; // попытка открыта: часть «игра» продолжает её с walk.CardCarry
             }
 

@@ -132,13 +132,15 @@ namespace DanceLab.Player
                 StatsTable.Load(Path.Combine(RepoRoot(), "data", "derived", "trial", "stats.tsv")));
             var entry = catalog.FirstOrDefault(e => e.Seq == opts.Seq);
             preGame.SetRecords(catalog, entry?.GenreCode ?? "LO"); // класс «Базовые» стиля записи открывает SetRecords (RecordsLibrary.cs:67-79); вкладку класса записи ставит помощник карточки (E2eComboCard)
-            Profiles.profilesPath = Path.Combine(Path.GetTempPath(), "player_e2e_regress", "profiles.json");
-            var profilesDir = Path.GetDirectoryName(Profiles.profilesPath)!;
             // история профилей живёт в history/ рядом с файлом профилей (HistoryFeature.cs:118-120)
             // и переживает прогон: строка показа или попытки прошлого прогона делает
             // PreviewOfferWanted ложью (RecordCardStart.cs:107-133), «старт» карточки ведёт
-            // попытку вместо предложения показа — каталог временного хранилища чистится
-            // целиком (герметичность прогона, как T72b)
+            // попытку вместо предложения показа. Каталог у каждого прогона свой (замечание 3
+            // review-t112zb1eh: чистка %TEMP%/player_e2e_regress целиком удаляла бы каталог
+            // параллельного прогона посреди работы), герметичность та же (как T72b)
+            var runDir = "run-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff", CultureInfo.InvariantCulture);
+            Profiles.profilesPath = Path.Combine(Path.GetTempPath(), "player_e2e_regress", runDir, "profiles.json");
+            var profilesDir = Path.GetDirectoryName(Profiles.profilesPath)!;
             if (Directory.Exists(profilesDir))
             {
                 Directory.Delete(profilesDir, true);
