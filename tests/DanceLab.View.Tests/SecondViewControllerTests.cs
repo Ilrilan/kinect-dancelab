@@ -1,8 +1,11 @@
 // SecondViewControllerTests.cs — второй вид и число ракурсов без окна (T111f8sl1): ранние
 // выходы UpdateSecondView, подпись окна второго вида в отладке, согласование раскладки при
 // неизменном числе ракурсов, состав окна из двух частей и правило высоты (T109ze-a).
-// Носители — заглушки вида StubCarrierView (T112s-c6d); WPF-элементы (панели, призрак)
-// требуют STA, каждый факт идёт через StaRunner. Окно не создаётся.
+// Носители — заглушки вида StubCarrierView (T112s-c6d); с T112s-c6b элементы окна за
+// ISecondSceneView: большая часть фактов — на записывающей заглушке StubSecondSceneView,
+// элементов WPF нет и StaRunner не нужен. Два факта раскладки (Measure и Arrange настоящих
+// элементов GhostPanel/SecondViewPanel) остаются на ViewsPaneHost — красны на этой машине
+// по среде (RegisterClassEx), как в базовой линии.
 using System;
 using System.IO;
 using System.Windows;
@@ -16,135 +19,114 @@ namespace DanceLab.View.Tests
         [Fact]
         public void SetViewCount_SameCount_AppliesLayoutOnly()
         {
-            StaRunner.Run(() =>
-            {
-                var (_, controller, media) = Make();
+            var (_, controller, media, _) = MakeStub();
 
-                controller.SetViewCount(1); // число ракурсов не меняется: носитель второго вида не трогается
+            controller.SetViewCount(1); // число ракурсов не меняется: носитель второго вида не трогается
 
-                Assert.Contains("ApplyVideoLayout", media.Calls); // видимость панели согласована
-                Assert.Equal(1, controller.ViewCount);
-            });
+            Assert.Contains("ApplyVideoLayout", media.Calls); // видимость панели согласована
+            Assert.Equal(1, controller.ViewCount);
         }
 
         [Fact]
         public void State_Properties_RoundTrip()
         {
-            StaRunner.Run(() =>
-            {
-                var (_, controller, _) = Make();
+            var (_, controller, _, _) = MakeStub();
 
-                controller.ViewCount = 2;
-                controller.SecondViewCamera = "c07";
+            controller.ViewCount = 2;
+            controller.SecondViewCamera = "c07";
 
-                Assert.Equal(2, controller.ViewCount);
-                Assert.Equal("c07", controller.SecondViewCamera); // хранилище ракурсов живёт в контроллере
-            });
+            Assert.Equal(2, controller.ViewCount);
+            Assert.Equal("c07", controller.SecondViewCamera); // хранилище ракурсов живёт в контроллере
         }
 
         [Fact]
         public void UpdateSecondView_OneView_DoesNothing()
         {
-            StaRunner.Run(() =>
-            {
-                var (host, controller, media) = Make();
+            var (view, controller, media, _) = MakeStub();
 
-                controller.UpdateSecondView(); // один ракурс: ранний выход, панели и подпись не трогаются
+            controller.UpdateSecondView(); // один ракурс: ранний выход, панели и подпись не трогаются
 
-                Assert.DoesNotContain("ApplyVideoLayout", media.Calls);
-                Assert.Equal(string.Empty, host.SecondViewLabel.Text); // подпись не писалась
-            });
+            Assert.DoesNotContain("ApplyVideoLayout", media.Calls);
+            Assert.Null(view.LastLabelText); // подпись не писалась
         }
 
         [Fact]
         public void UpdateSecondView_TwoViews_WritesLabel_AndWaitsForVideo()
         {
-            StaRunner.Run(() =>
-            {
-                var (host, controller, _) = Make();
-                controller.ViewCount = 2;
-                host.SecondViewPanel.Visibility = Visibility.Visible;
-                host.Views.Visibility = Visibility.Visible;
-                host.DuoViews.Visibility = Visibility.Collapsed;
+            var (view, controller, _, _) = MakeStub();
+            controller.ViewCount = 2;
+            view.SecondViewVisible = true;
+            view.ViewsVisible = true;
+            view.DuoViewsVisible = false;
 
-                controller.UpdateSecondView(); // видео нет: только подпись, носители не трогаются
+            controller.UpdateSecondView(); // видео нет: только подпись, носители не трогаются
 
-                Assert.Equal("Ракурс c03", host.SecondViewLabel.Text); // отладка: код камеры, второй ракурс по умолчанию c03
-            });
+            Assert.Equal("Ракурс c03", view.LastLabelText); // отладка: код камеры, второй ракурс по умолчанию c03
         }
 
         [Fact]
         public void UpdateSecondView_SceneMode_HiddenPanels_DoesNothing()
         {
-            StaRunner.Run(() =>
-            {
-                var (host, controller, _) = Make();
-                controller.ViewCount = 2;
-                host.SecondViewPanel.Visibility = Visibility.Visible;
-                host.Views.Visibility = Visibility.Collapsed;
-                host.DuoViews.Visibility = Visibility.Collapsed;
+            var (view, controller, _, _) = MakeStub();
+            controller.ViewCount = 2;
+            view.SecondViewVisible = true;
+            view.ViewsVisible = false;
+            view.DuoViewsVisible = false;
 
-                controller.UpdateSecondView(); // режим сцены: панели сцены скрыты, вести нечего
+            controller.UpdateSecondView(); // режим сцены: панели сцены скрыты, вести нечего
 
-                Assert.Equal(string.Empty, host.SecondViewLabel.Text);
-            });
+            Assert.Null(view.LastLabelText);
         }
 
         [Fact]
         public void ApplySecondViewSource_TwoViews_WithCameraFile_ShowsVideoOverSecondScene()
         {
-            StaRunner.Run(() =>
+            var dir = Path.Combine(Path.GetTempPath(), "second-view-tests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
             {
-                var dir = Path.Combine(Path.GetTempPath(), "second-view-tests-" + Guid.NewGuid().ToString("N"));
-                Directory.CreateDirectory(dir);
+                var main = Path.Combine(dir, "mXX1_c05_video.mp4");
+                var camera2 = Path.Combine(dir, "mXX1_c03_video.mp4"); // второй ракурс по умолчанию c03
+                File.WriteAllText(main, string.Empty);
+                File.WriteAllText(camera2, string.Empty);
+                var (view, controller, _, host) = MakeStub();
+                host.VideoOk = true;
+                host.CurrentVideoFile = main;
+                controller.ViewCount = 2;
+                host.Media2.Visible = false; // заглушка видима по умолчанию: начальное состояние задаёт тест, показ умеет падать (дополнение ревью)
+
+                controller.ApplySecondViewSource();
+
+                Assert.Equal(camera2, host.CurrentVideoFile2); // файл второй камеры найден по имени основного
+                Assert.NotNull(host.Media2.Source); // носитель открыт
+                Assert.True(host.Media2.Visible); // сверху видео второй камеры (S1)
+                Assert.True(view.LastGhostVisible == true); // под ним вторая сцена (S1)
+            }
+            finally
+            {
                 try
                 {
-                    var main = Path.Combine(dir, "mXX1_c05_video.mp4");
-                    var camera2 = Path.Combine(dir, "mXX1_c03_video.mp4"); // второй ракурс по умолчанию c03
-                    File.WriteAllText(main, string.Empty);
-                    File.WriteAllText(camera2, string.Empty);
-                    var (host, controller, _) = Make();
-                    host.VideoOk = true;
-                    host.CurrentVideoFile = main;
-                    controller.ViewCount = 2;
-                    host.Media2.Visible = false; // заглушка видима по умолчанию: начальное состояние задаёт тест, показ умеет падать (дополнение ревью)
-
-                    controller.ApplySecondViewSource();
-
-                    Assert.Equal(camera2, host.CurrentVideoFile2); // файл второй камеры найден по имени основного
-                    Assert.NotNull(host.Media2.Source); // носитель открыт
-                    Assert.True(host.Media2.Visible); // сверху видео второй камеры (S1)
-                    Assert.Equal(Visibility.Visible, host.SecondGhost.Visibility); // под ним вторая сцена (S1)
+                    Directory.Delete(dir, recursive: true);
                 }
-                finally
+                catch (Exception)
                 {
-                    try
-                    {
-                        Directory.Delete(dir, recursive: true);
-                    }
-                    catch (Exception)
-                    {
-                        // занятый носителем файл не роняет тесты: временный каталог останется
-                    }
+                    // занятый носителем файл не роняет тесты: временный каталог останется
                 }
-            });
+            }
         }
 
         [Fact]
         public void ApplySecondViewSource_TwoViews_WithoutCameraFile_ShowsSecondSceneOnly()
         {
-            StaRunner.Run(() =>
-            {
-                var (host, controller, _) = Make();
-                controller.ViewCount = 2;
+            var (view, controller, _, host) = MakeStub();
+            controller.ViewCount = 2;
 
-                controller.ApplySecondViewSource(); // запись без видео: файла второй камеры нет
+            controller.ApplySecondViewSource(); // запись без видео: файла второй камеры нет
 
-                Assert.Null(host.Media2.Source); // носитель закрыт
-                Assert.False(host.Media2.Visible); // и свёрнут (S1)
-                Assert.Equal(Visibility.Visible, host.SecondGhost.Visibility); // одна вторая сцена (S1)
-                Assert.Null(host.CurrentVideoFile2);
-            });
+            Assert.Null(host.Media2.Source); // носитель закрыт
+            Assert.False(host.Media2.Visible); // и свёрнут (S1)
+            Assert.True(view.LastGhostVisible == true); // одна вторая сцена (S1)
+            Assert.Null(host.CurrentVideoFile2);
         }
 
         [Fact]
@@ -158,7 +140,7 @@ namespace DanceLab.View.Tests
                 {
                     var main = Path.Combine(dir, "mXX1_c05_video.mp4"); // видео записи есть
                     File.WriteAllText(main, string.Empty);
-                    var (host, controller, _) = Make();
+                    var (host, controller, media) = MakePane();
                     host.VideoOk = true;
                     host.CurrentVideoFile = main;
                     controller.ViewCount = 2;
@@ -205,7 +187,7 @@ namespace DanceLab.View.Tests
         {
             StaRunner.Run(() =>
             {
-                var (host, controller, _) = Make();
+                var (host, controller, media) = MakePane();
                 controller.ViewCount = 2;
                 host.SecondViewPanel.Visibility = Visibility.Visible;
                 host.Views.Visibility = Visibility.Visible;
@@ -231,11 +213,23 @@ namespace DanceLab.View.Tests
             });
         }
 
-        private static (ViewsPaneHost Host, SecondViewController Controller, FakeMedia Media) Make()
+        /// <summary>Безоконная тройка: заглушка вида второго вида (T112s-c6b), окно без
+        /// элементов (носители — StubCarrierView) и заглушка действий носителя.</summary>
+        private static (StubSecondSceneView View, SecondViewController Controller, FakeMedia Media, ViewsPaneHost Host) MakeStub()
+        {
+            var host = new ViewsPaneHost();
+            var view = new StubSecondSceneView();
+            var media = new FakeMedia();
+            return (view, new SecondViewController(host, view, () => media), media, host);
+        }
+
+        /// <summary>Факты раскладки с настоящими элементами (Measure и Arrange): поверхность
+        /// второго вида — сам ViewsPaneHost над теми же ленивыми элементами (T112s-c6b).</summary>
+        private static (ViewsPaneHost Host, SecondViewController Controller, FakeMedia Media) MakePane()
         {
             var host = new ViewsPaneHost();
             var media = new FakeMedia();
-            return (host, new SecondViewController(host, () => media), media);
+            return (host, new SecondViewController(host, host, () => media), media);
         }
     }
 }

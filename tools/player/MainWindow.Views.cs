@@ -33,14 +33,15 @@ using DanceLab.Voice;
 
 namespace DanceLab.Player
 {
-    internal sealed partial class MainWindow : Window, IViewsHost
+    internal sealed partial class MainWindow : Window, IViewsHost, ISecondSceneView
     {
         private ViewsFeature? _viewsFeature;
 
         /// <summary>Фича области ракурсов и второго вида (T111f5b): создаётся лениво при первом
-        /// обращении — конструктор окна не знает о фиче (шаблон выноса фичи, п. 4). Элементы
-        /// кольца и призрак передаются хрому один раз в конструкторе окна (T112s-c8a, ревью).</summary>
-        internal ViewsFeature viewsFeature => _viewsFeature ??= new ViewsFeature(this, game, preGame, // internal: читатели напрямую (T111f8mw7)
+        /// обращении — конструктор окна не знает о фиче (шаблон выноса фичи, п. 4). Вид второго
+        /// вида окно передаёт фиче в конструкторе (правило 9, T112s-c6b), элементы кольца и
+        /// призрак — хрому один раз в конструкторе окна (T112s-c8a, ревью).</summary>
+        internal ViewsFeature viewsFeature => _viewsFeature ??= new ViewsFeature(this, this, game, preGame, // internal: читатели напрямую (T111f8mw7)
             () => recordCard, () => attemptFeature, () => mediaFeature);
 
         // --- Пересылки: методы области зовут другие области окна и проверки; вызывающий
@@ -69,17 +70,9 @@ namespace DanceLab.Player
 
         void IViewsHost.ShowSecondSceneLayers() => ShowSecondSceneLayers(); // правило окна слоёв (S137, T109ze-a7, T112a8-a)
 
-        Grid IViewsHost.Views => views;
-        Grid IViewsHost.DuoViews => duoScreen.DuoViews;
-        Grid IViewsHost.GhostPanel => ghostPanel;
-        Grid IViewsHost.DuoCenter => duoCenter;
-        Grid IViewsHost.SecondViewPanel => secondViewPanel;
-        TextBlock IViewsHost.SecondViewLabel => secondViewLabel;
         List<Button> IViewsHost.RingButtons => ringButtons;
         ICarrierView IViewsHost.Media => carrierView; // обёртки носителей (T112s-c6d)
         ICarrierView IViewsHost.Media2 => carrierView2;
-        GhostCanvas IViewsHost.SecondGhost => secondGhost;
-        IReadOnlyList<GhostCanvas> IViewsHost.SecondSceneCanvases => secondSceneCanvases; // список собран окном один раз (T112a3)
         bool IViewsHost.VideoOk => carrierState.VideoOk;
         bool IViewsHost.MediaOk => carrierState.MediaOk;
         bool IViewsHost.Paused => paused;
@@ -101,5 +94,25 @@ namespace DanceLab.Player
         Brush IViewsHost.RingIdle => WindowBrushes.RingIdle;
         Brush IViewsHost.RingActive => WindowBrushes.RingActive;
         Brush IViewsHost.RingActiveText => WindowBrushes.RingActiveText;
+
+        // --- ISecondSceneView: вид второго вида (T112s-c6b) — тот же код, что стоял в правых
+        // частях пересылающих свойств IViewsHost; поведение продукта не меняется ---
+        bool ISecondSceneView.SecondViewVisible => secondViewPanel.Visibility == Visibility.Visible;
+        bool ISecondSceneView.ViewsVisible => views.Visibility == Visibility.Visible;
+        bool ISecondSceneView.DuoViewsVisible => duoScreen.DuoViews.Visibility == Visibility.Visible;
+        bool ISecondSceneView.SecondGhostVisible { set => secondGhost.Visibility = value ? Visibility.Visible : Visibility.Collapsed; }
+        string ISecondSceneView.SecondViewLabelText { set => secondViewLabel.Text = value; }
+        double ISecondSceneView.SecondGhostHeight { set => secondGhost.Height = value; }
+        void ISecondSceneView.SetSecondViewSize(double width, double height)
+        {
+            secondViewPanel.Width = width;
+            secondViewPanel.Height = height;
+        }
+
+        bool ISecondSceneView.SecondViewInDuoCenter => secondViewPanel.Parent == duoCenter;
+        double ISecondSceneView.DuoCenterHeight => duoCenter.ActualHeight;
+        double ISecondSceneView.GhostAreaWidth => ghostPanel.ActualWidth;
+        double ISecondSceneView.GhostAreaHeight => ghostPanel.ActualHeight;
+        IReadOnlyList<IGhostCanvasView> ISecondSceneView.SecondSceneLayers => secondSceneCanvases; // те же холсты списком окна (T112a3), GhostCanvas реализует IGhostCanvasView (T112s-c7)
     }
 }

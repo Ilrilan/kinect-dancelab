@@ -47,5 +47,10 @@ namespace DanceLab.Player
         /// <summary>Y точки (x, y) холста в системе холста отсчёта (тот же TranslatePoint.Y);
         /// холст не в дереве вида — исключение, как прежде.</summary>
         double TranslatePointY(double x, double y, IGhostCanvasView relativeTo);
+
+        /// <summary>Азимут второй камеры сцены холста (GhostCanvas.CameraYawRad, S18);
+        /// установка — SecondViewController через ISecondSceneView.SecondSceneLayers
+        /// (T112s-c6b), чтение — правило окна ShowSecondSceneLayers (T112a8-a).</summary>
+        double CameraYawRad { get; set; }
     }
 }

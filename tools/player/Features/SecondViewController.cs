@@ -3,13 +3,12 @@
 // камеры над второй сценой, без файла одна вторая сцена), показ и скрытие панели при смене числа
 // ракурсов. Вынесено из ViewsFeature.cs (UpdateSecondView, UpdateSecondViewLabel,
 // ApplySecondViewSource, SetViewCount); состояние viewCount и secondViewCamera живёт здесь, окно
-// и карточка читают его через прежние свойства ViewsFeature.
+// и карточка читают его через прежние свойства ViewsFeature. T112s-c6b (правило 9 шаблона,
+// приём T111f5e): элементы окна за узкой поверхностью ISecondSceneView — показ и раскладка
+// данными, слои второй сцены — IGhostCanvasView; носители — ICarrierView (T112s-c6d).
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Windows;
-using System.Windows.Controls;
 using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
@@ -21,11 +20,13 @@ namespace DanceLab.Player
     internal sealed class SecondViewController
     {
         private readonly IViewsHost host;
+        private readonly ISecondSceneView view;                 // вид второго вида: панель, призрак, надпись, слои (T112s-c6b)
         private readonly Func<IMediaActions> mediaFactory;      // лениво: носители зовут ракурсы в ответ (правило 9, T111f5b3-2)
 
-        internal SecondViewController(IViewsHost host, Func<IMediaActions> media)
+        internal SecondViewController(IViewsHost host, ISecondSceneView scene, Func<IMediaActions> media)
         {
             this.host = host;
+            this.view = scene;
             this.mediaFactory = media;
         }
 
@@ -44,18 +45,10 @@ namespace DanceLab.Player
         private void RestartDiag(string who, string extra) => host.RestartDiag(who, extra);
         private string? FindVideo(string? fileName) => mediaFactory().FindVideo(fileName);
         private void ApplyVideoLayout() => mediaFactory().ApplyVideoLayout();
-        private string AngleButtonLabel(string cam) => CameraCodes.AngleButtonLabel(cam, uiMode);
+        private string AngleLabel(string cam) => CameraCodes.AngleButtonLabel(cam, uiMode);
         private static double YawRad(string cam) => CameraCodes.YawRad(cam);
-        private Grid views => host.Views;
-        private Grid duoViews => host.DuoViews;
-        private Grid ghostPanel => host.GhostPanel;
-        private Grid duoCenter => host.DuoCenter;
-        private Grid secondViewPanel => host.SecondViewPanel;
-        private TextBlock secondViewLabel => host.SecondViewLabel;
         private ICarrierView media => host.Media; // виды носителей окна (T112s-c6d)
         private ICarrierView media2 => host.Media2;
-        private GhostCanvas secondGhost => host.SecondGhost;
-        private IReadOnlyList<GhostCanvas> secondSceneCanvases => host.SecondSceneCanvases; // список холстов второй сцены, собран окном (T112a3)
         private bool videoOk => host.VideoOk;
         private bool mediaOk => host.MediaOk;
         private bool paused => host.Paused;
@@ -88,21 +81,20 @@ namespace DanceLab.Player
         /// </summary>
         internal void UpdateSecondView()
         {
-            if (viewCount != ViewModes.Max || secondViewPanel.Visibility != Visibility.Visible
-                || (views.Visibility != Visibility.Visible && duoViews.Visibility != Visibility.Visible))
+            if (viewCount != ViewModes.Max || !view.SecondViewVisible
+                || (!view.ViewsVisible && !view.DuoViewsVisible))
             {
                 return; // один ракурс: панель скрыта, носитель не ведётся (S136); режим сцены: панели сцены скрыты
             }
 
             var parts = media2.Visible ? 2 : 1; // части одна над другой (S131): показ носителя операцией вида (T112s-c6d)
-            var duoHeight = secondViewPanel.Parent == duoCenter ? duoCenter.ActualHeight : 0.0; // 0 вне парной игры
-            var layout = SecondViewLayout.Compute(ghostPanel.ActualWidth, ghostPanel.ActualHeight, parts, duoHeight);
+            var duoHeight = view.SecondViewInDuoCenter ? view.DuoCenterHeight : 0.0; // 0 вне парной игры
+            var layout = SecondViewLayout.Compute(view.GhostAreaWidth, view.GhostAreaHeight, parts, duoHeight);
             if (layout.Width > 0)
             {
                 media2.Height = layout.PartHeight; // Auto-строки окна второго вида размеряет высота части
-                secondGhost.Height = layout.PartHeight;
-                secondViewPanel.Width = layout.Width;
-                secondViewPanel.Height = layout.PartHeight * parts + SecondViewLayout.FrameBorderPx; // части плюс рамка (S131)
+                view.SecondGhostHeight = layout.PartHeight;
+                view.SetSecondViewSize(layout.Width, layout.PartHeight * parts + SecondViewLayout.FrameBorderPx); // части плюс рамка (S131)
             }
 
             UpdateSecondViewLabel();
@@ -152,29 +144,29 @@ namespace DanceLab.Player
         /// без ведущего нуля, в отладке код камеры; в отладке плюс расхождение видов в секундах.</summary>
         private void UpdateSecondViewLabel()
         {
-            var text = "Ракурс " + AngleButtonLabel(secondViewCamera);
+            var text = "Ракурс " + AngleLabel(secondViewCamera);
             if (uiMode != UiMode.Game && videoOk && currentVideoFile2 != null && media2Ok && mediaOk && !switchingCamera)
             {
                 text += " · " + Math.Abs((media2.Position - media.Position).TotalSeconds).ToString("0.00", CultureInfo.InvariantCulture) + " с";
             }
 
-            secondViewLabel.Text = text;
+            view.SecondViewLabelText = text;
         }
 
 
         /// <summary>Правило показа второй сцены (призрак эталона и слои игроков, S137,
-        /// T109ze-b2, T109ze-a7): угол второй камеры получают все холсты списка хоста,
+        /// T109ze-b2, T109ze-a7): угол второй камеры получают все холсты вида SecondSceneLayers,
         /// видимость — только призрак эталона; после смены показа второй сцены контроллер
         /// зовёт правило окна ShowSecondSceneLayers через свой хост, видимость слоёв игроков
         /// сам не пишет.</summary>
-        private void ShowSecondScene(Visibility visibility, double? yawRad = null)
+        private void ShowSecondScene(bool visible, double? yawRad = null)
         {
-            foreach (var canvas in secondSceneCanvases)
+            foreach (var canvas in view.SecondSceneLayers)
             {
                 canvas.CameraYawRad = yawRad ?? canvas.CameraYawRad; // при одном ракурсе угол холста не трогаем
             }
 
-            secondGhost.Visibility = visibility;
+            view.SecondGhostVisible = visible;
             host.ShowSecondSceneLayers(); // правило окна слоёв игроков второй сцены (S137, T109ze-a7)
         }
 
@@ -196,13 +188,13 @@ namespace DanceLab.Player
                 currentVideoFile2 = null;
                 media2Ok = false;
                 media2.Visible = false; // носитель скрыт операцией вида (T112s-c6d)
-                ShowSecondScene(Visibility.Collapsed); // вторая сцена и слои игроков
+                ShowSecondScene(false); // вторая сцена и слои игроков
                 // скрыты (S136, S137, T109ze-b2)
                 return;
             }
 
             secondViewCorrections = 0;
-            ShowSecondScene(Visibility.Visible, YawRad(secondViewCamera)); // вторая
+            ShowSecondScene(true, YawRad(secondViewCamera)); // вторая
             // сцена видна всегда: с видео над ней файл второй камеры (S131)
             string? file2 = null;
             if (videoOk && currentVideoFile != null)

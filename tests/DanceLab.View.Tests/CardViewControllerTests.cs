@@ -105,7 +105,7 @@ namespace DanceLab.View.Tests
             var preGame = new FakePreGame();
             var card = new FakeCard();
             var media = new FakeMedia();
-            var second = new SecondViewController(host, () => media);
+            var second = new SecondViewController(host, new StubSecondSceneView(), () => media); // вид второго вида — заглушка (T112s-c6b)
             var controller = new CardViewController(host, preGame, second, () => card, cam => { });
             return (host, second, preGame, controller, media);
         }

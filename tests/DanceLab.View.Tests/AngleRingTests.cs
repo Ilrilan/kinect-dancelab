@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using DanceLab.Player;
@@ -111,7 +112,7 @@ namespace DanceLab.View.Tests
     /// пишут данные вместо элементов, поэтому тесты кольца идут без окна. Элементы прежних
     /// областей (носители, второй вид) ленивые: элементы создают только тесты, которые их
     /// трогают, на STA-потоке — создание любого элемента WPF падает в новом процессе.</summary>
-    internal sealed class ViewsPaneHost : IViewsHost
+    internal sealed class ViewsPaneHost : IViewsHost, ISecondSceneView
     {
         public List<string> Calls { get; } = new List<string>();
 
@@ -172,5 +173,25 @@ namespace DanceLab.View.Tests
         public Brush RingIdle { get; } = null!;
         public Brush RingActive { get; } = null!;
         public Brush RingActiveText { get; } = null!;
+
+        // --- ISecondSceneView (T112s-c6b): вид второго вида над теми же ленивыми элементами;
+        // нужен фактам раскладки с Measure/Arrange, безоконные факты идут на StubSecondSceneView ---
+        public bool SecondViewVisible => SecondViewPanel.Visibility == Visibility.Visible;
+        public bool ViewsVisible => Views.Visibility == Visibility.Visible;
+        public bool DuoViewsVisible => DuoViews.Visibility == Visibility.Visible;
+        public bool SecondGhostVisible { set => SecondGhost.Visibility = value ? Visibility.Visible : Visibility.Collapsed; }
+        public string SecondViewLabelText { set => SecondViewLabel.Text = value; }
+        public double SecondGhostHeight { set => SecondGhost.Height = value; }
+        public void SetSecondViewSize(double width, double height)
+        {
+            SecondViewPanel.Width = width;
+            SecondViewPanel.Height = height;
+        }
+
+        public bool SecondViewInDuoCenter => SecondViewPanel.Parent == DuoCenter;
+        public double DuoCenterHeight => DuoCenter.ActualHeight;
+        public double GhostAreaWidth => GhostPanel.ActualWidth;
+        public double GhostAreaHeight => GhostPanel.ActualHeight;
+        public IReadOnlyList<IGhostCanvasView> SecondSceneLayers => SecondSceneCanvases;
     }
 }

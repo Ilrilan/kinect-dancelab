@@ -73,7 +73,7 @@ namespace DanceLab.Player
         private IAttemptActions Attempt => attemptFactory();
         private IMediaActions Media => mediaFactory();
 
-        public ViewsFeature(IViewsHost host, IViewsView game, IViewsPreGameView preGame,
+        public ViewsFeature(IViewsHost host, ISecondSceneView secondScene, IViewsView game, IViewsPreGameView preGame,
             Func<IRecordCardActions> card, Func<IAttemptActions> attempt, Func<IMediaActions> media)
         {
             this.host = host;
@@ -83,7 +83,7 @@ namespace DanceLab.Player
             this.attemptFactory = attempt;
             this.mediaFactory = media;
             ring = new AngleRing(host, game, SwitchAngle);
-            secondView = new SecondViewController(host, media);
+            secondView = new SecondViewController(host, secondScene, media); // вид второго вида окно передаёт дальше (правило 9, T112s-c6b)
             cardView = new CardViewController(host, preGame, secondView, card, SwitchAngle);
         }
 

@@ -54,6 +54,7 @@ namespace DanceLab.View.Tests
         public double FloorScreenY => FloorYValue;
         public double ActualWidth => WidthValue;
         public double ActualHeight => HeightValue;
+        public double CameraYawRad { get; set; } // угол второй камеры (S18); пишет SecondViewController через ISecondSceneView (T112s-c6b)
         public double TranslatePointY(double x, double y, IGhostCanvasView relativeTo)
         {
             LastTranslateX = x;

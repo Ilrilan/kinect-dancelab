@@ -39,7 +39,7 @@ namespace DanceLab.View.Tests
             var card = new FakeCard();
             var attempt = new FakeAttempt();
             var media = new FakeMedia();
-            return (new ViewsFeature(host, game, preGame, () => card, () => attempt, () => media), host, game, preGame, card, attempt, media);
+            return (new ViewsFeature(host, new StubSecondSceneView(), game, preGame, () => card, () => attempt, () => media), host, game, preGame, card, attempt, media); // вид второго вида — заглушка (T112s-c6b)
         }
     }
 

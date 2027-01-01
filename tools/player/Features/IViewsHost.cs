@@ -3,6 +3,8 @@
 // явной реализацией интерфейса в MainWindow.Views.cs. T112s-c8 (правило 9 шаблона):
 // Canvas AngleRing и GhostCanvas Ghost заменены операциями вида по данным; T112s-c8a:
 // операции кольца и азимут переехали в узкую часть IAngleRingView поверхности IViewsView.
+// T112s-c6b: контролы второго вида (Views, DuoViews, GhostPanel, DuoCenter, SecondViewPanel,
+// SecondViewLabel, SecondGhost, SecondSceneCanvases) ушли в узкую поверхность ISecondSceneView.
 using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
@@ -28,20 +30,9 @@ namespace DanceLab.Player
         void ShowSecondSceneLayers();
 
         // общее состояние приложения (читают и пишут разные области)
-        Grid Views { get; }
-        Grid DuoViews { get; }
-        Grid GhostPanel { get; }
-        Grid DuoCenter { get; }
-        Grid SecondViewPanel { get; }
-        TextBlock SecondViewLabel { get; }
         List<Button> RingButtons { get; }
         ICarrierView Media { get; } // вид носителя за поверхностью (T112s-c6d)
         ICarrierView Media2 { get; }
-        GhostCanvas SecondGhost { get; }
-
-        /// <summary>Холсты второй сцены (T112a3): список собран окном один раз, порядок:
-        /// призрак эталона, слой левого игрока, слой правого игрока.</summary>
-        IReadOnlyList<GhostCanvas> SecondSceneCanvases { get; }
         bool VideoOk { get; }
         bool MediaOk { get; }
         bool Paused { get; }
