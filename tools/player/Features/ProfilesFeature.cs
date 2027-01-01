@@ -20,7 +20,7 @@ namespace DanceLab.Player
     /// показывает результат через IProfilesView, члены окна вне области зовёт через
     /// IProfilesHost, чужие фичи — через узкие поверхности из конструктора: история,
     /// вход и обучение (правило 9, T111f5b3).</summary>
-    internal sealed class ProfilesFeature : IProfilesActions
+    internal sealed partial class ProfilesFeature : IProfilesActions
     {
         private readonly IProfilesHost host;
         private readonly IProfilesView preGame;

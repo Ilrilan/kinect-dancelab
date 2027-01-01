@@ -1,14 +1,14 @@
-// IHistoryActions — узкая поверхность фичи истории для чужих фич (T111f8sd7): интерфейс
-// перенесён из HistoryFeature.cs без изменений; реализует HistoryFeature, зовут
-// ProfilesFeature и карточка записи (правило 9 шаблона выноса).
+// IHistoryActions — узкая поверхность фичи истории для чужих фич (T111f8sd7): реализует
+// HistoryFeature; зовут ProfilesFeature, карточка записи, ход танца и показ записи —
+// PreviewFlow зовёт дозапись AppendPreviewAttempt (T112s-c5; правило 9 шаблона выноса).
 
 using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
     /// <summary>Узкая поверхность фичи истории для чужих фич (правило 9 шаблона выноса):
-    /// чтение истории при первом показе и удаление истории вместе с профилем. Реализует
-    /// HistoryFeature; профили зовут ProfilesFeature (T111f5b3).</summary>
+    /// чтение истории при первом показе, удаление истории вместе с профилем и дозапись
+    /// попытки показа (T112s-c5). Реализует HistoryFeature.</summary>
     internal interface IHistoryActions
     {
         /// <summary>История читается при первом показе экрана профиля (history, раздел 6, T103d2a).</summary>

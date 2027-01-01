@@ -59,7 +59,6 @@ namespace DanceLab.Player
         string ILoginHost.DuoHeaderText() => DuoHeaderText();
         void ILoginHost.FillDemoPlayer(int index, PlayerSide side, UserProfile? profile) => FillDemoPlayer(index, side, profile);
         Stage ILoginReturnHost.Stage => ((ILoginEntryStepHost)this).Stage;
-        ProfileStoreState ILoginReturnHost.Profiles => ((ILoginHost)this).Profiles;
         PlayerSession? ILoginSoloStepHost.Session => ((ILoginHost)this).Session;
         ProfileStoreState ILoginSoloStepHost.Profiles => ((ILoginHost)this).Profiles;
         RitualTracker ILoginSoloStepHost.Ritual => ritualState.Ritual;

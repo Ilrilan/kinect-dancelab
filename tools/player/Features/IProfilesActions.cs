@@ -12,8 +12,10 @@ using DanceLab.Core.Profiles;
 namespace DanceLab.Player
 {
     /// <summary>Узкая поверхность фичи профилей для чужих фич (правило 9 шаблона выноса):
-    /// сохранение хранилища и открытие/применение профилей. Реализует ProfilesFeature;
-    /// обучение зовёт TutorialFeature, вход — LoginFeature (T111f5b3).</summary>
+    /// сохранение хранилища, открытие/применение профилей и операции записи хранилища
+    /// ReplaceProfile/SetCurrent/ClearCurrent (T112s-c5). Реализует ProfilesFeature; зовут
+    /// обучение TutorialFeature, вход LoginFeature, вход вдвоём DuoEntryOps и возврат
+    /// в начало LoginReturn.</summary>
     internal interface IProfilesActions
     {
         /// <summary>Запись хранилища профилей в файл (S67): зовёт обучение после зачёта (S80).</summary>

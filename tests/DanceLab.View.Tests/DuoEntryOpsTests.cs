@@ -20,6 +20,10 @@ namespace DanceLab.View.Tests
     internal sealed class StubDuoEntryHost : IDuoEntryHost
     {
         public List<string> Calls { get; } = new List<string>();
+        public readonly StubDuoProfiles ProfilesActions;
+
+        public StubDuoEntryHost() => (ProfilesActions = new StubDuoProfiles()).Own(this); // операции записи ведут состояние хоста, как у окна (T112s-c5)
+
         public UserProfile?[] DuoSlotProfilesValue = new UserProfile?[2];
         public BodyMeasures?[] DuoRitualMeasuresValue = new BodyMeasures?[2];
         public bool DuoValue;
@@ -77,6 +81,25 @@ namespace DanceLab.View.Tests
         public void OpenNewProfileScreen() { }
     }
 
+    /// <summary>Заглушка фичи профилей: операции записи ведут состояние хоста-владельца (T112s-c5).</summary>
+    internal sealed class StubDuoProfiles : IProfilesActions
+    {
+        private StubDuoEntryHost? owner;
+
+        internal void Own(StubDuoEntryHost host) => owner = host;
+
+        public void SaveProfiles() { }
+        public void OpenProfiles() { }
+        public void ApplyProfiles(bool openLibrary) { }
+
+        public void ReplaceProfile(UserProfile profile) => owner!.ProfilesValue = new ProfileStoreState(
+            owner.ProfilesValue.Profiles.Select(p => p.Id == profile.Id ? profile : p).ToList(), owner.ProfilesValue.CurrentId);
+
+        public void SetCurrent(string id) => owner!.ProfilesValue = new ProfileStoreState(owner.ProfilesValue.Profiles, id);
+
+        public void ClearCurrent() => owner!.ProfilesValue = new ProfileStoreState(owner.ProfilesValue.Profiles, null);
+    }
+
     public class DuoEntryOpsTests
     {
         private static BodyMeasures Measures() => new BodyMeasures(1.70, 0.40, 0.30, 0.55, 0.85, 0.55, 10.0);
@@ -87,28 +110,7 @@ namespace DanceLab.View.Tests
         {
             var host = new StubDuoEntryHost();
             var view = new StubDuoEntryView();
-            var profiles = new StubDuoProfiles();
-            return (new DuoEntryOps(host, view, () => profiles), host, view);
-        }
-
-        /// <summary>Заглушка фичи профилей: операции записи ведут состояние хранилища (T112s-c5).</summary>
-        private sealed class StubDuoProfiles : IProfilesActions
-        {
-            public ProfileStoreState State = ProfileStoreState.Empty;
-
-            public void SaveProfiles() { }
-            public void OpenProfiles() { }
-            public void ApplyProfiles(bool openLibrary) { }
-
-            public void ReplaceProfile(UserProfile profile)
-            {
-                State = new ProfileStoreState(
-                    State.Profiles.Select(p => p.Id == profile.Id ? profile : p).ToList(), State.CurrentId);
-            }
-
-            public void SetCurrent(string id) => State = new ProfileStoreState(State.Profiles, id);
-
-            public void ClearCurrent() => State = new ProfileStoreState(State.Profiles, null);
+            return (new DuoEntryOps(host, view, () => host.ProfilesActions), host, view);
         }
 
         /// <summary>(1) Демо-вход слева всегда даёт «Аню» с высокой похожестью, даже если
@@ -225,6 +227,28 @@ namespace DanceLab.View.Tests
             Assert.Contains("RemeasureProfileId=null", host.Calls);
             Assert.Contains(PreGameScreen.Menu, view.Shown);
             Assert.Contains("ShowPreGame:True", host.Calls);
+        }
+
+        /// <summary>(7) «Играть вдвоём» с мерками правого места: профиль правого заменён
+        /// версией в хранилище владельца (ReplaceProfile), текущим правый не становится,
+        /// список сохранён (duel, раздел 4, T107c3).</summary>
+        [Fact]
+        public void EnterDuo_RightMeasures_ReplacesRightProfileInStore()
+        {
+            var (ops, host, view) = Make();
+            var left = Profile("Аня");
+            var right = Profile("Гость");
+            var rightMeasures = Measures();
+            host.ProfilesValue = new ProfileStoreState(new[] { left, right }, left.Id);
+            host.DuoSlotProfilesValue = new[] { left, (UserProfile?)right };
+            host.DuoRitualMeasuresValue = new[] { (BodyMeasures?)null, rightMeasures };
+
+            ops.EnterDuo();
+
+            var updated = host.ProfilesValue.Profiles.Single(p => p.Id == right.Id);
+            Assert.Equal(0.85, updated.Reference!.LegM, 6); // мерки правого места дописаны версией
+            Assert.Equal(left.Id, host.ProfilesValue.CurrentId); // текущим правый не становится
+            Assert.Equal(2, host.ProfilesValue.Profiles.Count); // список сохранён
         }
     }
 }

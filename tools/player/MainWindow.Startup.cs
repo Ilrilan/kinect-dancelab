@@ -239,14 +239,15 @@ namespace DanceLab.Player
         /// <summary>Сцена комнаты (specs/player/scene.md, S110): загружена при старте окна; экран сцены ведёт курсор жеста (S115). В регрессиях и на снимках читается data/preview/scene-demo.json, иначе data/scene/scene.json.</summary>
         internal SceneSettings scene = SceneSettings.Empty; // internal: StartupLoginShots, StartupProfileShots (T111f8st2)
         internal bool gesturesFrozen = false;                     // часы жестов стоят (снимки состояний); internal: ShotBeams (T111f8st1)
-        /// <summary>Хранилище профилей запуска (S67, T71): список и текущий профиль.</summary>
-        internal ProfileStoreState profiles { get => Profiles.profiles; set => Profiles.profiles = value; } // internal: Regression/PreGameLoginRegression читает (К16-d), Regression/PreGameRitualProfilesRegression пишет (К16-i)
+        /// <summary>Хранилище профилей запуска (S67, T71): список и текущий профиль. Шов для
+        /// регрессий: путь записи один — операция владельца LoadAtStart (T112s-c5).</summary>
+        internal ProfileStoreState profiles { get => Profiles.profiles; set => Profiles.LoadAtStart(value); } // internal: Regression/PreGameLoginRegression читает (К16-d), Regression/PreGameRitualProfilesRegression пишет (К16-i)
         /// <summary>Каталог записей набора (S64, T68): грузится для --game-state library.</summary>
         internal List<RecordEntry> catalog = new List<RecordEntry>(); // internal: Regression/UiPreviewOfferRegression.cs (T111f8sr)
         /// <summary>История попыток текущего профиля в памяти окна (history, раздел 6,
         /// T103d2a): читается при первом показе экрана профиля или карточки записи (не при старте
         /// окна), держится до смены профиля и пополняется после каждой записанной попытки.</summary>
-        internal IReadOnlyList<AttemptRecord> history { get => historyFeature.history; set => historyFeature.history = value; } // internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
+        internal IReadOnlyList<AttemptRecord> history => historyFeature.history; // только чтение: дозапись — операция владельца (T112s-c5); internal: Regression/PreGameHistoryAttemptsRegression, PreGameDemoHistoryRegression, PreGameHistoryTailRegression (T111f8sr)
         private int tick;
         private double lastVideoSeconds;
         // водители снимков и тура (T111f8sl35b): создаются лениво, хранятся вместе

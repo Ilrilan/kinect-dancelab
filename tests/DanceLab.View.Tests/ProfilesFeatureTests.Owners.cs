@@ -1,6 +1,6 @@
-// T112s-c5: прямые проверки операций владельцев — ReplaceProfile, SetCurrent, ClearCurrent
-// (владелец профилей ProfilesFeature) и AppendPreviewAttempt (владелец истории HistoryFeature).
-// Фикстуры и заглушки — те же, что у ProfilesFeatureTests и HistoryFeatureTests; окно не создаётся.
+// ProfilesFeatureTests.Owners.cs — факты операций владельца профилей (T112s-c5):
+// ReplaceProfile, SetCurrent, ClearCurrent пишут состояние как владелец. Фикстура и
+// заглушки — в ProfilesFeatureTests.Helpers.cs, окно не создаётся.
 
 using System;
 using System.Linq;
@@ -10,7 +10,8 @@ using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Операции владельца профилей (T112s-c5): замена профиля, смена и снятие текущего.</summary>
+    /// <summary>Операции владельца профилей (T112s-c5): замена профиля, смена и снятие
+    /// текущего — частичная часть ProfilesFeatureTests.</summary>
     public partial class ProfilesFeatureTests
     {
         private static BodyMeasures Measures() => new BodyMeasures(1.70, 0.40, 0.30, 0.55, 0.85, 0.55, 10.0);
@@ -58,27 +59,20 @@ namespace DanceLab.View.Tests
             Assert.Null(feature.profiles.CurrentId);
             Assert.Single(feature.profiles.Profiles);
         }
-    }
 
-    /// <summary>Операция владельца истории (T112s-c5): дозапись попытки показа в память.</summary>
-    public partial class HistoryFeatureTests
-    {
-        /// <summary>Факт: AppendPreviewAttempt дополняет список в памяти владельца, вид не показывается.</summary>
+        /// <summary>Факт: LoadAtStart заменяет состояние и appliedProfileId ставит текущим
+        /// загруженного (T112s-c5, правка по ревью; как делали две строки старта).</summary>
         [Fact]
-        public void AppendPreviewAttempt_AppendsInMemory_DoesNotTouchView()
+        public void LoadAtStart_SetsStateAndAppliedCurrent()
         {
-            SetCurrentProfile("Игрок один");
-            feature.EnsureHistory();
-            var before = feature.history.Count;
-            var shown = view.SetHistoryArgs.Count;
-            var attempt = new AttemptRecord(
-                feature.Clock.UtcNow, "gLO_sBM_cAll_d14_mLO5_ch02", "style", "level", "type", "title",
-                0.0, 0, 0.0, 30.0, 1.0, false, preview: true);
+            var first = NewProfile("Аня");
+            feature.profiles = new ProfileStoreState(new[] { first }, null);
+            feature.appliedProfileId = null;
 
-            ((IHistoryActions)feature).AppendPreviewAttempt(attempt);
+            feature.LoadAtStart(new ProfileStoreState(new[] { first }, first.Id));
 
-            Assert.Equal(before + 1, feature.history.Count);
-            Assert.Equal(shown, view.SetHistoryArgs.Count); // вид не показывается (T112s-c5)
+            Assert.Equal(first.Id, feature.profiles.CurrentId);
+            Assert.Equal(first.Id, feature.appliedProfileId); // применённый — из загруженного состояния
         }
     }
 }

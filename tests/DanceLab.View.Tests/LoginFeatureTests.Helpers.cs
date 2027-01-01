@@ -124,6 +124,8 @@ namespace DanceLab.View.Tests
         /// места входа — настоящие массивы ядра, действия окна — записи в Calls.</summary>
         private sealed class StubHost : ILoginHost
         {
+            public StubHost() => ProfilesActions.Own(this); // операции записи профилей ведут состояние хоста (T112s-c5)
+
             public List<string> Calls { get; } = new List<string>();
 
             /// <summary>Раковина событий до игры: подаваемые команды проверяют тесты ответов.</summary>
@@ -204,9 +206,15 @@ namespace DanceLab.View.Tests
             }
         }
 
-        /// <summary>Заглушка фичи профилей: зовётся фичей входа (правило 9, T111f5b3).</summary>
-        internal sealed class LoginProfilesStub : IProfilesActions
+        /// <summary>Заглушка фичи профилей: записи ведут состояние хоста-владельца (T112s-c5);
+        /// зовётся фичей входа (правило 9, T111f5b3).</summary>
+        private sealed class LoginProfilesStub : IProfilesActions
         {
+            private StubHost? owner;
+
+            /// <summary>Привязка владельца: операции записи ведут его состояние (T112s-c5).</summary>
+            internal void Own(StubHost host) => owner = host;
+
             public List<string> Calls { get; } = new List<string>();
 
             public void SaveProfiles()
@@ -217,7 +225,8 @@ namespace DanceLab.View.Tests
 
             public void ApplyProfiles(bool openLibrary) => Calls.Add("ApplyProfiles(" + openLibrary + ")");
 
-            public void ReplaceProfile(UserProfile profile) => Calls.Add("ReplaceProfile " + profile.Name);
+            public void ReplaceProfile(UserProfile profile) => owner!.Profiles = new ProfileStoreState(
+                owner.Profiles.Profiles.Select(p => p.Id == profile.Id ? profile : p).ToList(), owner.Profiles.CurrentId);
 
             public void SetCurrent(string id) => Calls.Add("SetCurrent " + id);
 

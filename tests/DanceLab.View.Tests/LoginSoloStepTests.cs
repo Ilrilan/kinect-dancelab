@@ -190,12 +190,26 @@ namespace DanceLab.View.Tests
         /// <summary>Заглушка фичи профилей: фабрика передаётся лениво, шаг счёта её не зовёт (T111f8lf1).</summary>
         internal sealed class StubProfiles : IProfilesActions
         {
+            public ProfileStoreState State = ProfileStoreState.Empty;
+
             public void SaveProfiles() { }
             public void OpenProfiles() { }
             public void ApplyProfiles(bool openLibrary) { }
-            public void ReplaceProfile(UserProfile profile) { }
-            public void SetCurrent(string id) { }
-            public void ClearCurrent() { }
+
+            public void ReplaceProfile(UserProfile profile)
+            {
+                var list = new List<UserProfile>();
+                foreach (var p in State.Profiles)
+                {
+                    list.Add(p.Id == profile.Id ? profile : p);
+                }
+
+                State = new ProfileStoreState(list, State.CurrentId);
+            }
+
+            public void SetCurrent(string id) => State = new ProfileStoreState(State.Profiles, id);
+
+            public void ClearCurrent() => State = new ProfileStoreState(State.Profiles, null);
         }
 
         /// <summary>Заглушка фичи быстрой проверки: калибровку по окончании счёта записывает (S111).</summary>

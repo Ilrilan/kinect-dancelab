@@ -76,8 +76,14 @@ namespace DanceLab.View.Tests
     /// заглушки узких поверхностей (правило 9, T111f5b3).</summary>
     internal sealed class TutorialHostStub : ITutorialHost
     {
-        internal readonly TutorialProfilesStub ProfilesActions = new TutorialProfilesStub();
+        internal readonly TutorialProfilesStub ProfilesActions;
         internal readonly TutorialSceneCheckStub SceneCheckActions = new TutorialSceneCheckStub();
+
+        public TutorialHostStub()
+        {
+            ProfilesActions = new TutorialProfilesStub();
+            ProfilesActions.Own(this); // операции записи профилей ведут состояние хоста, как у окна (T112s-c5)
+        }
 
         /// <summary>Заглушка настроек собирает маску из текущих включателей хоста (S156, T156).</summary>
         internal TutorialSettingsStub SettingsActions => new TutorialSettingsStub(Tuning);
@@ -96,9 +102,15 @@ namespace DanceLab.View.Tests
         }
     }
 
-    /// <summary>Заглушка фичи профилей: считает записи хранилища после зачёта обучения (S80).</summary>
+    /// <summary>Заглушка фичи профилей: записи ведут состояние хоста-владельца, как у окна
+    /// (T112s-c5); счёт сохранений хранилища — после зачёта обучения (S80).</summary>
     internal sealed class TutorialProfilesStub : IProfilesActions
     {
+        private TutorialHostStub? owner;
+
+        /// <summary>Привязка владельца: операции записи ведут его состояние (T112s-c5).</summary>
+        internal void Own(TutorialHostStub host) => owner = host;
+
         internal int SaveProfilesCalls;
 
         public void SaveProfiles() => SaveProfilesCalls++;
@@ -111,14 +123,33 @@ namespace DanceLab.View.Tests
         {
         }
 
-        public void ReplaceProfile(UserProfile profile) => LastReplaced = profile;
+        public void ReplaceProfile(UserProfile profile)
+        {
+            if (owner == null)
+            {
+                return;
+            }
 
-        public void SetCurrent(string id) { }
+            owner.Profiles = new ProfileStoreState(
+                owner.Profiles.Profiles.Select(p => p.Id == profile.Id ? profile : p).ToList(),
+                owner.Profiles.CurrentId);
+        }
 
-        public void ClearCurrent() { }
+        public void SetCurrent(string id)
+        {
+            if (owner != null)
+            {
+                owner.Profiles = new ProfileStoreState(owner.Profiles.Profiles, id);
+            }
+        }
 
-        /// <summary>Последний профиль, заменённый операцией владельца (T112s-c5).</summary>
-        internal UserProfile? LastReplaced;
+        public void ClearCurrent()
+        {
+            if (owner != null)
+            {
+                owner.Profiles = new ProfileStoreState(owner.Profiles.Profiles, null);
+            }
+        }
     }
 
     /// <summary>Заглушка фичи настроек: маска способов из включателей, как у окна (S156, T156).</summary>

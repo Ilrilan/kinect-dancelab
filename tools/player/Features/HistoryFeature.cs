@@ -107,6 +107,13 @@ namespace DanceLab.Player
         /// не читается и не меняется.</summary>
         internal bool demoHistory;
 
+        /// <summary>Стартовая загрузка (T112s-c5, правка по ревью): признак демо-истории
+        /// ставит операция владельца; зовёт старт окна (Startup/WindowStartupGame.cs).</summary>
+        internal void LoadAtStart(bool demoWanted)
+        {
+            demoHistory = demoWanted;
+        }
+
         /// <summary>Танцы каталога для правил рекомендаций (DanceRef, history, раздел 4,
         /// T103d2b): строится один раз на каталог окна; строит DanceRefCatalog (T111f8sd7).</summary>
         internal List<DanceRef>? danceRefs;
