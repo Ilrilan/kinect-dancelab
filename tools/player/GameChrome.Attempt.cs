@@ -1,6 +1,6 @@
 // GameChrome.Attempt.cs — частица вида игры для фичи «ход танца» (T111f5b, specs/player/architecture.md,
 // шаблон выноса фичи, п. 3): общий файл вида GameChrome.cs не трогается, класс уже partial.
-// Поверхность показа IAttemptView объявлена в Features/AttemptFeature.cs; члены игрового слоя
+// Поверхность показа IAttemptView объявлена в Attempt/IAttemptView.cs; члены игрового слоя
 // (SetTime, ShowCountdown, ShowFinal и другие) — публичные методы GameChrome.
 //
 // T111f5e: операции показа отладочного слоя окна и призрака переведены на ту же поверхность.

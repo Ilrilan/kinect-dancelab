@@ -253,7 +253,7 @@ namespace DanceLab.Player
         }
 
         /// <summary>Операция вида: «Ракурсы ›» (S146) — экран «Ракурсы эталона» поверх
-        /// (T111f3b3: зовёт тонкий метод фичи попытки через IAttemptView).</summary>
+        /// (T111f3b3; операция вида — перестраивает ряд ракурсов, вызовов фичи не делает).</summary>
         public void OpenViews()
         {
             if (rowsBuilt)
