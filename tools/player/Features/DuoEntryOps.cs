@@ -73,7 +73,7 @@ namespace DanceLab.Player
         /// с сходством между SuggestAt и KnownAt; в живом входе ProfileMatcher работает как обычно.</summary>
         internal ProfileMatch DemoDuoMatch(int side)
         {
-            var name = side == 0 ? DanceLab.Player.DemoProfiles.DemoProfileName : "Гость";
+            var name = side == 0 ? DemoProfiles.DemoProfileName : DemoProfiles.GuestProfileName;
             UserProfile? profile = null;
             foreach (var p in host.Profiles.Profiles)
             {

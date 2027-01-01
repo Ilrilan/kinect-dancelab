@@ -256,7 +256,7 @@ namespace DanceLab.Player
             duo = true;
             playersCount = 2;
             FillDemoPlayer(0, PlayerSide.Left, profiles.Profiles.FirstOrDefault(p => p.Name == DemoProfiles.DemoProfileName));
-            FillDemoPlayer(1, PlayerSide.Right, profiles.Profiles.FirstOrDefault(p => p.Name == "Гость"));
+            FillDemoPlayer(1, PlayerSide.Right, profiles.Profiles.FirstOrDefault(p => p.Name == DemoProfiles.GuestProfileName));
             preGame.SetDuoHeader(true, DuoHeaderText());
             preGame.SetPlayersSwitch(true, playersCount);
             preGame.Show(PreGameScreen.Menu); // демо вдвоём стартует в главном меню (S140)

@@ -24,6 +24,12 @@ namespace DanceLab.Player
         /// <summary>Имя демо-профиля «Аня», единственное место истины (T112s-b2).</summary>
         internal const string DemoProfileName = "Аня";
 
+        /// <summary>Имя демо-профиля «Гость», единственное место истины (T112s-b2).</summary>
+        internal const string GuestProfileName = "Гость";
+
+        /// <summary>Имя профиля «Демо» демо-режима, единственное место истины (T112s-b2).</summary>
+        internal const string DemoModeProfileName = "Демо";
+
         /// <summary>
         /// Три профиля с одной версией мерок; withDemo false — профиля «Демо» нет;
         /// demoCurrent true — текущий «Демо», иначе текущего нет. Мерки «Демо» — мерки
@@ -31,7 +37,7 @@ namespace DanceLab.Player
         /// </summary>
         public static ProfileStoreState Build(bool withDemo, bool demoCurrent)
         {
-            var demo = MakeProfile("Демо", "#7FD3FF", RitualDemo.StanceMeasures());
+            var demo = MakeProfile(DemoModeProfileName, "#7FD3FF", RitualDemo.StanceMeasures());
             var profiles = new List<UserProfile>();
             if (withDemo)
             {
@@ -39,7 +45,7 @@ namespace DanceLab.Player
             }
 
             profiles.Add(MakeProfile(DemoProfileName, "#FFC24A", new BodyMeasures(1.68, 0.36, 0.30, 0.54, 0.85, 0.49, 165)));
-            profiles.Add(MakeProfile("Гость", "#F2F3F5", new BodyMeasures(1.76, 0.43, 0.29, 0.61, 0.92, 0.49, 150)));
+            profiles.Add(MakeProfile(GuestProfileName, "#F2F3F5", new BodyMeasures(1.76, 0.43, 0.29, 0.61, 0.92, 0.49, 150)));
             return new ProfileStoreState(profiles, demoCurrent && withDemo ? demo.Id : null);
         }
 

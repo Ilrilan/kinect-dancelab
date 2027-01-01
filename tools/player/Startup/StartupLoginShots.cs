@@ -32,7 +32,7 @@ namespace DanceLab.Player
                 if (preGameState == "login-remeasure")
                 {
                     // «Перезаписать мерки» на профиле «Демо» (S67): вход в режиме перезаписи
-                    window.Profiles.remeasureProfileId = window.profiles.Profiles.First(p => p.Name == "Демо").Id;
+                    window.Profiles.remeasureProfileId = window.profiles.Profiles.First(p => p.Name == DemoProfiles.DemoModeProfileName).Id;
                 }
 
                 window.ShowLogin();
@@ -96,7 +96,7 @@ namespace DanceLab.Player
                 }
 
                 window.ritualFrozen = true;
-                var suggested = window.profiles.Profiles.FirstOrDefault(p => p.Name == "Демо");
+                var suggested = window.profiles.Profiles.FirstOrDefault(p => p.Name == DemoProfiles.DemoModeProfileName);
                 if (suggested != null)
                 {
                     window.ritualState.RitualMatch = new ProfileMatch(suggested, (ProfileMatcher.KnownAt + ProfileMatcher.SuggestAt) / 2.0);
