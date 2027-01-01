@@ -3,7 +3,7 @@
 // FollowSoloCalibration, ResetUserDisplay и ResetBodyCalibration вынесены из
 // Features/AttemptFeature.cs слово в слово; владелец пропорций призрака ghostLen переехал
 // сюда, фича читает и пишет их через свойство-пересылку с прежним именем (его зовут окно,
-// карточка записи и Duo). Показ — через IAttemptView, личное состояние человека —
+// карточка записи и Duo). Показ — через IUserBodyView, личное состояние человека —
 // IAttemptBody, данные попытки — PlayState, трек и сцена — ленивые делегаты (правило 9).
 using System;
 using DanceLab.Core.Canonical;
@@ -15,7 +15,7 @@ namespace DanceLab.Player
     /// тела прежних методов фичи попытки слово в слово.</summary>
     internal sealed class UserBodyDisplay
     {
-        private readonly IAttemptStageView game;
+        private readonly IUserBodyView game;
         private readonly IAttemptBody soloBody;
         private readonly PlayState state;
         private readonly Func<CanonicalTrack?> trackProvider;
@@ -30,7 +30,7 @@ namespace DanceLab.Player
         internal GhostLengths GhostLen => ghostLen;
 
         /// <summary>Конструктор запоминает переданное (шаблон выноса, п. 2).</summary>
-        internal UserBodyDisplay(IAttemptStageView game, IAttemptBody soloBody, PlayState state,
+        internal UserBodyDisplay(IUserBodyView game, IAttemptBody soloBody, PlayState state,
             Func<CanonicalTrack?> trackProvider, Func<ISceneActions> sceneProvider)
         {
             this.game = game;

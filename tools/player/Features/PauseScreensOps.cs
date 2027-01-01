@@ -4,7 +4,7 @@
 // вынесена из Features/AttemptFeature.cs слово в слово (имя PauseCameraScreens занято видом
 // экранов, поэтому Ops — по образцу CarrierOps). Фича — владелец связей: входы с прежними
 // именами зовут пересылки; паузу идущего трека для «экрана положений» группа получает
-// действием (у фичи это playback.Pause). Показ — через IAttemptView, данные ракурсов —
+// действием (у фичи это playback.Pause). Показ — через IAttemptPauseView, данные ракурсов —
 // IViewsActions, состояние носителей — CarrierState, ступени окна — делегаты (правило 9).
 using System;
 using System.Collections.Generic;

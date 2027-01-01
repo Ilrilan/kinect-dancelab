@@ -1,6 +1,7 @@
 // T112s-b10-a (T112s, specs/player/architecture.md:97): поверхности попытки по частям экрана.
-// Каждая поверхность ровно с членами, которые зовёт её потребитель; сигнатуры из IAttemptView.cs
-// слово в слово. IAttemptView (IAttemptView.cs) наследует все семь и остаётся объединением для
+// T112s-b10-b: каждая поверхность содержит только те члены, которые зовёт её потребитель;
+// поверхность с несколькими потребителями делится по потребителям. Сигнатуры из IAttemptView.cs
+// слово в слово. IAttemptView (IAttemptView.cs) наследует все части и остаётся объединением для
 // корня сборки и заглушки тестов. Реализация всех членов: GameChrome (GameChrome.Attempt.cs).
 
 using System.Collections.Generic;
@@ -8,7 +9,7 @@ using DanceLab.Core.Canonical;
 
 namespace DanceLab.Player
 {
-    /// <summary>Ворота начальной позы (потребитель: AttemptStartGateOps).</summary>
+    /// <summary>Ворота начальной позы (потребители: AttemptStartGateOps, AttemptRestart).</summary>
     internal interface IAttemptGateView
     {
         /// <summary>Подсказка ожидания начальной позы (S105).</summary>
@@ -21,7 +22,7 @@ namespace DanceLab.Player
         void SetStartGateProgress(double fraction01);
     }
 
-    /// <summary>HUD и табло (потребители шага 2: HudTexts, AttemptHudOps).</summary>
+    /// <summary>HUD и табло (потребители: HudTexts, AttemptHudOps, AttemptPlayback).</summary>
     internal interface IAttemptHudView
     {
         /// <summary>HUD отладки: строка состояния (S15, T18).</summary>
@@ -50,7 +51,8 @@ namespace DanceLab.Player
         void SetPlayButton(bool paused);
     }
 
-    /// <summary>Отсчёт попытки (потребитель: PrepareCountdown).</summary>
+    /// <summary>Отсчёт попытки (потребители: PrepareCountdown, AttemptRestart, AttemptHudOps,
+    /// AttemptFlowCommands).</summary>
     internal interface IAttemptCountdownView
     {
         /// <summary>Отсчёт попытки: число секунд или null (S14).</summary>
@@ -66,15 +68,21 @@ namespace DanceLab.Player
         void SetCountdownOverlay(bool visible);
     }
 
-    /// <summary>Меню паузы и экраны ракурсов (потребитель: PauseScreensOps).</summary>
-    internal interface IAttemptPauseView
+    /// <summary>Меню паузы: подсказка и переключение (T112s-b10-b: выделено из IAttemptPauseView
+    /// по потребителю; потребитель: AttemptPlayback).</summary>
+    internal interface IAttemptPlayMenuView
     {
         /// <summary>Строка подсказки меню паузы: свой текст паузы, без «и назад» (S148, T110y1b).</summary>
         void SetPauseMenuHint(string text);
 
         /// <summary>Меню паузы: открыть или закрыть (S103).</summary>
         void SetPauseMenu(bool open);
+    }
 
+    /// <summary>Экраны ракурсов паузы (T112s-b10-b: меню паузы выделено в IAttemptPlayMenuView;
+    /// потребитель: PauseScreensOps).</summary>
+    internal interface IAttemptPauseView
+    {
         /// <summary>Экраны ракурсов паузы: доступные положения, выбранный ракурс, число ракурсов, второй (S146).</summary>
         void SetPauseCameraScreens(IReadOnlyList<int> positions, int currentCamera, int viewCount, int secondCamera);
 
@@ -128,7 +136,7 @@ namespace DanceLab.Player
         void SetFinalCardVisible(bool visible);
     }
 
-    /// <summary>Режим показа (потребитель шага 2: AttemptFlowCommands).</summary>
+    /// <summary>Режим показа (потребитель: AttemptFlowCommands).</summary>
     internal interface IAttemptPreviewView
     {
         /// <summary>Режим показа (S106, T109o2): надпись «Показ» и кнопка «Остановить показ».
@@ -136,9 +144,9 @@ namespace DanceLab.Player
         void SetPreview(bool on);
     }
 
-    /// <summary>Стадия: видео, призрак, поза остановки (потребители: VideoFrameStep,
-    /// AttemptStopPoseOps, UserBodyDisplay).</summary>
-    internal interface IAttemptStageView
+    /// <summary>Видео и призрак (T112s-b10-b: выделено из IAttemptStageView по потребителю;
+    /// потребитель: VideoFrameStep).</summary>
+    internal interface IVideoFrameView
     {
         /// <summary>Зум кадра видео (S21): масштаб по обеим осям.</summary>
         void SetVideoZoom(double zoom);
@@ -152,12 +160,6 @@ namespace DanceLab.Player
             double feetYPx, double rootXpx, double curTopPx, double curBottomPx, double curFeetYPx,
             double curLeftPx, double curRightPx, double sliderZoom);
 
-        /// <summary>Фигура пользователя у призрака: кадр и отклонения костей для краски (T14).</summary>
-        void SetGhostUser(CanonicalFrame? frame, double[]? deviationRad);
-
-        /// <summary>Пропорции призрака (S123, T110g).</summary>
-        void SetGhostLengths(GhostLengths lengths);
-
         /// <summary>Высота панели видео (S21): вход следящего кадра.</summary>
         double VideoPanelHeight { get; }
 
@@ -166,7 +168,23 @@ namespace DanceLab.Player
 
         /// <summary>Высота призрака в пикселях сцены (S26): вход пересчёта рамки.</summary>
         double GhostHeight { get; }
+    }
 
+    /// <summary>Фигура пользователя у призрака (T112s-b10-b: выделено из IAttemptStageView
+    /// по потребителям; потребители: AttemptLiveRun, UserBodyDisplay).</summary>
+    internal interface IUserBodyView
+    {
+        /// <summary>Фигура пользователя у призрака: кадр и отклонения костей для краски (T14).</summary>
+        void SetGhostUser(CanonicalFrame? frame, double[]? deviationRad);
+
+        /// <summary>Пропорции призрака (S123, T110g).</summary>
+        void SetGhostLengths(GhostLengths lengths);
+    }
+
+    /// <summary>Поза остановки (T112s-b10-b: выделено из IAttemptStageView по потребителю;
+    /// потребитель: AttemptStopPoseOps).</summary>
+    internal interface IAttemptStopPoseView
+    {
         /// <summary>Индикатор позы остановки: видимость и число секунд до паузы (S107, T110p).</summary>
         void SetStopPoseHold(bool visible, int secondsLeft);
     }

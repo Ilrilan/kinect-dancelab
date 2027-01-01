@@ -3,7 +3,7 @@
 // показа тела и сброс калибровки) как сущность (T111f8af3, specs/player/architecture.md,
 // правило о выделенных сущностях): тела переехали из Features/AttemptFeature.cs слово в слово
 // (принцип 11). Данные фичи и окна сущность читает через узкую поверхность IAttemptLiveHost
-// (реализует AttemptFeature), показ — через IAttemptView; данные попытки (PlayState), флаги
+// (реализует AttemptFeature), показ — через IUserBodyView; данные попытки (PlayState), флаги
 // хода (AttemptFlags), личное состояние человека (IAttemptBody), показ тела (UserBodyDisplay)
 // и пикер игрока переданы конструктором, сцена — ленивая фабрика (правило 9).
 using System;
@@ -40,12 +40,12 @@ namespace DanceLab.Player
     /// <summary>Живой тик фичи попытки (T111f8af3): ход одного игрока — калибровка, пол,
     /// канонизация, оценка, краска костей с гейтом покрытия, мгновенный процент позы для паузы
     /// (S22); сброс показа без человека и сброс калибровки при смене трекера. Данные фичи и
-    /// окна — через IAttemptLiveHost, показ — через IAttemptView (принцип 11,
+    /// окна — через IAttemptLiveHost, показ — через IUserBodyView (принцип 11,
     /// specs/player/architecture.md).</summary>
     internal sealed class AttemptLiveRun
     {
         private readonly IAttemptLiveHost host;
-        private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
+        private readonly IUserBodyView game; // фигура пользователя у призрака: SetGhostUser
         private readonly PlayState state;
         private readonly AttemptFlags flags;
         private readonly IAttemptBody soloBody;

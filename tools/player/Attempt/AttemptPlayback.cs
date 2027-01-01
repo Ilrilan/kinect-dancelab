@@ -29,7 +29,8 @@ namespace DanceLab.Player
     /// подготовка продолжения, кнопка и композиция действий.</summary>
     internal sealed class AttemptPlayback
     {
-        private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
+        private readonly IAttemptHudView game; // HUD: SetPlayButton, SetPlaying, SetPaused
+        private readonly IAttemptPlayMenuView menu; // меню паузы: SetPauseMenuHint, SetPauseMenu
         private readonly PlayState state;   // данные попытки (T111f8t)
         private readonly AttemptFlags flags; // семь признаков хода из шага автомата и данных носителя (C1c-1, C1c-2)
         private readonly CarrierState carrier; // данные носителя «стоит или идёт»: пишут операции носителя этого класса (C1c-2)
@@ -47,6 +48,7 @@ namespace DanceLab.Player
             MediaElement speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IPlaybackOwner owner, Func<IHistoryActions> history)
         {
             this.game = game;
+            this.menu = game;
             this.state = state;
             this.flags = flags;
             this.carrier = carrier;
@@ -92,10 +94,10 @@ namespace DanceLab.Player
             // признак «меню паузы открыто» выводится из шага автомата (C1c-1): здесь пишется только вид
             if (open)
             {
-                game.SetPauseMenuHint(owner.MenuHintText); // свой текст паузы, без «и назад» (S148, T110y1b)
+                menu.SetPauseMenuHint(owner.MenuHintText); // свой текст паузы, без «и назад» (S148, T110y1b)
             }
 
-            game.SetPauseMenu(open);
+            menu.SetPauseMenu(open);
         }
 
         /// <summary>

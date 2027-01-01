@@ -1,7 +1,7 @@
 // Features/VideoFrameStep.cs — шаг кадра видео (T111f8sl15, задача T111f8 «Размеры файлов»,
 // specs/player/architecture.md, правило о размерах файлов): тело StepVideoFrame вынесено
 // из Features/AttemptFeature.cs слово в слово; фича — владелец связей и зовёт шаг через
-// пересылки StepVideoFrame/UpdateVideoFrame с прежними именами. Показ — через IAttemptView,
+// пересылки StepVideoFrame/UpdateVideoFrame с прежними именами. Показ — через IVideoFrameView,
 // состояние носителей — держатель CarrierState, текущая камера и значение кадра — делегаты
 // (resolving в момент вызова, правило 9; значение кадра — у фичи ракурсов, T111f12c).
 using System;
@@ -16,7 +16,7 @@ namespace DanceLab.Player
     /// поставщик значения кадра (T111f12c: значение — у фичи ракурсов).</summary>
     internal sealed class VideoFrameStep
     {
-        private readonly IAttemptStageView game;
+        private readonly IVideoFrameView game;
         private readonly MediaElement media;
         private readonly FrameFollower follower;
         private readonly CarrierState carrierState;
@@ -24,7 +24,7 @@ namespace DanceLab.Player
         private readonly Func<double> zoomProvider;
 
         /// <summary>Конструктор запоминает переданное (шаблон выноса, п. 2).</summary>
-        internal VideoFrameStep(IAttemptStageView game, MediaElement media, FrameFollower follower,
+        internal VideoFrameStep(IVideoFrameView game, MediaElement media, FrameFollower follower,
             CarrierState carrierState, Func<string?> currentCameraProvider, Func<double> zoomProvider)
         {
             this.game = game;

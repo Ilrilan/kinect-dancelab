@@ -4,7 +4,7 @@
 // переехали из Features/AttemptFeature.cs слово в слово (принцип 11). Данные фичи и окна
 // сущность читает через узкую поверхность IAttemptStartGateHost (реализует держатель
 // AttemptOpsHost),
-// надпись, подсказку и полосу удержания ведёт через IAttemptView.
+// надпись, подсказку и полосу удержания ведёт через IAttemptGateView.
 using System;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Play;
@@ -40,7 +40,7 @@ namespace DanceLab.Player
 
     /// <summary>Логика ожидания начальной позы фичи попытки (T111f8af2): тик ожидания, условие
         /// включения, сброс удержания. Владелец наблюдателя StartGateWatcher (T111f8h). Данные фичи
-        /// и окна — через IAttemptStartGateHost, показ — через IAttemptView (принцип 11,
+        /// и окна — через IAttemptStartGateHost, показ — через IAttemptGateView (принцип 11,
         /// specs/player/architecture.md). Кадры игроков приходят через данные игроков
         /// (IAttemptDuoRun/IAttemptBody): подстановку делает обёртка держателя (T112a6-b).</summary>
     internal sealed class AttemptStartGateOps

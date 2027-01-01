@@ -17,7 +17,7 @@ namespace DanceLab.Player
         /// Параметры вместо чтения состояния фичи: floorLine — оценка пола или «оцениваю» (S15);
         /// legLine — статус калибровки ног, только при видимом пользователе (T18);
         /// paused, livePoseValid/livePose01 — мгновенный процент позы на паузе (S22).</summary>
-        internal static void ShowHud(IAttemptView game, double t, bool sensorOff, bool seen, string floorLine,
+        internal static void ShowHud(IAttemptHudView game, double t, bool sensorOff, bool seen, string floorLine,
             string? legLine, AttemptScore? score, bool paused, bool livePoseValid, double livePose01)
         {
             var inv = CultureInfo.InvariantCulture;
@@ -58,7 +58,7 @@ namespace DanceLab.Player
 
         /// <summary>Игровой экран (S53, S54): время трека, оценка, «играет» и пауза, скорость.
         /// Кадр здесь не читается и не ставится (T111f12c): показ делает фича ракурсов.</summary>
-        internal static void ShowChrome(IAttemptView game, double t, double duration, AttemptScore? score,
+        internal static void ShowChrome(IAttemptHudView game, double t, double duration, AttemptScore? score,
             bool hasScore, bool paused, double speed)
         {
             game.SetTime(t, duration);

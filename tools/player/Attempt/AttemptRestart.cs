@@ -27,7 +27,8 @@ namespace DanceLab.Player
     /// пишет автомат.</summary>
     internal sealed class AttemptRestart
     {
-        private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
+        private readonly IAttemptCountdownView game; // отсчёт: ShowCountdown, ShowPrepare, SetCountdown, SetCountdownOverlay
+        private readonly IAttemptGateView gate; // ворота: ShowStartGate
         private readonly PlayState state;   // данные попытки (T111f8t)
         private readonly AttemptFlags flags; // семь признаков хода из шага автомата и данных носителя (C1c-1, C1c-2)
         private readonly CarrierState carrier; // данные носителя «стоит или идёт»: пишут операции носителя этого класса (C1c-2)
@@ -44,6 +45,7 @@ namespace DanceLab.Player
             Func<IHistoryActions> history, Func<IRecordCardActions> card)
         {
             this.game = game;
+            this.gate = game;
             this.state = state;
             this.flags = flags;
             this.carrier = carrier;
@@ -294,7 +296,7 @@ namespace DanceLab.Player
         internal void CountdownRestart()
         {
             // ожидание позы закрыл автомат: строка ведёт в Countdown (C1c-1)
-            game.ShowStartGate(false);
+            gate.ShowStartGate(false);
             owner.ResetStartGateHold();
             if (!owner.MediaOk)
             {

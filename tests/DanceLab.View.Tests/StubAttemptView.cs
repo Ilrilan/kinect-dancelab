@@ -49,11 +49,6 @@ namespace DanceLab.View.Tests
             LastSpeed = speed;
             Calls.Add("SetSpeed " + speed.ToString("0.0", CultureInfo.InvariantCulture));
         }
-        public void SetZoom(double zoom)
-        {
-            LastZoom = zoom;
-            Calls.Add("SetZoom " + zoom.ToString("0.0", CultureInfo.InvariantCulture));
-        }
         public void ShowCountdown(int? seconds) => Calls.Add("ShowCountdown " + (seconds?.ToString() ?? "null"));
         public void ShowPrepare(string? text) => Calls.Add("ShowPrepare " + (text ?? "null"));
         public void SetPreview(bool on) => Calls.Add("SetPreview " + on);

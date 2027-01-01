@@ -2,7 +2,7 @@
 // specs/player/architecture.md, правило о размерах файлов): группа ShowFinalOverlay …
 // HideFinalOverlayCore (показ итога соло и вдвоём, прятанье, «К трекам») вынесена из
 // Features/AttemptFeature.cs слово в слово; фича — владелец связей, входы с прежними именами
-// зовут пересылки. Тексты карточек строит FinalCardTexts (T111f8r), показ — через IAttemptView,
+// зовут пересылки. Тексты карточек строит FinalCardTexts (T111f8r), показ — через IAttemptFinalView,
 // оценка и накопители человека — IAttemptBody, длительность — PlayState, оформление и признак
 // игры вдвоём — делегаты, «К трекам» — действие карточки записи (правило 9).
 using System;

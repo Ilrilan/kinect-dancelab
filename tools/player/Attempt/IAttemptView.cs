@@ -4,10 +4,11 @@
 
 namespace DanceLab.Player
 {
-    /// <summary>Поверхность показа хода танца: объединение семи частей экрана (T112s-b10-a).
-    /// Реализует GameChrome (объявление — в GameChrome.Attempt.cs; члены вида публичные).</summary>
+    /// <summary>Поверхность показа хода танца: объединение десяти частей экрана (T112s-b10-a,
+    /// T112s-b10-b). Реализует GameChrome (объявление — в GameChrome.Attempt.cs; члены вида публичные).</summary>
     internal interface IAttemptView : IAttemptGateView, IAttemptHudView, IAttemptCountdownView,
-        IAttemptPauseView, IAttemptFinalView, IAttemptPreviewView, IAttemptStageView
+        IAttemptPauseView, IAttemptFinalView, IAttemptPreviewView, IAttemptPlayMenuView,
+        IAttemptStopPoseView, IUserBodyView, IVideoFrameView
     {
     }
 }

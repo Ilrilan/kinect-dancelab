@@ -3,7 +3,7 @@
 // (T111f8af1, specs/player/architecture.md, правило о выделенных сущностях): тела
 // переехали из Features/AttemptFeature.cs слово в слово (принцип 11). Данные фичи и окна
 // сущность читает через узкую поверхность IAttemptStopPoseHost (реализует AttemptOpsHost),
-// индикатор удержания ведёт через IAttemptView; владелец наблюдателя StopPoseWatcher
+// индикатор удержания ведёт через IAttemptStopPoseView; владелец наблюдателя StopPoseWatcher
 // (T111f8c) — сущность.
 using System;
 using System.Collections.Generic;
@@ -53,11 +53,11 @@ namespace DanceLab.Player
     /// <summary>Логика позы остановки фичи попытки (T111f8af1): тик распознавания, пауза по
     /// позе, конец показа по позе, сброс трекеров, интервалы эталона. Владелец наблюдателя
     /// StopPoseWatcher (T111f8c). Данные фичи и окна — через IAttemptStopPoseHost, показ —
-    /// через IAttemptView (принцип 11, specs/player/architecture.md).</summary>
+    /// через IAttemptStopPoseView (принцип 11, specs/player/architecture.md).</summary>
     internal sealed class AttemptStopPoseOps
     {
         private readonly IAttemptStopPoseHost host;
-        private readonly IAttemptStageView game; // поверхность показа; имя прежнее — тела методов не менялись
+        private readonly IAttemptStopPoseView game; // поверхность показа: индикатор удержания (SetStopPoseHold)
         private readonly StopPoseTracker[] stopPoseTrackers;
         private readonly StopPoseParams stopPoseParams;
         private readonly StopPoseWatcher stopPose;  // сущность «поза остановки» (T111f8c): тики, интервалы, лидер
@@ -68,7 +68,7 @@ namespace DanceLab.Player
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2): наблюдатель
         /// StopPoseWatcher строится из тех же трекеров и параметров, что прежде у фичи (T111f8c).</summary>
         public AttemptStopPoseOps(StopPoseTracker[] stopPoseTrackers, StopPoseParams stopPoseParams,
-            IAttemptStopPoseHost host, IAttemptStageView game)
+            IAttemptStopPoseHost host, IAttemptStopPoseView game)
         {
             this.stopPoseTrackers = stopPoseTrackers;
             this.stopPoseParams = stopPoseParams;
@@ -84,7 +84,7 @@ namespace DanceLab.Player
         /// По результату тика: вне идущего трека (не пауза, не отсчёт, не итоговая карточка) и на
         /// отрезках эталона — сброс трекеров, при срабатывании — событие StopPoseFired в автомат (B3), иначе —
         /// показ индикатора (S107, T110p): плашка с числом секунд до паузы ведёт видом
-        /// (IAttemptView.SetStopPoseHold).
+        /// (IAttemptStopPoseView.SetStopPoseHold).
         /// </summary>
         internal void UpdateStopPoseTick(double t)
         {
