@@ -92,7 +92,7 @@ namespace DanceLab.View.Tests
         // --- потребители: смена скорости зовёт Speed, старт попытки зовёт Pause ---
 
         /// <summary>Заглушка окна для смены скорости без элементов WPF (T112s-c6a).</summary>
-        private sealed class CarrierSpeedHost : IRecordCardSpeedHost
+        private sealed class CarrierSpeedHost : IRecordCardSpeedHost, IRestartClockGuardOps // второй интерфейс: операции владельца над окном защиты часов (T112s-c10b)
         {
             public double SpeedFactorValue = 1.0;
             public int ViewCountValue = 1;
@@ -111,7 +111,9 @@ namespace DanceLab.View.Tests
             ICarrierView IRecordCardSpeedHost.Media2 => Media2Value;
             bool IRecordCardSpeedHost.MediaOk => MediaOkValue;
             bool IRecordCardSpeedHost.Media2Ok => Media2OkValue;
-            DateTime IRecordCardSpeedHost.RestartClockGuardUtc { get => RestartClockGuardUtcValue; set => RestartClockGuardUtcValue = value; }
+            DateTime IRecordCardSpeedHost.RestartClockGuardUtc => RestartClockGuardUtcValue;
+            void IRestartClockGuardOps.ClearRestartClockGuard() => RestartClockGuardUtcValue = DateTime.MinValue;
+            void IRestartClockGuardOps.ArmRestartClockGuard(DateTime nowUtc) => RestartClockGuardUtcValue = nowUtc;
             public void ShowSpeed(double value, string text) { }
             IRecordCardClock IRecordCardSpeedHost.FallbackClock => Fallback;
             IRecordCardClock IRecordCardSpeedHost.MusicTailClock => MusicTail;
@@ -150,7 +152,7 @@ namespace DanceLab.View.Tests
         public void SetSpeed_WritesSpeedOperation_ToCarrierStub()
         {
             var host = new CarrierSpeedHost { MediaOkValue = true, Media2OkValue = true, ViewCountValue = 2 };
-            new RecordCardSpeed(host, new SplitView(), new SplitGameView(), () => new SplitAttempt(), () => new SplitMedia())
+            new RecordCardSpeed(host, new SplitView(), new SplitGameView(), () => new SplitAttempt(), () => new SplitMedia(), host)
                 .SetSpeed(1.5);
             Assert.Contains("Speed 1.5", host.MediaValue.Calls);
             Assert.Contains("Speed 1.5", host.Media2Value.Calls);
@@ -165,7 +167,7 @@ namespace DanceLab.View.Tests
             var host = new CarrierSpeedHost { MediaOkValue = true };
             host.MediaValue.ErrorOnNextCall = new InvalidOperationException("носитель умер");
             Assert.Throws<InvalidOperationException>(() =>
-                new RecordCardSpeed(host, new SplitView(), new SplitGameView(), () => new SplitAttempt(), () => new SplitMedia())
+                new RecordCardSpeed(host, new SplitView(), new SplitGameView(), () => new SplitAttempt(), () => new SplitMedia(), host)
                     .SetSpeed(1.3));
         }
 

@@ -47,19 +47,21 @@ namespace DanceLab.Player
         private readonly IRecordCardGameView game;
         private readonly Func<IAttemptActions> attemptFactory; // лениво: носитель «стоит или идёт» — владелец AttemptFeature
         private readonly Func<IMediaActions> mediaFactory;     // лениво: звук скорости — владелец MediaFeature
+        private readonly IRestartClockGuardOps guardOps;      // окно защиты часов — операция владельца (T112s-c10b)
 
         private IAttemptActions Attempt => attemptFactory();
         private IMediaActions Media => mediaFactory();
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса фичи).</summary>
         public RecordCardSpeed(IRecordCardSpeedHost host, IRecordCardView preGame, IRecordCardGameView game,
-            Func<IAttemptActions> attempt, Func<IMediaActions> media)
+            Func<IAttemptActions> attempt, Func<IMediaActions> media, IRestartClockGuardOps guardOps)
         {
             this.host = host;
             this.preGame = preGame;
             this.game = game;
             this.attemptFactory = attempt;
             this.mediaFactory = media;
+            this.guardOps = guardOps;
         }
 
         // --- члены окна, чьи имена зовёт перенесённый код (через host) ---
@@ -71,7 +73,6 @@ namespace DanceLab.Player
         private bool carrierHalted => Attempt.CarrierHalted; // данные носителя «стоит или идёт» у владельца — AttemptFeature (C1c-2), только чтение
         private bool mediaOk => host.MediaOk; // смена скорости MediaOk только читает (T112a4-b)
         private bool media2Ok => host.Media2Ok; // смена скорости Media2Ok только читает (T112a4-b)
-        private DateTime restartClockGuardUtc { get => host.RestartClockGuardUtc; set => host.RestartClockGuardUtc = value; }
         private void RecomputeStopPoseIntervals() => Attempt.RecomputeStopPoseIntervals();
         private void ApplySpeedSound() => Media.ApplySpeedSound();
 
@@ -117,7 +118,7 @@ namespace DanceLab.Player
                 host.MusicTailClock.SetRate(carrierHalted ? 0 : v);
             }
 
-            restartClockGuardUtc = DateTime.MinValue; // T106h2: линия защиты часов считается с новой скоростью
+            guardOps.ClearRestartClockGuard(); // T106h2: линия защиты часов считается с новой скоростью; запись операцией владельца (T112s-c10b)
                                // за всё время от нуля и ложно вернула бы позицию назад при уменьшении
                                // скорости; скачок переоткрытия живёт в первых долях секунды, поэтому
                                // окно после смены скорости не нужно

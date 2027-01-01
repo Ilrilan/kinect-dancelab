@@ -77,7 +77,7 @@ namespace DanceLab.Player
         public RecordCardFeature(IRecordCardFeatureHost host, IRecordCardView preGame, IRecordCardGameView game,
             Func<IAttemptActions> attempt, Func<IMediaActions> media, Func<IHistoryActions> history,
             Func<IViewsActions> views, Func<ILoginActions> login,
-            IRecordCardSpeedHost speedHost, IRecordCardStartHost startHost, RecordCardLoader loader)
+            IRecordCardSpeedHost speedHost, IRecordCardStartHost startHost, IRestartClockGuardOps guardOps, RecordCardLoader loader)
         {
             this.host = host;
             this.preGame = preGame;
@@ -90,7 +90,7 @@ namespace DanceLab.Player
             takes = new RecordCardTakes(() => host.Catalog);
             this.loader = loader;
             start = new RecordCardStart(startHost, preGame, attempt, history, login, LoadRecord);
-            speed = new RecordCardSpeed(speedHost, preGame, game, attempt, media);
+            speed = new RecordCardSpeed(speedHost, preGame, game, attempt, media, guardOps); // операции окна защиты часов — от окна (T112s-c10b)
             titleLookup = new RecordCardTitleLookup(() => host.Catalog, host.RepoRoot);
         }
 

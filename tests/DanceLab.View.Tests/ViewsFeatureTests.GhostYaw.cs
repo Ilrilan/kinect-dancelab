@@ -20,7 +20,7 @@ namespace DanceLab.View.Tests
             var card = new FakeCard();
             var attempt = new FakeAttempt();
             var media = new FakeMedia();
-            var feature = new ViewsFeature(host, new StubSecondSceneView(), game, new FakePreGame(), () => card, () => attempt, () => media); // вид второго вида — заглушка (T112s-c6b)
+            var feature = new ViewsFeature(host, new StubSecondSceneView(), game, new FakePreGame(), () => card, () => attempt, () => media, host); // вид второго вида — заглушка (T112s-c6b), хост — операции защиты часов (T112s-c10b)
 
             feature.SwitchAngle("c03"); // запись без видео: ракурс, подпись и азимут сцены меняются
 
@@ -43,11 +43,11 @@ namespace DanceLab.View.Tests
                 File.WriteAllText(Path.Combine(dir, "mXX1_c05_video.mp4"), "x");
                 File.WriteAllText(Path.Combine(dir, "mXX1_c03_video.mp4"), "x");
 
-                var host = new FakeHost { VideoOk = true, CurrentVideoFile = Path.Combine(dir, "mXX1_c05_video.mp4") };
+                var host = new FakeHost { VideoOk = true, CurrentVideoFile = Path.Combine(dir, "mXX1_c05_video.mp4"), RestartClockGuardUtcValue = DateTime.UtcNow };
                 host.Media = new StubCarrierView(); // заглушка вида носителя (T112s-c6d); состав конструктора ViewsFeature от main (c8a)
                 var game = new FakeGame();
                 var feature = new ViewsFeature(host, new StubSecondSceneView(), game, new FakePreGame(),
-                    () => new FakeCard(), () => new FakeAttempt(), () => new FakeMedia()); // вид второго вида — заглушка (T112s-c6b)
+                    () => new FakeCard(), () => new FakeAttempt(), () => new FakeMedia(), host); // вид второго вида — заглушка (T112s-c6b), хост — операции защиты часов (T112s-c10b)
                 feature.CurrentCamera = "c05";
 
                 feature.SwitchAngle("c03"); // с видео: источник переоткрывается, азимут сцены следует за камерой
@@ -55,6 +55,8 @@ namespace DanceLab.View.Tests
                 Assert.Equal("c03", feature.CurrentCamera);
                 Assert.Equal(ViewsFeature.YawRad("c03"), game.GhostYawRad); // операция вида «азимут призрака»
                 Assert.Equal(new[] { "c03" }, game.SelectedRingButtons); // операция вида «выбранная кнопка кольца» (T112s-c8c)
+                Assert.Equal(DateTime.MinValue, host.RestartClockGuardUtcValue); // окно защиты снято операцией владельца (T112s-c10b)
+                Assert.Contains("ClearRestartClockGuard", host.GuardLog);
             });
         }
     }

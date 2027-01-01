@@ -33,7 +33,7 @@ namespace DanceLab.View.Tests
     public partial class RecordCardFeatureTests
     {
         /// <summary>Записывающая заглушка окна (все члены вне области карточки).</summary>
-        private sealed class StubHost : IRecordCardHost
+        private sealed class StubHost : IRecordCardHost, IRestartClockGuardOps // второй интерфейс: операции владельца над окном защиты часов (T112s-c10b)
         {
             public readonly List<string> Log = new List<string>();
             public readonly TextBlock SpeedValueBlock = new TextBlock { Text = "x1.0" };
@@ -137,7 +137,9 @@ namespace DanceLab.View.Tests
             string? IRecordCardLoaderHost.CurrentCamera { get => CurrentCameraValue; set => CurrentCameraValue = value; }
             string? IRecordCardLoaderHost.ViewCamera => ViewCameraValue;
             UiMode IRecordCardLoaderHost.UiMode => UiModeValue;
-            DateTime IRecordCardSpeedHost.RestartClockGuardUtc { get => RestartClockGuardUtcValue; set => RestartClockGuardUtcValue = value; }
+            DateTime IRecordCardSpeedHost.RestartClockGuardUtc => RestartClockGuardUtcValue;
+            void IRestartClockGuardOps.ClearRestartClockGuard() { RestartClockGuardUtcValue = DateTime.MinValue; Log.Add("ClearRestartClockGuard"); }
+            void IRestartClockGuardOps.ArmRestartClockGuard(DateTime nowUtc) { RestartClockGuardUtcValue = nowUtc; Log.Add("ArmRestartClockGuard"); }
             IRecordCardClock IRecordCardLoaderHost.FallbackClock => Fallback;
             IRecordCardClock IRecordCardSpeedHost.FallbackClock => ((IRecordCardLoaderHost)this).FallbackClock;
             IRecordCardClock IRecordCardSpeedHost.MusicTailClock => MusicTail;
@@ -175,7 +177,7 @@ namespace DanceLab.View.Tests
                 // хранилище чтения записи строит окно-аналог и передаёт фиче (T112s-c6c);
                 // заголовок по имени записи, как вне каталога (RecordCardLoaderTests)
                 var loader = new RecordCardLoader(host, view, new StubSecondSceneView(), game, () => attempt, () => media, () => views, seq => null); // слои второй сцены — пустая заглушка (T112s-c6e)
-                var feature = new RecordCardFeature(host, view, game, () => attempt, () => media, () => history, () => views, () => login, host, host, loader);
+                var feature = new RecordCardFeature(host, view, game, () => attempt, () => media, () => history, () => views, () => login, host, host, host, loader); // третий host — IRestartClockGuardOps (T112s-c10b)
                 result = action(feature, view, game, host, attempt, media, history, views, login);
             });
             return result;

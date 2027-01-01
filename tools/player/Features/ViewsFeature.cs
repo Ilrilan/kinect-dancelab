@@ -65,6 +65,7 @@ namespace DanceLab.Player
         private readonly SecondViewController secondView;        // второй вид и число ракурсов (T111f8sl1)
         private readonly CardViewController cardView;            // карточка и хранилище выбора (T111f8sl1)
         private double zoomFactor = 1.0;                         // значение кадра — владелец фича (T111f12c)
+        private readonly IRestartClockGuardOps guardOps;         // окно защиты часов — операция владельца (T112s-c10b)
 
         /// <summary>Поверхности чужих фич: resolving в момент вызова, не в конструкторе,
         /// чтобы ленивые свойства окна не зацикливались (правило 9, T111f5b3-2).</summary>
@@ -73,11 +74,12 @@ namespace DanceLab.Player
         private IMediaActions Media => mediaFactory();
 
         public ViewsFeature(IViewsHost host, ISecondSceneView secondScene, IViewsView game, IViewsPreGameView preGame,
-            Func<IRecordCardActions> card, Func<IAttemptActions> attempt, Func<IMediaActions> media)
+            Func<IRecordCardActions> card, Func<IAttemptActions> attempt, Func<IMediaActions> media, IRestartClockGuardOps guardOps)
         {
             this.host = host;
             this.game = game;
             this.preGame = preGame;
+            this.guardOps = guardOps;
             this.cardFactory = card;
             this.attemptFactory = attempt;
             this.mediaFactory = media;
@@ -146,7 +148,6 @@ namespace DanceLab.Player
         private bool switchingCamera { get => host.SwitchingCamera; set => host.SwitchingCamera = value; }
         private bool pendingResume { get => host.PendingResume; set => host.PendingResume = value; }
         private TimeSpan? pendingRestore { get => host.PendingRestore; set => host.PendingRestore = value; }
-        private DateTime restartClockGuardUtc { get => host.RestartClockGuardUtc; set => host.RestartClockGuardUtc = value; }
         private UiMode uiMode => host.UiMode;
 
         /// <summary>
@@ -221,7 +222,7 @@ namespace DanceLab.Player
             }
 
             switchingCamera = true;
-            restartClockGuardUtc = DateTime.MinValue; // смена ракурса после «Сначала» (T106h): её восстановление позиции — не скачок переоткрытия
+            guardOps.ClearRestartClockGuard(); // смена ракурса после «Сначала» (T106h): её восстановление позиции — не скачок переоткрытия; запись операцией владельца (T112s-c10b)
             currentVideoFile = newPath;
             currentCamera = cam;
             viewCamera = cam; // выбор игрока следует за камерой открытого файла (раздел 13, T108b)

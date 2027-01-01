@@ -157,7 +157,8 @@ namespace DanceLab.View.Tests
         public bool SwitchingCamera { get; set; }
         public bool PendingResume { get; set; }
         public TimeSpan? PendingRestore { get; set; }
-        public DateTime RestartClockGuardUtc { get; set; }
+        public DateTime RestartClockGuardUtcValue = DateTime.MinValue;
+        public DateTime RestartClockGuardUtc => RestartClockGuardUtcValue; // только чтение (T112s-c10b): запись — операцией владельца, кольцо её не зовёт
         public string? ViewCamera { get; set; } = "c09";
         public string? CurrentVideoFile { get; set; }
         public string? CurrentVideoFile2 { get; set; }

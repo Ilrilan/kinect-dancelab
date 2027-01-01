@@ -58,7 +58,7 @@ namespace DanceLab.View.Tests
         public string? CurrentCameraValue;
         public string? ViewCameraValue = null;
         public UiMode UiModeValue = UiMode.Debug;
-        public DateTime RestartClockGuardUtcValue;
+        public DateTime RestartClockGuardUtcValue = DateTime.MinValue;
         public readonly SplitClock Fallback = new SplitClock();
         public readonly SplitClock MusicTail = new SplitClock();
         public IRecordCardDuoRun[] DuoPlayersValue = Array.Empty<IRecordCardDuoRun>();
@@ -124,7 +124,7 @@ namespace DanceLab.View.Tests
         string? IRecordCardLoaderHost.CurrentCamera { get => CurrentCameraValue; set => CurrentCameraValue = value; }
         string? IRecordCardLoaderHost.ViewCamera => ViewCameraValue;
         UiMode IRecordCardLoaderHost.UiMode => UiModeValue;
-        DateTime IRecordCardSpeedHost.RestartClockGuardUtc { get => RestartClockGuardUtcValue; set => RestartClockGuardUtcValue = value; }
+        DateTime IRecordCardSpeedHost.RestartClockGuardUtc => RestartClockGuardUtcValue; // только чтение (T112s-c10b): запись — операцией владельца, сюда RecordCardSpeed не попадает
         IRecordCardClock IRecordCardLoaderHost.FallbackClock => Fallback;
         IRecordCardClock IRecordCardSpeedHost.FallbackClock => ((IRecordCardLoaderHost)this).FallbackClock;
         IRecordCardClock IRecordCardSpeedHost.MusicTailClock => MusicTail;

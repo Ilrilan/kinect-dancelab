@@ -109,7 +109,7 @@ namespace DanceLab.View.Tests
 
         /// <summary>Заглушка окна: состояние, которое читает и пишет смена скорости
         /// (T112a4-b: поверхность IRecordCardSpeedHost).</summary>
-        private sealed class StubHost : IRecordCardSpeedHost
+        private sealed class StubHost : IRecordCardSpeedHost, IRestartClockGuardOps // второй интерфейс: операции владельца над окном защиты часов (T112s-c10b)
         {
             public readonly TextBlock SpeedValueBlock = new TextBlock { Text = "x1.0" };
             public double SpeedFactorValue = 1.0;
@@ -121,6 +121,7 @@ namespace DanceLab.View.Tests
             public bool MediaOkValue;
             public bool Media2OkValue;
             public DateTime RestartClockGuardUtcValue;
+            public readonly List<string> GuardLog = new List<string>(); // вызовы операций владельца (T112s-c10b)
             public int ShowSpeedCalls;
             public readonly StubClock Fallback = new StubClock();
             public readonly StubClock MusicTail = new StubClock();
@@ -132,7 +133,10 @@ namespace DanceLab.View.Tests
             ICarrierView IRecordCardSpeedHost.Media2 => Media2Value;
             bool IRecordCardSpeedHost.MediaOk => MediaOkValue;
             bool IRecordCardSpeedHost.Media2Ok => Media2OkValue;
-            DateTime IRecordCardSpeedHost.RestartClockGuardUtc { get => RestartClockGuardUtcValue; set => RestartClockGuardUtcValue = value; }
+            DateTime IRecordCardSpeedHost.RestartClockGuardUtc => RestartClockGuardUtcValue;
+            // операции владельца (T112s-c10b): пишут то же поле, что читает заглушка хоста
+            void IRestartClockGuardOps.ClearRestartClockGuard() { GuardLog.Add("ClearRestartClockGuard"); RestartClockGuardUtcValue = DateTime.MinValue; }
+            void IRestartClockGuardOps.ArmRestartClockGuard(DateTime nowUtc) { GuardLog.Add("ArmRestartClockGuard " + nowUtc.Ticks); RestartClockGuardUtcValue = nowUtc; }
             public void ShowSpeed(double value, string text)
             {
                 ShowSpeedCalls++;

@@ -8,7 +8,8 @@ using System.Windows.Controls;
 namespace DanceLab.Player
 {
     /// <summary>Поверхность окна для смены скорости карточки записи (RecordCardSpeed,
-    /// T112a4-b): установщики у SpeedFactor и RestartClockGuardUtc, которые она пишет.</summary>
+    /// T112a4-b): установщик у SpeedFactor, который она пишет; часы защиты рестарта
+    /// читаются здесь, запись — операцией владельца IRestartClockGuardOps (T112s-c10b).</summary>
     internal interface IRecordCardSpeedHost
     {
         double SpeedFactor { get; set; }
@@ -18,7 +19,7 @@ namespace DanceLab.Player
         ICarrierView Media2 { get; } // вид второго носителя окна (T112s-c6a)
         bool MediaOk { get; }
         bool Media2Ok { get; }
-        DateTime RestartClockGuardUtc { get; set; }
+        DateTime RestartClockGuardUtc { get; } // T112s-c10b: запись — операцией владельца IRestartClockGuardOps
 
         /// <summary>Показ скорости (T111f12b): фича записывает значение в ползок скорости
         /// и подпись отладочной панели.</summary>

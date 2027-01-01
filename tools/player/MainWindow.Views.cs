@@ -39,7 +39,7 @@ namespace DanceLab.Player
         /// вида окно передаёт фиче в конструкторе (правило 9, T112s-c6b), элементы кольца и
         /// призрак — хрому один раз в конструкторе окна (T112s-c8a, ревью).</summary>
         internal ViewsFeature viewsFeature => _viewsFeature ??= new ViewsFeature(this, this, game, preGame, // internal: читатели напрямую (T111f8mw7)
-            () => recordCard, () => attemptFeature, () => mediaFeature);
+            () => recordCard, () => attemptFeature, () => mediaFeature, this); // this — операции окна защиты часов IRestartClockGuardOps (T112s-c10b)
 
         // --- Пересылки: методы области зовут другие области окна и проверки; вызывающий
         // код в чужих файлах не менялся (шаблон выноса фичи, п. 5) ---
@@ -76,7 +76,7 @@ namespace DanceLab.Player
         bool IViewsHost.SwitchingCamera { get => carrierState.SwitchingCamera; set => carrierState.SwitchingCamera = value; }
         bool IViewsHost.PendingResume { get => carrierState.PendingResume; set => carrierState.PendingResume = value; }
         TimeSpan? IViewsHost.PendingRestore { get => carrierState.PendingRestore; set => carrierState.PendingRestore = value; }
-        DateTime IViewsHost.RestartClockGuardUtc { get => restartState.ClockGuardUtc; set => restartState.ClockGuardUtc = value; }
+        DateTime IViewsHost.RestartClockGuardUtc => restartState.ClockGuardUtc; // запись — операцией владельца (T112s-c10b)
         string? IViewsHost.ViewCamera { get => viewCamera; set => viewCamera = value; }
         string? IViewsHost.CurrentVideoFile { get => carrierState.CurrentVideoFile; set => carrierState.CurrentVideoFile = value; }
         string? IViewsHost.CurrentVideoFile2 { get => carrierState.CurrentVideoFile2; set => carrierState.CurrentVideoFile2 = value; }

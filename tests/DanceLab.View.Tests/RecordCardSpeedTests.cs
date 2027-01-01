@@ -17,7 +17,7 @@ namespace DanceLab.View.Tests
         {
             var r = InSta((host, view, game, attempt, media) =>
             {
-                new RecordCardSpeed(host, view, game, () => attempt, () => media).SetSpeed(0.05);
+                new RecordCardSpeed(host, view, game, () => attempt, () => media, host).SetSpeed(0.05);
                 return (Factor: host.SpeedFactorValue, Text: host.SpeedValueBlock.Text, ViewSpeed: view.Speed, GameSpeed: game.Speed);
             });
             Assert.Equal(0.2, r.Factor);
@@ -31,7 +31,7 @@ namespace DanceLab.View.Tests
         {
             var r = InSta((host, view, game, attempt, media) =>
             {
-                new RecordCardSpeed(host, view, game, () => attempt, () => media).SetSpeed(5.0);
+                new RecordCardSpeed(host, view, game, () => attempt, () => media, host).SetSpeed(5.0);
                 return (Factor: host.SpeedFactorValue, Text: host.SpeedValueBlock.Text);
             });
             Assert.Equal(2.0, r.Factor);
@@ -43,7 +43,7 @@ namespace DanceLab.View.Tests
         {
             var r = InSta((host, view, game, attempt, media) =>
             {
-                new RecordCardSpeed(host, view, game, () => attempt, () => media).SetSpeed(1.234);
+                new RecordCardSpeed(host, view, game, () => attempt, () => media, host).SetSpeed(1.234);
                 return (Factor: host.SpeedFactorValue, Text: host.SpeedValueBlock.Text);
             });
             Assert.Equal(1.2, r.Factor);
@@ -58,7 +58,7 @@ namespace DanceLab.View.Tests
                 host.MediaOkValue = true;
                 host.Media2OkValue = true;
                 host.ViewCountValue = 2;
-                new RecordCardSpeed(host, view, game, () => attempt, () => media).SetSpeed(1.5);
+                new RecordCardSpeed(host, view, game, () => attempt, () => media, host).SetSpeed(1.5);
                 return (Media: host.MediaValue.SpeedValue, Media2: host.Media2Value.SpeedValue, ViewSpeed: view.Speed, GameSpeed: game.Speed); // операция Speed вида (T112s-c6a)
             });
             Assert.Equal(1.5, r.Media);
@@ -72,11 +72,12 @@ namespace DanceLab.View.Tests
         {
             var r = InSta((host, view, game, attempt, media) =>
             {
-                new RecordCardSpeed(host, view, game, () => attempt, () => media).SetSpeed(1.3);
-                return (FallbackLog: host.Fallback.Log, Guard: host.RestartClockGuardUtcValue);
+                new RecordCardSpeed(host, view, game, () => attempt, () => media, host).SetSpeed(1.3);
+                return (FallbackLog: host.Fallback.Log, Guard: host.RestartClockGuardUtcValue, GuardLog: host.GuardLog);
             });
             Assert.Equal(new[] { "SetRate 1.3" }, r.FallbackLog);
             Assert.Equal(DateTime.MinValue, r.Guard);
+            Assert.Contains("ClearRestartClockGuard", r.GuardLog); // сброс — операцией владельца (T112s-c10b)
         }
 
         [Fact]
@@ -85,7 +86,7 @@ namespace DanceLab.View.Tests
             var playing = InSta((host, view, game, attempt, media) =>
             {
                 host.MusicEndedValue = true;
-                new RecordCardSpeed(host, view, game, () => attempt, () => media).SetSpeed(1.4);
+                new RecordCardSpeed(host, view, game, () => attempt, () => media, host).SetSpeed(1.4);
                 return host.MusicTail.Log.Last();
             });
             Assert.Equal("SetRate 1.4", playing);
@@ -93,7 +94,7 @@ namespace DanceLab.View.Tests
             {
                 host.MusicEndedValue = true;
                 attempt.PausedState = true;
-                new RecordCardSpeed(host, view, game, () => attempt, () => media).SetSpeed(1.4);
+                new RecordCardSpeed(host, view, game, () => attempt, () => media, host).SetSpeed(1.4);
                 return host.MusicTail.Log.Last();
             });
             Assert.Equal("SetRate 0.0", halted);
@@ -104,7 +105,7 @@ namespace DanceLab.View.Tests
         {
             var r = InSta((host, view, game, attempt, media) =>
             {
-                new RecordCardSpeed(host, view, game, () => attempt, () => media).SetSpeed(1.5);
+                new RecordCardSpeed(host, view, game, () => attempt, () => media, host).SetSpeed(1.5);
                 return (AttemptLog: attempt.Log, MediaLog: media.Log);
             });
             Assert.Contains("RecomputeStopPoseIntervals", r.AttemptLog);
@@ -116,7 +117,7 @@ namespace DanceLab.View.Tests
         {
             var calls = InSta((host, view, game, attempt, media) =>
             {
-                var speed = new RecordCardSpeed(host, view, game, () => attempt, () => media);
+                var speed = new RecordCardSpeed(host, view, game, () => attempt, () => media, host);
                 speed.SetSpeed(1.5);
                 speed.SetSpeed(1.5);
                 return host.ShowSpeedCalls;
@@ -129,7 +130,7 @@ namespace DanceLab.View.Tests
         {
             var r = InSta((host, view, game, attempt, media) =>
             {
-                new RecordCardSpeed(host, view, game, () => attempt, () => media).SetSpeed(1.5);
+                new RecordCardSpeed(host, view, game, () => attempt, () => media, host).SetSpeed(1.5);
                 return (Calls: host.ShowSpeedCalls, Text: host.SpeedValueBlock.Text, Slider: host.SpeedSliderValue.Value);
             });
             Assert.Equal(1, r.Calls);
@@ -142,7 +143,7 @@ namespace DanceLab.View.Tests
         {
             var calls = InSta((host, view, game, attempt, media) =>
             {
-                new RecordCardSpeed(host, view, game, () => attempt, () => media).SetSpeed(1.0);
+                new RecordCardSpeed(host, view, game, () => attempt, () => media, host).SetSpeed(1.0);
                 return host.ShowSpeedCalls;
             });
             Assert.Equal(0, calls);

@@ -37,7 +37,7 @@ namespace DanceLab.View.Tests
             var card = new FakeCard();
             var attempt = new FakeAttempt();
             var media = new FakeMedia();
-            return (new ViewsFeature(host, new StubSecondSceneView(), game, preGame, () => card, () => attempt, () => media), host, game, preGame, card, attempt, media); // вид второго вида — заглушка (T112s-c6b)
+            return (new ViewsFeature(host, new StubSecondSceneView(), game, preGame, () => card, () => attempt, () => media, host), host, game, preGame, card, attempt, media); // вид второго вида — заглушка (T112s-c6b), хост — операции защиты часов (T112s-c10b)
         }
     }
 
@@ -110,7 +110,7 @@ namespace DanceLab.View.Tests
 
     /// <summary>Записывающая заглушка окна: состояние из IViewsHost пишется в поля,
     /// методы вне области — в журнал вызовов.</summary>
-    internal sealed class FakeHost : IViewsHost
+    internal sealed class FakeHost : IViewsHost, IRestartClockGuardOps
     {
         public List<string> Calls { get; } = new List<string>();
 
@@ -148,7 +148,11 @@ namespace DanceLab.View.Tests
         public bool SwitchingCamera { get; set; }
         public bool PendingResume { get; set; }
         public TimeSpan? PendingRestore { get; set; }
-        public DateTime RestartClockGuardUtc { get; set; }
+        public DateTime RestartClockGuardUtcValue;
+        public DateTime RestartClockGuardUtc => RestartClockGuardUtcValue;
+        public List<string> GuardLog { get; } = new List<string>(); // вызовы операций владельца (T112s-c10b)
+        void IRestartClockGuardOps.ClearRestartClockGuard() { GuardLog.Add("ClearRestartClockGuard"); RestartClockGuardUtcValue = DateTime.MinValue; }
+        void IRestartClockGuardOps.ArmRestartClockGuard(DateTime nowUtc) { GuardLog.Add("ArmRestartClockGuard " + nowUtc.Ticks); RestartClockGuardUtcValue = nowUtc; }
         public string? ViewCamera { get; set; } = "c09";
         public string? CurrentVideoFile { get; set; }
         public string? CurrentVideoFile2 { get; set; }

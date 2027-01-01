@@ -37,7 +37,7 @@ namespace DanceLab.Player
         bool SwitchingCamera { get; set; }
         bool PendingResume { get; set; }
         TimeSpan? PendingRestore { get; set; }
-        DateTime RestartClockGuardUtc { get; set; }
+        DateTime RestartClockGuardUtc { get; } // T112s-c10b: запись — операцией владельца IRestartClockGuardOps
         string? ViewCamera { get; set; }
         string? CurrentVideoFile { get; set; }
         string? CurrentVideoFile2 { get; set; }

@@ -18,7 +18,7 @@ using DanceLab.View;
 
 namespace DanceLab.Player
 {
-    internal sealed partial class MainWindow : IRecordCardHost
+    internal sealed partial class MainWindow : IRecordCardHost, IRestartClockGuardOps // второй интерфейс: окно защиты часов пишут операции владельца (T112s-c10b)
     {
         private RecordCardFeature? _recordCard;
 
@@ -35,7 +35,7 @@ namespace DanceLab.Player
         {
             preGame.UseCardStatus(status);
             return new RecordCardFeature(this, preGame, game, () => attemptFeature,
-                () => mediaFeature, () => historyFeature, () => viewsFeature, () => login, this, this,
+                () => mediaFeature, () => historyFeature, () => viewsFeature, () => login, this, this, this, // третий this — IRestartClockGuardOps (T112s-c10b)
                 new RecordCardLoader(this, preGame, this, game, () => attemptFeature, () => mediaFeature, () => viewsFeature, TitleEntry)); // окно — и ISecondSceneView (T112s-c6e)
         }
 
@@ -120,7 +120,13 @@ namespace DanceLab.Player
         string? IRecordCardLoaderHost.CurrentCamera { get => viewsFeature.CurrentCamera; set => viewsFeature.CurrentCamera = value; }
         string? IRecordCardLoaderHost.ViewCamera => viewCamera;
         UiMode IRecordCardLoaderHost.UiMode => settingsState.UiMode;
-        DateTime IRecordCardSpeedHost.RestartClockGuardUtc { get => restartState.ClockGuardUtc; set => restartState.ClockGuardUtc = value; }
+        DateTime IRecordCardSpeedHost.RestartClockGuardUtc => restartState.ClockGuardUtc; // запись — операцией владельца (T112s-c10b)
+
+        // --- операции владельца над окном защиты часов (T112s-c10b): фичи пишут его через
+        // IRestartClockGuardOps, окно отдаёт себя фичам при создании; хранилище —
+        // restartState.ClockGuardUtc, момент и порядок записи прежние ---
+        void IRestartClockGuardOps.ClearRestartClockGuard() => restartState.ClockGuardUtc = DateTime.MinValue;
+        void IRestartClockGuardOps.ArmRestartClockGuard(DateTime nowUtc) => restartState.ClockGuardUtc = nowUtc;
         IRecordCardClock IRecordCardLoaderHost.FallbackClock => fallbackClockForward;
         IRecordCardClock IRecordCardSpeedHost.FallbackClock => ((IRecordCardLoaderHost)this).FallbackClock;
         IRecordCardClock IRecordCardSpeedHost.MusicTailClock => musicTailClockForward;
