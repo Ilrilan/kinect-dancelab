@@ -240,6 +240,13 @@ namespace DanceLab.Player
             return E2eCardPath.Card;
         }
 
+        /// <summary>Стеночный предел отрезка трека: реальное время фазы растёт как 1/speedFactor
+        /// (TrackClock.cs:195), пол скорости 0,2 (specs/player/play-states.md:272), запас 2 с.</summary>
+        internal static double TrackLimitSec(double durationSec, double speedFactor)
+        {
+            return durationSec / Math.Max(speedFactor, 0.2) + 2.0;
+        }
+
         /// <summary>Число секунд для строк пределов: одна десятичная, без хвостового нуля.</summary>
         private string Sec(double value)
         {

@@ -125,9 +125,10 @@ namespace DanceLab.Player
             }
 
             var duration = window.TrackDurationSec();
-            var done = await walk.AwaitGame(() => window.preGame.CurrentScreen == PreGameScreen.PreviewDone && !window.previewMode, duration + 2.0);
+            var limit = TrackLimitSec(duration, window.speedFactor);
+            var done = await walk.AwaitGame(() => window.preGame.CurrentScreen == PreGameScreen.PreviewDone && !window.previewMode, limit);
             walk.StepGame("preview", "запись", done, "показ доиграл до конца записи («Показ закончен»)", null,
-                "предел " + Sec(duration + 2.0) + ": показ записи по спеке + 2 с");
+                "предел " + Sec(limit) + ": показ записи по спеке с множителем скорости + 2 с");
             if (!done)
             {
                 // продолжение с показа: поза остановки завершает показ (T109o2), путь идёт к итогам
@@ -225,9 +226,10 @@ namespace DanceLab.Player
             }
 
             var duration = window.TrackDurationSec();
-            var final = await walk.AwaitGame(() => window.finalShown, duration + 2.0);
+            var limit = TrackLimitSec(duration, window.speedFactor);
+            var final = await walk.AwaitGame(() => window.finalShown, limit);
             walk.StepGame("final", "запись", final, "запись доиграла до итогов", null,
-                "предел " + Sec(duration + 2.0) + ": доигрывание записи + 2 с");
+                "предел " + Sec(limit) + ": доигрывание записи с множителем скорости + 2 с");
             if (!final)
             {
                 return false; // итоги не достигнуты: «к трекам» с итогов недостижим
