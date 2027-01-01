@@ -71,9 +71,18 @@ namespace DanceLab.View.Tests
 
         public RitualLeader RitualLeader { get => RitualLeaderValue; set => RitualLeaderValue = value; }
 
-        public Grid PlayAreaHost => PlayAreaHostValue;
+        public double PlayAreaHostWidthValue;
+        public double PlayAreaHostHeightValue;
+        public List<(double Width, double Height, double Left, double Top, double Right, double Bottom)> SetPlayAreaSizeCalls { get; } = new List<(double, double, double, double, double, double)>();
 
-        public Grid PlayArea => PlayAreaValue;
+        public double PlayAreaHostWidth => PlayAreaHostWidthValue;
+
+        public double PlayAreaHostHeight => PlayAreaHostHeightValue;
+
+        public void SetPlayAreaSize(double width, double height, double left, double top, double right, double bottom)
+        {
+            SetPlayAreaSizeCalls.Add((width, height, left, top, right, bottom));
+        }
 
         public double NormalMaxWidth => NormalMaxWidthValue;
 

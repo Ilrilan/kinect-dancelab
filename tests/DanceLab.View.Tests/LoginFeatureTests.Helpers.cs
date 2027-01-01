@@ -131,6 +131,10 @@ namespace DanceLab.View.Tests
             /// <summary>Раковина событий до игры: подаваемые команды проверяют тесты ответов.</summary>
             internal readonly FlowRecorder Flow = new FlowRecorder();
 
+            /// <summary>Операция вида «показать или скрыть корень игры» (T112s-c8): вызовы записываются.</summary>
+            public List<bool> GameRootCalls { get; } = new List<bool>();
+            public void ShowGameRoot(bool on) => GameRootCalls.Add(on);
+
             public Stage Stage { get; set; } = Stage.Play;
             public RitualState LastRitualState { get; set; } = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
             public Options Opts => null!;

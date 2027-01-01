@@ -3,8 +3,11 @@
 // Вынесено из ViewsFeature.cs слово в слово (PopulateAngles, AddRingButton, StyleRingButton);
 // текущий ракурс живёт здесь, окно читает и пишет его через ViewsFeature.CurrentCamera,
 // переключение ракурса остаётся во ViewsFeature и правит подсветку через StyleRingButton.
+// T112s-c8 (правило 9 шаблона): холст кольца и призрак фиче не передаются — фича зовёт
+// операции вида ClearAngleRing, AddAngleRingButton (кнопку строит окно по данным) и
+// SetGhostCameraYaw; ракурс камеры призрака — одно знание с одной операцией для обоих
+// потребителей (PopulateAngles здесь и SwitchAngle во ViewsFeature).
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -36,9 +39,6 @@ namespace DanceLab.Player
         // --- Поверхность окна: то, что перенесённый код зовёт. Имена шимов — как поля окна,
         // чтобы перенесённые тела остались слово в слово (шаблон выноса фичи, п. 3). ---
         private string? currentCamera { get => CurrentCamera; set => CurrentCamera = value; }
-        private List<Button> ringButtons => host.RingButtons;
-        private Canvas angleRing => host.AngleRing;
-        private GhostCanvas ghost => host.Ghost;
         private UiMode uiMode => host.UiMode;
         private string? viewCamera { get => host.ViewCamera; set => host.ViewCamera = value; }
         private Brush Text => host.Text;
@@ -55,12 +55,7 @@ namespace DanceLab.Player
         /// specs/player/catalog.md, раздел 13) — все девять положений, наличие файлов не проверяется.</summary>
         internal void PopulateAngles(string? videoPath)
         {
-            foreach (var b in ringButtons)
-            {
-                angleRing.Children.Remove(b);
-            }
-
-            ringButtons.Clear();
+            host.ClearAngleRing();
 
             if (videoPath == null)
             {
@@ -73,7 +68,7 @@ namespace DanceLab.Player
                     AddRingButton("c" + i.ToString("00", CultureInfo.InvariantCulture));
                 }
 
-                ghost.CameraYawRad = YawRad(currentCamera);
+                host.SetGhostCameraYaw(YawRad(currentCamera));
                 return;
             }
 
@@ -98,31 +93,18 @@ namespace DanceLab.Player
                 AddRingButton(cam);
             }
 
-            ghost.CameraYawRad = YawRad(currentCamera);
+            host.SetGhostCameraYaw(YawRad(currentCamera));
             viewCamera = currentCamera; // выбор игрока следует за камерой открытого файла (раздел 13, T108b)
         }
 
 
         /// <summary>Кнопка ракурса на кольце: позиция = ракурс (S24), раскладка из CameraRing.Layout —
-        /// вид сверху (T108e), c05 внизу (спина), кнопки не перекрываются, между соседними зазор.</summary>
+        /// вид сверху (T108e), c05 внизу (спина), кнопки не перекрываются, между соседними зазор.
+        /// Кнопку строит окно из данных операции AddAngleRingButton (T112s-c8).</summary>
         private void AddRingButton(string cam)
         {
             var (left, top) = CameraRing.Layout(int.Parse(cam.Substring(1), CultureInfo.InvariantCulture));
-            var button = new Button
-            {
-                Content = AngleButtonLabel(cam),
-                Width = CameraRing.ButtonW,
-                Height = CameraRing.ButtonH,
-                FontSize = 11,
-                Padding = new Thickness(0),
-                Tag = cam,
-            };
-            StyleRingButton(button, cam == currentCamera);
-            Canvas.SetLeft(button, left);
-            Canvas.SetTop(button, top);
-            button.Click += (s, e) => anglePicked(cam);
-            angleRing.Children.Add(button);
-            ringButtons.Add(button);
+            host.AddAngleRingButton(cam, AngleButtonLabel(cam), left, top, cam == currentCamera, anglePicked);
         }
 
         /// <summary>Цвета кнопки камеры (S24): выбранная — RingActive с тёмной подписью, остальная — RingIdle со светлой.</summary>

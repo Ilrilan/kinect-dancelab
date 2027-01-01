@@ -40,7 +40,9 @@ namespace DanceLab.Player
         bool DuoConfirmDeclined { get; set; }
         bool DuoLoginDemo { get; }
         int LoginDemoPeople { get; }
-        System.Windows.Controls.DockPanel PlayRoot { get; }
+        /// <summary>Показать или скрыть корень игры (T112s-c8): операция вида вместо члена
+        /// DockPanel; элемент остаётся у окна.</summary>
+        void ShowGameRoot(bool on);
         RitualLeader RitualLeader { get; }
         void ApplyKnownBuilds();
     }

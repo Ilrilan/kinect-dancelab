@@ -104,6 +104,20 @@ namespace DanceLab.View.Tests
         public int ShowSecondSceneLayersCalls { get; private set; }
         public void ShowSecondSceneLayers() => ShowSecondSceneLayersCalls++;
 
+        // операции вида кольца ракурсов и призрака (T112s-c8): фича зовёт, заглушка записывает
+        public int ClearAngleRingCalls { get; private set; }
+        public void ClearAngleRing() => ClearAngleRingCalls++;
+
+        public List<(string Cam, string Label, double Left, double Top, bool Selected)> AddedRingButtons { get; } = new List<(string, string, double, double, bool)>();
+
+        public void AddAngleRingButton(string cam, string label, double left, double top, bool selected, System.Action<string> picked)
+        {
+            AddedRingButtons.Add((cam, label, left, top, selected));
+        }
+
+        public double GhostYawRad { get; private set; } = double.NaN;
+        public void SetGhostCameraYaw(double yawRad) => GhostYawRad = yawRad;
+
         // Поверхности чужих фич — заглушки FakeCard, FakeAttempt, FakeMedia ниже.
 
         public Grid Views { get; } = null!;

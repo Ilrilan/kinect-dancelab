@@ -75,7 +75,6 @@ namespace DanceLab.Player
         private bool duoConfirmDeclined { get => host.DuoConfirmDeclined; set => host.DuoConfirmDeclined = value; }
         private bool duoLoginDemo => host.DuoLoginDemo;
         private int LoginDemoPeople => host.LoginDemoPeople;
-        private System.Windows.Controls.DockPanel playRoot => host.PlayRoot;
         private RitualLeader ritualLeader => host.RitualLeader;
 
         /// <summary>Ступень окна (specs/player/pre-game.md, S69, T68): экраны до трека вместо игрового экрана.</summary>
@@ -90,7 +89,7 @@ namespace DanceLab.Player
         {
             var pre = stage == Stage.PreGame;
             preGame.Root.Visibility = pre ? Visibility.Visible : Visibility.Collapsed;
-            playRoot.Visibility = pre ? Visibility.Collapsed : Visibility.Visible;
+            host.ShowGameRoot(!pre); // корень игры: скрыт на экранах до трека, показан в игре (T112s-c8)
             if (pre)
             {
                 // показ свёрнутого корня (возврат из игры, из отладки F4): SizeChanged не

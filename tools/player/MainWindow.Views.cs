@@ -74,12 +74,44 @@ namespace DanceLab.Player
         Grid IViewsHost.DuoCenter => duoCenter;
         Grid IViewsHost.SecondViewPanel => secondViewPanel;
         TextBlock IViewsHost.SecondViewLabel => secondViewLabel;
-        Canvas IViewsHost.AngleRing => angleRing;
         List<Button> IViewsHost.RingButtons => ringButtons;
         MediaElement IViewsHost.Media => media;
         MediaElement IViewsHost.Media2 => media2;
-        GhostCanvas IViewsHost.Ghost => ghost;
         GhostCanvas IViewsHost.SecondGhost => secondGhost;
+
+        // --- Операции вида кольца ракурсов (T112s-c8): кнопки строит окно, порядок эффектов
+        // прежний (StyleRingButton, SetLeft/SetTop, подписка клика, холст, список). ---
+        void IViewsHost.ClearAngleRing()
+        {
+            foreach (var b in ringButtons)
+            {
+                angleRing.Children.Remove(b);
+            }
+
+            ringButtons.Clear();
+        }
+
+        void IViewsHost.AddAngleRingButton(string cam, string label, double left, double top, bool selected, System.Action<string> picked)
+        {
+            var button = new Button
+            {
+                Content = label,
+                Width = CameraRing.ButtonW,
+                Height = CameraRing.ButtonH,
+                FontSize = 11,
+                Padding = new System.Windows.Thickness(0),
+                Tag = cam,
+            };
+            button.Background = selected ? WindowBrushes.RingActive : WindowBrushes.RingIdle;
+            button.Foreground = selected ? WindowBrushes.RingActiveText : WindowBrushes.Text;
+            Canvas.SetLeft(button, left);
+            Canvas.SetTop(button, top);
+            button.Click += (s, e) => picked(cam);
+            angleRing.Children.Add(button);
+            ringButtons.Add(button);
+        }
+
+        void IViewsHost.SetGhostCameraYaw(double yawRad) => ghost.CameraYawRad = yawRad;
         IReadOnlyList<GhostCanvas> IViewsHost.SecondSceneCanvases => secondSceneCanvases; // список собран окном один раз (T112a3)
         bool IViewsHost.VideoOk => carrierState.VideoOk;
         bool IViewsHost.MediaOk => carrierState.MediaOk;

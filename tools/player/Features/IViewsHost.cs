@@ -1,6 +1,7 @@
 // Features/IViewsHost.cs — поверхность окна для фичи ракурсов (T111f8sl1): перенесена из
-// ViewsFeature.cs без изменений (правило размеров: один тип в файле); реализуется окном
-// явной реализацией интерфейса в MainWindow.Views.cs.
+// ViewsFeature.cs (правило размеров: один тип в файле); реализуется окном
+// явной реализацией интерфейса в MainWindow.Views.cs. T112s-c8 (правило 9 шаблона):
+// Canvas AngleRing и GhostCanvas Ghost заменены операциями вида по данным.
 using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
@@ -32,12 +33,23 @@ namespace DanceLab.Player
         Grid DuoCenter { get; }
         Grid SecondViewPanel { get; }
         TextBlock SecondViewLabel { get; }
-        Canvas AngleRing { get; }
         List<Button> RingButtons { get; }
         MediaElement Media { get; }
         MediaElement Media2 { get; }
-        GhostCanvas Ghost { get; }
         GhostCanvas SecondGhost { get; }
+
+        // --- Операции вида кольца ракурсов (T112s-c8, правило 9 шаблона): холст и кнопки
+        // остаются у окна, фича зовёт операции по данным; ракурс камеры призрака — одно
+        // знание (GhostCanvas.CameraYawRad) с одной операцией для обоих потребителей. ---
+        /// <summary>Очистить кольцо ракурсов: убрать кнопки кольца с холста и очистить их список.</summary>
+        void ClearAngleRing();
+
+        /// <summary>Добавить кнопку ракурса по данным: код камеры, подпись, позиция на холсте,
+        /// признак выбранной и действие выбора (замыкается на SwitchAngle).</summary>
+        void AddAngleRingButton(string cam, string label, double left, double top, bool selected, Action<string> picked);
+
+        /// <summary>Азимут камеры сцены призрака (S18): пишет GhostCanvas.CameraYawRad.</summary>
+        void SetGhostCameraYaw(double yawRad);
 
         /// <summary>Холсты второй сцены (T112a3): список собран окном один раз, порядок:
         /// призрак эталона, слой левого игрока, слой правого игрока.</summary>

@@ -4,8 +4,10 @@
 // в слово (T111f8sl8, правило о размерах файлов): изолированная часть логики без
 // состояния, члены окна читаются и пишутся через ISettingsHost в момент вызова —
 // как их читала SettingsFeature. Публичные методы SettingsFeature остались обёртками.
+// T112s-c8 (правило 9 шаблона): размер обёртки читается двумя double, площадка задаётся
+// операцией SetPlayAreaSize (ширина, высота, отступы четырьмя double) — типов окна
+// (Grid, Thickness) в сигнатурах поверхности нет.
 using System.Windows;
-using System.Windows.Controls;
 
 namespace DanceLab.Player
 {
@@ -18,8 +20,8 @@ namespace DanceLab.Player
 
         // члены окна вне области, которые перенесённые тела зовут по именам: чтение в момент
         // вызова через поверхность, имена сохранены — перенесённые тела не менялись
-        private Grid playAreaHost => host.PlayAreaHost;
-        private Grid playArea => host.PlayArea;
+        private double playAreaHostWidth => host.PlayAreaHostWidth;
+        private double playAreaHostHeight => host.PlayAreaHostHeight;
         private double normalMaxWidth => host.NormalMaxWidth;
         private double normalMaxHeight => host.NormalMaxHeight;
         private double MaxWidth { set => host.MaxWidth = value; }
@@ -37,13 +39,12 @@ namespace DanceLab.Player
 
         /// <summary>Размеры игровой площади в окне (T109lf): считает PlayArea.
         /// Окно не уже 1,65 к 1 — площадь равна окну; окно уже — площадь ниже и по центру
-        /// по вертикали, сверху и снизу полосы цвета фона окна (фон окна и так заливает).</summary>
+        /// по вертикали, сверху и снизу полосы цвета фона окна (фон окна и так заливает).
+        /// Значения те же, порядок эффектов прежний: ширина, высота, отступ (T112s-c8).</summary>
         internal void ApplyPlayArea()
         {
-            var (width, height, top) = PlayArea.Layout(playAreaHost.ActualWidth, playAreaHost.ActualHeight);
-            playArea.Width = width;
-            playArea.Height = height;
-            playArea.Margin = new Thickness(0, top, 0, 0);
+            var (width, height, top) = PlayArea.Layout(playAreaHostWidth, playAreaHostHeight);
+            host.SetPlayAreaSize(width, height, 0, top, 0, 0);
         }
 
         /// <summary>

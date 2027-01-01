@@ -9,7 +9,8 @@
 // чужие фичи и тесты. Показ — через IViewsView (GameChrome) и IViewsPreGameView (PreGameChrome);
 // общее состояние и члены окна вне области — через IViewsHost (явная реализация в
 // MainWindow.Views.cs). Регистрации действий таблицы в области нет (RegisterFlowActions —
-// в MainWindow.Input.cs).
+// в MainWindow.Input.cs). T112s-c8 (правило 9 шаблона): холст кольца и призрак фиче не
+// передаются — азимут камеры сцены ставится операцией вида host.SetGhostCameraYaw.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -58,7 +59,7 @@ namespace DanceLab.Player
         private readonly IViewsView game;
         private readonly IViewsPreGameView preGame;
         private readonly Func<IRecordCardActions> cardFactory;   // лениво: карточка зовёт ракурсы в ответ (правило 9, T111f5b3-2)
-        private readonly Func<IAttemptActions> attemptFactory;   // лениво: ход танца зовёт ракурсы в ответ (правило 9, T111f5b3-2)
+        private readonly Func<IAttemptActions> attemptFactory;   // лениво: ход танца зовут ракурсы в ответ (правило 9, T111f5b3-2)
         private readonly Func<IMediaActions> mediaFactory;       // лениво: носители зовут ракурсы в ответ (правило 9, T111f5b3-2)
         private readonly AngleRing ring;                         // кольцо кнопок ракурсов (T111f8sl1)
         private readonly SecondViewController secondView;        // второй вид и число ракурсов (T111f8sl1)
@@ -143,7 +144,6 @@ namespace DanceLab.Player
         private string? viewCamera { get => host.ViewCamera; set => host.ViewCamera = value; }
         private string? currentVideoFile { get => host.CurrentVideoFile; set => host.CurrentVideoFile = value; }
         private MediaElement media => host.Media;
-        private GhostCanvas ghost => host.Ghost;
         private List<Button> ringButtons => host.RingButtons;
         private bool switchingCamera { get => host.SwitchingCamera; set => host.SwitchingCamera = value; }
         private bool pendingResume { get => host.PendingResume; set => host.PendingResume = value; }
@@ -179,7 +179,7 @@ namespace DanceLab.Player
                 viewCamera = cam;
                 game.SetCamera(currentCamera, uiMode == UiMode.Game);
                 ClosePauseCameraScreens(); // выбор ракурса закрывает экраны ракурсов (S55, T109le)
-                ghost.CameraYawRad = YawRad(cam);
+                host.SetGhostCameraYaw(YawRad(cam));
                 foreach (var b in ringButtons)
                 {
                     StyleRingButton(b, (string)b.Tag == cam);
@@ -232,7 +232,7 @@ namespace DanceLab.Player
             viewCamera = cam; // выбор игрока следует за камерой открытого файла (раздел 13, T108b)
             game.SetCamera(currentCamera, uiMode == UiMode.Game);
             ClosePauseCameraScreens(); // выбор ракурса закрывает экраны ракурсов (S55, T109le)
-            ghost.CameraYawRad = YawRad(cam); // сцена поворачивается вместе с видео
+            host.SetGhostCameraYaw(YawRad(cam)); // сцена поворачивается вместе с видео
             foreach (var b in ringButtons)
             {
                 StyleRingButton(b, (string)b.Tag == cam);

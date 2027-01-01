@@ -64,9 +64,15 @@ namespace DanceLab.Player
         RitualTracker[] DuoRitual { get; }      // трекеры ритуала вдвоём: пересоздаются при смене удержания
         RitualLeader RitualLeader { get; set; } // лидер ритуала: пересоздаётся при каждом ApplyTuning
 
-        // --- Оформление окна (живёт в окне) ---
-        Grid PlayAreaHost { get; }                      // обёртка игровой площади: размеры меряются по ней
-        Grid PlayArea { get; }                          // игровая площадь: размеры и сдвиг ставит ApplyPlayArea
+        // --- Оформление окна (живёт в окне); размеры площадки — операции вида без типов
+        // окна (T112s-c8, правило 9 шаблона): обёртка читается двумя double, площадка
+        // задаётся шириной, высотой и отступами четырьмя double ---
+        double PlayAreaHostWidth { get; }
+        double PlayAreaHostHeight { get; }
+
+        /// <summary>Задать игровую площадку: ширина, высота и отступы (лево, верх, право, низ);
+        /// элемент у окна, фича передаёт числа (T112s-c8).</summary>
+        void SetPlayAreaSize(double width, double height, double left, double top, double right, double bottom);
         double NormalMaxWidth { get; }                  // обычный максимум ширины: выход из полного экрана
         double NormalMaxHeight { get; }                 // обычный максимум высоты: выход из полного экрана
         double MaxWidth { set; }                        // максимум ширины окна (полный экран)

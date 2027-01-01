@@ -63,9 +63,16 @@ namespace DanceLab.Player
 
         Brush ISettingsHost.Text => WindowBrushes.Text;
 
-        Grid ISettingsHost.PlayAreaHost => hudShell.PlayAreaHost;
+        double ISettingsHost.PlayAreaHostWidth => hudShell.PlayAreaHost.ActualWidth;
 
-        Grid ISettingsHost.PlayArea => hudShell.PlayArea;
+        double ISettingsHost.PlayAreaHostHeight => hudShell.PlayAreaHost.ActualHeight;
+
+        void ISettingsHost.SetPlayAreaSize(double width, double height, double left, double top, double right, double bottom)
+        {
+            hudShell.PlayArea.Width = width;
+            hudShell.PlayArea.Height = height;
+            hudShell.PlayArea.Margin = new System.Windows.Thickness(left, top, right, bottom);
+        }
 
         double ISettingsHost.MaxWidth { set => MaxWidth = value; }
 
