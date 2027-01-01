@@ -89,8 +89,18 @@ namespace DanceLab.Player
         /// обрывает фазу: попытка продолжается с ближайшего достижимого места.</summary>
         private async Task<bool> RunPreviewAndFinal()
         {
-            window.previewOfferShownSeq = null; // предложение заново за запуск (как в UiPreviewOfferRegression.cs:68)
-            walk.Say("e2e: подмена среды: память предложения показа сброшена (previewOfferShownSeq)");
+            // Ожидание по спеке (pregame-states.md, «Условия»: PreviewOfferWanted —
+            // предложение показа ещё не показано и попытки этой записи нет в истории):
+            // предложение ждёт только когда попыток нет, после попытки «старт» ведёт в
+            // старт попытки (PlayerFlow.PreGame.Record.cs, клетки «Старта»). Тот же
+            // предикат строки «Старта» (MainWindow.Flow.Record.cs, IRecordFlowNode).
+            // Сброс previewOfferShownSeq снят: по спеке предложение показывают один раз
+            // за запуск окна (RecordCardStart.cs:102-104), заново его не открывают.
+            if (!((IRecordFlowNode)window).PreviewOfferWanted())
+            {
+                return await AttemptByCardStart();
+            }
+
             var offered = await walk.Voice("старт", PreGameScreen.PreviewOffer, "«старт» открывает предложение показа",
                 () => window.preGame.CurrentScreen == PreGameScreen.PreviewOffer, NoteEnvironment);
             if (!offered)
@@ -125,6 +135,21 @@ namespace DanceLab.Player
             }
 
             return await RunAttemptToFinal(PreGameScreen.PreviewDone, "«Танцевать» с «Показа закончен»: отсчёт попытки");
+        }
+
+        /// <summary>«Старт» при попытке этой записи в истории: предложение по спеке не
+        /// открывается (RecordCardStart.cs:107-130), голос ведёт в отсчёт попытки
+        /// (PlayerFlow.PreGame.Record.cs, клетка «Старта» без условия), затем хвост
+        /// до итогов. Попытка не открылась: продолжение невозможно, отказ напечатан.</summary>
+        private async Task<bool> AttemptByCardStart()
+        {
+            if (!await walk.VoiceGame("старт", "play", "«старт» при попытке в истории: отсчёт попытки",
+                () => window.stage == Stage.Play && window.countdownRemaining > 0, 5.0, NoteEnvironment))
+            {
+                return false;
+            }
+
+            return await RunFinalTail();
         }
 
         /// <summary>Продолжение с предложения показа: «Сразу танцевать» ведёт в попытку
