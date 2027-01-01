@@ -316,6 +316,8 @@ namespace DanceLab.Player
             final = WindowViewParts.MakeFinal(this); // финальный экран (T20): карточка итогов в центре сцены призраков и сборка views — подвид FinalScreenView (T111f8vw1)
             sensorPanel = WindowViewParts.MakeSensorPanel(this); // панель сцены сенсора (S16) и подложка mainArea — подвид SensorPanelView (T111f8vw1)
             duoScreen = WindowViewParts.MakeDuoScreen(this); // игровой экран вдвоём (duel, S4, T107e) — подвид DuoScreenView (T111f8vw2)
+            duoScreen.ZoneGhostLeft.AnchorClock = Clock; // холст зоны слева живёт на часах окна (T112s-a9)
+            duoScreen.ZoneGhostRight.AnchorClock = Clock; // холст зоны справа: те же часы (T112s-a9)
             WindowViewParts.BuildMainArea(this);
             hudShell = WindowViewParts.MakeHudShell(this); // игровое оформление (S52) и ступени окна — подвид HudShellView (T111f8vw2)
             WindowViewParts.FinishBuild(this);
