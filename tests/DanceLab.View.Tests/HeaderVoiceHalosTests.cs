@@ -6,7 +6,8 @@
 // до игры, кроме входа и главного меню (S86, S88, T111f11c; источник продукта —
 // tools/player/PreGameChrome.Navigation.cs:237). Перечень экранов и узкое окно 990 на
 // 780 — общий помощник регрессии раскладки NarrowScreens плюс VoiceScreensExtra для
-// экранов вне каталога (T112z-e4-c, T112z-e4-c-b).
+// экранов вне каталога (T112z-e4-c, T112z-e4-c-b). T112z-e4-c-c: проверка разбита на
+// помощники (замечание 4) и добавлен контроль повторов меток каталога (замечание 3).
 
 using System;
 using System.Collections.Generic;
@@ -51,11 +52,29 @@ namespace DanceLab.View.Tests
         /// слой точек — tools/player/PreGameChrome.SceneSetup.cs:60-63; регрессия раскладки
         /// пропускает правило плашек при нуле целей — LayoutFitsNarrowTests.cs:66-71).
         /// Блок голоса на этом шаге остаётся: микрофон и подпись проверяются наравне,
-        /// вместо ореолов — явное ожидание нуля плашек шапки.</summary>
+        /// вместо ореолов — явное ожидание нуля плашек шапки. Каждый прочий экран
+        /// каталога обязан иметь хотя бы одну плашку шапки — проверка требует не меньше
+        /// двух (сильнее), отказ с именем экрана (замечание 2 первого контура).</summary>
         private static readonly string[] NoHeaderPlateScreens =
         {
             "Полная настройка: показы точек",
         };
+
+        /// <summary>Метки экранов каталога без повторов (T112z-e4-c, замечание 3 первого
+        /// контура): объединение NarrowScreens и VoiceScreensExtra — множество без
+        /// повторов; повтор даёт отказ с именем экрана.</summary>
+        [Fact]
+        public void VoiceScreenCatalog_Labels_WithoutDuplicates()
+        {
+            var duplicates = LayoutFitsCatalogData.NarrowScreens()
+                .Concat(LayoutFitsCatalogData.VoiceScreensExtra())
+                .GroupBy(s => s.Label)
+                .Where(g => g.Count() > 1)
+                .Select(g => "«" + g.Key + "» × " + g.Count())
+                .ToList();
+            Assert.True(duplicates.Count == 0, "повторы меток экранов каталога NarrowScreens/VoiceScreensExtra: "
+                + string.Join(", ", duplicates));
+        }
 
         /// <summary>На экранах голоса (все до игры, кроме входа и меню, S156): значок
         /// микрофона вне ореола «‹ Главное» и прочих ореолов шапки, подпись «нет микрофона»
@@ -66,9 +85,21 @@ namespace DanceLab.View.Tests
         public void VoiceScreen_MicAndCaption_OutsideHeaderHalos(string label, bool narrow)
         {
             var width = narrow ? NarrowRootWidth : RootWidth;
+            var capture = new VoiceCapture();
+            BuildVoiceScreen(label, width, capture);
+            AssertMicAndCaptionFound(label, capture);
+            AssertHeaderPlateCount(label, capture);
+            AssertMicAndCaptionOutsideHalos(label, capture);
+            AssertHalosDoNotOverlap(label, capture);
+            AssertPlateCentersMatchZones(label, capture);
+        }
+
+        /// <summary>Экран голоса строится без окна (как LayoutFitsScreen): подача голоса
+        /// SetVoice, второй проход раскладки (отступы от SizeChanged) и сбор зон в capture.</summary>
+        private static void BuildVoiceScreen(string label, double width, VoiceCapture capture)
+        {
             var source = LayoutFitsCatalogData.NarrowScreens().Concat(LayoutFitsCatalogData.VoiceScreensExtra())
                 .First(s => s.Label == label);
-            var capture = new VoiceCapture();
             StaRunner.Run(() =>
             {
                 var chrome = new PreGameChrome();
@@ -88,9 +119,20 @@ namespace DanceLab.View.Tests
                 Arrange(window, width, RootHeight); // второй проход: отступы от SizeChanged
                 capture.Load(chrome, area, areaWidth, areaHeight);
             });
+        }
 
+        /// <summary>Микрофон и подпись найдены на экране (отказ с именем экрана).</summary>
+        private static void AssertMicAndCaptionFound(string label, VoiceCapture capture)
+        {
             Assert.True(capture.MicRect != Rect.Empty, "«" + label + "»: значок микрофона не найден");
             Assert.True(capture.CaptionRect != Rect.Empty, "«" + label + "»: подпись микрофона не найдена");
+        }
+
+        /// <summary>Число целей шапки (T112z-e4-c): экраны из NoHeaderPlateScreens —
+        /// ровно ноль плашек; прочие экраны каталога обязаны иметь хотя бы одну плашку
+        /// шапки — проверка требует не меньше двух (сильнее), отказ с именем экрана.</summary>
+        private static void AssertHeaderPlateCount(string label, VoiceCapture capture)
+        {
             var halos = capture.HeaderZones;
             if (NoHeaderPlateScreens.Contains(label))
             {
@@ -101,14 +143,25 @@ namespace DanceLab.View.Tests
             {
                 Assert.True(halos.Count >= 2, "«" + label + "»: целей шапки меньше двух: " + halos.Count);
             }
-            foreach (var halo in halos)
+        }
+
+        /// <summary>Ореолы шапки не накрывают значок микрофона и не пересекают его
+        /// подпись (S95, T112z-e4-a).</summary>
+        private static void AssertMicAndCaptionOutsideHalos(string label, VoiceCapture capture)
+        {
+            foreach (var halo in capture.HeaderZones)
             {
                 Assert.True(!Intersects(halo, capture.MicRect), "«" + label + "»: ореол шапки " + Describe(halo)
                     + " накрывает значок микрофона " + Describe(capture.MicRect) + " (S95, T112z-e4-a)");
                 Assert.True(!Intersects(halo, capture.CaptionRect), "«" + label + "»: ореол шапки " + Describe(halo)
                     + " пересекает подпись микрофона " + Describe(capture.CaptionRect) + " (T112z-e4-a)");
             }
+        }
 
+        /// <summary>Ореолы шапки попарно не пересекаются (S95, T112z-e4-a).</summary>
+        private static void AssertHalosDoNotOverlap(string label, VoiceCapture capture)
+        {
+            var halos = capture.HeaderZones;
             for (var i = 0; i < halos.Count; i++)
             {
                 for (var j = i + 1; j < halos.Count; j++)
@@ -117,7 +170,11 @@ namespace DanceLab.View.Tests
                         + Describe(halos[i]) + " и " + Describe(halos[j]) + " (S95, T112z-e4-a)");
                 }
             }
+        }
 
+        /// <summary>Центры плашек — в центрах их зон, допуск 2 пикселя (T112z-e4-a).</summary>
+        private static void AssertPlateCentersMatchZones(string label, VoiceCapture capture)
+        {
             foreach (var plate in capture.Plates)
             {
                 Assert.True(Math.Abs(plate.Bound.CenterX - plate.Zone.CenterX) <= 2.0
