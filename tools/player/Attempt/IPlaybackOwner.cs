@@ -1,51 +1,27 @@
 // T111f8x1 (T111f8, specs/player/architecture.md): контракт IPlaybackOwner — вынесен из AttemptPlayback.cs слово в слово (T111f8w).
+// T112s-b9: общие члены носителя переехали в слои ICarrierReader и ICarrierDiagnostics
+// (specs/player/architecture.md:97, :265), владелец наследует их; остаются только члены,
+// которых касается AttemptPlayback.
 
 using System;
 
 namespace DanceLab.Player
 {
     /// <summary>Узкая поверхность владельца (фичи) для AttemptPlayback (T111f8w, правило 9 шаблона
-    /// выноса, образец IRecordCardClock): ровно те члены, которые зовут перенесённые тела. Реализует
-    /// AttemptFeature явными реализациями (одна строка на член).</summary>
-    internal interface IPlaybackOwner
+    /// выноса, образец IRecordCardClock): ровно те члены, которые зовут перенесённые тела. Слой
+    /// носителя наследуется от ICarrierDiagnostics (T112s-b9). Реализует AttemptFeature явными
+    /// реализациями (одна строка на член).</summary>
+    internal interface IPlaybackOwner : ICarrierDiagnostics
     {
-        bool MediaOk { get; }
-
-        bool Media2Ok { get; }
-
-        bool VideoOk { get; }
-
-        bool MusicEnded { get; }
-
         double SpeedFactor { get; }
-
-        int ViewCount { get; }
-
-        double StopPoseStartClock { get; }
-
-        DateTime RestartClockGuardUtc { set; }
-
-        string? SpeedSoundFile { get; }
-
-        double SpeedSoundStep { get; }
-
-        bool SpeedSoundOpened { get; }
-
-        UiMode UiMode { get; }
 
         string MenuHintText { get; }
 
         IAttemptClock MusicTailClock { get; }
 
-        string Pos();
-
-        double ClockSeconds();
-
         void EndPreview(bool done, double sec);
 
         void AppendAttemptsForAll(bool done, double sec);
-
-        void RestartDiag(string who, string extra);
 
         void RestartFromZeroCore(bool viaStartGate = false);
 
@@ -53,8 +29,6 @@ namespace DanceLab.Player
         /// зовут действия PrepareEndRestart и RestartFromEnd; fromStep — прежний шаг строки для
         /// диагностики рестарта (C1c-2).</summary>
         void RestartFromZeroByEffect(string fromStep);
-
-        void ClosePauseCameraScreensCore();
 
         void ShowFinalOverlayByMode();
     }

@@ -121,49 +121,45 @@ namespace DanceLab.Player
         private IHistoryActions History => historyFactory();
         private IViewsActions Views => viewsFactory();
 
+        // --- Слои носителя (T112s-b9): ICarrierReader и ICarrierDiagnostics, каждый член слоя —
+        // одна явная реализация, без дублей; владельцы наследуют слои ---
+        bool ICarrierReader.MediaOk => mediaOk;
+        bool ICarrierReader.Media2Ok => media2Ok;
+        bool ICarrierReader.VideoOk => videoOk;
+        bool ICarrierReader.MusicEnded => musicEnded;
+        int ICarrierReader.ViewCount => viewCount;
+        string? ICarrierReader.SpeedSoundFile => speedSoundFile;
+        double ICarrierReader.SpeedSoundStep => speedSoundStep;
+        bool ICarrierReader.SpeedSoundOpened => speedSoundOpened;
+        UiMode ICarrierReader.UiMode => uiMode;
+        double ICarrierDiagnostics.StopPoseStartClock => state.StopPoseStartClock;
+        DateTime ICarrierDiagnostics.RestartClockGuardUtc { set => restartState.ClockGuardUtc = value; }
+        string ICarrierDiagnostics.Pos() => Pos();
+        double ICarrierDiagnostics.ClockSeconds() => ClockSeconds();
+        void ICarrierDiagnostics.RestartDiag(string who, string extra) => RestartDiag(who, extra);
+        void ICarrierDiagnostics.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
+
         // --- IPlaybackOwner: узкая поверхность владельца для AttemptPlayback (T111f8w, правило 9
         // шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
-        bool IPlaybackOwner.MediaOk => mediaOk;
-        bool IPlaybackOwner.Media2Ok => media2Ok;
-        bool IPlaybackOwner.VideoOk => videoOk;
-        bool IPlaybackOwner.MusicEnded => musicEnded;
         double IPlaybackOwner.SpeedFactor => speedFactor;
-        int IPlaybackOwner.ViewCount => viewCount;
-        double IPlaybackOwner.StopPoseStartClock => state.StopPoseStartClock;
-        DateTime IPlaybackOwner.RestartClockGuardUtc { set => restartState.ClockGuardUtc = value; }
-        string? IPlaybackOwner.SpeedSoundFile => speedSoundFile;
-        double IPlaybackOwner.SpeedSoundStep => speedSoundStep;
-        bool IPlaybackOwner.SpeedSoundOpened => speedSoundOpened;
-        UiMode IPlaybackOwner.UiMode => uiMode;
         string IPlaybackOwner.MenuHintText => host.MenuHintText;
         IAttemptClock IPlaybackOwner.MusicTailClock => musicTailClock;
-        string IPlaybackOwner.Pos() => Pos();
-        double IPlaybackOwner.ClockSeconds() => ClockSeconds();
         void IPlaybackOwner.EndPreview(bool done, double sec) => EndPreview(done, sec);
         void IPlaybackOwner.AppendAttemptsForAll(bool done, double sec) => AppendAttemptsForAll(done, sec);
-        void IPlaybackOwner.RestartDiag(string who, string extra) => RestartDiag(who, extra);
         void IPlaybackOwner.RestartFromZeroCore(bool viaStartGate) => RestartFromZeroCore(viaStartGate);
         void IPlaybackOwner.RestartFromZeroByEffect(string fromStep) => RestartFromZeroByEffect(fromStep);
-        void IPlaybackOwner.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
         void IPlaybackOwner.ShowFinalOverlayByMode() => ShowFinalOverlayByMode();
 
         // --- IRestartOwner: узкая поверхность владельца для RestartMedia (T111f8x1, правило 9
-        // шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
-        bool IRestartOwner.MediaOk => mediaOk;
-        bool IRestartOwner.Media2Ok => media2Ok;
-        bool IRestartOwner.VideoOk => videoOk;
-        int IRestartOwner.ViewCount => viewCount;
+        // шаблона выноса): каждый член — одна строка через существующие пересылки фичи; общие
+        // члены носителя реализованы один раз в слоях выше (T112s-b9) ---
         string? IRestartOwner.CurrentMusicFile => currentMusicFile;
         int IRestartOwner.MediaGeneration { get => mediaGeneration; set => mediaGeneration = value; }
-        string? IRestartOwner.SpeedSoundFile => speedSoundFile;
         bool IRestartOwner.SpeedSoundOpened { get => speedSoundOpened; set => speedSoundOpened = value; }
         DateTime IRestartOwner.SpeedSoundAppliedUtc { set => speedSoundAppliedUtc = value; }
         string? IRestartOwner.SpeedSoundPendingSource { set => speedSoundPendingSource = value; }
-        DateTime IRestartOwner.RestartClockGuardUtc { set => restartState.ClockGuardUtc = value; }
         DateTime IRestartOwner.RestartClockStartUtc { set => restartState.ClockStartUtc = value; }
         int IRestartOwner.RestartClockFixes { set => restartState.ClockFixes = value; }
-        UiMode IRestartOwner.UiMode => uiMode;
-        void IRestartOwner.RestartDiag(string who, string extra) => RestartDiag(who, extra);
         void IRestartOwner.SetStatus(string text) => SetStatus(text);
         IAttemptClock IRestartOwner.FallbackClock => fallbackClock;
 
@@ -177,7 +173,6 @@ namespace DanceLab.Player
         string IRestartOwner.Seq => opts.Seq;
         string? IRestartOwner.Regress => opts.Regress;
         ScoringParams IRestartOwner.AttemptParams => attemptParams;
-        double IRestartOwner.SpeedSoundStep => speedSoundStep;
         System.Diagnostics.Stopwatch IRestartOwner.RestartDiagClock => restartState.DiagClock;
         int IRestartOwner.RestartDiagRun { get => restartState.DiagRun; set => restartState.DiagRun = value; }
         List<string> IRestartOwner.RestartDiagLines => restartState.DiagLines;
@@ -185,7 +180,6 @@ namespace DanceLab.Player
         string IRestartOwner.AttemptPlayersText() => AttemptPlayersText();
         void IRestartOwner.HideFinalOverlayCore() => HideFinalOverlayCore();
         void IRestartOwner.SetPauseMenuCore(bool open) => SetPauseMenuCore(open);
-        void IRestartOwner.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
         void IRestartOwner.UpdatePlayButton() => UpdatePlayButton();
         bool IRestartOwner.StartGateWanted() => StartGateWanted();
         void IRestartOwner.TogglePlay() => TogglePlay();
@@ -194,7 +188,6 @@ namespace DanceLab.Player
         void IRestartOwner.ResetStartGateHold() => ResetStartGateHold();
         bool IRestartOwner.DuoAttemptOn() => DuoAttemptOn();
         void IRestartOwner.StartDuoAttempt() => StartDuoAttempt();
-        double IRestartOwner.ClockSeconds() => ClockSeconds();
 
         // --- Состояние попытки одного игрока (T112a4-a): владелец — soloBody. Единые методы
         // сброса полей оценки и создания оценщика зовут RestartCore (через IRestartOwner) и

@@ -1,0 +1,26 @@
+// T112s-b9 (T112s, specs/player/architecture.md:97): слой чтения хода и диагностики носителя
+// поверх ICarrierReader: сигнатуры слово в слово из IPlaybackOwner.cs:24, :26, :40, :42, :48,
+// :57; действий рестарта с нуля в слое нет (правило 9 шаблона выноса).
+
+using System;
+
+namespace DanceLab.Player
+{
+    /// <summary>Слой чтения хода и диагностики носителя (T112s-b9): члены, которые зовут
+    /// потребители чтения (PrepareCountdown); наследует ICarrierReader. Реализует AttemptFeature
+    /// явными реализациями (одна строка на член).</summary>
+    internal interface ICarrierDiagnostics : ICarrierReader
+    {
+        double StopPoseStartClock { get; }
+
+        DateTime RestartClockGuardUtc { set; }
+
+        string Pos();
+
+        double ClockSeconds();
+
+        void RestartDiag(string who, string extra);
+
+        void ClosePauseCameraScreensCore();
+    }
+}
