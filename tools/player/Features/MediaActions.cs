@@ -31,7 +31,7 @@ namespace DanceLab.Player
         /// <summary>Музыка записи по токену mXXN (sound, раздел 1).</summary>
         string? FindMusic(string seq);
 
-    /// <summary>Музыка из строки каталога игры (catalog, раздел 1).</summary>
+        /// <summary>Музыка из строки каталога игры (catalog, раздел 1).</summary>
         string? MusicFromCatalog(string seq);
 
         /// <summary>Сброс носителей прежней записи при загрузке новой (T112s-c3, правило 10 эталона):
