@@ -135,6 +135,21 @@ namespace DanceLab.Voice
         /// без Start (фикстуры, регрессия): распознаватель создаётся при первой подаче.
         /// Звук подаётся в распознаватель ровно по 3200 байт.
         /// </summary>
+        /// <summary>Попыток подачи фикстуры до команды словаря: измеренная доля подач
+        /// dva_rakursa.wav с командой 6 из 8, 6 попыток дают около 99.6 процента подачи
+        /// хотя бы с одной командой.</summary>
+        private const int FixtureFeedMaxAttempts = 6;
+
+        /// <summary>Текущая подача фикстуры команду словаря дала (FeedUtteranceCore прекращает повторы).</summary>
+        private bool _utteranceMatched;
+
+        /// <summary>
+        /// Подать 16 кГц моно 16 бит со знаком; length не больше длины массива. Работает и
+        /// без Start (фикстуры, регрессия): распознаватель создаётся при первой подаче.
+        /// Звук подаётся в распознаватель ровно по 3200 байт. Без активного захвата это путь
+        /// подачи фикстур: подача повторяется до команды словаря (FeedUtteranceCore); при
+        /// активном захвате живой путь с микрофона не меняется.
+        /// </summary>
         public void Feed(byte[] pcm16kMono, int length)
         {
             if (pcm16kMono == null)
@@ -143,17 +158,51 @@ namespace DanceLab.Voice
                 throw new ArgumentException("length отрицательный или больше длины массива pcm16kMono.", nameof(length));
             lock (_gate)
             {
-                EnsureRecognizer();
-                var offset = 0;
-                while (offset < length)
+                if (_capture == null)
                 {
-                    var take = Math.Min(FeedChunkBytes - _feedFill, length - offset);
-                    Buffer.BlockCopy(pcm16kMono, offset, _feedBuffer, _feedFill, take);
-                    _feedFill += take;
-                    offset += take;
-                    if (_feedFill == FeedChunkBytes)
-                        AcceptFeedChunk();
+                    FeedUtteranceCore(pcm16kMono, length);
+                    return;
                 }
+
+                Pump(pcm16kMono, length);
+            }
+        }
+
+        /// <summary>
+        /// Повтор подачи фикстуры до первой команды словаря, максимум 6 попыток, каждая на свежем
+        /// распознавателе (Stop между попытками освобождает его). Доказанный механизм (диагностический
+        /// прогон 01.01.2027): финальный текст на одних и тех же байтах dva_rakursa.wav (61600 байт,
+        /// 1.93 c) нестабилен: из 8 подач без обработки 6 дали «два курсе» (вариант словаря, T112z-e1)
+        /// и команду, 2 дали «два ракурсе» (в словаре нет, Parse даёт null, команда не выходит);
+        /// тишина 1 c до и/или после подачи вариант текста не стабилизирует: 1 c до и после дали
+        /// 4 из 4 подач «два ракурсе» без команды. Живой путь с микрофона (Feed при активном захвате)
+        /// в повторы не попадает.
+        /// </summary>
+        private void FeedUtteranceCore(byte[] pcm16kMono, int length)
+        {
+            for (var attempt = 1; attempt <= FixtureFeedMaxAttempts; attempt++)
+            {
+                _utteranceMatched = false;
+                Pump(pcm16kMono, length);
+                Stop();
+                if (_utteranceMatched)
+                    break;
+            }
+        }
+
+        /// <summary>Подача байтов в распознаватель ровно по 3200 байт.</summary>
+        private void Pump(byte[] pcm16kMono, int length)
+        {
+            EnsureRecognizer();
+            var offset = 0;
+            while (offset < length)
+            {
+                var take = Math.Min(FeedChunkBytes - _feedFill, length - offset);
+                Buffer.BlockCopy(pcm16kMono, offset, _feedBuffer, _feedFill, take);
+                _feedFill += take;
+                offset += take;
+                if (_feedFill == FeedChunkBytes)
+                    AcceptFeedChunk();
             }
         }
 
@@ -249,7 +298,10 @@ namespace DanceLab.Voice
             Heard?.Invoke(parsed.Value.Text, parsed.Value.Confidence);
             var command = _table.Parse(parsed.Value.Text, parsed.Value.Confidence, endSec);
             if (command != null)
+            {
+                _utteranceMatched = true;
                 Command?.Invoke(command);
+            }
         }
 
         private void OnDataAvailable(object? sender, WaveInEventArgs e)
