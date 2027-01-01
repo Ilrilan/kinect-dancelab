@@ -54,6 +54,25 @@ namespace DanceLab.View.Tests
             Assert.Empty(view.SetHistoryArgs); // список чужого владельца не трогается (владелец ещё не читал)
         }
 
+        /// <summary>Факт: штамп попытки берётся с часов класса (T112s-a7): на подставных часах
+        /// 2025-06-15 12:00 UTC строка файла истории датирована ровно этим моментом, а не
+        /// системным сегодня (формат писателя истории yyyy-MM-ddTHH:mm:ssZ).</summary>
+        [Fact]
+        public void AppendAttempt_FakeClock_RecordStampFromFixedMoment()
+        {
+            var pid = SetCurrentProfile("Игрок один");
+            attempt.AttemptOpenValue = true;
+            attempt.LastScoreValue = Score(0.9);
+            attempt.CoverageSumValue = 1.5;
+            attempt.CoverageCountValue = 2;
+            feature.Clock = new ClockTests.FakeClock(new DateTime(2025, 6, 15, 12, 0, 0, DateTimeKind.Utc));
+
+            feature.AppendAttempt(done: true, sec: 60.0);
+
+            var text = File.ReadAllText(host.HistoryFile(pid));
+            Assert.Contains("2025-06-15T12:00:00Z", text); // штамп ровно с подставных часов
+        }
+
         /// <summary>Факт: попытки в ходу нет — файл не пишется и отладки нет (AppendAttemptCore).</summary>
         [Fact]
         public void AppendAttempt_NotOpen_WritesNothing()

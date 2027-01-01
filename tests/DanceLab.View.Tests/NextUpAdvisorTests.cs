@@ -60,6 +60,30 @@ namespace DanceLab.View.Tests
             return (new List<AttemptRecord> { Attempt() }, new DanceRefCatalog().Ensure(host.Catalog));
         }
 
+        /// <summary>Факт: сегодняшняя местная дата приходит с часов класса (T112s-a7): на
+        /// подставных часах 2025-06-15 попытка LO от 2025-06-14 свежая, правило «давно не
+        /// танцевали» (порог 7 дней, RecommendationRules.StaleDays) не срабатывает и вариант
+        /// один по непробованному ZZ; при системном времени попытка давняя на сотни дней,
+        /// правило добавляет вариант LO и выбор другой.</summary>
+        [Fact]
+        public void RefreshRecommendations_FakeClock_TodayFromFixedMoment()
+        {
+            advisor.Clock = new ClockTests.FakeClock(new DateTime(2025, 6, 15, 12, 0, 0, DateTimeKind.Utc));
+            host.CatalogValue.Add(new RecordEntry("gLO_sBM_cAll_d14", "LO", advanced: false, typeNo: "14", source: "smpl"));
+            host.CatalogValue.Add(new RecordEntry("gZZ_sBM_cAll_d14", "ZZ", advanced: false, typeNo: "14", source: "smpl"));
+            var refs = new DanceRefCatalog().Ensure(host.Catalog);
+            var history = new List<AttemptRecord>
+            {
+                new AttemptRecord(new DateTime(2025, 6, 14, 12, 0, 0, DateTimeKind.Utc),
+                    "gLO_sBM_cAll_d14_mLO5_ch02", "LO", "basic", "5", "Локинг", 0.5, 1, 0.6, 60.0, 1.0, true),
+            };
+
+            advisor.RefreshRecommendations(history, refs);
+
+            Assert.Single(view.SetRecommendationsArgs);
+            Assert.Single(view.SetRecommendationsArgs[0].Picks); // правило «давно» не сработало: вариант только ZZ
+        }
+
         /// <summary>Факт: примечание при отказе модели (T103d2c): «Модель не установлена.» —
         /// строка про правила, прочая причина — примечание снимается.</summary>
         [Fact]

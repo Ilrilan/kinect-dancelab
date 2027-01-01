@@ -13,9 +13,9 @@ namespace DanceLab.View.Tests
         [Fact]
         public void DemoHistory_FakeClock_RecordDates()
         {
-            var clock = new ClockTests.FakeClock(new DateTime(2027, 1, 1, 12, 0, 0, DateTimeKind.Utc));
+            var clock = new ClockTests.FakeClock(new DateTime(2025, 6, 15, 12, 0, 0, DateTimeKind.Utc));
             var records = DemoHistory.Build(clock);
-            var expectedUtc = clock.UtcNow.ToLocalTime().Date.AddDays(-21).AddHours(20).ToUniversalTime(); // первая запись набора: 21 день назад в 20:00 местное
+            var expectedUtc = clock.UtcNow.ToLocalTime().Date.AddDays(-21).AddHours(20).ToUniversalTime(); // первая запись набора: 21 день назад в 20:00 местное, момент далёк от системного
             var file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "dh" + Guid.NewGuid().ToString("N") + ".json");
             DanceLab.Core.Profiles.AttemptHistory.Append(file, records[0]); // тот же писатель файла истории
             Assert.Contains(expectedUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture), System.IO.File.ReadAllText(file));
