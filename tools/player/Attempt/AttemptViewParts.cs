@@ -1,13 +1,13 @@
 // T112s-b10-a (T112s, specs/player/architecture.md:97): поверхности попытки по частям экрана.
 // T112s-b10-b: поля и параметры потребителей типизированы узкими поверхностями ровно из
-// вызываемых членов (поля: IAttemptPlaybackView, IAttemptHudOpsView, IAttemptFlowCommandsView,
-// IStartGateShowView, IGhostUserView; параметры HudTexts.ShowHud и ShowChrome: IShowHudView,
-// IShowChromeView). Совпадающие у нескольких потребителей члены вынесены в общие меньшие
-// поверхности IHudStateView и ICountdownShowView, узкие поверхности наследуют их. Части экрана
-// остались объединениями для корня сборки, GameChrome, заглушки тестов и потребителей, зовущих
-// их целиком; каждый их член зовётся кем-то из потребителей. Сигнатуры из IAttemptView.cs
-// слово в слово. IAttemptView (IAttemptView.cs) наследует все части и узкие поверхности.
-// Реализация всех членов: GameChrome (GameChrome.Attempt.cs).
+// вызываемых членов; каждый член объявлен в файле один раз. Общие меньшие поверхности
+// совпадающих членов: IHudStateView (SetPlaying, SetPaused), ICountdownShowView (ShowCountdown),
+// IPrepareOverlayView (ShowPrepare, SetCountdownOverlay), их наследуют части экрана и узкие
+// поверхности. Части экрана для потребителей, зовущих их целиком: IAttemptGateView,
+// IAttemptCountdownView, IAttemptPlayMenuView, IAttemptPauseView, IAttemptFinalView,
+// IVideoFrameView, IUserBodyView, IAttemptStopPoseView; каждый член файла кем-то зовётся.
+// Сигнатуры из IAttemptView.cs слово в слово. IAttemptView (IAttemptView.cs) наследует части
+// и узкие поверхности. Реализация всех членов: GameChrome (GameChrome.Attempt.cs).
 
 using System.Collections.Generic;
 using DanceLab.Core.Canonical;
@@ -26,28 +26,14 @@ namespace DanceLab.Player
         void SetStartGateProgress(double fraction01);
     }
 
-    /// <summary>HUD и табло: объединение IShowHudView (SetHud, SetPauseHud), IShowChromeView
-    /// (SetTime, SetScore, SetSpeed, плюс SetPlaying и SetPaused из IHudStateView) и
-    /// IAttemptPlaybackView (SetPlayButton); своих объявлений нет.</summary>
-    internal interface IAttemptHudView : IAttemptPlaybackView, IShowHudView, IShowChromeView
+    /// <summary>Отсчёт попытки: ShowCountdown из ICountdownShowView, ShowPrepare и
+    /// SetCountdownOverlay из IPrepareOverlayView, плюс SetCountdown. Потребители целиком:
+    /// PrepareCountdown, AttemptRestart; AttemptHudOps и AttemptFlowCommands зовут часть членов
+    /// через узкие поверхности.</summary>
+    internal interface IAttemptCountdownView : ICountdownShowView, IPrepareOverlayView
     {
-    }
-
-    /// <summary>Отсчёт попытки (потребители целиком: PrepareCountdown, AttemptRestart;
-    /// AttemptHudOps и AttemptFlowCommands зовут часть членов через узкие поверхности).</summary>
-    internal interface IAttemptCountdownView
-    {
-        /// <summary>Отсчёт попытки: число секунд или null (S14).</summary>
-        void ShowCountdown(int? seconds);
-
-        /// <summary>Плашка «Приготовиться» или null (S102).</summary>
-        void ShowPrepare(string? text);
-
         /// <summary>Отсчёт попытки в отладке: число секунд (S14).</summary>
         void SetCountdown(int seconds);
-
-        /// <summary>Оверлей отсчёта в отладке: виден вне игрового оформления (в игре рисует игровой слой).</summary>
-        void SetCountdownOverlay(bool visible);
     }
 
     /// <summary>Меню паузы: подсказка и переключение (T112s-b10-b: выделено из IAttemptPauseView
@@ -118,15 +104,6 @@ namespace DanceLab.Player
         void SetFinalCardVisible(bool visible);
     }
 
-    /// <summary>Режим показа (потребитель: AttemptFlowCommands через узкую
-    /// IAttemptFlowCommandsView).</summary>
-    internal interface IAttemptPreviewView
-    {
-        /// <summary>Режим показа (S106, T109o2): надпись «Показ» и кнопка «Остановить показ».
-        /// Член вида носителей (IMediaView.SetPreview) ведёт в ту же операцию GameChrome.SetPreview.</summary>
-        void SetPreview(bool on);
-    }
-
     /// <summary>Видео и призрак (T112s-b10-b: выделено из IAttemptStageView по потребителю;
     /// потребитель: VideoFrameStep).</summary>
     internal interface IVideoFrameView
@@ -184,11 +161,22 @@ namespace DanceLab.Player
     }
 
     /// <summary>Число отсчёта попытки (общая меньшая поверхность: зовут AttemptHudOps,
-    /// AttemptFlowCommands, AttemptRestart, PrepareCountdown).</summary>
+    /// AttemptFlowCommands, AttemptRestart, PrepareCountdown через наследующие её поверхности).</summary>
     internal interface ICountdownShowView
     {
         /// <summary>Отсчёт попытки: число секунд или null (S14).</summary>
         void ShowCountdown(int? seconds);
+    }
+
+    /// <summary>Плашка «Приготовиться» и оверлей отсчёта (общая меньшая поверхность: зовут
+    /// AttemptRestart, PrepareCountdown, AttemptFlowCommands).</summary>
+    internal interface IPrepareOverlayView
+    {
+        /// <summary>Плашка «Приготовиться» или null (S102).</summary>
+        void ShowPrepare(string? text);
+
+        /// <summary>Оверлей отсчёта в отладке: виден вне игрового оформления (в игре рисует игровой слой).</summary>
+        void SetCountdownOverlay(bool visible);
     }
 
     /// <summary>Строки табло отладки и паузы (узкая поверхность параметра HudTexts.ShowHud:
@@ -232,16 +220,11 @@ namespace DanceLab.Player
     }
 
     /// <summary>Узкая поверхность AttemptFlowCommands: ShowCountdown из ICountdownShowView,
-    /// плюс ShowPrepare, SetCountdownOverlay и SetPreview.</summary>
-    internal interface IAttemptFlowCommandsView : ICountdownShowView
+    /// ShowPrepare и SetCountdownOverlay из IPrepareOverlayView, плюс SetPreview.</summary>
+    internal interface IAttemptFlowCommandsView : ICountdownShowView, IPrepareOverlayView
     {
-        /// <summary>Плашка «Приготовиться» или null (S102).</summary>
-        void ShowPrepare(string? text);
-
-        /// <summary>Оверлей отсчёта в отладке: виден вне игрового оформления (в игре рисует игровой слой).</summary>
-        void SetCountdownOverlay(bool visible);
-
-        /// <summary>Режим показа (S106, T109o2): надпись «Показ» и кнопка «Остановить показ».</summary>
+        /// <summary>Режим показа (S106, T109o2): надпись «Показ» и кнопка «Остановить показ».
+        /// Член вида носителей (IMediaView.SetPreview) ведёт в ту же операцию GameChrome.SetPreview.</summary>
         void SetPreview(bool on);
     }
 
