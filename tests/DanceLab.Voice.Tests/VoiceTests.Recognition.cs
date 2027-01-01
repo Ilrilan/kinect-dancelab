@@ -39,7 +39,8 @@ namespace DanceLab.Voice.Tests
             var entries = JsonSerializer.Deserialize<List<FixtureEntry>>(File.ReadAllBytes(manifestPath!)) ?? new List<FixtureEntry>();
             Skip.IfNot(entries.Count > 0, "нет модели или фикстур: манифест пуст (" + manifestPath! + ")");
             // один слушатель на все фикстуры: большая модель грузится один раз, Stop освобождает распознаватель, а не модель
-            using (var listener = new VoiceListener(modelDir!, VoicePhraseTable.Default))
+            // FixtureFeedRetry: повторы как в FeedFixture игры, без них подачи нестабильны (T112z-b1-e-k-e)
+            using (var listener = new VoiceListener(modelDir!, VoicePhraseTable.Default) { FixtureFeedRetry = true })
             {
                 var commands = new List<VoiceCommand>();
                 listener.Command += commands.Add;
@@ -101,7 +102,8 @@ namespace DanceLab.Voice.Tests
 
             Skip.IfNot(missing.Count == 0, "нет фикстур для фраз: " + string.Join(", ", missing));
             // один слушатель на всю последовательность: подача и Stop на каждую фразу, как в e2e
-            using (var listener = new VoiceListener(modelDir!, VoicePhraseTable.Default))
+            // FixtureFeedRetry: повторы как в FeedFixture игры, без них подачи нестабильны (T112z-b1-e-k-e)
+            using (var listener = new VoiceListener(modelDir!, VoicePhraseTable.Default) { FixtureFeedRetry = true })
             {
                 var commands = new List<VoiceCommand>();
                 listener.Command += commands.Add;
@@ -113,7 +115,7 @@ namespace DanceLab.Voice.Tests
                     listener.Stop();
                     var expected = VoicePhraseTable.Default.Parse(phrase, 1.0, 0.0);
                     Assert.NotNull(expected);
-                    Assert.True(commands.Count == 1, "подача \"" + phrase + "\": ожидалась ровно одна команда, пришло " + commands.Count + ", услышано: " + (commands.Count == 0 ? "-" : string.Join(" | ", commands.ConvertAll(c => c.Text + " (" + c.Action + ")"))) + ": " + files[phrase]);
+                    Assert.True(commands.Count == 1, "подача \"" + phrase + "\": ожидалась ровно одна команда, пришло " + commands.Count + ", услышано: " + (commands.Count == 0 ? "ничего" : string.Join(" | ", commands.ConvertAll(c => c.Text + " (" + c.Action + ")"))) + ": " + files[phrase]);
                     Assert.True(expected!.Action == commands[0].Action, "подача \"" + phrase + "\": действие " + commands[0].Action + " вместо " + expected.Action + ", услышано: " + commands[0].Text + ": " + files[phrase]);
                 }
             }

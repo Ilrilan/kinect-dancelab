@@ -123,6 +123,9 @@ namespace DanceLab.Player
             if (listener == null)
             {
                 var loaded = new VoiceListener(modelDir, VoicePhraseTable.Default);
+                // повтор подачи фикстуры включается только здесь: voice_probe и живой
+                // микрофонный путь переключатель FixtureFeedRetry не ставят и повторов не получают
+                loaded.FixtureFeedRetry = true;
                 Subscribe(loaded);
                 listener = loaded;
             }
