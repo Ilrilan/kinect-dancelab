@@ -9,7 +9,10 @@
 Механизм пути: конструктор MainWindow зовёт WireProfiles (tools/player/MainWindow.cs:336,
 tools/player/Startup/WindowCommandInput.cs:128-133), который ставит
 window.Profiles.profilesPath = opts.Profiles ?? ProfileStore.DefaultPath; DefaultPath
-указывает в настоящий data/profiles/profiles.json (src/DanceLab.Core/Profiles/ProfileStore.cs:17-42).
+вычисляется на чтение (src/DanceLab.Core/Profiles/ProfileStore.cs:17-60, константа
+DataRootEnvironmentVariable и закрытый расчёт корня из T112z-th-b): без переменной это
+настоящий data/profiles/profiles.json, непустая DANCELAB_DATA_ROOT переносит корень данных.
+Тесты Core, читающие DefaultPath, лежат в ProfileStoreDefaultPathTests.cs.
 До задачи каждое окно тестов получало настоящий путь, если тест не передавал --profiles.
 
 | Тест или помощник | file:line | Как задаётся путь |
@@ -88,8 +91,9 @@ HistoryFeatureTests (Helpers.cs:82, временный корень), tests/Danc
 
 - Папка data не читалась и не создавалась; настоящий data/profiles/profiles.json и
  data/preview/appearance-demo.json не трогались.
-- Продукт, кроме двух добавлений пункта 3, не менялся; ProfilesFeature,
- ProfileStore, WireProfiles без правок.
+- Продукт, кроме двух добавлений пункта 3 и правок ProfileStore из T112z-th-b
+ (константа DataRootEnvironmentVariable, DefaultPath только для чтения, закрытый
+ расчёт корня с переменной), не менялся; ProfilesFeature, WireProfiles без правок.
 - Временные папки тестов не удаляются после прогона (как у существующих тестов).
 
 ## Правки первого контура (T112z-th-b, по review-t112zth.md)
@@ -117,3 +121,20 @@ HistoryFeatureTests (Helpers.cs:82, временный корень), tests/Danc
  корнем, снять в finally) и DefaultPath_WithoutVariable_EndsWithProfilesProfilesJson;
  класс сериализован с ProfileStoreTests через [Collection], чтобы параллельные тесты
  не читали DefaultPath при заданной переменной.
+
+## Правка th-c (01.01.2027)
+
+Тесты Core, читающие корень данных, собраны в одну коллекцию xunit
+"DanceLab.Core.Tests.ProfileStoreTests" (имя из ProfileStoreDefaultPathTests.cs:13):
+
+| Класс | file:line | Что сделано |
+|---|---|---|
+| ProfileStoreDefaultPathTests | tests/DanceLab.Core.Tests/ProfileStoreDefaultPathTests.cs:13-14 | атрибут [Collection] был, не менялся |
+| ProfileStoreTests (partial) | tests/DanceLab.Core.Tests/ProfileStoreTests.State.cs:9-10 | атрибут [Collection] добавлен на одно объявление |
+
+Поиск по ProfileStore.DefaultPath, DANCELAB_DATA_ROOT, DataRootEnvironmentVariable
+в tests/DanceLab.Core.Tests других классов не нашёл. DefaultPath читается только
+в ProfileStoreTests.State.cs:51-52 (утверждения) и в ProfileStoreDefaultPathTests.cs.
+Теста, которому переменная мешает иным путём (не через DefaultPath), не найдено,
+пункт 2 брифа пустой. Поведение и утверждения тестов не менялись, код продукта
+не менялся.

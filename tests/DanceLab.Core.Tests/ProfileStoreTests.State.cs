@@ -6,6 +6,7 @@ using static DanceLab.Core.Tests.ProfileStoreHelpers;
 
 namespace DanceLab.Core.Tests
 {
+    [Collection("DanceLab.Core.Tests.ProfileStoreTests")]
     public partial class ProfileStoreTests
     {
 
