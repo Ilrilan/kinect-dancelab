@@ -193,7 +193,7 @@ namespace DanceLab.Player
 
             double sec = ReplaySec(); // секунда записи по последнему кадру (T111b, T111c)
 
-            var duration = s.Source is ReplayPoseSource replay ? replay.DurationSec : 0;
+            var duration = s.Source is IRecordDurationSource recorded ? recorded.DurationSec : 0;
             var people = s.Latest?.Users.Count ?? 0;
             SetStatus(ReplayDebugText.Format(Path.GetFileName(opts.Replay), sec, duration, people)); // формат строки вынесен в ReplayDebugText (T111f8sl5)
             lastReplayDebugTicks = nowTicks;

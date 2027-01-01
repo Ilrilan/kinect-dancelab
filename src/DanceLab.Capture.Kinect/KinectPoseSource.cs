@@ -13,7 +13,7 @@ namespace DanceLab.Capture.Kinect
     /// читатели изображений — KinectImageReaders, чистые отображения кадра — KinectFrameMapping
     /// (T111f8sc3).
     /// </summary>
-    public sealed class KinectPoseSource : IPoseSource, IRawImageSource
+    public sealed class KinectPoseSource : IPoseSource, IRawImageSource, IFaceBodyIdSource
     {
         public const string Id = "kinect-sdk-2";
         private readonly KinectSensor sensor;

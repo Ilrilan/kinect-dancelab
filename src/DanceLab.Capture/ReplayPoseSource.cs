@@ -14,7 +14,7 @@ namespace DanceLab.Capture
     /// Scene и FloorY остаются как записаны. Для тестов есть режим ручных часов (manualClock):
     /// Start/Stop ничего не запускают, кадры подаются вызовами Pump.
     /// </summary>
-    public sealed class ReplayPoseSource : IPoseSource
+    public sealed class ReplayPoseSource : IPoseSource, IRecordDurationSource
     {
         private readonly object gate = new object();
         private readonly List<SkeletonFrame> frames;

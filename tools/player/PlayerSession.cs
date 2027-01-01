@@ -73,9 +73,9 @@ namespace DanceLab.Player
                     faceBodyId = value;
                 }
 
-                if (pose is KinectPoseSource kinect)
+                if (pose is IFaceBodyIdSource faceSource)
                 {
-                    kinect.FaceBodyId = value;
+                    faceSource.FaceBodyId = value;
                 }
             }
         }

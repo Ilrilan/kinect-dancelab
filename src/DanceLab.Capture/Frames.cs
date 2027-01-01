@@ -217,6 +217,20 @@ namespace DanceLab.Capture
         event Action<SkeletonFrame> FrameReceived;
     }
 
+    /// <summary>Способность источника: привязка лица Kinect к номеру тела (S132); источники без лица её не объявляют.</summary>
+    public interface IFaceBodyIdSource
+    {
+        /// <summary>Номер тела игрока (TrackedUser.Id кадра), к которому привязывается лицо Kinect; null не задан.</summary>
+        int? FaceBodyId { get; set; }
+    }
+
+    /// <summary>Способность источника: длительность записи (источник «из записи»).</summary>
+    public interface IRecordDurationSource
+    {
+        /// <summary>Длительность записи, с: время последнего кадра от первого.</summary>
+        double DurationSec { get; }
+    }
+
     public interface IRawImageSource : IDisposable
     {
         void StartImages();
