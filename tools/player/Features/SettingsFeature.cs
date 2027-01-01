@@ -10,7 +10,7 @@
 // в конструкторе.
 // T111f8sl8 (правило о размерах файлов): тёмные стили WPF вынесены в Features/SettingsStyles.cs,
 // оформление окна (площадь, полный экран) — в Features/SettingsWindowChrome.cs; тела перенесены
-// слово в слово, публичные и внутренние методы остались обёртками прежних имён и сигнатур.
+// слово в слово; с T112s-c6g стиль кнопки собирает окно и Frozen у WindowBrushes, остальные методы — обёртки прежних имён и сигнатур.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -105,7 +105,7 @@ namespace DanceLab.Player
     /// раньше, чем окно создаёт устройства); состояние настройки живёт в окне и читается
     /// и пишется через ISettingsHost. Поведение не менялось: методы перенесены слово в слово.
     /// Тёмные стили и оформление окна делегированы: SettingsStyles и SettingsWindowChrome
-    /// (T111f8sl8), методы фичи — обёртки прежних имён и сигнатур.</summary>
+    /// (T111f8sl8); ComboBox-стили — обёртки прежних имён и сигнатур, стиль кнопки с T112s-c6g собирает окно.</summary>
     internal sealed class SettingsFeature : ISettingsActions
     {
         private readonly ISettingsHost host;
@@ -144,8 +144,8 @@ namespace DanceLab.Player
         /// записи (Func&lt;IRecordCardActions&gt;); устройства окно отдаёт
         /// в момент вызова через ISettingsHost (правка после влива: члены окна, создаваемые
         /// позже первого обращения к фиче, в конструкторе запоминать нельзя). Площадка окна
-        /// приходит методом UsePlayAreaView: фича создаётся в конструкторе окна раньше, чем
-        /// hudShell (T112s-c8a, ревью).</summary>
+        /// приходит методом UsePlayAreaView после сборки hudShell; фича создаётся лениво, при
+        /// первом обращении к свойству окна (T112s-c8a, ревью; T112s-c6g).</summary>
         public SettingsFeature(ISettingsHost host, ISettingsView preGame, Func<IRecordCardActions> card)
         {
             this.host = host;
@@ -155,7 +155,7 @@ namespace DanceLab.Player
         }
 
         // --- Площадка окна (T112s-c8a, приём T111f5e «окно передаёт элемент хрому один раз»):
-        // фича создаётся в конструкторе окна раньше, чем hudShell, поэтому поверхность
+        // фича создаётся лениво при первом обращении к свойству окна, поэтому поверхность
         // площадки приходит методом вида, а не параметром конструктора; до передачи
         // событие размера не обрабатывается. ---
         private IPlayAreaView? playArea;
