@@ -1,6 +1,6 @@
 # T112z-b1-e-k: голос «два ракурса» на паузе вдвоём и DANCELAB_VOSK_FIXTURES
 
-Статус: правки внесены, коммит выполняется, прогоны copy_test идут (строки COPY TEST RESULT и число тестов в чате ведущего).
+Статус: готово (01.01.2027). Коммиты k, k-b, k-c, k-d, k-e в копии t112zb1ek; тесты Voice 25 из 25 без пропусков, COPY TEST RESULT: OK; тесты View в копии 2741 из 2741 (прогон ведущего); ревью review-t112zb1ek.md, review-t112zb1ekbcd.md, review-t112zb1eke.md.
 
 ## Сделано
 - Пункт 0: tests/DanceLab.Voice.Tests/VoiceTests.Recognition.cs, ResolveFixturesDir (файл целиком переписан, хелперы в конце): каталог фикстур переопределяется переменной окружения DANCELAB_VOSK_FIXTURES по образцу DANCELAB_VOSK_MODEL (ResolveModelDir); только чтение; существующий тест Fixtures_RecognizedAsTheirPhrases переведён на хелперы без смены поведения.
@@ -44,7 +44,7 @@
 ## Вариант «два ракурсе» (T112z-b1-e-k-d)
 
 - src/DanceLab.Voice/VoicePhraseTable.cs:233: фразе «два ракурса» добавлен вариант произношения «два ракурсе» рядом с «два курсе», комментарий одной строкой над Entry: измерение 01.01.2027 (дата исправлена в правках e, было 01.01.2026 по формулировке брифа), задача T112z-b1-e-k, 2 из 8 подач. Нормализованная форма «два ракурсе» с формами других фраз не совпадает: это проверяет тест уникальности нормализованных форм (T112z-e1-b, tests/DanceLab.Voice.Tests).
-- Счётчик вариантов 44 -> 45: doc Variants в VoicePhraseTable.cs и Assert.Equal(45, ...) в VoiceTests.Variants.cs:44; в проверяемый список теста PhraseTable_VariantsMapToTheirCommand добавлена пара («два курсе», «два ракурса»). Тесты не ослаблены.
+- Счётчик вариантов 44 -> 45: doc Variants в VoicePhraseTable.cs и Assert.Equal(45, ...) в VoiceTests.Variants.cs:44; в проверяемый список теста PhraseTable_VariantsMapToTheirCommand добавлена пара («два ракурсе», «два ракурса»); пара («два курсе», «два ракурса») была в списке раньше. Тесты не ослаблены.
 - Fixtures_RecognizedAsTheirPhrases не менялся. Проверка: copy_test.sh t112zb1ek t112zb1ek-d voice Tests из основной папки после коммита, строка COPY TEST RESULT в чате.
 - Дата измерения: бриф пишет 01.01.2026, верная дата 01.01.2027; в этом отчёте дата исправлена (правки e), в комментариях кода VoicePhraseTable.cs оставлена формулировка брифа 01.01.2026: правка этих строк кода в список ведущего не входила (замечание 6 ревью частично).
 - Путь брифа tools/player/Input/VoicePhraseTable.cs в ветке t112zb1ek не существует: таблица живёт в src/DanceLab.Voice/VoicePhraseTable.cs, ссылки на строки :232 (Entry) и :277 (Parse) совпадают по смыслу.
