@@ -124,6 +124,7 @@ S6. Тестовый просмотрщик (tools/sensor_view, WPF) показ�
 - sealed class TrackedUser: int Id, IReadOnlyList<RawJoint> Joints
 - sealed class RawJoint: string Name, double X, double Y, double Z, double? Conf, string State (tracked, inferred, not-tracked или null)
 - sealed class SceneInfo: double[] FloorPlane (4 числа или null), IReadOnlyDictionary<string, object> Other
+- типы входа достройки объявлены в ядре (src/DanceLab.Core/Reconstruction/Conversion.cs): SourceJoint, SourceUser, SourceFrame, только члены, которые читает Reconstruction, поля Scene нет. Слой захвата ссылается на ядро, ядро на захват не ссылается. Перевод один, на границе слоя захвата (src/DanceLab.Capture/Frames.cs): Conversion.ToCore переводит кадр и сустав захвата в типы ядра, неявные операторы на RawJoint и SkeletonFrame делегируют ToCore; Conversion.ToFrame живёт в захвате (T112s-a1, D1).
 
 Правила:
 
