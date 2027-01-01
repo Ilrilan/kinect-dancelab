@@ -28,14 +28,8 @@ namespace DanceLab.Voice.Tests
         [SkippableFact]
         public void Fixtures_RecognizedAsTheirPhrases()
         {
-            var modelDir = Environment.GetEnvironmentVariable("DANCELAB_VOSK_MODEL");
-            if (string.IsNullOrEmpty(modelDir))
-            {
-                var rootFromEnv = FindRepoRoot();
-                modelDir = rootFromEnv == null ? null : Path.Combine(rootFromEnv, "data", "models", "vosk-model-ru-0.42");
-            }
-            var root = FindRepoRoot();
-            var fixturesDir = root == null ? null : Path.Combine(root, "data", "voice-fixtures");
+            var modelDir = ResolveModelDir();
+            var fixturesDir = ResolveFixturesDir();
             var manifestPath = fixturesDir == null ? null : Path.Combine(fixturesDir, "manifest.json");
             Skip.IfNot(!string.IsNullOrEmpty(modelDir) && VoiceListener.ModelPresent(modelDir!),
                 "нет модели или фикстур: модель не найдена (" + (modelDir ?? "каталог не определён") + ")");
@@ -61,6 +55,65 @@ namespace DanceLab.Voice.Tests
                     Assert.Equal(expected!.Action, commands[0].Action);
                     Assert.Equal(expected.GenreCode, commands[0].GenreCode);
                     Assert.Equal(expected.TypeNumber, commands[0].TypeNumber);
+                }
+            }
+        }
+
+        /// <summary>Порядок набора e2e «two-views-duo» (T112z-b1-e-k): подачи через один слушатель,
+        /// «два ракурса» после «паузы» и повторно: финальный текст не должен зависеть от предыдущих подач.</summary>
+        private static readonly string[] DuoSequence =
+        {
+            "пауза", "два ракурса", "один ракурс", "два ракурса", "пауза", "два ракурса",
+        };
+
+        /// <summary>Последовательность фикстур через один слушатель (T112z-b1-e-k, пункт 3):
+        /// каждая подача распознаётся в одну команду независимо от предыдущих подач.</summary>
+        [SkippableFact]
+        public void FixtureSequence_ThroughOneListener_RecognizesEachFeed()
+        {
+            var modelDir = ResolveModelDir();
+            var fixturesDir = ResolveFixturesDir();
+            var manifestPath = fixturesDir == null ? null : Path.Combine(fixturesDir, "manifest.json");
+            Skip.IfNot(!string.IsNullOrEmpty(modelDir) && VoiceListener.ModelPresent(modelDir!),
+                "нет модели или фикстур: модель не найдена (" + (modelDir ?? "каталог не определён") + ")");
+            Skip.IfNot(manifestPath != null && File.Exists(manifestPath!),
+                "нет модели или фикстур: манифест отсутствует (" + (manifestPath ?? "каталог не определён") + ")");
+
+            var entries = JsonSerializer.Deserialize<List<FixtureEntry>>(File.ReadAllBytes(manifestPath!)) ?? new List<FixtureEntry>();
+            var files = new Dictionary<string, string>();
+            foreach (var entry in entries)
+            {
+                if (!files.ContainsKey(entry.Phrase))
+                {
+                    files[entry.Phrase] = entry.File;
+                }
+            }
+
+            var missing = new List<string>();
+            foreach (var phrase in DuoSequence)
+            {
+                if (!files.ContainsKey(phrase))
+                {
+                    missing.Add(phrase);
+                }
+            }
+
+            Skip.IfNot(missing.Count == 0, "нет фикстур для фраз: " + string.Join(", ", missing));
+            // один слушатель на всю последовательность: подача и Stop на каждую фразу, как в e2e
+            using (var listener = new VoiceListener(modelDir!, VoicePhraseTable.Default))
+            {
+                var commands = new List<VoiceCommand>();
+                listener.Command += commands.Add;
+                foreach (var phrase in DuoSequence)
+                {
+                    var data = ReadPcm(Path.Combine(fixturesDir!, files[phrase]));
+                    commands.Clear();
+                    listener.Feed(data, data.Length);
+                    listener.Stop();
+                    var expected = VoicePhraseTable.Default.Parse(phrase, 1.0, 0.0);
+                    Assert.NotNull(expected);
+                    Assert.True(commands.Count == 1, "подача \"" + phrase + "\": ожидалась ровно одна команда, пришло " + commands.Count + ": " + files[phrase]);
+                    Assert.Equal(expected!.Action, commands[0].Action);
                 }
             }
         }
@@ -95,6 +148,34 @@ namespace DanceLab.Voice.Tests
 
             [JsonPropertyName("phrase")]
             public string Phrase { get; set; } = "";
+        }
+
+        /// <summary>Каталог модели: переменная окружения DANCELAB_VOSK_MODEL, иначе
+        /// data/models/vosk-model-ru-0.42 от корня репозитория.</summary>
+        private static string? ResolveModelDir()
+        {
+            var modelDir = Environment.GetEnvironmentVariable("DANCELAB_VOSK_MODEL");
+            if (!string.IsNullOrEmpty(modelDir))
+            {
+                return modelDir;
+            }
+
+            var root = FindRepoRoot();
+            return root == null ? null : Path.Combine(root, "data", "models", "vosk-model-ru-0.42");
+        }
+
+        /// <summary>Каталог фикстур: переменная окружения DANCELAB_VOSK_FIXTURES (T112z-b1-e-k),
+        /// иначе data/voice-fixtures от корня репозитория. Только чтение.</summary>
+        private static string? ResolveFixturesDir()
+        {
+            var fixturesDir = Environment.GetEnvironmentVariable("DANCELAB_VOSK_FIXTURES");
+            if (!string.IsNullOrEmpty(fixturesDir))
+            {
+                return fixturesDir;
+            }
+
+            var root = FindRepoRoot();
+            return root == null ? null : Path.Combine(root, "data", "voice-fixtures");
         }
 
         private static string? FindRepoRoot()

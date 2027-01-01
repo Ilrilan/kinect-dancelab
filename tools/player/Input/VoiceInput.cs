@@ -36,7 +36,21 @@ namespace DanceLab.Player
             {
                 this.voice = voice;
                 voice.Command += Command;
+                voice.Heard += HeardPhrase;
             }
+        }
+
+        /// <summary>Итоговый текст, не переведённый в команду (диагностика T112z-b1-e-k): строка
+        /// в журнал тем же каналом Note, что статусы голоса («голос: ...»); окно не меняется.</summary>
+        private void HeardPhrase(string text, double confidence)
+        {
+            if (VoicePhraseTable.Default.Parse(text, confidence, 0.0) != null)
+            {
+                return; // команда из фразы есть: её пишет Command строкой ввода «voice»
+            }
+
+            journal?.Note("event", "голос услышал: «" + text + "» (уверенность "
+                + confidence.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + ")");
         }
 
         /// <summary>Голосовая команда (событие контроллера и путь проверок): строка ввода,
@@ -134,6 +148,7 @@ namespace DanceLab.Player
             if (voice != null)
             {
                 voice.Command -= Command;
+                voice.Heard -= HeardPhrase;
             }
         }
     }
