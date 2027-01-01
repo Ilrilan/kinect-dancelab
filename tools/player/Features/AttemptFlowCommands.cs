@@ -5,7 +5,6 @@
 // переехали из Features/AttemptFeature.cs слово в слово (принцип 11). Данные фичи и окна
 // сущность читает и пишет через узкую поверхность IAttemptCommandsHost (реализует
 // AttemptFeature), показ — через IAttemptFlowCommandsView.
-using System.Windows.Threading;
 using DanceLab.Core.Flow;
 
 namespace DanceLab.Player
@@ -30,8 +29,9 @@ namespace DanceLab.Player
         int CountdownRemaining { set; }
         /// <summary>Журнал сеанса с явными причинами (B7e); null — записи нет.</summary>
         SessionJournal? Journal { get; }
-        /// <summary>Таймер отсчёта попытки.</summary>
-        DispatcherTimer CountdownTimer { get; }
+        /// <summary>Остановить таймер отсчёта попытки: таймер остаётся у владельца
+        /// (T112s-c6i).</summary>
+        void StopCountdownTimer();
         /// <summary>Ядро рестарта с нуля (T111f8x2): носитель с нуля и играет.</summary>
         void RestartFromZeroCore();
         /// <summary>Ядро меню паузы (T111f3c1a): открыть или закрыть.</summary>
@@ -70,7 +70,7 @@ namespace DanceLab.Player
         {
             host.CarrierHalted = false;
             host.SetPauseMenuCore(false); // новая запись: меню паузы закрыто (S103); отметка отката и отсчёт «Приготовиться» — признаки шага, вне ступени Play они ложны (C1c-1); ядро — перехода не пишет (T111f3c1a)
-            host.CountdownTimer.Stop(); // загрузка во время отсчёта «Приготовиться»: его конец не должен запустить трек (S102)
+            host.StopCountdownTimer(); // загрузка во время отсчёта «Приготовиться»: его конец не должен запустить трек (S102)
             host.ResetStopPoseTrackers();
         }
 
@@ -83,7 +83,7 @@ namespace DanceLab.Player
             game.SetPreview(false);
             host.SetPauseMenuCore(false); // уход в библиотеку закрывает меню паузы (S103); ядро — перехода не пишет (T111f3c1a)
             host.ClosePauseCameraScreensCore(); // и экраны ракурсов паузы (T109le)
-            host.CountdownTimer.Stop();
+            host.StopCountdownTimer();
         }
 
         /// <summary>Показ начался (MediaFeature.StartPreview): программный переход в шаг
@@ -94,7 +94,7 @@ namespace DanceLab.Player
             host.NoteProgram(PlaySteps.Preview, "показ"); // программный переход в шаг входа в показ (B7a): автомат и строка flow; шаг пишется до тела (C1c-1), шесть признаков хода выводятся из шага
             host.HideFinalOverlayCore(); // ядра — перехода не пишут (T111f3c1a): вне ступени это данные о носителе
             host.SetPauseMenuCore(false);
-            host.CountdownTimer.Stop();
+            host.StopCountdownTimer();
             host.CountdownRemaining = 0;
             game.SetCountdownOverlay(false); // скрытие подписи отсчёта: тот же элемент, что был у MediaFeature
             game.ShowCountdown(null);

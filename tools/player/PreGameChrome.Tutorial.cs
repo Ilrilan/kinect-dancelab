@@ -48,6 +48,9 @@ namespace DanceLab.Player
         internal IReadOnlyList<FrameworkElement> TutorialDotVisuals => tutorialDots;
         /// <summary>Учебная кнопка «Нажмите жестом» (S82): окно сверяет с ней нажатия жестом.</summary>
         public Button TutorialPracticeButton => tutorialPracticeButton!;
+        /// <summary>Признак учебной кнопки (ITutorialView, T112s-c6i): элемент — кнопка
+        /// «Нажмите жестом»; сравнение ведёт вид, правило признак не пересчитывает.</summary>
+        public bool IsPracticeButton(FrameworkElement element) => ReferenceEquals(element, tutorialPracticeButton);
         /// <summary>Текущий шаг обучения из последнего ShowTutorial (S80).</summary>
         public TutorialStep CurrentTutorialStep => tutorialStep ?? TutorialStep.Point;
         /// <summary>Видимость слоя учебного курсора обучения (S81): показан на шагах Point и Nod,

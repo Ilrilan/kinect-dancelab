@@ -218,7 +218,7 @@ namespace DanceLab.Player
         bool IAttemptCommandsHost.Paused => flags.Paused;
         int IAttemptCommandsHost.CountdownRemaining { set => state.CountdownRemaining = value; }
         SessionJournal? IAttemptCommandsHost.Journal => journal;
-        DispatcherTimer IAttemptCommandsHost.CountdownTimer => countdownTimer;
+        void IAttemptCommandsHost.StopCountdownTimer() => countdownTimer.Stop(); // таймер остаётся у владельца (T112s-c6i)
         void IAttemptCommandsHost.RestartFromZeroCore() => RestartFromZeroCore();
         void IAttemptCommandsHost.SetPauseMenuCore(bool open) => SetPauseMenuCore(open);
         void IAttemptCommandsHost.HideFinalOverlayCore() => HideFinalOverlayCore();

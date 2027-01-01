@@ -6,7 +6,7 @@
 // каталоге. Методы, работающие с моделью советчика по сети и таймерами, без окна не
 // проверяются: AdvisorAskAsync (запрос к модели и применение ответа), AdvisorOpenAndAsk после
 // ранних возвратов (запуск процесса модели), AdvisorOnSectionShown при включённом
-// авто-советчике. Окно и WPF-видео не создаются; Dispatcher подставляется заглушкой.
+// авто-советчике. Окно и WPF-видео не создаются; RunOnUi заглушка выполняет сразу.
 
 using System;
 using System.Collections.Generic;
@@ -77,7 +77,6 @@ namespace DanceLab.View.Tests
         public AdvisorClient? AdvisorValue = null;
         public bool DuoAttemptOnValue;
         public StubHistoryDuoRun[] DuoPlayersValue = { new StubHistoryDuoRun(), new StubHistoryDuoRun() };
-        public Dispatcher DispatcherValue = Dispatcher.CurrentDispatcher;
 
         public StubHistoryHost(string tempRoot) => ProfilesPathValue = Path.Combine(tempRoot, "profiles.json");
 
@@ -101,7 +100,7 @@ namespace DanceLab.View.Tests
         public bool AdvisorAutoEnabled => AdvisorAutoEnabledValue;
         public AdvisorClient? Advisor => AdvisorValue;
         public IRecordCardDuoRun[] DuoPlayers => DuoPlayersValue;
-        public Dispatcher Dispatcher => DispatcherValue;
+        public void RunOnUi(Action action) => action(); // SayDebug и раньше шёл синхронно: действие выполняется сразу (T112s-c6i)
     }
 
     /// <summary>Заглушка фичи настройки сцены (правило 9, T111f5b3): признак «настройка идёт»

@@ -99,14 +99,7 @@ namespace DanceLab.Player
         /// её и из фоновых потоков (запуск, ожидание готовности), поэтому в поток интерфейса.</summary>
         internal void AdvisorDebug(string line)
         {
-            if (host.Dispatcher.CheckAccess())
-            {
-                host.SayDebug(line);
-            }
-            else
-            {
-                host.Dispatcher.InvokeAsync(() => host.SayDebug(line));
-            }
+            host.RunOnUi(() => host.SayDebug(line)); // порядок «проверка доступа, прямой вызов или InvokeAsync» ведёт окно (T112s-c6i)
         }
 
         /// <summary>Маршрут советчика при смене экрана до трека (часть HistoryFeature.OnPreGameScreenShown,

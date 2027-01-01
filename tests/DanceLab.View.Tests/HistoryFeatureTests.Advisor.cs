@@ -9,7 +9,7 @@
 // раннего возврата «модель не установлена»: OnPreGameScreenShown_NextUpWithAuto_OpensAdvisor
 // (T112s-p1) ведёт включённое авто через OnPreGameScreenShown до AdvisorOpenAndAsk советчика
 // фичи — признак запуска поднимается, запрос не уходит. Окно и WPF-видео не создаются;
-// Dispatcher подставляется заглушкой.
+// RunOnUi заглушка выполняет переданное действие сразу.
 
 using System;
 using System.Collections.Generic;
@@ -111,10 +111,10 @@ namespace DanceLab.View.Tests
             Assert.Equal(string.Empty, HistoryFeature.AdvisorFailNote("Готовность не достигнута."));
         }
 
-        /// <summary>Факт: отладка клиента модели из фонового потока уходит в поток интерфейса
-        /// (history, раздел 5, T103d2b): заглушка отдаёт Dispatcher текущего потока.</summary>
+        /// <summary>Факт: отладка клиента модели уходит в SayDebug через RunOnUi
+        /// (history, раздел 5, T103d2b): заглушка выполняет переданное действие сразу.</summary>
         [Fact]
-        public void AdvisorDebug_GoesThroughDispatcherToSayDebug()
+        public void AdvisorDebug_GoesThroughRunOnUiToSayDebug()
         {
             feature.Advisor.AdvisorDebug("advisor: проверка");
 

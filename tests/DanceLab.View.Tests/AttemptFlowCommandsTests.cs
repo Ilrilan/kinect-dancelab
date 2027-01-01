@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Windows.Threading;
 using DanceLab.Core.Flow;
 using DanceLab.Player;
 using Xunit;
@@ -22,7 +21,7 @@ namespace DanceLab.View.Tests
         public bool StartGateValue;
         public bool PausedValue;
         public int CountdownRemainingValue = 3;
-        public DispatcherTimer CountdownTimerValue = new DispatcherTimer();
+        public bool StopCountdownTimerCalled; // записываемый признак остановки таймера (T112s-c6i)
         public SessionJournal? JournalValue; // настоящий журнал во временном каталоге: причины читает тест
 
         public void NoteProgram(string step, string reason) => Calls.Add("NoteProgram " + step + " " + reason);
@@ -31,7 +30,7 @@ namespace DanceLab.View.Tests
         public bool Paused => PausedValue;
         public int CountdownRemaining { set => CountdownRemainingValue = value; }
         public SessionJournal? Journal => JournalValue;
-        public DispatcherTimer CountdownTimer => CountdownTimerValue;
+        public void StopCountdownTimer() => StopCountdownTimerCalled = true;
         public void RestartFromZeroCore() => Calls.Add("RestartFromZeroCore");
         public void SetPauseMenuCore(bool open) => Calls.Add("SetPauseMenuCore " + open);
         public void HideFinalOverlayCore() => Calls.Add("HideFinalOverlayCore");
@@ -95,12 +94,11 @@ namespace DanceLab.View.Tests
         {
             var (commands, host, view) = Create();
             host.CarrierHaltedValue = true;
-            host.CountdownTimerValue.Start();
 
             commands.ResetForNewRecord();
 
             Assert.False(host.CarrierHaltedValue);
-            Assert.False(host.CountdownTimerValue.IsEnabled);
+            Assert.True(host.StopCountdownTimerCalled);
             Assert.Equal(new[] { "SetPauseMenuCore False", "ResetStopPoseTrackers" }, host.Calls);
             Assert.Empty(view.Calls);
         }
@@ -111,12 +109,11 @@ namespace DanceLab.View.Tests
         public void LeaveToPreGame_ResetsHold_ClosesMenus_Screens_StopsTimer()
         {
             var (commands, host, view) = Create();
-            host.CountdownTimerValue.Start();
 
             commands.LeaveToPreGame();
 
             Assert.Equal(new[] { "ResetStartGateHold", "SetPauseMenuCore False", "ClosePauseCameraScreensCore" }, host.Calls);
-            Assert.False(host.CountdownTimerValue.IsEnabled);
+            Assert.True(host.StopCountdownTimerCalled);
             Assert.Equal(new[] { "SetPreview False" }, view.Calls);
         }
 
@@ -128,7 +125,6 @@ namespace DanceLab.View.Tests
         {
             var (commands, host, view) = Create();
             host.CountdownRemainingValue = 3;
-            host.CountdownTimerValue.Start();
 
             commands.BeginPreview();
 
@@ -141,7 +137,7 @@ namespace DanceLab.View.Tests
                 "RestartFromZeroCore",
             }, host.Calls);
             Assert.Equal(0, host.CountdownRemainingValue);
-            Assert.False(host.CountdownTimerValue.IsEnabled);
+            Assert.True(host.StopCountdownTimerCalled);
             Assert.Equal(new[] { "SetCountdownOverlay False", "ShowCountdown null", "ShowPrepare null", "SetPreview True" }, view.Calls);
         }
 

@@ -58,7 +58,17 @@ namespace DanceLab.Player
 
         AdvisorClient? INextUpAdvisorHost.Advisor => advisor;
 
-        System.Windows.Threading.Dispatcher INextUpAdvisorHost.Dispatcher => Dispatcher;
+        void INextUpAdvisorHost.RunOnUi(System.Action action) // тот же порядок, что был в NextUpAdvisor.AdvisorDebug (T112s-c6i): проверка доступа, прямой вызов или InvokeAsync
+        {
+            if (Dispatcher.CheckAccess())
+            {
+                action();
+            }
+            else
+            {
+                Dispatcher.InvokeAsync(action);
+            }
+        }
 
         void IHistoryHost.SayDebug(string line) => SayDebug(line);
 

@@ -38,7 +38,7 @@ namespace DanceLab.View.Tests
 
         public PreGameScreen CurrentScreen { get; set; } = PreGameScreen.Tutorial;
 
-        public Button? TutorialPracticeButton => PracticeButton;
+        public bool IsPracticeButton(FrameworkElement element) => ReferenceEquals(element, PracticeButton); // предикат по заданному элементу (T112s-c6i)
 
         public void ShowTutorialPlan(IReadOnlyList<TutorialStep> plan)
         {

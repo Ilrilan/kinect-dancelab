@@ -1,7 +1,7 @@
 // Features/ITutorialView.cs — поверхность показа обучения: члены вида, которые зовёт перенесённый код фичи.
 // Вынесена из TutorialFeature.cs, T111f8tf1, правило размеров файлов.
 using System.Collections.Generic;
-using System.Windows.Controls;
+using System.Windows;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
@@ -28,9 +28,10 @@ namespace DanceLab.Player
         /// <summary>Хранилище профилей обновилось после зачёта обучения.</summary>
         void SetProfiles(ProfileStoreState state);
 
-        /// <summary>Учебная кнопка «Нажмите жестом» (S82): фича сверяет с ней нажатия шагов
-        /// «да» новых способов (S157). Вид отдаёт уже показанную кнопку; вне экрана обучения — null.</summary>
-        Button? TutorialPracticeButton { get; }
+        /// <summary>Признак учебной кнопки «Нажмите жестом» (S82): фича сверяет с ней нажатия
+        /// шагов «да» новых способов (S157); вид сам сравнивает элемент со своей кнопкой,
+        /// кнопка остаётся у вида (T112s-c6i).</summary>
+        bool IsPracticeButton(FrameworkElement element);
 
         /// <summary>План шагов обучения (S157, T157): фича передаёт построенный по включателям
         /// план ядра; вид по нему строит точки и подпись оставшихся шагов и сам план не считает.</summary>
