@@ -57,7 +57,7 @@ namespace DanceLab.Player
             // --views 1|2 (specs/player/reference-views.md, S130, T109zb): число ракурсов эталона
             // поверх appearance.json, для регрессий и снимков; другое значение — игнор
             if (int.TryParse(Opt(args, "--views"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var views)
-                && views >= 1 && views <= 2)
+                && views >= DanceLab.Core.Profiles.ViewModes.Min && views <= DanceLab.Core.Profiles.ViewModes.Max)
             {
                 o.Views = views;
             }

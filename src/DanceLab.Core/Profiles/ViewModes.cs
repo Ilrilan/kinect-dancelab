@@ -1,12 +1,15 @@
 // Profiles/ViewModes.cs — единственный источник знания о числе ракурсов эталона (S130,
-// находка O2, T112s-b5, правка по ревью T112s-b5): один или два, третьего значения в
+// находка O2, T112s-b5, правки по ревью T112s-b5): один или два, третьего значения в
 // источнике нет. Через члены класса идут: зажим числа (AppearanceSettings,
-// SecondViewController.SetViewCount, PauseCameraScreens.SetState), надписи кнопок
-// «Один ракурс» и «Два ракурса» (CameraRowsBuilder, PreGameChrome.Camera), голос
-// ViewsTwo/ViewsOne и сравнения числа ракурсов с границей в показе, раскладке и
-// ведении носителей игрока. Литералы 1 и 2 остаются только в начальных значениях
-// (умолчание «один ракурс») и в аргументах вызовов SetViewCount и SetViewsCount
-// у снимков и регрессий (specs/player/architecture.md: единый источник истины).
+// SecondViewController.SetViewCount, RecordCardState.SetViewsState,
+// PauseCameraScreens.SetState), надписи кнопок «Один ракурс» и «Два ракурса» и ряд
+// кнопок числа из All (CameraRowsBuilder, PreGameChrome.Camera), голос
+// ViewsTwo/ViewsOne и сравнения числа ракурсов с границей в показе, раскладке,
+// разборе --views и ведении носителей игрока. Литералы 1 и 2 остаются в начальных
+// значениях умолчания «один ракурс» (AppearanceSettings, SecondViewController,
+// PauseCameraScreens), в аргументах вызовов SetViewCount и SetViewsCount у снимков
+// (StartupRecordShots, GameScreenShots) и в регрессиях и тестах
+// (specs/player/architecture.md: единый источник истины).
 
 using System.Collections.Generic;
 using System.Linq;

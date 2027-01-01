@@ -100,11 +100,11 @@ namespace DanceLab.Player
         internal static List<BandItem> BuildViewsItems(
             int viewCount, Func<int, BandItem> makeCountItem, Func<BandItem> makeSecondItem)
         {
-            var items = new List<BandItem>
+            var items = new List<BandItem>();
+            foreach (var mode in ViewModes.All)
             {
-                makeCountItem(1),
-                makeCountItem(2),
-            };
+                items.Add(makeCountItem(mode));
+            }
             if (viewCount == ViewModes.Max)
             {
                 items.Add(makeSecondItem());
