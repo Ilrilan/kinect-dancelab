@@ -22,7 +22,7 @@ namespace DanceLab.Player
         /// с шагом тика за 3 с до момента, снимает панели видео и сцены в лист «девять ракурсов»
         /// sheet-z&lt;Z&gt;-t&lt;T&gt;.png и пишет строку числового отчёта в tour.tsv; ход тура — в tour.log.
         /// Таймер окна остановлен: кадр, призрак и HUD обновляются только командами тура.
-        /// Код возврата: RunTourAsync возвращает вердикт (0 PASS, 1 FAIL) и пишет его в ExitCode;
+        /// Код возврата: вердикт тура (0 PASS, 1 FAIL) в ExitCode тура;
         /// окно закрывается в конце тура.
         /// </summary>
     internal sealed class TourRunner
@@ -48,8 +48,9 @@ namespace DanceLab.Player
         /// <summary>Ход тура (S34, T35): подготовка лога и носителей, обход камер, листы,
         /// вердикт; окно закрывается в конце тура. Лог пишется построчно, порциями
         /// по несколько строк (Say и FlushLog — методы полей log и logPath).
-        /// Код возврата тура — возвращаемое значение и ExitCode (T112s-a5, D4).</summary>
-        public async Task<int> RunTourAsync()
+        /// Код возврата тура — ExitCode; результат метода значения не несёт
+        /// (T112s-a5, D4 и ревью: один канал кода возврата).</summary>
+        public async Task RunTourAsync()
         {
             inv = CultureInfo.InvariantCulture;
             var seqDir = MainWindow.RepoPath(Path.Combine(window.opts.Tour!, window.opts.Seq));
@@ -71,7 +72,7 @@ namespace DanceLab.Player
                 if (window.track == null)
                 {
                     RefMissing();
-                    return 1;
+                    return;
                 }
 
                 Directory.CreateDirectory(seqDir); // каталог записи только при загрузившемся эталоне
@@ -132,7 +133,6 @@ namespace DanceLab.Player
 
             ExitCode = exit; // до window.Close: обработчик Closed режима --tour-set читает ExitCode
             window.Close();
-            return exit;
         }
 
 
