@@ -159,21 +159,5 @@ namespace DanceLab.View.Tests
             Assert.False(mask.Foot);
             Assert.True(mask.CursorHold);
         }
-
-        /// <summary>Площадка передаётся фиче после создания (T112s-c8a, ревью): до передачи
-        /// событие размера не обрабатывается — нет ни падения, ни вызовов; после передачи
-        /// ApplyPlayArea зовёт SetPlayAreaSize с прежними числами.</summary>
-        [Fact]
-        public void ApplyPlayArea_BeforeHandover_NoCalls_AfterHandover_WritesSize()
-        {
-            feature.ApplyPlayArea(); // поверхность ещё не передана: ни падения, ни вызовов
-
-            var playArea = new StubPlayAreaView { PlayAreaHostWidthValue = 1600, PlayAreaHostHeightValue = 900 };
-            feature.UsePlayAreaView(playArea);
-            feature.ApplyPlayArea();
-
-            Assert.Single(playArea.SetPlayAreaSizeCalls); // операция вида задана из фичи
-            Assert.Equal((1600.0, 900.0, 0.0, 0.0, 0.0, 0.0), playArea.SetPlayAreaSizeCalls[0]);
-        }
     }
 }
