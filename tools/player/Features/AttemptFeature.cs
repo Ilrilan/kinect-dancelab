@@ -33,6 +33,10 @@ namespace DanceLab.Player
     internal sealed class AttemptFeature : IAttemptActions, IAttemptCoreActions
     {
         private readonly AttemptParts parts; // корень композиции (T111f8af6): сборка и сущности хода танца
+
+        /// <summary>Корень композиции для проверок проводки часов (T112s-a9): AttemptParts
+        /// присваивает переданные часы своим сущностям, читает тест без окна.</summary>
+        internal AttemptParts Parts => parts; // internal: тесты часов рестарта (T112s-a9)
         private readonly CarrierState carrierState; // держатель состояния носителей, владелец — окно (T111f8y)
         private readonly MediaElement media;
         private readonly DispatcherTimer countdownTimer;

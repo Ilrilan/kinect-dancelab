@@ -82,8 +82,7 @@ namespace DanceLab.View.Tests
                 var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
                 var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
                 var restart = new AttemptRestart(view, state, flags, carrier, media, media2, speedMedia, timer, null, owner,
-                    () => throw new NotSupportedException("history не зовётся в тесте рестарта"),
-                    () => throw new NotSupportedException("card не зовётся в тесте рестарта"));
+                    () => owner, () => owner); // main зовёт history() безусловно до FromZero: RecordingRestartOwner реализует оба интерфейса
                 owner.MediaOk = true;
                 owner.VideoOk = false;
                 owner.SpeedSoundFile = "x.wav";
@@ -121,6 +120,32 @@ namespace DanceLab.View.Tests
             clock.AdvanceSeconds(10);
             liveRun.StepUserBody(body, 2.0, pose, LegLengths(), null, 2000, 0.86, out _);
             Assert.True(body.Calibration.Calibrated); // окно закрылось по подставным часам
+        }
+
+        /// <summary>Факт: AttemptParts присваивает рестарту именно переданные фиче часы:
+        /// AttemptFeature получает подставные часы, Parts.Restart.Clock тот же экземпляр;
+        /// тест падает, если присваивание restart.Clock в AttemptParts убрать.</summary>
+        [Fact]
+        public void AttemptParts_FakeClock_RestartKeepsWiredClock()
+        {
+            StaRunner.Run(() =>
+            {
+                var host = new StubAttemptHost();
+                host.SetupWpf();
+                var card = new StubAttemptCard();
+                var media = new StubAttemptMedia();
+                var history = new StubAttemptHistory();
+                var login = new StubAttemptLogin();
+                var views = new StubAttemptViews();
+                var scene = new StubAttemptScene();
+                var clock = new FakeClock(FixedUtc);
+                var feature = new AttemptFeature(host, new StubAttemptView(), null, new RestartState(), host.CarrierStateValue,
+                    host.MediaValue, host.Media2Value, host.SpeedMediaValue, host.FollowerValue, host.PlayerPickerValue,
+                    host.SoloBodyValue, host.DuoPlayersValue, host.StopPoseTrackersValue, host.StopPoseParamsValue,
+                    host.CountdownTimerValue, () => card, () => media, () => history, () => login,
+                    () => views, () => scene, new StubAttemptFlow(), clock);
+                Assert.Same(clock, feature.Parts.Restart.Clock); // рестарт живёт на переданных часах окна
+            });
         }
 
         /// <summary>Минимальный источник позы для сессии заглушки: путь LegHudLine тело сессии не читает.</summary>
