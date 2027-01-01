@@ -1,6 +1,5 @@
 // Features/TutorialActivationRule.cs — зачёт нажатия учебной кнопки (T111f8sl19, дробление
 // TutorialFeature): шаги «да» новых способов засчитывает фича (S157, T157).
-using System.Windows;
 using DanceLab.Core.Gestures;
 
 namespace DanceLab.Player
@@ -12,12 +11,12 @@ namespace DanceLab.Player
     /// нажатия сверяется с шагом: обработчик окна на том же событии уже перевёл шаг кивка —
     /// без сверки его нажатие засчиталось бы фичей второй раз (уже на новом шаге).
     /// Учебная кнопка остаётся у вида (T112s-c6i): вид подаёт признак учебной кнопки
-    /// нажатого элемента, правило сравнения с кнопкой не делает.</summary>
+    /// нажатого элемента, правило — чистая функция без типов окна (ревью T112s-c6i).</summary>
     internal static class TutorialActivationRule
     {
-        /// <summary>Нажатие элемента засчитывает текущий шаг: обучение идёт, источник нажатия
+        /// <summary>Нажатие засчитывает текущий шаг: обучение идёт, источник нажатия
         /// совпадает с шагом «да» и вид подал признак учебной кнопки.</summary>
-        internal static bool Counts(FrameworkElement element, TutorialStep step, bool tutorialOn,
+        internal static bool Counts(TutorialStep step, bool tutorialOn,
             string? lastConfirmSource, bool isPracticeElement)
         {
             var source = step switch

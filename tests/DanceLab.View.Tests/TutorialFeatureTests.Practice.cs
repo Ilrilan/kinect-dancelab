@@ -140,6 +140,49 @@ namespace DanceLab.View.Tests
             });
         }
 
+        /// <summary>S157, ревью T112s-c6i: на шаге «да» нажатие другого элемента (не учебная
+        /// кнопка вида) шаг не засчитывает — признак учебной кнопки подаёт вид, у другого
+        /// элемента он ложный. Настоящие элементы WPF в STA.</summary>
+        [Fact]
+        public void SideArmStep_PressOnOtherElement_DoesNotCount()
+        {
+            var host = HostWithOpenProfile();
+            host.Tuning = Tuning(nod: true, shake: true, sideArm: true, foot: true, cursorHold: true);
+            var view = new TutorialViewStub();
+            var controller = new GestureController();
+            var feature = MakeFeature(host, view, controller, out var flow);
+            feature.OpenTutorial();
+            StepByRow(feature); // шаг кивка
+            StepByRow(feature); // шаг второй руки
+            Assert.Equal(TutorialStep.SideArm, feature.tutorialStep);
+
+            StaRunner.Run(() =>
+            {
+                var (targets, button, activations) = BuildTarget(controller);
+                view.PracticeButton = button;
+
+                var other = new Button { Width = 120, Height = 48, Content = "Другая" };
+                var otherActivations = new List<int>();
+                controller.Activated += element =>
+                {
+                    if (element == other)
+                    {
+                        otherActivations.Add(1);
+                    }
+                };
+                var otherTargets = new GestureTarget[] { new(other, new Rect(400, 200, 120, 48)) };
+
+                var aim = GestureDemo.PointAt(460, 224, RootWidth, RootHeight);
+                StepFrames(controller, aim, otherTargets, 10); // курсор на другом элементе
+                StepFrames(controller, GestureDemo.WithSideArm(aim, 90.0), otherTargets, 20); // вторая рука нажимает другой элемент
+
+                Assert.Single(otherActivations); // другой элемент нажат
+                Assert.Empty(activations); // учебная кнопка не нажималась
+                Assert.Equal(2, flow.Events.Count); // два от сетапа: нажатие другого элемента шаг не засчитало
+                Assert.Equal(TutorialStep.SideArm, feature.tutorialStep); // шаг не сменился
+            });
+        }
+
         /// <summary>Учебная цель: кнопка без команды (учебная «Нажмите жестом») со счётчиком
         /// события Activated контроллера (T111f12a, как в GestureHoldTests).</summary>
         private static (GestureTarget[] Targets, Button Button, List<int> Activations) BuildTarget(GestureController controller)

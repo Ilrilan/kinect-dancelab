@@ -216,7 +216,7 @@ namespace DanceLab.Player
         /// ведёт TutorialActivationRule, зачёт — StepDone.</summary>
         private void OnTutorialMethodActivated(FrameworkElement element)
         {
-            if (TutorialActivationRule.Counts(element, tutorialStep, tutorialOn, gestures.LastConfirmSource,
+            if (TutorialActivationRule.Counts(tutorialStep, tutorialOn, gestures.LastConfirmSource,
                 preGame.IsPracticeButton(element)))
             {
                 StepDone();

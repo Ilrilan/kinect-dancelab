@@ -199,8 +199,8 @@ namespace DanceLab.View.Tests
             Assert.Empty(host.Calls);
         }
 
-        /// <summary>Факт: отладка клиента модели идёт в SayDebug окна (заглушка отдаёт
-        /// Dispatcher текущего потока; history, раздел 5, T103d2b).</summary>
+        /// <summary>Факт: отладка клиента модели идёт в SayDebug окна (RunOnUi заглушка
+        /// выполняет действие сразу; history, раздел 5, T103d2b).</summary>
         [Fact]
         public void AdvisorDebug_GoesToHostSayDebug()
         {
