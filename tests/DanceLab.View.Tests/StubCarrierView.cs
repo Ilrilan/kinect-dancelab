@@ -1,6 +1,6 @@
 // StubCarrierView.cs — записывающая заглушка вида носителя (T112s-c6a, образец
 // StubAttemptView): все члены ICarrierView; потребители карточки зовут Open, Play, Pause,
-// Stop, Close и сеттер Speed, члены Visible/Height/Source/HasAudio — под задачу c6d.
+// Stop, Close и сеттер Speed, члены Visible/Height/Source/HasAudio/HasDuration — под задачу c6d.
 // Position и Duration задаёт тест; заглушка умеет падать (ErrorOnNextCall) — исключение
 // проверяет, что потребитель не глотает ошибки носителя. Без элементов WPF.
 
@@ -18,9 +18,10 @@ namespace DanceLab.View.Tests
         public List<string> Calls { get; } = new List<string>();
         public TimeSpan PositionValue { get; set; }
         public TimeSpan DurationValue { get; set; }
+        public bool HasDurationValue { get; set; } // NaturalDuration.HasTimeSpan (ревью T112s-c6d)
         public double SpeedValue { get; set; }
         public bool IsMutedValue { get; set; }
-        public bool VisibleValue { get; set; }
+        public bool VisibleValue { get; set; } = true; // по умолчанию видимый, как настоящий элемент (ревью T112s-c6d): Assert на скрытие умеет падать
         public double HeightValue { get; set; }
         public Uri? SourceValue { get; set; }
         public bool HasAudioValue { get; set; }
@@ -52,6 +53,7 @@ namespace DanceLab.View.Tests
         }
 
         public TimeSpan Duration => DurationValue;
+        public bool HasDuration => HasDurationValue;
         public double Speed
         {
             get => SpeedValue;

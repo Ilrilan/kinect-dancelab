@@ -122,8 +122,9 @@ namespace DanceLab.Player
                 }
 
                 // после MediaEnded Play() продолжает с конца и сразу кончается: начинаем с нуля
-                // (порог и сравнение с NaturalDuration — в MediaQuirks.IsAtEnd, T23)
-                if (MediaQuirks.IsAtEnd(media.Position, media.Duration))
+                // (порог и сравнение с длительностью носителя — в MediaQuirks.IsAtEnd, T23;
+                // охрана HasDuration = NaturalDuration.HasTimeSpan, ревью T112s-c6d)
+                if (media.HasDuration && MediaQuirks.IsAtEnd(media.Position, media.Duration))
                 {
                     owner.RestartFromZeroCore(); // рестарт с нуля (T23)
                     return;

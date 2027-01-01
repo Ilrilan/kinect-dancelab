@@ -464,7 +464,7 @@ namespace DanceLab.Player
         internal bool CarrierClosed() => !mediaOk;
 
         /// <summary>Условие строки «CarrierAtEnd» (B1): носитель на конце файла (T23); только читает.</summary>
-        internal bool CarrierAtEnd() => MediaQuirks.IsAtEnd(media.Position, media.Duration);
+        internal bool CarrierAtEnd() => media.HasDuration && MediaQuirks.IsAtEnd(media.Position, media.Duration); // прежнее: IsAtEnd(media.Position, media.NaturalDuration) = HasTimeSpan && ... (ревью T112s-c6d)
 
         /// <summary>Условие строки «MusicEnded» (B1): музыка кончилась, идёт хвост (S4, T98c); только читает.</summary>
         internal bool MusicEnded() => musicEnded;

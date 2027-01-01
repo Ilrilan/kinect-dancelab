@@ -102,9 +102,9 @@ namespace DanceLab.Player
             }
 
             double duration = 0;
-            if (mediaOk && media.Duration != TimeSpan.Zero) // без TimeSpan у длительности вид отдаёт ноль (T112s-c6d)
+            if (mediaOk && media.HasDuration) // прежнее: mediaOk && media.NaturalDuration.HasTimeSpan (ревью T112s-c6d)
             {
-                duration = media.Duration.TotalSeconds;
+                duration = media.Duration.TotalSeconds; // прежнее: media.NaturalDuration.TimeSpan.TotalSeconds
             }
             else if (track != null && track.Frames.Count > 0)
             {

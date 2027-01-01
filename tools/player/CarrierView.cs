@@ -30,9 +30,13 @@ namespace DanceLab.Player
         public void Close() => carrier.Close();
         public TimeSpan Position { get => carrier.Position; set => carrier.Position = value; }
 
-        /// <summary>NaturalDuration.TimeSpan; когда у NaturalDuration нет TimeSpan — ноль,
-        /// как читали прежние потребители через HasTimeSpan (T112s-c6d).</summary>
-        public TimeSpan Duration => carrier.NaturalDuration.HasTimeSpan ? carrier.NaturalDuration.TimeSpan : TimeSpan.Zero;
+        /// <summary>NaturalDuration.TimeSpan; без TimeSpan бросает, как прямой член носителя
+        /// (ревью T112s-c6d: ровно прежнее выражение потребителей, различие «нет TimeSpan» и
+        /// «длина 0» сохранено).</summary>
+        public TimeSpan Duration => carrier.NaturalDuration.TimeSpan;
+        /// <summary>NaturalDuration.HasTimeSpan (ревью T112s-c6d): охрана прежних потребителей
+        /// длительности.</summary>
+        public bool HasDuration => carrier.NaturalDuration.HasTimeSpan;
         public double Speed { get => carrier.SpeedRatio; set => carrier.SpeedRatio = value; }
         public bool IsMuted { get => carrier.IsMuted; set => carrier.IsMuted = value; }
 

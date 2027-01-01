@@ -3,7 +3,10 @@
 // и зовут операции узкой поверхности вида. Правило 9 шаблона выноса (specs/player/architecture.md,
 // образец приёмки T111f5e). Uri, TimeSpan и double в сигнатурах допустимы — это не типы окна.
 // T112s-c6d: переведены оставшиеся носители (видео, второе видео, видео скорости) и добавлены
-// операции показа Visible и Height второго вида и чтение Source/HasAudio для квирков.
+// операции показа Visible и Height второго вида, чтение Source/HasAudio для квирков, HasDuration
+// (NaturalDuration.HasTimeSpan, охрана прежних потребителей), чтение раскладки видео
+// NaturalVideoWidth/NaturalVideoHeight/ActualWidth/ActualHeight для шага кадра (S21) и nullable
+// Open (null — снятие источника, ревью T112s-c6d).
 
 using System;
 
@@ -24,8 +27,11 @@ namespace DanceLab.Player
         /// <summary>Позиция носителя.</summary>
         TimeSpan Position { get; set; }
         /// <summary>Длительность открытого носителя (NaturalDuration.TimeSpan); когда у
-        /// NaturalDuration нет TimeSpan — ноль (T112s-c6d), ветка конца не определяется.</summary>
+        /// NaturalDuration нет TimeSpan — бросает, как прямой член носителя (ревью T112s-c6d).</summary>
         TimeSpan Duration { get; }
+        /// <summary>У NaturalDuration есть TimeSpan (NaturalDuration.HasTimeSpan, ревью
+        /// T112s-c6d): прежние потребители читали длительность только под этой охраной.</summary>
+        bool HasDuration { get; }
         /// <summary>Скорость (SpeedRatio).</summary>
         double Speed { get; set; }
         bool IsMuted { get; set; }

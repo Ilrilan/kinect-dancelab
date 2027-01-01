@@ -193,7 +193,7 @@ namespace DanceLab.Player
             }
 
             // носитель играет: второй играет тоже; у конца своего файла стоит (дальше тишина, S4)
-            if (!MediaQuirks.IsAtEnd(host.SpeedMedia.Position, host.SpeedMedia.Duration))
+            if (!host.SpeedMedia.HasDuration || !MediaQuirks.IsAtEnd(host.SpeedMedia.Position, host.SpeedMedia.Duration)) // прежнее: !IsAtEnd(..., NaturalDuration) = !HasTimeSpan || ... (ревью T112s-c6d)
             {
                 host.SpeedMedia.Play();
             }

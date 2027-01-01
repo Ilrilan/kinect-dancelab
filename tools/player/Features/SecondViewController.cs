@@ -141,7 +141,7 @@ namespace DanceLab.Player
             }
 
             // носитель играет: второй играет тоже (S131); у конца своего файла стоит
-            if (!MediaQuirks.IsAtEnd(media2.Position, media2.Duration))
+            if (media2.HasDuration && MediaQuirks.IsAtEnd(media2.Position, media2.Duration)) // прежнее: IsAtEnd(..., NaturalDuration) = HasTimeSpan && ... (ревью T112s-c6d)
             {
                 media2.Play();
             }

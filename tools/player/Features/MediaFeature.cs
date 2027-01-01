@@ -198,8 +198,8 @@ namespace DanceLab.Player
         internal string Pos() => media.Position.TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture);
 
         /// <summary>Длительность трека (NaturalDuration) для лога; без TimeSpan — «нет».</summary>
-        internal string Dur() => media.Duration != TimeSpan.Zero // без TimeSpan у длительности вид отдаёт ноль (T112s-c6d)
-            ? media.Duration.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture)
+        internal string Dur() => media.HasDuration // прежнее: media.NaturalDuration.HasTimeSpan (ревью T112s-c6d)
+            ? media.Duration.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture) // прежнее: media.NaturalDuration.TimeSpan.TotalSeconds
             : "нет";
     }
 }
