@@ -43,9 +43,9 @@ namespace DanceLab.View.Tests
         public int MediaGenerationValue;
         public double LastVideoSecondsValue;
         public readonly Slider SpeedSliderValue = new Slider { Width = 120, Minimum = 0.2, Maximum = 2.0, Value = 1.0 };
-        public readonly MediaElement MediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
-        public readonly MediaElement Media2Value = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, IsMuted = true, Volume = 0 };
-        public readonly MediaElement SpeedMediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, Visibility = Visibility.Collapsed };
+        public readonly StubCarrierView MediaValue = new StubCarrierView(); // вид носителя без элемента WPF (T112s-c6a)
+        public readonly StubCarrierView Media2Value = new StubCarrierView(); // второй вид, заглушка без элемента WPF (T112s-c6a)
+        public readonly StubCarrierView SpeedMediaValue = new StubCarrierView(); // носитель звука скорости, заглушка (T112s-c6a)
         public readonly GhostCanvas SecondGhostValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false };
         public readonly GhostCanvas SecondUserLeftValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 }; // слой игрока второй сцены (S6, T109ze-b)
         public readonly GhostCanvas SecondUserRightValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 };
@@ -104,16 +104,16 @@ namespace DanceLab.View.Tests
         int IRecordCardFeatureHost.MediaGeneration { get => MediaGenerationValue; set => MediaGenerationValue = value; }
         int IRecordCardLoaderHost.MediaGeneration => ((IRecordCardFeatureHost)this).MediaGeneration;
         double IRecordCardLoaderHost.LastVideoSeconds { get => LastVideoSecondsValue; set => LastVideoSecondsValue = value; }
-        MediaElement IRecordCardFeatureHost.Media => MediaValue;
-        MediaElement IRecordCardLoaderHost.Media => ((IRecordCardFeatureHost)this).Media;
-        MediaElement IRecordCardSpeedHost.Media => ((IRecordCardFeatureHost)this).Media;
-        MediaElement IRecordCardStartHost.Media => ((IRecordCardFeatureHost)this).Media;
-        MediaElement IRecordCardFeatureHost.Media2 => Media2Value;
-        MediaElement IRecordCardLoaderHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
-        MediaElement IRecordCardSpeedHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
-        MediaElement IRecordCardStartHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
-        MediaElement IRecordCardFeatureHost.SpeedMedia => SpeedMediaValue;
-        MediaElement IRecordCardStartHost.SpeedMedia => ((IRecordCardFeatureHost)this).SpeedMedia;
+        ICarrierView IRecordCardFeatureHost.Media => MediaValue;
+        ICarrierView IRecordCardLoaderHost.Media => ((IRecordCardFeatureHost)this).Media;
+        ICarrierView IRecordCardSpeedHost.Media => ((IRecordCardFeatureHost)this).Media;
+        ICarrierView IRecordCardStartHost.Media => ((IRecordCardFeatureHost)this).Media;
+        ICarrierView IRecordCardFeatureHost.Media2 => Media2Value;
+        ICarrierView IRecordCardLoaderHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
+        ICarrierView IRecordCardSpeedHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
+        ICarrierView IRecordCardStartHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
+        ICarrierView IRecordCardFeatureHost.SpeedMedia => SpeedMediaValue;
+        ICarrierView IRecordCardStartHost.SpeedMedia => ((IRecordCardFeatureHost)this).SpeedMedia;
         IGhostCanvasView IRecordCardLoaderHost.Ghost => GhostStub;
         /// <summary>Холсты второй сцены одним членом (T112a3): те же холсты, что заглушка держит поимённо.</summary>
         IReadOnlyList<GhostCanvas> IRecordCardLoaderHost.SecondSceneCanvases => new GhostCanvas[] { SecondGhostValue, SecondUserLeftValue, SecondUserRightValue };

@@ -66,8 +66,8 @@ namespace DanceLab.Player
         private double speedFactor { get => host.SpeedFactor; set => host.SpeedFactor = value; }
         private int viewCount => host.ViewCount;
         private bool musicEnded => host.MusicEnded; // смена скорости MusicEnded только читает (T112a4-b)
-        private MediaElement media => host.Media;
-        private MediaElement media2 => host.Media2;
+        private ICarrierView media => host.Media; // вид носителя окна (T112s-c6a)
+        private ICarrierView media2 => host.Media2; // вид второго носителя окна (T112s-c6a)
         private bool carrierHalted => Attempt.CarrierHalted; // данные носителя «стоит или идёт» у владельца — AttemptFeature (C1c-2), только чтение
         private bool mediaOk => host.MediaOk; // смена скорости MediaOk только читает (T112a4-b)
         private bool media2Ok => host.Media2Ok; // смена скорости Media2Ok только читает (T112a4-b)
@@ -103,10 +103,10 @@ namespace DanceLab.Player
             preGame.SetSpeed(v); // подсветка ряда «Скорость» на карточке записи следует за любой сменой (S92, T93)
             if (mediaOk)
             {
-                media.SpeedRatio = v;
+                media.Speed = v; // операция вида носителя (T112s-c6a)
                 if (viewCount == DanceLab.Core.Profiles.ViewModes.Max && media2Ok)
                 {
-                    media2.SpeedRatio = v; // скорость действует на оба вида сразу (S131, T109zb)
+                    media2.Speed = v; // скорость действует на оба вида сразу (S131, T109zb, T112s-c6a)
                 }
             }
 

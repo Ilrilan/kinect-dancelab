@@ -16,12 +16,12 @@ namespace DanceLab.Player
         Options Opts { get; set; }
         string? PreviewOfferShownSeq { get; set; }
         bool MediaOk { get; }
-        MediaElement Media { get; }
+        ICarrierView Media { get; } // вид носителя окна (T112s-c6a)
         int ViewCount { get; }
         bool Media2Ok { get; }
-        MediaElement Media2 { get; }
+        ICarrierView Media2 { get; } // вид второго носителя окна (T112s-c6a)
         string? SpeedSoundFile { get; }
-        MediaElement SpeedMedia { get; }
+        ICarrierView SpeedMedia { get; } // вид носителя звука скорости окна (T112s-c6a)
         IRecordCardDuoRun[] DuoPlayers { get; }
         IReadOnlyList<AttemptRecord> History { get; }
         bool DuoAttemptOn();

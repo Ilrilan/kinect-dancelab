@@ -60,12 +60,16 @@ namespace DanceLab.View.Tests
                     rig.Host.MediaGenerationValue = 2;
                     rig.Host.CurrentMusicFileValue = "old";
                     rig.Loader.LoadRecord("zz");
-                    return (rig.Host.Media2Value.Source, rig.Host, rig.Attempt.Log.ToArray(),
-                        rig.Media.Log.ToArray(), rig.Views.Log.ToArray(), rig.Game.Log.ToArray(),
-                        rig.Host.Fallback.Log.ToArray());
+                    return (Media2Calls: rig.Host.Media2Value.Calls.ToArray(), MediaCalls: rig.Host.MediaValue.Calls.ToArray(),
+                        Host: rig.Host, AttemptLog: rig.Attempt.Log.ToArray(),
+                        MediaLog: rig.Media.Log.ToArray(), ViewsLog: rig.Views.Log.ToArray(), GameLog: rig.Game.Log.ToArray(),
+                        FallbackLog: rig.Host.Fallback.Log.ToArray());
                 });
-                var host = state.Item2;
-                Assert.Null(state.Item1);
+                var host = state.Host;
+                // сброс прежнего второго носителя — операциями вида на заглушке (T112s-c3, T112s-c6a)
+                Assert.Contains("Stop", state.Media2Calls);
+                Assert.Contains("Close", state.Media2Calls);
+                Assert.Contains("Close", state.MediaCalls); // прежний носитель закрыт операцией вида (T112s-c6a)
                 Assert.False(host.MediaOkValue);
                 Assert.False(host.Media2OkValue);
                 Assert.False(host.VideoOkValue);
@@ -73,7 +77,7 @@ namespace DanceLab.View.Tests
                 Assert.Equal(3, host.MediaGenerationValue);
                 Assert.Null(host.CurrentMusicFileValue);
                 // сброс прежней оценки и оценщик новой записи — операции фичи попытки (T112a4-a)
-                var attemptLog = state.Item3;
+                var attemptLog = state.AttemptLog;
                 Assert.Contains("ResetAttemptState", attemptLog);
                 Assert.Contains("SetAttemptTrack", attemptLog);
                 Assert.True(Array.IndexOf(attemptLog, "ResetAttemptState") < Array.IndexOf(attemptLog, "ResetForNewRecord")); // сброс до команды хода
@@ -84,13 +88,13 @@ namespace DanceLab.View.Tests
                 Assert.Contains("HideFinalOverlay", attemptLog);
                 Assert.Contains("RecomputeStopPoseIntervals", attemptLog);
                 Assert.Contains("UpdatePlayButton", attemptLog);
-                Assert.Contains("RemoveSpeedSound", state.Item4);
-                Assert.Contains("ApplyVideoLayout", state.Item4);
-                Assert.Contains("ApplySpeedSound", state.Item4);
-                Assert.Contains("ApplySecondViewSource", state.Item5);
-                Assert.Contains("PopulateAngles null", state.Item5);
-                Assert.Contains("HideAllOverlays", state.Item6);
-                Assert.Contains("Restart", state.Item7);
+                Assert.Contains("RemoveSpeedSound", state.MediaLog);
+                Assert.Contains("ApplyVideoLayout", state.MediaLog);
+                Assert.Contains("ApplySpeedSound", state.MediaLog);
+                Assert.Contains("ApplySecondViewSource", state.ViewsLog);
+                Assert.Contains("PopulateAngles null", state.ViewsLog);
+                Assert.Contains("HideAllOverlays", state.GameLog);
+                Assert.Contains("Restart", state.FallbackLog);
             }
             finally
             {
@@ -198,12 +202,13 @@ namespace DanceLab.View.Tests
                 rig.Media.MusicResult = seq => musicPath;
                 rig.Loader.LoadRecord("zz");
                 return (rig.Host.CurrentMusicFileValue, rig.Host.StatusBlock.Text,
-                    rig.Media.Log.ToArray(), rig.Host.MediaValue.Source);
+                    rig.Media.Log.ToArray(), rig.Host.MediaValue.Calls.ToArray());
             });
             Assert.Equal(musicPath, state.Item1);
             Assert.Contains("музыка идёт файлом", state.Item2);
             Assert.Contains("EnsureMusicOpenedAsync 1", state.Item3);
-            Assert.NotNull(state.Item4);
+            Assert.Contains("Open " + musicPath, state.Item4); // источник открыт операцией вида (T112s-c6a)
+            Assert.Contains("Play", state.Item4); // воспроизведение запущено операцией вида (T112s-c6a)
         }
 
         [Fact]

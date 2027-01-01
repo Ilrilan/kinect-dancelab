@@ -115,8 +115,8 @@ namespace DanceLab.View.Tests
             public int ViewCountValue = 1;
             public bool MusicEndedValue;
             public readonly Slider SpeedSliderValue = new Slider { Minimum = 0.0, Maximum = 10.0, Value = 1.0 };
-            public readonly MediaElement MediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
-            public readonly MediaElement Media2Value = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, IsMuted = true, Volume = 0 };
+            public readonly StubCarrierView MediaValue = new StubCarrierView(); // вид носителя без элемента WPF (T112s-c6a)
+            public readonly StubCarrierView Media2Value = new StubCarrierView(); // второй вид, заглушка без элемента WPF (T112s-c6a)
             public bool MediaOkValue;
             public bool Media2OkValue;
             public DateTime RestartClockGuardUtcValue;
@@ -127,8 +127,8 @@ namespace DanceLab.View.Tests
             double IRecordCardSpeedHost.SpeedFactor { get => SpeedFactorValue; set => SpeedFactorValue = value; }
             int IRecordCardSpeedHost.ViewCount => ViewCountValue;
             bool IRecordCardSpeedHost.MusicEnded => MusicEndedValue;
-            MediaElement IRecordCardSpeedHost.Media => MediaValue;
-            MediaElement IRecordCardSpeedHost.Media2 => Media2Value;
+            ICarrierView IRecordCardSpeedHost.Media => MediaValue;
+            ICarrierView IRecordCardSpeedHost.Media2 => Media2Value;
             bool IRecordCardSpeedHost.MediaOk => MediaOkValue;
             bool IRecordCardSpeedHost.Media2Ok => Media2OkValue;
             DateTime IRecordCardSpeedHost.RestartClockGuardUtc { get => RestartClockGuardUtcValue; set => RestartClockGuardUtcValue = value; }

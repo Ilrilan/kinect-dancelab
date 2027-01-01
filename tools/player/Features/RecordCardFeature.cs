@@ -3,8 +3,9 @@
 // слово в слово, поведение не меняется (принцип 11). Зависимости — две узкие поверхности
 // (IRecordCardView — PreGameChrome, IRecordCardGameView — GameChrome) и поверхности окна
 // IRecordCardFeatureHost, IRecordCardLoaderHost, IRecordCardSpeedHost, IRecordCardStartHost
-// (объединение IRecordCardHost, T112a4-b, без приведений T112a4-b2); устройства и ядро
-// фича получает напрямую.
+// IRecordCardSpeedHost, IRecordCardStartHost (объединение IRecordCardHost, T112a4-b, без
+// приведений T112a4-b2; носители фича получает видами ICarrierView, T112s-c6a); устройства
+// и ядро фича получает напрямую.
 // T111f8sl3 (правило размеров файлов): изолированные части вынесены в свои типы —
 // RecordCardTakes (ряд исполнений), RecordCardStart (старт попытки и предложение показа),
 // RecordCardLoader (чтение записи), RecordCardTitles (заголовок трека); здесь прежние имена
@@ -77,7 +78,7 @@ namespace DanceLab.Player
         public RecordCardFeature(IRecordCardFeatureHost host, IRecordCardView preGame, IRecordCardGameView game,
             Func<IAttemptActions> attempt, Func<IMediaActions> media, Func<IHistoryActions> history,
             Func<IViewsActions> views, Func<ILoginActions> login,
-            IRecordCardLoaderHost loaderHost, IRecordCardSpeedHost speedHost, IRecordCardStartHost startHost, RecordCardLoader loader)
+            IRecordCardSpeedHost speedHost, IRecordCardStartHost startHost, RecordCardLoader loader)
         {
             this.host = host;
             this.preGame = preGame;
@@ -112,9 +113,9 @@ namespace DanceLab.Player
         private double speedFactor => host.SpeedFactor; // фича SpeedFactor только читает (T112a4-b)
         private int viewCount => host.ViewCount;
         private int mediaGeneration { get => host.MediaGeneration; set => host.MediaGeneration = value; }
-        private MediaElement media => host.Media;
-        private MediaElement media2 => host.Media2;
-        private MediaElement speedMedia => host.SpeedMedia;
+        private ICarrierView media => host.Media; // вид носителя окна (T112s-c6a)
+        private ICarrierView media2 => host.Media2; // вид второго носителя окна (T112s-c6a)
+        private ICarrierView speedMedia => host.SpeedMedia; // вид носителя звука скорости окна (T112s-c6a)
         private bool carrierHalted => Attempt.CarrierHalted; // данные носителя «стоит или идёт» у владельца — AttemptFeature (C1c-2), только чтение: охраны носителя и часы хвоста музыки
         private bool mediaOk => host.MediaOk; // фича MediaOk только читает (T112a4-b)
         private bool media2Ok => host.Media2Ok; // фича Media2Ok только читает (T112a4-b)

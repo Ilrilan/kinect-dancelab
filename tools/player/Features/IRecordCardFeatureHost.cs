@@ -24,9 +24,9 @@ namespace DanceLab.Player
         double SpeedFactor { get; }
         int ViewCount { get; }
         int MediaGeneration { get; set; }
-        MediaElement Media { get; }
-        MediaElement Media2 { get; }
-        MediaElement SpeedMedia { get; }
+        ICarrierView Media { get; } // вид носителя окна (T112s-c6a)
+        ICarrierView Media2 { get; } // вид второго носителя окна (T112s-c6a)
+        ICarrierView SpeedMedia { get; } // вид носителя звука скорости окна (T112s-c6a)
         bool MediaOk { get; }
         bool Media2Ok { get; }
         string? SpeedSoundFile { get; }

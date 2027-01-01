@@ -48,8 +48,8 @@ namespace DanceLab.Player
         protected string? currentMusicFile { get => host.CurrentMusicFile; set => host.CurrentMusicFile = value; }
         protected int mediaGeneration => host.MediaGeneration; // поколение пишет сброс носителей на фиче Media (T112s-c3), загрузчик читает
         protected double lastVideoSeconds { get => host.LastVideoSeconds; set => host.LastVideoSeconds = value; }
-        protected MediaElement media => host.Media;
-        protected MediaElement media2 => host.Media2;
+        protected ICarrierView media => host.Media; // вид носителя окна (T112s-c6a)
+        protected ICarrierView media2 => host.Media2; // вид второго носителя окна (T112s-c6a)
         protected IGhostCanvasView ghost => host.Ghost;
         protected IReadOnlyList<GhostCanvas> secondSceneCanvases => host.SecondSceneCanvases; // список холстов второй сцены, собран окном (T112a3)
         protected IGhostCanvasView zoneGhostLeft => host.ZoneGhostLeft;

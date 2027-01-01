@@ -38,8 +38,7 @@ namespace DanceLab.View.Tests
 
             Host.Media2OkValue = false;
             Host.Media2Value.Stop();
-            Host.Media2Value.Close();
-            Host.Media2Value.Source = null;
+            Host.Media2Value.Close(); // второй элемент закрыт операциями вида (T106b, T112s-c6a); снятие источника — в сбросе носителей фичи Media (T112s-c3, задача c6d)
             Host.MediaOkValue = false;
             Host.VideoOkValue = false;
             Host.PendingRestoreValue = null;

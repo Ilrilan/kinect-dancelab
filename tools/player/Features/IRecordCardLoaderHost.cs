@@ -36,8 +36,8 @@ namespace DanceLab.Player
         bool MusicEnded { get; } // пишет сброс носителей на фиче Media (T112s-c3)
         int MediaGeneration { get; } // пишет сброс носителей на фиче Media (T112s-c3)
         double LastVideoSeconds { get; set; }
-        MediaElement Media { get; }
-        MediaElement Media2 { get; }
+        ICarrierView Media { get; } // вид носителя окна (T112s-c6a)
+        ICarrierView Media2 { get; } // вид второго носителя окна (T112s-c6a)
         IGhostCanvasView Ghost { get; }
 
         /// <summary>Холсты второй сцены (T112a3): список собран окном один раз, порядок:

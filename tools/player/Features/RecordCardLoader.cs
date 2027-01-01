@@ -133,7 +133,7 @@ namespace DanceLab.Player
                 videoOk = true;
                 currentVideoFile = videoPath;
                 PopulateAngles(videoPath);
-                media.Source = new Uri(videoPath);
+                media.Open(new Uri(videoPath)); // открыть источник операцией вида (T112s-c6a)
                 media.Play();
             }
             else
@@ -149,7 +149,7 @@ namespace DanceLab.Player
                 musicPath = FindMusic(seq) ?? MusicFromCatalog(seq);
                 if (musicPath != null)
                 {
-                    media.Source = new Uri(musicPath);
+                    media.Open(new Uri(musicPath)); // открыть источник операцией вида (T112s-c6a)
                     media.Play();
                     // в игре путь не служебный (specs/player/labels.md, раздел 5), в отладке с путём к музыке
                     SetStatus(uiMode == UiMode.Game

@@ -59,7 +59,7 @@ namespace DanceLab.View.Tests
                 host.Media2OkValue = true;
                 host.ViewCountValue = 2;
                 new RecordCardSpeed(host, view, game, () => attempt, () => media).SetSpeed(1.5);
-                return (Media: host.MediaValue.SpeedRatio, Media2: host.Media2Value.SpeedRatio, ViewSpeed: view.Speed, GameSpeed: game.Speed);
+                return (Media: host.MediaValue.SpeedValue, Media2: host.Media2Value.SpeedValue, ViewSpeed: view.Speed, GameSpeed: game.Speed); // операция Speed вида (T112s-c6a)
             });
             Assert.Equal(1.5, r.Media);
             Assert.Equal(1.5, r.Media2);

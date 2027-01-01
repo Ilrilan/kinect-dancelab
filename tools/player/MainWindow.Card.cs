@@ -27,7 +27,7 @@ namespace DanceLab.Player
         /// ленивые свойства окна не зацикливаются. Хранилище чтения записи строит окно и передаёт
         /// фиче параметром (T112s-c6c); колбэк заголовка тот же TitleEntry окна.</summary>
         private RecordCardFeature recordCard => _recordCard ??= new RecordCardFeature(this, preGame, game, () => attemptFeature,
-            () => mediaFeature, () => historyFeature, () => viewsFeature, () => login, this, this, this,
+            () => mediaFeature, () => historyFeature, () => viewsFeature, () => login, this, this,
             new RecordCardLoader(this, game, () => attemptFeature, () => mediaFeature, () => viewsFeature, TitleEntry));
 
         // --- пересылки (шаблон выноса, шаг 5): зовут другие области окна и проверки ---
@@ -79,16 +79,25 @@ namespace DanceLab.Player
         int IRecordCardFeatureHost.MediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
         int IRecordCardLoaderHost.MediaGeneration => ((IRecordCardFeatureHost)this).MediaGeneration;
         double IRecordCardLoaderHost.LastVideoSeconds { get => lastVideoSeconds; set => lastVideoSeconds = value; }
-        MediaElement IRecordCardFeatureHost.Media => media;
-        MediaElement IRecordCardLoaderHost.Media => ((IRecordCardFeatureHost)this).Media;
-        MediaElement IRecordCardSpeedHost.Media => ((IRecordCardFeatureHost)this).Media;
-        MediaElement IRecordCardStartHost.Media => ((IRecordCardFeatureHost)this).Media;
-        MediaElement IRecordCardFeatureHost.Media2 => media2;
-        MediaElement IRecordCardLoaderHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
-        MediaElement IRecordCardSpeedHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
-        MediaElement IRecordCardStartHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
-        MediaElement IRecordCardFeatureHost.SpeedMedia => speedMedia;
-        MediaElement IRecordCardStartHost.SpeedMedia => ((IRecordCardFeatureHost)this).SpeedMedia;
+        // --- обёртки носителей для поверхностей карточки (T112s-c6a): элементы MediaElement
+        // создаёт окно (MainWindow.cs), каждый один раз завёрнут в CarrierView; одна обёртка
+        // на элемент, общая для всех мест, которые его отдают ---
+        private ICarrierView? _carrierView;
+        private ICarrierView carrierView => _carrierView ??= new CarrierView(media);
+        private ICarrierView? _carrierView2;
+        private ICarrierView carrierView2 => _carrierView2 ??= new CarrierView(media2);
+        private ICarrierView? _speedCarrierView;
+        private ICarrierView speedCarrierView => _speedCarrierView ??= new CarrierView(speedMedia);
+        ICarrierView IRecordCardFeatureHost.Media => carrierView;
+        ICarrierView IRecordCardLoaderHost.Media => ((IRecordCardFeatureHost)this).Media;
+        ICarrierView IRecordCardSpeedHost.Media => ((IRecordCardFeatureHost)this).Media;
+        ICarrierView IRecordCardStartHost.Media => ((IRecordCardFeatureHost)this).Media;
+        ICarrierView IRecordCardFeatureHost.Media2 => carrierView2;
+        ICarrierView IRecordCardLoaderHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
+        ICarrierView IRecordCardSpeedHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
+        ICarrierView IRecordCardStartHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
+        ICarrierView IRecordCardFeatureHost.SpeedMedia => speedCarrierView;
+        ICarrierView IRecordCardStartHost.SpeedMedia => ((IRecordCardFeatureHost)this).SpeedMedia;
         IGhostCanvasView IRecordCardLoaderHost.Ghost => ghost;
         IReadOnlyList<GhostCanvas> IRecordCardLoaderHost.SecondSceneCanvases => secondSceneCanvases; // список собран окном один раз (T112a3)
         IGhostCanvasView IRecordCardLoaderHost.ZoneGhostLeft => duoScreen.ZoneGhostLeft;

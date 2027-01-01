@@ -48,12 +48,12 @@ namespace DanceLab.Player
         private Options opts { get => host.Opts; set => host.Opts = value; }
         private string? previewOfferShownSeq { get => host.PreviewOfferShownSeq; set => host.PreviewOfferShownSeq = value; }
         private bool mediaOk => host.MediaOk; // старт попытки MediaOk только читает (T112a4-b)
-        private MediaElement media => host.Media;
+        private ICarrierView media => host.Media; // вид носителя окна (T112s-c6a)
         private int viewCount => host.ViewCount;
         private bool media2Ok => host.Media2Ok; // старт попытки Media2Ok только читает (T112a4-b)
-        private MediaElement media2 => host.Media2;
+        private ICarrierView media2 => host.Media2; // вид второго носителя окна (T112s-c6a)
         private string? speedSoundFile => host.SpeedSoundFile;
-        private MediaElement speedMedia => host.SpeedMedia;
+        private ICarrierView speedMedia => host.SpeedMedia; // вид носителя звука скорости окна (T112s-c6a)
         private IRecordCardDuoRun[] duoPlayers => host.DuoPlayers;
         private IReadOnlyList<AttemptRecord> history => host.History;
         private bool carrierHalted => Attempt.CarrierHalted; // данные носителя «стоит или идёт» у владельца — AttemptFeature (C1c-2), только чтение: охраны носителя и часы хвоста музыки
