@@ -107,6 +107,7 @@ namespace DanceLab.View.Tests
                     host.VideoOk = true;
                     host.CurrentVideoFile = main;
                     controller.ViewCount = 2;
+                    host.Media2.Visible = false; // заглушка видима по умолчанию: начальное состояние задаёт тест, показ умеет падать (дополнение ревью)
 
                     controller.ApplySecondViewSource();
 

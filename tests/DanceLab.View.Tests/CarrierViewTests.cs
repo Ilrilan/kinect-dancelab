@@ -75,19 +75,36 @@ namespace DanceLab.View.Tests
             Assert.Equal(TimeSpan.FromSeconds(3.5), position.Item2); // сеттер дошёл до носителя
         }
 
-        /// <summary>Duration пересылает NaturalDuration.TimeSpan; когда у NaturalDuration нет
-        /// TimeSpan (носитель не открыт), вид отдаёт ноль — прежние потребители читали через
-        /// HasTimeSpan и считали конец неопределённым (T112s-c6d, контракт уточнён задачей).</summary>
+        /// <summary>Duration пересылает NaturalDuration.TimeSpan: у неоткрытого носителя
+        /// длительность Automatic, прямой и переносимый чтения падают одинаково — сравнение
+        /// типа и сообщения доказывает пересылку того же члена (контракт c6a возвращён
+        /// по дополнению ревью).</summary>
         [Fact]
-        public void Duration_UnopenedCarrier_IsZero()
+        public void Duration_ForwardsNaturalDuration_SameFailureAsDirectRead()
         {
-            var duration = InSta(media =>
+            var read = InSta(media =>
             {
                 var view = new CarrierView(media);
-                return (media.NaturalDuration.HasTimeSpan, view.Duration);
+                return (Read(() => media.NaturalDuration.TimeSpan), Read(() => view.Duration));
             });
-            Assert.False(duration.Item1); // у неоткрытого носителя TimeSpan нет
-            Assert.Equal(TimeSpan.Zero, duration.Item2); // вид отдаёт ноль, не бросает
+            Assert.NotNull(read.Item1); // прямое чтение члена носителя падает
+            Assert.Equal(read.Item1!.GetType(), read.Item2?.GetType()); // обёртка падает тем же типом
+            Assert.Equal(read.Item1.Message, read.Item2?.Message); // и с тем же сообщением
+        }
+
+        /// <summary>HasDuration пересылает NaturalDuration.HasTimeSpan (дополнение ревью):
+        /// оба чтения совпадают в текущем состоянии носителя; у неоткрытого носителя ложь,
+        /// истина требует открытого файла — не подтверждено до перезагрузки машины.</summary>
+        [Fact]
+        public void HasDuration_ForwardsNaturalDurationHasTimeSpan()
+        {
+            var has = InSta(media =>
+            {
+                var view = new CarrierView(media);
+                return (media.NaturalDuration.HasTimeSpan, view.HasDuration);
+            });
+            Assert.False(has.Item1); // у неоткрытого носителя TimeSpan нет
+            Assert.Equal(has.Item1, has.Item2); // обёртка читает тот же член носителя
         }
 
         private static Exception? Read(Func<object> read)
