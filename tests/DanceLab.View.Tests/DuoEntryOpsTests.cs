@@ -4,6 +4,7 @@
 // Хост сущности и вид до игры — локальные заглушки; окно не запускается.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
@@ -86,7 +87,28 @@ namespace DanceLab.View.Tests
         {
             var host = new StubDuoEntryHost();
             var view = new StubDuoEntryView();
-            return (new DuoEntryOps(host, view), host, view);
+            var profiles = new StubDuoProfiles();
+            return (new DuoEntryOps(host, view, () => profiles), host, view);
+        }
+
+        /// <summary>Заглушка фичи профилей: операции записи ведут состояние хранилища (T112s-c5).</summary>
+        private sealed class StubDuoProfiles : IProfilesActions
+        {
+            public ProfileStoreState State = ProfileStoreState.Empty;
+
+            public void SaveProfiles() { }
+            public void OpenProfiles() { }
+            public void ApplyProfiles(bool openLibrary) { }
+
+            public void ReplaceProfile(UserProfile profile)
+            {
+                State = new ProfileStoreState(
+                    State.Profiles.Select(p => p.Id == profile.Id ? profile : p).ToList(), State.CurrentId);
+            }
+
+            public void SetCurrent(string id) => State = new ProfileStoreState(State.Profiles, id);
+
+            public void ClearCurrent() => State = new ProfileStoreState(State.Profiles, null);
         }
 
         /// <summary>(1) Демо-вход слева всегда даёт «Аню» с высокой похожестью, даже если

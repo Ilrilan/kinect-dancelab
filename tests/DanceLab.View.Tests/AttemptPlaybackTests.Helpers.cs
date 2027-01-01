@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using DanceLab.Core.Flow;
+using DanceLab.Core.Profiles;
 using DanceLab.Player;
 using Xunit;
 
@@ -58,6 +59,7 @@ namespace DanceLab.View.Tests
             public void DeleteHistoryFile(string profileId) { }
             public string HistoryPath(string profileId) => "history";
             public void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title) { style = ""; level = ""; typeNo = ""; title = ""; }
+            public void AppendPreviewAttempt(AttemptRecord attempt) { }
         }
 
         /// <summary>Заглушка часов трека (IAttemptClock): факты не ведут музыку, хранит запись скорости.</summary>

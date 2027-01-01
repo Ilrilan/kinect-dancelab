@@ -47,7 +47,7 @@ namespace DanceLab.Player
         private UiMode uiMode => host.UiMode;
         private Stage stage => host.Stage;
         private PlayerSession? session => host.Session;
-        private ProfileStoreState profiles { get => host.Profiles; set => host.Profiles = value; }
+        private ProfileStoreState profiles => host.Profiles; // только чтение: записи — операции владельца профилей (T112s-c5)
         private double floorYm => host.FloorYm;
         private Options opts => host.Opts;
         private TuningSettings tuning => host.Tuning;
@@ -243,8 +243,7 @@ namespace DanceLab.Player
             if (current != null && current.TutorialDoneUtc == null)
             {
                 var done = current.WithTutorialDone(Clock.UtcNow);
-                profiles = new ProfileStoreState(
-                    profiles.Profiles.Select(p => p.Id == done.Id ? done : p).ToList(), profiles.CurrentId);
+                Profiles.ReplaceProfile(done); // зачёт обучения пишет владелец профилей (T112s-c5)
                 SaveProfiles();
                 preGame.SetProfiles(profiles);
             }

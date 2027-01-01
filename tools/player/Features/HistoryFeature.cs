@@ -77,6 +77,14 @@ namespace DanceLab.Player
         void IHistoryActions.CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
             => CatalogHistoryFields(out style, out level, out typeNo, out title);
 
+        void IHistoryActions.AppendPreviewAttempt(AttemptRecord attempt)
+        {
+            // дозапись одной попытки показа в список в памяти окна (history, раздел 6;
+            // T112s-c5): без показа вида и без обновления советчика, как звал PreviewFlow
+            var updated = new List<AttemptRecord>(history) { attempt };
+            history = updated;
+        }
+
         // --- Явная реализация поверхности советчика (правило 9, T112s-b8): ровно члены,
         // которые зовёт NextUpAdvisor; ведут к полям области. ---
         bool INextUpAdvisorHistory.DemoHistory => demoHistory;

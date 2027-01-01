@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using DanceLab.Core.Canonical;
+using DanceLab.Core.Profiles;
 using DanceLab.Player;
 
 namespace DanceLab.View.Tests
@@ -64,6 +65,7 @@ namespace DanceLab.View.Tests
         public void DeleteHistoryFile(string profileId) { }
         public string HistoryPath(string profileId) => "history";
         public void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title) { style = ""; level = ""; typeNo = ""; title = ""; }
+        public void AppendPreviewAttempt(AttemptRecord attempt) { }
         public void BackToLibrary() { }
         public RecordEntry? TitleEntry(string seq) => null;
     }

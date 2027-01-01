@@ -2,6 +2,8 @@
 // перенесён из HistoryFeature.cs без изменений; реализует HistoryFeature, зовут
 // ProfilesFeature и карточка записи (правило 9 шаблона выноса).
 
+using DanceLab.Core.Profiles;
+
 namespace DanceLab.Player
 {
     /// <summary>Узкая поверхность фичи истории для чужих фич (правило 9 шаблона выноса):
@@ -24,5 +26,9 @@ namespace DanceLab.Player
 
         /// <summary>Стиль, класс, номер и название записи для строки истории (T103c; T111f5b3-2).</summary>
         void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title);
+
+        /// <summary>Дозапись одной попытки показа в список в памяти владельца, без показа вида
+        /// и без обновления советчика (history, раздел 6; T112s-c5).</summary>
+        void AppendPreviewAttempt(AttemptRecord attempt);
     }
 }

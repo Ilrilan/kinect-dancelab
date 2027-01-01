@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using DanceLab.Core.Profiles;
 using DanceLab.Player;
 
 namespace DanceLab.View.Tests
@@ -45,6 +46,7 @@ namespace DanceLab.View.Tests
         // --- IHistoryActions (T112s-b11): факты читают только AppendAttemptsForAll, прочее пусто ---
         public void EnsureHistory() { }
         public void DeleteHistoryFile(string profileId) { }
+        public void AppendPreviewAttempt(AttemptRecord attempt) { }
         public string HistoryPath(string profileId) => "history";
         public void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title) { style = ""; level = ""; typeNo = ""; title = ""; }
     }

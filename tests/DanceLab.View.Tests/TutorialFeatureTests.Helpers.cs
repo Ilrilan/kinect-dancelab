@@ -110,6 +110,15 @@ namespace DanceLab.View.Tests
         public void ApplyProfiles(bool openLibrary)
         {
         }
+
+        public void ReplaceProfile(UserProfile profile) => LastReplaced = profile;
+
+        public void SetCurrent(string id) { }
+
+        public void ClearCurrent() { }
+
+        /// <summary>Последний профиль, заменённый операцией владельца (T112s-c5).</summary>
+        internal UserProfile? LastReplaced;
     }
 
     /// <summary>Заглушка фичи настроек: маска способов из включателей, как у окна (S156, T156).</summary>

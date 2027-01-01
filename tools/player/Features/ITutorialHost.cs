@@ -20,8 +20,9 @@ namespace DanceLab.Player
         /// <summary>Сенсорная сессия: обучение открывается только при запущенной (S80).</summary>
         PlayerSession? Session { get; }
 
-        /// <summary>Хранилище профилей: чтение для проверки S80 и запись зачёта обучения.</summary>
-        ProfileStoreState Profiles { get; set; }
+        /// <summary>Хранилище профилей: чтение для проверки S80; зачёт обучения пишет владелец
+        /// профилей через ReplaceProfile (T112s-c5).</summary>
+        ProfileStoreState Profiles { get; }
 
         /// <summary>Пол сцены: канонизация силуэта человека (S81).</summary>
         double FloorYm { get; }

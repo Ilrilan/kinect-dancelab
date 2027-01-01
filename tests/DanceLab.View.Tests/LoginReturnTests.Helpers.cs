@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
 using DanceLab.Core.Profiles;
@@ -15,9 +16,14 @@ namespace DanceLab.View.Tests
 {
     public partial class LoginReturnTests
     {
-        /// <summary>Заглушка поверхности профилей: счёт вызовов ApplyProfiles с флагом.</summary>
+        /// <summary>Заглушка поверхности профилей: счёт вызовов ApplyProfiles с флагом;
+        /// операции записи хранилища ведут в состояние хоста, как у окна (T112s-c5).</summary>
         private sealed class StubProfiles : IProfilesActions
         {
+            private readonly StubHost host;
+
+            public StubProfiles(StubHost host) => this.host = host;
+
             public List<bool> ApplyCalls { get; } = new List<bool>();
 
             public void SaveProfiles() { }
@@ -25,6 +31,17 @@ namespace DanceLab.View.Tests
             public void OpenProfiles() { }
 
             public void ApplyProfiles(bool openLibrary) => ApplyCalls.Add(openLibrary);
+
+            public void ReplaceProfile(UserProfile profile)
+            {
+                host.Profiles = new ProfileStoreState(
+                    host.Profiles.Profiles.Select(p => p.Id == profile.Id ? profile : p).ToList(),
+                    host.Profiles.CurrentId);
+            }
+
+            public void SetCurrent(string id) => host.Profiles = new ProfileStoreState(host.Profiles.Profiles, id);
+
+            public void ClearCurrent() => host.Profiles = new ProfileStoreState(host.Profiles.Profiles, null);
         }
 
         /// <summary>Заглушка окна (ILoginReturnHost) и раковины событий (IPreGameFlow):

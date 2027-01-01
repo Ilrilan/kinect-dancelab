@@ -52,6 +52,7 @@ namespace DanceLab.View.Tests
                 var view = new StubMediaView();
                 var host = new StubMediaHost(root);
                 host.SetupWpf();
+                History.Own(host); // дозапись показа идёт в список памяти окна-заглушки (T112s-c5)
                 var attempt = new StubMediaAttempt(host);
                 var flow = new PreviewFlow(host, view, host.MediaValue, () => attempt, () => Login, () => History);
                 body(flow, view, host, attempt);

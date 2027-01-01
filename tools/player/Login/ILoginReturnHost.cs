@@ -10,10 +10,11 @@ using DanceLab.Core.Profiles;
 namespace DanceLab.Player
 {
     /// <summary>Поверхность входа потребителя LoginReturn (T112a5-c, возврат в начало):
-    /// ступень окна и состояние профилей; Profiles пишет сам LoginReturn.</summary>
+    /// ступень окна и состояние профилей на чтение; текущего снимает операция ClearCurrent
+    /// владельца профилей (T112s-c5).</summary>
     internal interface ILoginReturnHost
     {
         Stage Stage { get; }
-        ProfileStoreState Profiles { get; set; }
+        ProfileStoreState Profiles { get; }
     }
 }

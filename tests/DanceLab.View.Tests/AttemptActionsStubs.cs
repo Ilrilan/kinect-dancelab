@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Globalization;
+using DanceLab.Core.Profiles;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Player;
 
@@ -44,6 +45,7 @@ namespace DanceLab.View.Tests
         public string HistoryPath(string profileId) => string.Empty;
         public void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
         { style = ""; level = ""; typeNo = ""; title = ""; }
+        public void AppendPreviewAttempt(AttemptRecord attempt) { }
     }
 
     /// <summary>Записывающая заглушка фичи входа (правило 9, T111f5b3-2): попытка зовёт

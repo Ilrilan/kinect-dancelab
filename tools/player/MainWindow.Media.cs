@@ -60,7 +60,7 @@ namespace DanceLab.Player
         UiMode IMediaHost.UiMode => settingsState.UiMode;
         ProfileStoreState IMediaHost.Profiles => profiles;
         IReadOnlyList<RecordEntry> IMediaHost.Catalog => catalog;
-        IReadOnlyList<AttemptRecord> IMediaHost.History { get => history; set => history = value; }
+        IReadOnlyList<AttemptRecord> IMediaHost.History => history; // только чтение: дозапись показа — операция владельца (T112s-c5)
         string IMediaHost.HistoryOwner => historyFeature.historyOwner;
         bool IMediaHost.DemoHistory => historyFeature.demoHistory;
         bool IMediaHost.PreviewMode => previewMode; // только чтение: флаг у AttemptFeature, запись — команды (T111f3-lite)

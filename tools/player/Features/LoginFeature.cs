@@ -103,7 +103,7 @@ namespace DanceLab.Player
         // --- Общее состояние окна: читается и пишется через ILoginHost (шаблон выноса, пункт 3) ---
         private PlayerSession? session => host.Session;
         private Options opts => host.Opts;
-        private ProfileStoreState profiles { get => host.Profiles; set => host.Profiles = value; }
+        private ProfileStoreState profiles => host.Profiles; // только чтение: записи — операции владельца профилей (T112s-c5)
         private CanonicalTrack? track => host.Track;
         private bool duo { get => host.Duo; set => host.Duo = value; }
         private int playersCount { get => host.PlayersCount; set => host.PlayersCount = value; }
@@ -318,8 +318,8 @@ namespace DanceLab.Player
                 updated = updated.WithVersion(measures);
             }
 
-            var list = profiles.Profiles.Select(p => p.Id == updated.Id ? updated : p).ToList();
-            profiles = new ProfileStoreState(list, updated.Id);
+            Profiles.ReplaceProfile(updated); // запись хранилища — владелец профилей (T112s-c5)
+            Profiles.SetCurrent(updated.Id);
             remeasureProfileId = null;
             ApplyProfiles(openLibrary: true);
             OpenSceneCheckAfterLogin(); // быстрая проверка сцены после входа (S114, T109s)
@@ -333,8 +333,12 @@ namespace DanceLab.Player
             remeasureProfileId = null;
             if (id != null && measures is { IsValid: true })
             {
-                var list = profiles.Profiles.Select(p => p.Id == id ? p.WithVersion(measures) : p).ToList();
-                profiles = new ProfileStoreState(list, profiles.CurrentId);
+                var stale = profiles.Profiles.FirstOrDefault(p => p.Id == id);
+                if (stale != null)
+                {
+                    Profiles.ReplaceProfile(stale.WithVersion(measures)); // запись хранилища — владелец профилей (T112s-c5)
+                }
+
                 ApplyProfiles(openLibrary: false);
             }
 

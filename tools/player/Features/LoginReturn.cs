@@ -45,7 +45,7 @@ namespace DanceLab.Player
             }
 
             journal?.Reason("возврат в начало: " + reason); // причина смены экрана на вход (T110ad2)
-            host.Profiles = new ProfileStoreState(host.Profiles.Profiles, null); // текущего нет, список остаётся
+            profilesFactory().ClearCurrent(); // текущего нет, список остаётся — пишет владелец профилей (T112s-c5)
             profilesFactory().ApplyProfiles(openLibrary: false); // калибровка тела снята
             showLogin(); // экран входа: ритуал «три счёта», места входа — с чистого листа (S58)
         }

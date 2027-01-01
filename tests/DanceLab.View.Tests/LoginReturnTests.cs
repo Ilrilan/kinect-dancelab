@@ -72,7 +72,7 @@ namespace DanceLab.View.Tests
                 Stage = Stage.Play,
                 Profiles = new ProfileStoreState(new[] { profile }, profile.Id),
             };
-            var profiles = new StubProfiles();
+            var profiles = new StubProfiles(host);
             var libraryCalls = 0;
             var feature = new LoginReturn(
                 host, journal, () => profiles, () => libraryCalls++,
@@ -100,7 +100,7 @@ namespace DanceLab.View.Tests
             var machine = new FlowMachine(PlayerFlow.Table, FlowState.PreGame(PreGameScreen.Menu));
             var coordinator = new FlowCoordinator(machine, new FlowActions(), new FlowGuards(), journal, () => lens);
             var host = new StubHost { Stage = Stage.PreGame, Profiles = ProfileStoreState.Empty };
-            var profiles = new StubProfiles();
+            var profiles = new StubProfiles(host);
             var libraryCalls = 0;
             var feature = new LoginReturn(
                 host, journal, () => profiles, () => libraryCalls++,
@@ -131,7 +131,7 @@ namespace DanceLab.View.Tests
                 Stage = Stage.Play,
                 Profiles = new ProfileStoreState(new[] { profile }, profile.Id),
             };
-            var profiles = new StubProfiles();
+            var profiles = new StubProfiles(host);
             var libraryCalls = 0;
             var feature = new LoginReturn(
                 host, null, () => profiles, () => libraryCalls++,
@@ -159,7 +159,7 @@ namespace DanceLab.View.Tests
                 Stage = Stage.Play,
                 Profiles = new ProfileStoreState(new[] { profile }, profile.Id),
             };
-            var profiles = new StubProfiles();
+            var profiles = new StubProfiles(host);
             var libraryCalls = 0;
             var feature = new LoginReturn(
                 host, journal, () => profiles, () => libraryCalls++,

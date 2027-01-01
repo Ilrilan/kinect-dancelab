@@ -196,17 +196,33 @@ namespace DanceLab.View.Tests
     }
 
     /// <summary>Заглушка фичи истории (правило 9, T111f5b3-2): путь строки истории показа —
-    /// тот же файл, что в окне.</summary>
+    /// тот же файл, что в окне; дозапись показа пишет в список памяти владельца (T112s-c5).</summary>
     internal sealed class StubMediaHistory : IHistoryActions
     {
         private readonly string root;
+        private StubMediaHost? owner; // владелец списка в памяти, привязывается рядом с созданием окна
 
         public StubMediaHistory(string root) => this.root = root;
+
+        /// <summary>Привязка владельца списка в памяти (T112s-c5): зовётся в Run рядом с созданием хоста.</summary>
+        public void Own(StubMediaHost host) => owner = host;
 
         public void EnsureHistory() { }
         public void DeleteHistoryFile(string profileId) { }
         public void AppendAttemptsForAll(bool done, double sec) { }
         public string HistoryPath(string profileId) => Path.Combine(root, "history-" + profileId + ".txt");
+
+        public void AppendPreviewAttempt(AttemptRecord attempt)
+        {
+            if (owner == null)
+            {
+                return;
+            }
+
+            var updated = new List<AttemptRecord>(owner.History) { attempt };
+            owner.History = updated;
+        }
+
         public void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
         {
             style = "style"; level = "level"; typeNo = "type"; title = "title";

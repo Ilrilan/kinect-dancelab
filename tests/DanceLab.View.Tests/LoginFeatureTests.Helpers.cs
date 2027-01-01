@@ -216,6 +216,12 @@ namespace DanceLab.View.Tests
             public void OpenProfiles() => Calls.Add("OpenProfiles");
 
             public void ApplyProfiles(bool openLibrary) => Calls.Add("ApplyProfiles(" + openLibrary + ")");
+
+            public void ReplaceProfile(UserProfile profile) => Calls.Add("ReplaceProfile " + profile.Name);
+
+            public void SetCurrent(string id) => Calls.Add("SetCurrent " + id);
+
+            public void ClearCurrent() => Calls.Add("ClearCurrent");
         }
 
         /// <summary>Заглушка фичи быстрой проверки: зовётся фичей входа (правило 9, T111f5b3).</summary>

@@ -41,7 +41,7 @@ namespace DanceLab.Player
         UiMode ITutorialHost.UiMode => settingsState.UiMode;
         Stage ITutorialHost.Stage => stage;
         PlayerSession? ITutorialHost.Session => session;
-        ProfileStoreState ITutorialHost.Profiles { get => profiles; set => profiles = value; }
+        ProfileStoreState ITutorialHost.Profiles => profiles;
         double ITutorialHost.FloorYm => sceneFeature.FloorYm;
         Options ITutorialHost.Opts => opts;
         TuningSettings ITutorialHost.Tuning => settingsState.Tuning;

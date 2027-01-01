@@ -6,7 +6,7 @@
 // (T111f8du3, specs/player/architecture.md, принцип 11); состояние окна сущность читает
 // и пишет через узкую поверхность IDuoEntryHost, показ до игры — через ILoginView из
 // конструктора.
-using System.Linq;
+using System;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Play;
@@ -34,8 +34,9 @@ namespace DanceLab.Player
         PlayerSlots LoginSlots { get; }
         /// <summary>Эталонный трек записи: запасная длина ноги.</summary>
         CanonicalTrack? Track { get; }
-        /// <summary>Хранилище профилей: чтение и запись (мерки правого места дописываются в его профиль).</summary>
-        ProfileStoreState Profiles { get; set; }
+        /// <summary>Хранилище профилей: чтение; мерки правого места дописывает владелец
+        /// профилей операцией ReplaceProfile (T112s-c5).</summary>
+        ProfileStoreState Profiles { get; }
         /// <summary>Вариант узнавания демо-входа справа.</summary>
         DuoDemoMatchKind DuoDemoMatchKind { get; }
         /// <summary>Запись идентификатора перезаписи мерок (null — сброс).</summary>
@@ -59,12 +60,17 @@ namespace DanceLab.Player
     {
         private readonly IDuoEntryHost host;
         private readonly ILoginView preGame;
+        private readonly Func<IProfilesActions> profilesFactory; // лениво: профили зовут вход в ответ (правило 9, T112s-c5)
+
+        /// <summary>Фича профилей: resolving в момент вызова, не в конструкторе (как в TutorialFeature).</summary>
+        private IProfilesActions Profiles => profilesFactory();
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public DuoEntryOps(IDuoEntryHost host, ILoginView preGame)
+        public DuoEntryOps(IDuoEntryHost host, ILoginView preGame, Func<IProfilesActions> profiles)
         {
             this.host = host;
             this.preGame = preGame;
+            this.profilesFactory = profiles;
         }
 
         /// <summary>Узнавание демо-входа вдвоём (T107c, T107c2): позы двух демо-людей одинаковы,
@@ -141,8 +147,7 @@ namespace DanceLab.Player
             if (right != null && rightMeasures is { IsValid: true })
             {
                 var updated = right.WithVersion(rightMeasures);
-                var list = host.Profiles.Profiles.Select(p => p.Id == updated.Id ? updated : p).ToList();
-                host.Profiles = new ProfileStoreState(list, host.Profiles.CurrentId);
+                Profiles.ReplaceProfile(updated); // мерки правого места пишет владелец профилей (T112s-c5)
                 host.SaveProfiles();
                 host.SetProfiles(host.Profiles);
             }

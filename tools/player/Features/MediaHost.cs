@@ -29,7 +29,7 @@ namespace DanceLab.Player
         UiMode UiMode { get; }
         ProfileStoreState Profiles { get; }
         IReadOnlyList<RecordEntry> Catalog { get; }
-        IReadOnlyList<AttemptRecord> History { get; set; }
+        IReadOnlyList<AttemptRecord> History { get; } // только чтение: дозапись показа — операция владельца AppendPreviewAttempt (T112s-c5)
         string HistoryOwner { get; }
         bool DemoHistory { get; }
 

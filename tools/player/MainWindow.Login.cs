@@ -45,12 +45,13 @@ namespace DanceLab.Player
         // объявившая член и пишущая его; остальные поверхности, объявившие тот же член,
         // переходят к носителю приведением. ILoginHost повторно объявляет пять членов
         // (Session, RitualFinished и RitualMeasures объявлены в нескольких поверхностях,
-        // Profiles и RemeasureProfileId нужны с сеттером); Duo, PlayersCount и DuoDemoLeftId
+        // RemeasureProfileId нужен с сеттером; Profiles только на чтение — записи идут
+        // операциями владельца, T112s-c5); Duo, PlayersCount и DuoDemoLeftId
         // сняты с повтора, их несёт узкая поверхность. ---
         Options ILoginHost.Opts => opts;
         PlayerSession? ILoginHost.Session => session;
         CanonicalTrack? ILoginHost.Track => track;
-        ProfileStoreState ILoginHost.Profiles { get => profiles; set => profiles = value; }
+        ProfileStoreState ILoginHost.Profiles => profiles; // только чтение: записи — операции владельца (T112s-c5)
         bool ILoginHost.RitualFinished { get => ritualState.RitualFinished; set => ritualState.RitualFinished = value; }
         BodyMeasures? ILoginHost.RitualMeasures { get => ritualState.RitualMeasures; set => ritualState.RitualMeasures = value; }
         string? ILoginHost.RemeasureProfileId { get => Profiles.remeasureProfileId; set => Profiles.remeasureProfileId = value; }
@@ -58,7 +59,7 @@ namespace DanceLab.Player
         string ILoginHost.DuoHeaderText() => DuoHeaderText();
         void ILoginHost.FillDemoPlayer(int index, PlayerSide side, UserProfile? profile) => FillDemoPlayer(index, side, profile);
         Stage ILoginReturnHost.Stage => ((ILoginEntryStepHost)this).Stage;
-        ProfileStoreState ILoginReturnHost.Profiles { get => ((ILoginHost)this).Profiles; set => ((ILoginHost)this).Profiles = value; }
+        ProfileStoreState ILoginReturnHost.Profiles => ((ILoginHost)this).Profiles;
         PlayerSession? ILoginSoloStepHost.Session => ((ILoginHost)this).Session;
         ProfileStoreState ILoginSoloStepHost.Profiles => ((ILoginHost)this).Profiles;
         RitualTracker ILoginSoloStepHost.Ritual => ritualState.Ritual;

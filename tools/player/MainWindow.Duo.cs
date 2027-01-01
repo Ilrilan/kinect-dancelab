@@ -112,7 +112,7 @@ namespace DanceLab.Player
         // MainWindow.Flow.Login.cs и фича входа через ILoginHost; состояние окна сущность читает
         // и пишет через узкую поверхность IDuoEntryHost (реализация явная ниже) ---
         private DuoEntryOps? duoEntryOpsField;
-        private DuoEntryOps duoEntryOps => duoEntryOpsField ??= new DuoEntryOps(this, preGame);
+        private DuoEntryOps duoEntryOps => duoEntryOpsField ??= new DuoEntryOps(this, preGame, () => Profiles); // записи хранилища — владелец профилей (T112s-c5)
 
         /// <summary>Узнавание демо-входа вдвоём (T107c, T107c2): переходник к DuoEntryOps (T111f8du3).</summary>
         private ProfileMatch DemoDuoMatch(int side) => duoEntryOps.DemoDuoMatch(side);
@@ -186,7 +186,7 @@ namespace DanceLab.Player
         PlayerRun[] IDuoEntryHost.DuoPlayers => duoPlayers;
         PlayerSlots IDuoEntryHost.LoginSlots => windowLoginState.LoginSlots;
         CanonicalTrack? IDuoEntryHost.Track => track;
-        ProfileStoreState IDuoEntryHost.Profiles { get => profiles; set => profiles = value; }
+        ProfileStoreState IDuoEntryHost.Profiles => profiles;
         DuoDemoMatchKind IDuoEntryHost.DuoDemoMatchKind => windowLoginState.DuoDemoMatchKind;
         string? IDuoEntryHost.RemeasureProfileId { set => Profiles.remeasureProfileId = value; }
         void IDuoEntryHost.SaveProfiles() => SaveProfiles();

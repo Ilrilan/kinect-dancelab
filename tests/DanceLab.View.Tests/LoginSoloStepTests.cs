@@ -193,6 +193,9 @@ namespace DanceLab.View.Tests
             public void SaveProfiles() { }
             public void OpenProfiles() { }
             public void ApplyProfiles(bool openLibrary) { }
+            public void ReplaceProfile(UserProfile profile) { }
+            public void SetCurrent(string id) { }
+            public void ClearCurrent() { }
         }
 
         /// <summary>Заглушка фичи быстрой проверки: калибровку по окончании счёта записывает (S111).</summary>

@@ -24,5 +24,15 @@ namespace DanceLab.Player
 
         /// <summary>Применяет профили и места входа; openLibrary — открыть библиотеку (S67).</summary>
         void ApplyProfiles(bool openLibrary);
+
+        /// <summary>Заменяет в списке профиль с тем же идентификатором, текущий не меняется;
+        /// запись хранилища — только владелец профилей (T112s-c5).</summary>
+        void ReplaceProfile(UserProfile profile);
+
+        /// <summary>Ставит текущим профиль с данным идентификатором (T112s-c5).</summary>
+        void SetCurrent(string id);
+
+        /// <summary>Текущего больше нет, список остаётся (T112s-c5).</summary>
+        void ClearCurrent();
     }
 }

@@ -170,6 +170,8 @@ namespace DanceLab.View.Tests
 
             public void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
             { style = ""; level = ""; typeNo = ""; title = ""; }
+
+            public void AppendPreviewAttempt(AttemptRecord attempt) { }
         }
 
         /// <summary>Заглушка фичи входа (правило 9, T111f5b3).</summary>

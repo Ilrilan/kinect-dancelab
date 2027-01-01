@@ -78,6 +78,13 @@ namespace DanceLab.Player
 
         void IProfilesActions.ApplyProfiles(bool openLibrary) => ApplyProfiles(openLibrary);
 
+        void IProfilesActions.ReplaceProfile(UserProfile profile) => // запись хранилища — только владелец (T112s-c5)
+            profiles = new ProfileStoreState(profiles.Profiles.Select(p => p.Id == profile.Id ? profile : p).ToList(), profiles.CurrentId);
+
+        void IProfilesActions.SetCurrent(string id) => profiles = new ProfileStoreState(profiles.Profiles, id);
+
+        void IProfilesActions.ClearCurrent() => profiles = new ProfileStoreState(profiles.Profiles, null);
+
         // Члены окна и чужих фич — через поверхности. Пересылки нужны, чтобы перенесённый
         // код остался слово в слово.
         private void EnsureHistory() => history.EnsureHistory();

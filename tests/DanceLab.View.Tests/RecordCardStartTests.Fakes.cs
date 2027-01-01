@@ -77,6 +77,7 @@ namespace DanceLab.View.Tests
         public string HistoryPath(string profileId) { Log.Add("HistoryPath " + profileId); return "history-" + profileId + ".tsv"; }
         public void CatalogHistoryFields(out string style, out string level, out string typeNo, out string title)
         { style = "LO"; level = "basic"; typeNo = "5"; title = "title"; }
+        public void AppendPreviewAttempt(AttemptRecord attempt) { }
     }
 
     /// <summary>Записывающая заглушка фичи входа, T111f8sl3.</summary>

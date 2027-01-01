@@ -18,7 +18,8 @@ namespace DanceLab.Player
     /// поверхностей по потребителям (ILoginReturnHost, ILoginSoloStepHost, ILoginDuoAnswersHost,
     /// ILoginEntryStepHost, ILoginDuoStepHost) и повторно объявляет пять членов: Session,
     /// RitualFinished и RitualMeasures объявлены в нескольких поверхностях (доступ через
-    /// ILoginHost без повтора неоднозначен), Profiles и RemeasureProfileId нужны с сеттером;
+    /// ILoginHost без повтора неоднозначен), RemeasureProfileId нужен с сеттером; Profiles —
+    /// только на чтение, записи хранилища идут операциями владельца (T112s-c5);
     /// остальные члены LoginFeature наследуются от поверхностей; его принимает LoginFeature
     /// и передаёт хост под-шагам. Реализуется окном явной реализацией интерфейса.</summary>
     internal interface ILoginHost : ILoginReturnHost, ILoginSoloStepHost, ILoginDuoAnswersHost, ILoginEntryStepHost, ILoginDuoStepHost
@@ -26,7 +27,7 @@ namespace DanceLab.Player
         Options Opts { get; }
         new PlayerSession? Session { get; }
         CanonicalTrack? Track { get; }
-        new ProfileStoreState Profiles { get; set; }
+        new ProfileStoreState Profiles { get; }
         new bool RitualFinished { get; set; }
         new BodyMeasures? RitualMeasures { get; set; }
         new string? RemeasureProfileId { get; set; }

@@ -150,8 +150,7 @@ namespace DanceLab.Player
                 // карточка записи и предложение показа видят её без перечитывания файла
                 if (host.HistoryOwner == owner)
                 {
-                    var updated = new List<AttemptRecord>(host.History) { attempt };
-                    host.History = updated;
+                    History.AppendPreviewAttempt(attempt); // дозапись в память — владелец истории (T112s-c5)
                     host.PreviewHistoryUpdated(host.History);
                 }
             }
