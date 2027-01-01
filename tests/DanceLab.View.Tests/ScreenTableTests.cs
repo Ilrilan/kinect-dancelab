@@ -2,6 +2,7 @@
 // записей ровно столько, сколько членов, повторов нет; Describe находит каждый член,
 // неизвестному экрану отдает пустую запись. Без окна и без STA.
 
+using System;
 using System.Linq;
 using DanceLab.Core.Flow;
 using Xunit;
