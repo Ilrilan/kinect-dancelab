@@ -28,8 +28,16 @@ namespace DanceLab.Player
             FallbackClock = fallbackClock ?? new StopwatchLike();
         }
 
-        /// <summary>Момент последнего рестарта, после которого часы трека защищаются (UtcNow; default — защиты нет).</summary>
+        /// <summary>Момент последнего рестарта, после которого часы трека защищаются (UtcNow; default — защиты нет).
+        /// Пишется только операциями ниже (T112s-c10b, ревью: единственный писатель поля).</summary>
         public DateTime ClockGuardUtc { get; set; }
+
+        /// <summary>Закрытие окна защиты часов: ClockGuardUtc = DateTime.MinValue (sound.md, раздел 4);
+        /// обе реализации IRestartClockGuardOps (окно и AttemptOwnerHost) пересылают сюда (T112s-c10b).</summary>
+        public void ClearClockGuard() => ClockGuardUtc = DateTime.MinValue;
+
+        /// <summary>Открытие окна защиты часов в момент nowUtc.</summary>
+        public void ArmClockGuard(DateTime nowUtc) => ClockGuardUtc = nowUtc;
 
         /// <summary>Момент первого хода часов после рестарта; MinValue — часы ещё не пошли.</summary>
         public DateTime ClockStartUtc { get; set; } = DateTime.MinValue;

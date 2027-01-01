@@ -123,10 +123,12 @@ namespace DanceLab.Player
         DateTime IRecordCardSpeedHost.RestartClockGuardUtc => restartState.ClockGuardUtc; // запись — операцией владельца (T112s-c10b)
 
         // --- операции владельца над окном защиты часов (T112s-c10b): фичи пишут его через
-        // IRestartClockGuardOps, окно отдаёт себя фичам при создании; хранилище —
-        // restartState.ClockGuardUtc, момент и порядок записи прежние ---
-        void IRestartClockGuardOps.ClearRestartClockGuard() => restartState.ClockGuardUtc = DateTime.MinValue;
-        void IRestartClockGuardOps.ArmRestartClockGuard(DateTime nowUtc) => restartState.ClockGuardUtc = nowUtc;
+        // IRestartClockGuardOps, окно отдаёт себя фичам при создании; момент и порядок записи
+        // прежние, запись делает состояние restartState своими операциями (ревью: единственный
+        // писатель ClockGuardUtc — RestartState); Arm остаётся, потому что оба члена требует
+        // интерфейс, хотя фичи зовут только Clear ---
+        void IRestartClockGuardOps.ClearRestartClockGuard() => restartState.ClearClockGuard();
+        void IRestartClockGuardOps.ArmRestartClockGuard(DateTime nowUtc) => restartState.ArmClockGuard(nowUtc);
         IRecordCardClock IRecordCardLoaderHost.FallbackClock => fallbackClockForward;
         IRecordCardClock IRecordCardSpeedHost.FallbackClock => ((IRecordCardLoaderHost)this).FallbackClock;
         IRecordCardClock IRecordCardSpeedHost.MusicTailClock => musicTailClockForward;

@@ -72,6 +72,7 @@ namespace DanceLab.View.Tests
         {
             var r = InSta((host, view, game, attempt, media) =>
             {
+                host.RestartClockGuardUtcValue = DateTime.UtcNow; // поле предустановлено: тест умеет падать (ревью, замечание 3)
                 new RecordCardSpeed(host, view, game, () => attempt, () => media, host).SetSpeed(1.3);
                 return (FallbackLog: host.Fallback.Log, Guard: host.RestartClockGuardUtcValue, GuardLog: host.GuardLog);
             });

@@ -130,9 +130,10 @@ namespace DanceLab.Player
         // --- Операции владельца состояния рестарта и носителя (T112s-c10a): каждая операция
         // пишет те же поля, что снятые set-члены IRestartOwner и ICarrierDiagnostics, в том же
         // порядке; явная реализация IRestartClockGuardOps общая для IPlaybackOwner и
-        // IRestartStateOps ---
-        void IRestartClockGuardOps.ClearRestartClockGuard() => restartState.ClockGuardUtc = DateTime.MinValue;
-        void IRestartClockGuardOps.ArmRestartClockGuard(DateTime nowUtc) => restartState.ClockGuardUtc = nowUtc;
+        // IRestartStateOps и пересылает операциям состояния (T112s-c10b, ревью: единственный
+        // писатель ClockGuardUtc — RestartState) ---
+        void IRestartClockGuardOps.ClearRestartClockGuard() => restartState.ClearClockGuard();
+        void IRestartClockGuardOps.ArmRestartClockGuard(DateTime nowUtc) => restartState.ArmClockGuard(nowUtc);
         void IRestartStateOps.ResetRestartClock()
         {
             restartState.ClockStartUtc = DateTime.MinValue;

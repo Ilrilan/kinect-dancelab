@@ -1,6 +1,8 @@
 // T112s-c10a (критик I второй круг, находки 2 и 3): операции владельца состояния рестарта и
 // носителя вместо set-членов IRestartOwner и ICarrierDiagnostics: писатель состояния рестарта
 // и счётчиков носителя — владелец (сторона окна, реализует AttemptOwnerHost — Features/AttemptOwnerHost.cs);
+// IRestartClockGuardOps после T112s-c10b реализуют и AttemptOwnerHost, и окно, обе реализации
+// пересылают операциям состояния RestartState — запись ClockGuardUtc одна (ревью);
 // писатели RestartMedia, AttemptRestart и PrepareCountdown зовут операции. Образец операции
 // владельца — MediaFeature.ResetForNewRecord (T112s-c3).
 

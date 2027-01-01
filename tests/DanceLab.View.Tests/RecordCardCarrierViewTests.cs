@@ -112,8 +112,9 @@ namespace DanceLab.View.Tests
             bool IRecordCardSpeedHost.MediaOk => MediaOkValue;
             bool IRecordCardSpeedHost.Media2Ok => Media2OkValue;
             DateTime IRecordCardSpeedHost.RestartClockGuardUtc => RestartClockGuardUtcValue;
-            void IRestartClockGuardOps.ClearRestartClockGuard() => RestartClockGuardUtcValue = DateTime.MinValue;
-            void IRestartClockGuardOps.ArmRestartClockGuard(DateTime nowUtc) => RestartClockGuardUtcValue = nowUtc;
+            public readonly List<string> GuardLog = new List<string>(); // вызовы операций владельца (T112s-c10b)
+            void IRestartClockGuardOps.ClearRestartClockGuard() { RestartClockGuardUtcValue = DateTime.MinValue; GuardLog.Add("ClearRestartClockGuard"); }
+            void IRestartClockGuardOps.ArmRestartClockGuard(DateTime nowUtc) { RestartClockGuardUtcValue = nowUtc; GuardLog.Add("ArmRestartClockGuard"); }
             public void ShowSpeed(double value, string text) { }
             IRecordCardClock IRecordCardSpeedHost.FallbackClock => Fallback;
             IRecordCardClock IRecordCardSpeedHost.MusicTailClock => MusicTail;
@@ -151,12 +152,14 @@ namespace DanceLab.View.Tests
         [Fact]
         public void SetSpeed_WritesSpeedOperation_ToCarrierStub()
         {
-            var host = new CarrierSpeedHost { MediaOkValue = true, Media2OkValue = true, ViewCountValue = 2 };
+            var host = new CarrierSpeedHost { MediaOkValue = true, Media2OkValue = true, ViewCountValue = 2, RestartClockGuardUtcValue = DateTime.UtcNow }; // поле предустановлено: тест умеет падать (ревью, замечание 3)
             new RecordCardSpeed(host, new SplitView(), new SplitGameView(), () => new SplitAttempt(), () => new SplitMedia(), host)
                 .SetSpeed(1.5);
             Assert.Contains("Speed 1.5", host.MediaValue.Calls);
             Assert.Contains("Speed 1.5", host.Media2Value.Calls);
             Assert.Equal(1.5, host.SpeedFactorValue);
+            Assert.Equal(DateTime.MinValue, host.RestartClockGuardUtcValue); // окно защиты снято операцией владельца (T112s-c10b)
+            Assert.Contains("ClearRestartClockGuard", host.GuardLog);
         }
 
         /// <summary>Потребитель умеет падать (T112s-c6a): отказ носителя доходит наружу,
