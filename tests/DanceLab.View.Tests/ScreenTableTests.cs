@@ -15,7 +15,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void All_CoversEveryEnumMemberExactlyOnce()
         {
-            PreGameScreen[] members = Enum.GetValues<PreGameScreen>();
+            PreGameScreen[] members = Enum.GetValues(typeof(PreGameScreen)).Cast<PreGameScreen>().ToArray();
             Assert.Equal(members.Length, ScreenTable.All.Count);
             foreach (PreGameScreen screen in members)
             {
