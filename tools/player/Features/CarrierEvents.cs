@@ -114,7 +114,7 @@ namespace DanceLab.Player
                 }
             }
 
-            if (host.ViewCount == 2 && host.Media2Ok && host.VideoOk)
+            if (host.ViewCount == DanceLab.Core.Profiles.ViewModes.Max && host.Media2Ok && host.VideoOk)
             {
                 // второй вид — на время трека (S131): главный носитель мог восстановить
                 // позицию после смены ракурса (PendingRestore выше); состояние пуска и паузы общее

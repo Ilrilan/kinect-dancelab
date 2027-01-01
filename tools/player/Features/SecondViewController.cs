@@ -267,7 +267,7 @@ namespace DanceLab.Player
             }
 
             viewCount = next;
-            if (next == 1)
+            if (next == ViewModes.Min)
             {
                 media2Ok = false;
                 currentVideoFile2 = null;

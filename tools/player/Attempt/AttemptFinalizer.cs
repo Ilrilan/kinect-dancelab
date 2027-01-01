@@ -52,7 +52,7 @@ namespace DanceLab.Player
             journal?.Note("event", "попытка окончена"); // конец попытки (T110ad2)
             media.Pause(); // безусловная остановка (C1c-2): повторная остановка безопасна
 
-            if (owner.ViewCount == 2 && owner.Media2Ok)
+            if (owner.ViewCount == DanceLab.Core.Profiles.ViewModes.Max && owner.Media2Ok)
             {
                 media2.Pause(); // конец: носитель стоит — второй вид на паузе (S131, T109zb)
             }

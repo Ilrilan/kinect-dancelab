@@ -85,7 +85,7 @@ namespace DanceLab.Player
             if (!LoadCardRecord()) { return; }
             previewOfferShownSeq = opts.Seq;
             if (mediaOk && !carrierHalted) { media.Pause(); Attempt.Hold(); } // пауза — команда хода (T111f3-lite)
-            if (viewCount == 2 && media2Ok) { media2.Pause(); }
+            if (viewCount == ViewModes.Max && media2Ok) { media2.Pause(); }
             if (speedSoundFile != null) { speedMedia.Pause(); }
             UpdatePlayButton();
             preGame.Show(PreGameScreen.PreviewOffer);

@@ -90,7 +90,7 @@ namespace DanceLab.Player
             carrier.Halted = true;
             owner.UpdatePlayButton();
 
-            if (owner.ViewCount == 2 && owner.Media2Ok)
+            if (owner.ViewCount == DanceLab.Core.Profiles.ViewModes.Max && owner.Media2Ok)
             {
                 media2.Pause(); // старт попытки: носитель на паузе — оба вида стоят (S131)
             }

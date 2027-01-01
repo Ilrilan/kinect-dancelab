@@ -1,11 +1,15 @@
 // Profiles/ViewModes.cs — единственный источник знания о числе ракурсов эталона (S130,
-// находка O2, T112s-b5): один или два, третьего значения в источнике нет. Зажим числа
-// (AppearanceSettings, SecondViewController.SetViewCount), надписи кнопок «Один ракурс»
-// и «Два ракурса» (CameraRowsBuilder, PreGameChrome.Camera), голос ViewsTwo/ViewsOne и
-// начальные значения показа читают отсюда; литералы 1 и 2 в игроке не дублируются
-// (specs/player/architecture.md: единый источник истины).
+// находка O2, T112s-b5, правка по ревью T112s-b5): один или два, третьего значения в
+// источнике нет. Через члены класса идут: зажим числа (AppearanceSettings,
+// SecondViewController.SetViewCount, PauseCameraScreens.SetState), надписи кнопок
+// «Один ракурс» и «Два ракурса» (CameraRowsBuilder, PreGameChrome.Camera), голос
+// ViewsTwo/ViewsOne и сравнения числа ракурсов с границей в показе, раскладке и
+// ведении носителей игрока. Литералы 1 и 2 остаются только в начальных значениях
+// (умолчание «один ракурс») и в аргументах вызовов SetViewCount и SetViewsCount
+// у снимков и регрессий (specs/player/architecture.md: единый источник истины).
 
 using System.Collections.Generic;
+using System.Linq;
 
 namespace DanceLab.Core.Profiles
 {
@@ -23,10 +27,10 @@ namespace DanceLab.Core.Profiles
         /// <summary>Все допустимые числа ракурсов, только чтение.</summary>
         public static readonly IReadOnlyList<int> All = new[] { Min, Max };
 
-        /// <summary>Зажим числа ракурсов: два для 2, один для всего остального (S130).</summary>
+        /// <summary>Зажим числа ракурсов: значение из All, всё остальное даёт один (S130).</summary>
         public static int Clamp(int count)
         {
-            return count == Max ? Max : Min;
+            return All.Contains(count) ? count : Min;
         }
 
         /// <summary>Надпись кнопки числа ракурсов: «Два ракурса» для 2, «Один ракурс» для 1;

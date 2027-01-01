@@ -104,7 +104,7 @@ namespace DanceLab.Player
             if (mediaOk)
             {
                 media.SpeedRatio = v;
-                if (viewCount == 2 && media2Ok)
+                if (viewCount == DanceLab.Core.Profiles.ViewModes.Max && media2Ok)
                 {
                     media2.SpeedRatio = v; // скорость действует на оба вида сразу (S131, T109zb)
                 }

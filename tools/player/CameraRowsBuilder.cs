@@ -105,7 +105,7 @@ namespace DanceLab.Player
                 makeCountItem(1),
                 makeCountItem(2),
             };
-            if (viewCount == 2)
+            if (viewCount == ViewModes.Max)
             {
                 items.Add(makeSecondItem());
             }

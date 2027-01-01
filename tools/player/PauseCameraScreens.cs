@@ -135,7 +135,7 @@ namespace DanceLab.Player
         {
             cameraPositions = new List<int>(positions);
             cameraCurrent = currentCamera;
-            this.viewCount = viewCount == 2 ? 2 : 1;
+            this.viewCount = DanceLab.Core.Profiles.ViewModes.Clamp(viewCount);
             this.secondCamera = secondCamera;
             if (!rowsBuilt)
             {
@@ -202,7 +202,7 @@ namespace DanceLab.Player
             view.CameraBand.Children.Clear();
             view.CameraBandButtons.Clear();
             cameraCorner = null;
-            var secondRow = viewCount == 2 && secondRowOpen;
+            var secondRow = viewCount == DanceLab.Core.Profiles.ViewModes.Max && secondRowOpen;
             var (pageItems, cornerIndex) = CameraRowsBuilder.BuildPauseBandItems(
                 cameraPositions, secondRow ? secondCamera : cameraCurrent, secondRow,
                 pager.Page);

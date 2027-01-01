@@ -191,7 +191,7 @@ namespace DanceLab.Player
         public void SetViewsState(int viewCount, string secondCamera)
         {
             var count = ViewModes.Clamp(viewCount);
-            if (count == 1)
+            if (count == ViewModes.Min)
             {
                 host.SecondRowOpen = false; // один ракурс: ряда второго вида нет
             }

@@ -188,7 +188,7 @@ namespace DanceLab.Player
             AppendAttemptsForAll(done: false, sec: ClockSeconds()); // вдвоём — по записи игроку каждому (duel, T107d)
             Attempt.LeaveToPreGame(); // ход танца: ожидание позы, показ, меню паузы и отсчёт закрыты (T111f3-lite)
             if (mediaOk && !carrierHalted) { media.Pause(); Attempt.Hold(); }
-            if (viewCount == 2 && media2Ok) { media2.Pause(); } // уход во время игры: оба вида стоят (S131)
+            if (viewCount == DanceLab.Core.Profiles.ViewModes.Max && media2Ok) { media2.Pause(); } // уход во время игры: оба вида стоят (S131)
             if (speedSoundFile != null) { speedMedia.Pause(); } // носитель стоит — и второй стоит (T106b)
             // сторож музыки останавливается, музыка не должна заиграть после ухода с карточки записи
             mediaGeneration++;

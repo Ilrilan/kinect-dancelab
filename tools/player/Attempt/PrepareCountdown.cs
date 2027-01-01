@@ -46,7 +46,7 @@ namespace DanceLab.Player
             if (owner.MediaOk)
             {
                 media.Position = TimeSpan.FromSeconds(target);
-                if (owner.ViewCount == 2 && owner.Media2Ok)
+                if (owner.ViewCount == DanceLab.Core.Profiles.ViewModes.Max && owner.Media2Ok)
                 {
                     media2.Position = TimeSpan.FromSeconds(target); // откат действует на оба вида (S131, T109zb)
                 }

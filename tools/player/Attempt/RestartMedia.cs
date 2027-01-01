@@ -28,7 +28,7 @@ namespace DanceLab.Player
                     // MediaEnded (отсчёт попытки может идти с конца)
                     media.Stop();
                     media.Position = TimeSpan.Zero;
-                    if (owner.ViewCount == 2 && owner.Media2Ok)
+                    if (owner.ViewCount == DanceLab.Core.Profiles.ViewModes.Max && owner.Media2Ok)
                     {
                         media2.Stop(); // второй вид на нуле и стоит до конца отсчёта (T109zb, как media)
                         media2.Position = TimeSpan.Zero;
@@ -50,7 +50,7 @@ namespace DanceLab.Player
                     media.Stop();
                     media.Position = TimeSpan.Zero;
                     media.Play();
-                    if (owner.ViewCount == 2 && owner.Media2Ok)
+                    if (owner.ViewCount == DanceLab.Core.Profiles.ViewModes.Max && owner.Media2Ok)
                     {
                         media2.Stop(); // «Сначала» действует на оба вида: тот же путь Stop+Play (S131, T109zb)
                         media2.Position = TimeSpan.Zero;

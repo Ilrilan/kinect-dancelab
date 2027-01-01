@@ -79,7 +79,7 @@ namespace DanceLab.Player
                 Attempt.Hold(); // пауза — команда хода (T111f3-lite)
             }
 
-            if (host.ViewCount == 2 && host.Media2Ok)
+            if (host.ViewCount == ViewModes.Max && host.Media2Ok)
             {
                 host.Media2.Pause(); // конец показа: носитель стоит — второй вид на паузе (S131)
             }

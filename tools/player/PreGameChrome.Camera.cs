@@ -129,7 +129,7 @@ namespace DanceLab.Player
             cameraButtons.Clear();
             cameraMainButton = null;
             cameraViewsButton = null;
-            var secondRow = shownViewCount == 2 && secondRowOpen;
+            var secondRow = shownViewCount == ViewModes.Max && secondRowOpen;
             var current = ViewCameraNumber(secondRow ? shownSecondCamera : shownViewCamera);
             // Положения обоих рядов и угловые кнопки — команды таблицы (T111f5d2d): мышь и жест
             // ведёт таблица переходов. Выбор положения основного ряда исполняет регистрация

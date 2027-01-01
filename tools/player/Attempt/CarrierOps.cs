@@ -39,7 +39,7 @@ namespace DanceLab.Player
         {
             media.Play();
             carrier.Halted = false;
-            if (owner.ViewCount == 2 && owner.Media2Ok)
+            if (owner.ViewCount == DanceLab.Core.Profiles.ViewModes.Max && owner.Media2Ok)
             {
                 media2.Position = media.Position; // продолжение с места паузы для обоих видов (S131)
                 media2.Play();
@@ -71,7 +71,7 @@ namespace DanceLab.Player
             // отметка отката — суффикс .Stop шага PauseMenu.Stop строки позы остановки (C1c-1); здесь только носитель и вид
             media.Pause();
             carrier.Halted = true;
-            if (owner.ViewCount == 2 && owner.Media2Ok)
+            if (owner.ViewCount == DanceLab.Core.Profiles.ViewModes.Max && owner.Media2Ok)
             {
                 media2.Pause(); // пауза действует на оба вида (S131, T109zb)
             }
