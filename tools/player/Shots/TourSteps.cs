@@ -8,7 +8,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
 using DanceLab.View;
@@ -29,7 +28,7 @@ namespace DanceLab.Player
 
 
         /// <summary>Камеры с файлами видео: имя track.Video с заменённым кодом камеры
-        /// (как в SwitchAngle); у камеры без файла — строка WARN в лог тура (say).</summary>
+        /// (правило подмены в адаптере CarrierFiles); у камеры без файла — строка WARN в лог тура (say).</summary>
         public List<(string Cam, string VideoPath)> BuildCameraFiles(Action<string> say, CultureInfo inv)
         {
             var camFiles = new List<(string Cam, string VideoPath)>();
@@ -63,7 +62,7 @@ namespace DanceLab.Player
 
 
         /// <summary>Имя файла видео камеры: код камеры cNN в имени track.Video заменяется
-        /// на новый (как в SwitchAngle). Чистая функция (T111f8sl35): факты в
+        /// на новый адаптером (CarrierFiles.WithCameraCode). Чистая функция (T111f8sl35): факты в
         /// tests/DanceLab.View.Tests/TourStepsTests.cs.</summary>
         internal static string BuildCameraVideoName(string videoName, string cam)
         {
