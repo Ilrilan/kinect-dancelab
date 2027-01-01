@@ -17,8 +17,8 @@ namespace DanceLab.Player
     /// <summary>Узкая поверхность владельца для RestartMedia (T111f8x1) и AttemptRestart (T111f8x2),
     /// образец IPlaybackOwner: ровно те члены, которых касаются перенесённые тела. Слой носителя
     /// наследуется от ICarrierDiagnostics (T112s-b9); записи состояния — операции владельца
-    /// IRestartStateOps (T112s-c10a). Реализует AttemptFeature явными реализациями
-    /// (одна строка на член).</summary>
+    /// IRestartStateOps (T112s-c10a). Реализует AttemptOwnerHost (Features/AttemptOwnerHost.cs):
+    /// члены — явные реализации по строке, операции — тела операций.</summary>
     internal interface IRestartOwner : ICarrierDiagnostics, IRestartStateOps
     {
         // --- состояние узла и настроек (после переносов владельцев групп полей строки явной

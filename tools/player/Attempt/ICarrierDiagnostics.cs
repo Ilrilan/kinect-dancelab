@@ -9,8 +9,8 @@ using System;
 namespace DanceLab.Player
 {
     /// <summary>Слой чтения хода и диагностики носителя (T112s-b9): члены, которые зовут
-    /// потребители чтения (PrepareCountdown); наследует ICarrierReader. Реализует AttemptFeature
-    /// явными реализациями (одна строка на член).</summary>
+    /// потребители чтения (PrepareCountdown); наследует ICarrierReader. Реализует AttemptOwnerHost
+    /// (Features/AttemptOwnerHost.cs) явными реализациями (одна строка на член).</summary>
     internal interface ICarrierDiagnostics : ICarrierReader
     {
         double StopPoseStartClock { get; }

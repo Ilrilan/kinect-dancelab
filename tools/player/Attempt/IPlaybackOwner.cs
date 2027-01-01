@@ -12,8 +12,8 @@ namespace DanceLab.Player
     /// <summary>Узкая поверхность владельца (фичи) для AttemptPlayback (T111f8w, правило 9 шаблона
     /// выноса, образец IRecordCardClock): ровно те члены, которые зовут перенесённые тела. Слои
     /// носителя наследуются от ICarrierPlaybackReader (T112s-b9); операции окна защиты часов —
-    /// IRestartClockGuardOps (T112s-c10a). Реализует AttemptFeature явными реализациями (одна
-    /// строка на член).</summary>
+    /// IRestartClockGuardOps (T112s-c10a). Реализует AttemptOwnerHost (Features/AttemptOwnerHost.cs)
+    /// явными реализациями (одна строка на член).</summary>
     internal interface IPlaybackOwner : ICarrierPlaybackReader, IRestartClockGuardOps
     {
         string MenuHintText { get; }

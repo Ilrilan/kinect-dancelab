@@ -128,6 +128,7 @@ namespace DanceLab.View.Tests
                 Assert.False(owner.SpeedSoundOpened); // второй закрыт: ждёт переоткрытия
                 Assert.Equal("x.wav", owner.SpeedSoundPendingSourceValue);
                 Assert.True(owner.RestartClockWritten); // окно защиты часов открыто
+                Assert.True(owner.RestartClockResetWritten); // часы сброшены (ревью T112s-c10a: ловит удаление вызова)
                 Assert.True(owner.SpeedSoundWritten); // SpeedSoundAppliedUtc записан
             });
         }
@@ -144,6 +145,7 @@ namespace DanceLab.View.Tests
                 RestartMedia.FromZero(owner, media, media2, speedMedia, () => owner, stoppedAtZero: true);
                 Assert.Equal(0, media.Position.TotalSeconds);
                 Assert.Equal(DateTime.MinValue, owner.RestartClockGuardUtcValue);
+                Assert.True(owner.RestartClockWritten); // MinValue и флаг пишет только Clear (ревью T112s-c10a: ловит удаление вызова)
                 Assert.False(owner.SpeedSoundWritten);
                 Assert.Empty(owner.Diag); // ветка музыки не идёт: диагностики нет
                 Assert.Equal(0, owner.Fallback.Restarts);
@@ -166,7 +168,8 @@ namespace DanceLab.View.Tests
             // T112s-c10a: операции владельца IRestartStateOps вместо снятых set-членов: те же флаги и значения записей
             public void ClearRestartClockGuard() { RestartClockWritten = true; RestartClockGuardUtcValue = DateTime.MinValue; }
             public void ArmRestartClockGuard(DateTime nowUtc) { RestartClockWritten = true; RestartClockGuardUtcValue = nowUtc; }
-            public void ResetRestartClock() { RestartClockWritten = true; }
+            public bool RestartClockResetWritten; // отдельный флаг вызова ResetRestartClock (ревью T112s-c10a: ловит удаление вызова)
+            public void ResetRestartClock() { RestartClockResetWritten = true; }
             public void ResetSpeedSoundForRestart(DateTime nowUtc, string? pendingSource) { SpeedSoundOpened = false; SpeedSoundWritten = true; SpeedSoundPendingSourceValue = pendingSource; }
             public void NextMediaGeneration() { MediaGeneration++; }
             public void ClearMusicEnded() { MusicEnded = false; }

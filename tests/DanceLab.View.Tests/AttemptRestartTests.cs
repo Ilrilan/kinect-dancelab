@@ -140,11 +140,13 @@ namespace DanceLab.View.Tests
         public void RestartFromZeroCore_Regress_WritesDiagLine() => Run((restart, view, owner, state, carrier, timer, flow, flags) =>
         {
             owner.Regress = "x";
+            owner.MusicEnded = true; // рестарт обязан снять признак конца музыки (S4, T98c)
             restart.RestartFromZeroCore();
             Assert.Single(owner.RestartDiagLines); // одна строка диагностики
             Assert.StartsWith("диаг R#", owner.RestartDiagLines[0]);
             Assert.Contains(" step=- ", owner.RestartDiagLines[0]); // вход без строки: прочерк на месте прежнего шага (C1c-2)
             Assert.Equal(1, owner.RestartDiagRun); // счётчик прогонов вырос на 1
+            Assert.False(owner.MusicEnded); // снят рестартом: ловит удаление ClearMusicEnded (ревью T112s-c10a)
         }, withMedia: true);
 
         /// <summary>Факт 11а (C1c-2): диагностика рестарта печатает прежний шаг строки — его передаёт

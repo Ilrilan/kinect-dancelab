@@ -41,8 +41,9 @@ namespace DanceLab.View.Tests
             public bool MusicEnded { get; set; } public bool SpeedSoundOpened { get; set; }
             public double SpeedFactor { get; set; } = 1.0; public double SpeedSoundStep { get; set; } = 1.0;
             public int ViewCount { get; set; } = 1; public double StopPoseStartClock { get; set; } public double Seconds { get; set; }
-            public void ClearRestartClockGuard() { } // T112s-c10a: операции IRestartClockGuardOps вместо снятого set-члена
-            public void ArmRestartClockGuard(DateTime nowUtc) { }
+            public List<string> GuardOpsCalls = new List<string>(); // вызовы операций владельца записываются (T112s-c10a, ревью)
+            public void ClearRestartClockGuard() { GuardOpsCalls.Add("ClearRestartClockGuard"); }
+            public void ArmRestartClockGuard(DateTime nowUtc) { GuardOpsCalls.Add("ArmRestartClockGuard"); }
             public string? SpeedSoundFile { get; set; }
             public UiMode UiMode { get; set; } = UiMode.Debug; public string MenuHintText { get; } = "подсказка владельца";
             public StubClock TailClock { get; } = new StubClock(); // часы хвоста доступны факту для проверки скорости
