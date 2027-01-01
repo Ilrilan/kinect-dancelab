@@ -13,7 +13,7 @@ namespace DanceLab.Player
     /// (PrepareEndCore). Тела перенесены из AttemptPlayback.cs слово в слово.</summary>
     internal sealed class PrepareCountdown
     {
-        private readonly IAttemptView game;
+        private readonly IAttemptCountdownView game;
         private readonly PlayState state;
         private readonly MediaElement media, media2;
         private readonly DispatcherTimer countdownTimer;
@@ -21,7 +21,7 @@ namespace DanceLab.Player
         private readonly Action closePauseMenu; // меню паузы закрывает AttemptPlayback.SetPauseMenuCore(false)
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public PrepareCountdown(IAttemptView game, PlayState state, MediaElement media, MediaElement media2,
+        public PrepareCountdown(IAttemptCountdownView game, PlayState state, MediaElement media, MediaElement media2,
             DispatcherTimer countdownTimer, ICarrierDiagnostics owner, Action closePauseMenu)
         {
             this.game = game;

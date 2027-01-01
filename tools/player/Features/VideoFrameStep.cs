@@ -16,7 +16,7 @@ namespace DanceLab.Player
     /// поставщик значения кадра (T111f12c: значение — у фичи ракурсов).</summary>
     internal sealed class VideoFrameStep
     {
-        private readonly IAttemptView game;
+        private readonly IAttemptStageView game;
         private readonly MediaElement media;
         private readonly FrameFollower follower;
         private readonly CarrierState carrierState;
@@ -24,7 +24,7 @@ namespace DanceLab.Player
         private readonly Func<double> zoomProvider;
 
         /// <summary>Конструктор запоминает переданное (шаблон выноса, п. 2).</summary>
-        internal VideoFrameStep(IAttemptView game, MediaElement media, FrameFollower follower,
+        internal VideoFrameStep(IAttemptStageView game, MediaElement media, FrameFollower follower,
             CarrierState carrierState, Func<string?> currentCameraProvider, Func<double> zoomProvider)
         {
             this.game = game;

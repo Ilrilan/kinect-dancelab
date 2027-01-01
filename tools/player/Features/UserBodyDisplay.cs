@@ -15,7 +15,7 @@ namespace DanceLab.Player
     /// тела прежних методов фичи попытки слово в слово.</summary>
     internal sealed class UserBodyDisplay
     {
-        private readonly IAttemptView game;
+        private readonly IAttemptStageView game;
         private readonly IAttemptBody soloBody;
         private readonly PlayState state;
         private readonly Func<CanonicalTrack?> trackProvider;
@@ -30,7 +30,7 @@ namespace DanceLab.Player
         internal GhostLengths GhostLen => ghostLen;
 
         /// <summary>Конструктор запоминает переданное (шаблон выноса, п. 2).</summary>
-        internal UserBodyDisplay(IAttemptView game, IAttemptBody soloBody, PlayState state,
+        internal UserBodyDisplay(IAttemptStageView game, IAttemptBody soloBody, PlayState state,
             Func<CanonicalTrack?> trackProvider, Func<ISceneActions> sceneProvider)
         {
             this.game = game;

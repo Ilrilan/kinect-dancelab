@@ -57,7 +57,7 @@ namespace DanceLab.Player
     internal sealed class AttemptStopPoseOps
     {
         private readonly IAttemptStopPoseHost host;
-        private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
+        private readonly IAttemptStageView game; // поверхность показа; имя прежнее — тела методов не менялись
         private readonly StopPoseTracker[] stopPoseTrackers;
         private readonly StopPoseParams stopPoseParams;
         private readonly StopPoseWatcher stopPose;  // сущность «поза остановки» (T111f8c): тики, интервалы, лидер
@@ -68,7 +68,7 @@ namespace DanceLab.Player
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2): наблюдатель
         /// StopPoseWatcher строится из тех же трекеров и параметров, что прежде у фичи (T111f8c).</summary>
         public AttemptStopPoseOps(StopPoseTracker[] stopPoseTrackers, StopPoseParams stopPoseParams,
-            IAttemptStopPoseHost host, IAttemptView game)
+            IAttemptStopPoseHost host, IAttemptStageView game)
         {
             this.stopPoseTrackers = stopPoseTrackers;
             this.stopPoseParams = stopPoseParams;

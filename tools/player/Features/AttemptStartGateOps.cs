@@ -46,7 +46,7 @@ namespace DanceLab.Player
     internal sealed class AttemptStartGateOps
     {
         private readonly IAttemptStartGateHost host;
-        private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
+        private readonly IAttemptGateView game; // поверхность ворот; имя прежнее — тела методов не менялись
         private readonly StartGateWatcher startGateWatcher; // сущность «ожидание начальной позы» (T111f8h): удержание, подсказки, время удержания
 
         /// <summary>Часы ожидания начальной позы (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
@@ -55,7 +55,7 @@ namespace DanceLab.Player
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2): наблюдатель
         /// StartGateWatcher строится с правилом покрытия от фичи (CoverageOk), как прежде у фичи;
         /// буферы тика — в собственности наблюдателя (T111f8ad).</summary>
-        public AttemptStartGateOps(Func<AttemptComparison, bool> coverageOk, IAttemptStartGateHost host, IAttemptView game)
+        public AttemptStartGateOps(Func<AttemptComparison, bool> coverageOk, IAttemptStartGateHost host, IAttemptGateView game)
         {
             this.host = host;
             this.game = game;

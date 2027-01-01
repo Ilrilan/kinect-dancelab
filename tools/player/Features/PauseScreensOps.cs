@@ -18,7 +18,7 @@ namespace DanceLab.Player
     /// методов фичи попытки слово в слово.</summary>
     internal sealed class PauseScreensOps
     {
-        private readonly IAttemptView game;
+        private readonly IAttemptPauseView game;
         private readonly Func<IViewsActions> viewsProvider;
         private readonly Func<UiMode> uiModeProvider;
         private readonly Func<Stage> stageProvider;
@@ -26,7 +26,7 @@ namespace DanceLab.Player
         private readonly Action pauseAction; // пауза идущего трека: playback.Pause фичи (владелец связей — фича)
 
         /// <summary>Конструктор запоминает переданное (шаблон выноса, п. 2).</summary>
-        internal PauseScreensOps(IAttemptView game, Func<IViewsActions> viewsProvider,
+        internal PauseScreensOps(IAttemptPauseView game, Func<IViewsActions> viewsProvider,
             Func<UiMode> uiModeProvider, Func<Stage> stageProvider, CarrierState carrierState,
             Action pauseAction)
         {

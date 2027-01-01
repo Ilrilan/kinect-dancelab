@@ -15,7 +15,7 @@ namespace DanceLab.Player
     /// попытки слово в слово.</summary>
     internal sealed class FinalOverlay
     {
-        private readonly IAttemptView game;
+        private readonly IAttemptFinalView game;
         private readonly IAttemptBody soloBody;
         private readonly IAttemptDuoRun[] duoPlayers;
         private readonly PlayState state;
@@ -24,7 +24,7 @@ namespace DanceLab.Player
         private readonly Action backToLibrary; // «К трекам»: Card.BackToLibrary карточки записи
 
         /// <summary>Конструктор запоминает переданное (шаблон выноса, п. 2).</summary>
-        internal FinalOverlay(IAttemptView game, IAttemptBody soloBody, IAttemptDuoRun[] duoPlayers,
+        internal FinalOverlay(IAttemptFinalView game, IAttemptBody soloBody, IAttemptDuoRun[] duoPlayers,
             PlayState state, Func<UiMode> uiModeProvider, Func<bool> duoAttemptOnProvider, Action backToLibrary)
         {
             this.game = game;
