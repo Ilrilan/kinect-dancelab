@@ -10,10 +10,17 @@ using DanceLab.Core.Scene;
 namespace DanceLab.Player
 {
     /// <summary>Узкая поверхность владельца для SceneSetupDriver (T111f8aj): состояние шага
-    /// настройки и элемент вида, которые читают водители снимков и регрессий.</summary>
+    /// настройки и числа игровой площади, которые читают водители снимков и регрессий;
+    /// элементы остались у окна (T112s-c6f).</summary>
     internal interface ISceneSetupDriverHost
     {
-        Grid Shell { get; }
+        /// <summary>Ширина и высота игровой площади окна (shell.ActualWidth и shell.ActualHeight):
+        /// элемент остаётся у окна, наружу идут числа (правило 9 шаблона, T112s-c6f).</summary>
+        double ShellWidth { get; }
+        double ShellHeight { get; }
+        /// <summary>Перестройка компоновки игровой площади окна (shell.UpdateLayout()): элемент
+        /// остаётся у окна (правило 9 шаблона, T112s-c6f).</summary>
+        void UpdateShellLayout();
         SceneSetupStage Stage { get; }
         int Point { get; }
         List<ScreenAim> PassAims { get; }

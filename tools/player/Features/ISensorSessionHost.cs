@@ -15,10 +15,9 @@ namespace DanceLab.Player
     /// реализует интерфейс явно; хост подаётся параметром метода (как solver.Solve(this)).</summary>
     internal interface ISensorSessionHost
     {
-        // элементы окна: боксы режима и трекера, кнопка сенсора, панели видов и сцены
+        // элементы окна: боксы режима и трекера (кнопка сенсора ушла в операции SetSensorButton*, T112s-c6f)
         ComboBox ModeBox { get; }
         ComboBox TrackerBox { get; }
-        Button SensorButton { get; }
 
         // режим окна (S16: игра либо сцена сенсора; AppMode — внутренний тип в AppMode.cs (T111f8mw10),
         // поэтому наружу идёт узкий флаг), сеанс сенсора, ключ трекера, Opts, журнал,
@@ -32,7 +31,7 @@ namespace DanceLab.Player
         DateTime LastSensorFrameUtc { set; }
 
         // операции окна: строка состояния, калибровка тела, часы воспроизведения, подписки кадров,
-        // запись скелета сеанса, запись кнопкой, индикатор сенсора, поверхность сцены
+        // запись скелета сеанса, запись кнопкой, кнопка сенсора, индикатор сенсора, поверхность сцены
         void SetStatus(string text);
         void ResetBodyCalibration();
         void ResetReplayClock();
@@ -43,6 +42,12 @@ namespace DanceLab.Player
         /// <summary>Индикатор сенсора и доступность «Перезаписать мерки»: реализует MainWindow через
         /// PreGameChrome.SetSensor; контроллеру класс вида не отдаётся (T112a2-a).</summary>
         void SetSensorIndicator(bool running);
+        /// <summary>Доступность кнопки сенсора (sensorButton.IsEnabled): элемент остаётся у окна,
+        /// контроллер зовёт операцию с данными (правило 9 шаблона, T112s-c6f).</summary>
+        void SetSensorButtonEnabled(bool enabled);
+        /// <summary>Текст кнопки сенсора (sensorButton.Content): элемент остаётся у окна,
+        /// контроллер зовёт операцию с данными (правило 9 шаблона, T112s-c6f).</summary>
+        void SetSensorButtonText(string text);
         /// <summary>Узкая поверхность фичи сцены: реализует SceneFeature явно; контроллер
         /// сбрасывает сырой пол при остановке сенсора (T112a2-a).</summary>
         ISceneActions SceneActions { get; }

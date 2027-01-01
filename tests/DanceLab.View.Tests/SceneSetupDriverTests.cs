@@ -1,8 +1,8 @@
 // T111f8aj (T111f8, шаг С-3): безоконная проверка водителей снимков SceneSetupDriver.
 // Тела перенесены из SceneSetupFeature слово в слово, состояние шага и элемент вида —
-// записывающая заглушка ISceneSetupDriverHost. Окно не создаётся: Shell — настоящий Grid
-// без показа в STA-потоке (StaRunner, WPF-элементы требуют STA); тела делят только на
-// константы демо-сцены, нулевые ActualWidth и ActualHeight телам не мешают.
+// записывающая заглушка ISceneSetupDriverHost. Окно и элементы не создаются: заглушка
+// отдаёт числа ShellWidth/ShellHeight и считает вызовы UpdateShellLayout (T112s-c6f);
+// тест идёт в STA-потоке (StaRunner), геометрия и число тиков от чисел не зависят.
 
 using System.Collections.Generic;
 using System.Windows.Controls;
@@ -82,6 +82,7 @@ namespace DanceLab.View.Tests
 
                 Assert.Equal(180 + 1, host.StepCalls); // 180 тиков на точку плюс один после снятия позы
                 Assert.Equal(2, host.PoseSetCalls);    // поза поставлена и снята
+                Assert.Equal(1, host.UpdateShellLayoutCalls); // компоновка оболочки — операция владельца (T112s-c6f)
                 Assert.Null(host.GestureDemoPose);     // в конце прохода позы нет
             });
         }
@@ -90,7 +91,10 @@ namespace DanceLab.View.Tests
         /// Step считает тики.</summary>
         private sealed class FakeDriverHost : ISceneSetupDriverHost
         {
-            public Grid Shell { get; } = new Grid(); // настоящий Grid без показа
+            public double ShellWidth { get; set; } = 800.0; // числа игровой площади вместо элемента (T112s-c6f)
+            public double ShellHeight { get; set; } = 600.0;
+            public int UpdateShellLayoutCalls;
+            public void UpdateShellLayout() => UpdateShellLayoutCalls++;
             public SceneSetupStage Stage { get; set; }
             public int Point { get; set; }
             public List<ScreenAim> PassAims { get; } = new List<ScreenAim>();

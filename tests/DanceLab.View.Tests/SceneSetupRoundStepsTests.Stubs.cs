@@ -41,7 +41,9 @@ namespace DanceLab.View.Tests
         public PlayerSession? Session => null;
         public bool GesturesFrozen => false;
         public SceneSettings Scene { get => SceneState; set => SceneState = value; }
-        public Grid Shell => null!;
+        public double ShellWidth => 0.0; // элемента нет: заглушка отдаёт тривиальные значения (T112s-c6f)
+        public double ShellHeight => 0.0;
+        public void UpdateShellLayout() { }
         public ReconstructedPose? GestureDemoPose { get => PoseResult; set => PoseResult = value; }
         public bool SceneSetupActive { get; set; }
         public SceneSetupStage SceneSetupStage { get; set; }

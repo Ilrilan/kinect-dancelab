@@ -33,7 +33,9 @@ namespace DanceLab.Player
         PlayerSession? ISceneSetupHost.Session => session;
         bool ISceneSetupHost.GesturesFrozen => gesturesFrozen;
         SceneSettings ISceneSetupHost.Scene { get => scene; set => scene = value; }
-        Grid ISceneSetupHost.Shell => shell;
+        double ISceneSetupHost.ShellWidth => shell.ActualWidth;
+        double ISceneSetupHost.ShellHeight => shell.ActualHeight;
+        void ISceneSetupHost.UpdateShellLayout() => shell.UpdateLayout();
         ReconstructedPose? ISceneSetupHost.GestureDemoPose { get => gestureDemoPose; set => gestureDemoPose = value; }
         bool ISceneSetupHost.SceneSetupActive { get => sceneSetupState.SceneSetupActive; set => sceneSetupState.SceneSetupActive = value; }
         SceneSetupStage ISceneSetupHost.SceneSetupStage { get => sceneSetupState.Stage; set => sceneSetupState.Stage = value; }

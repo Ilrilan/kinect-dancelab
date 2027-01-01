@@ -91,7 +91,9 @@ namespace DanceLab.Player
 
         // --- ISceneSetupDriverHost: узкая поверхность владельца для SceneSetupDriver (T111f8aj,
         // правило 9 шаблона выноса): каждая строка через существующие пересылки фичи ---
-        Grid ISceneSetupDriverHost.Shell => shell;
+        double ISceneSetupDriverHost.ShellWidth => host.ShellWidth;
+        double ISceneSetupDriverHost.ShellHeight => host.ShellHeight;
+        void ISceneSetupDriverHost.UpdateShellLayout() => host.UpdateShellLayout();
         SceneSetupStage ISceneSetupDriverHost.Stage => sceneSetupStage;
         int ISceneSetupDriverHost.Point => sceneSetupPoint;
         List<ScreenAim> ISceneSetupDriverHost.PassAims => sceneSetupPassAims;
@@ -105,7 +107,6 @@ namespace DanceLab.Player
         // --- Члены окна вне области — через ISceneSetupHost: перенесённый код остаётся слово в слово. ---
         private Stage stage => host.Stage;
         private SceneSettings scene { get => host.Scene; set => host.Scene = value; }
-        private Grid shell => host.Shell;
         private ReconstructedPose? gestureDemoPose { get => host.GestureDemoPose; set => host.GestureDemoPose = value; }
         private ReconstructedPose? NearestPoseForGestures() => host.NearestPoseForGestures();
         // --- Поля области, оставшиеся в окне (потребители вне области): строки окна, фича ходит через host. ---

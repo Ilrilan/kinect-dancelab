@@ -75,8 +75,15 @@ namespace DanceLab.Player
         double IMediaHost.SpeedFactor => speedFactor;
         ICarrierView IMediaHost.Media2 => carrierView2; // обёртки носителей (T112s-c6d)
         ICarrierView IMediaHost.SpeedMedia => speedCarrierView;
-        Grid IMediaHost.VideoPanel => videoPanel;
-        // GhostPanel и SecondViewPanel ушли на ISecondSceneView (T112s-c6e)
+        // VideoPanel, GhostPanel и SecondViewPanel ушли на ISecondSceneView (T112s-c6e);
+        // операции панели видео окно даёт на своём поле videoPanel (T112s-c6f)
+        void ISecondSceneView.SetVideoPanelColumn(int column, int columnSpan)
+        {
+            Grid.SetColumn(videoPanel, column);
+            Grid.SetColumnSpan(videoPanel, columnSpan);
+        }
+
+        void ISecondSceneView.ShowVideoPanel(bool visible) => videoPanel.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         TimeSpan? IMediaHost.PendingRestore { set => carrierState.PendingRestore = value; } // сброс при загрузке записи слот очищает (T112y-b2-b)
         bool IMediaHost.PendingResume { set => carrierState.PendingResume = value; }
         string? IMediaHost.SpeedSoundFile { get => carrierState.SpeedSoundFile; set => carrierState.SpeedSoundFile = value; }

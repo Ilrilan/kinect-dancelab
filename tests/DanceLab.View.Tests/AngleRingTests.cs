@@ -122,6 +122,21 @@ namespace DanceLab.View.Tests
         public int ShowSecondSceneLayersCalls; // вызовы правила окна слоёв (T112a8-a)
         public void ShowSecondSceneLayers() => ShowSecondSceneLayersCalls++;
 
+        // --- операции панели видео (ISecondSceneView, T112s-c6f): записывающие поля без элемента ---
+        public int VideoPanelColumnWrites;
+        public int LastVideoPanelColumn = -1;
+        public int LastVideoPanelColumnSpan = -1;
+        public int ShowVideoPanelWrites;
+        public bool? LastShowVideoPanel;
+        public void SetVideoPanelColumn(int column, int columnSpan)
+        {
+            VideoPanelColumnWrites++;
+            LastVideoPanelColumn = column;
+            LastVideoPanelColumnSpan = columnSpan;
+        }
+
+        public void ShowVideoPanel(bool visible) { ShowVideoPanelWrites++; LastShowVideoPanel = visible; }
+
         // --- элементы прежних областей: ленивые, после первого обращения тот же экземпляр ---
         private Grid? views;
         public Grid Views => views ??= new Grid();

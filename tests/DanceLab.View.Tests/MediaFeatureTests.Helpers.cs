@@ -67,22 +67,20 @@ namespace DanceLab.View.Tests
         public string? SpeedSoundPendingSourceValue = null;
         public int SpeedSoundRetriesValue = 0;
 
-        // носители — заглушки вида без WPF (T112s-c6d); WPF-элементы окна (подпись, панель
-        // видео) создаются в STA-потоке (SetupWpf), конец показа зовёт media.Pause() заглушкой
-        // вида; второй вид — записывающая заглушка поверхности, без элементов (T112s-c6e)
+        // носители — заглушки вида без WPF (T112s-c6d); WPF-элемент окна (подпись) создаётся
+        // в STA-потоке (SetupWpf), конец показа зовёт media.Pause() заглушкой вида; панель
+        // видео и второй вид — записывающие заглушки поверхностей, без элементов (T112s-c6e, T112s-c6f)
         public StubCarrierView MediaValue = new StubCarrierView();
         public TextBlock SoundValueValue = null!;
         public StubCarrierView Media2Value = new StubCarrierView();
         public StubCarrierView SpeedMediaValue = new StubCarrierView();
-        public Grid VideoPanelValue = null!;
-        public readonly StubSecondSceneView SecondScene = new StubSecondSceneView();
+        public readonly StubSecondSceneView SecondScene = new StubSecondSceneView(); // панель видео — записывающая заглушка (T112s-c6f)
 
         public StubMediaHost(string tempRoot) => TempRoot = tempRoot;
 
         public void SetupWpf()
         {
             SoundValueValue = new TextBlock();
-            VideoPanelValue = new Grid();
         }
 
         // Поверхности чужих фич — заглушки StubMediaCard, StubMediaHistory, StubMediaLogin ниже.
@@ -120,8 +118,7 @@ namespace DanceLab.View.Tests
         public double SpeedFactor => SpeedFactorValue;
         public ICarrierView Media2 => Media2Value;
         public ICarrierView SpeedMedia => SpeedMediaValue;
-        public Grid VideoPanel => VideoPanelValue;
-        // GhostPanel и SecondViewPanel ушли на StubSecondSceneView (T112s-c6e)
+        // VideoPanel, GhostPanel и SecondViewPanel ушли на StubSecondSceneView (T112s-c6e, T112s-c6f)
         public string? SpeedSoundFile { get => SpeedSoundFileValue; set => SpeedSoundFileValue = value; }
         public double SpeedSoundStep { get => SpeedSoundStepValue; set => SpeedSoundStepValue = value; }
         public bool SpeedSoundOpened { get => SpeedSoundOpenedValue; set => SpeedSoundOpenedValue = value; }

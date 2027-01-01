@@ -52,8 +52,8 @@ namespace DanceLab.View.Tests
     }
 
     /// <summary>Заглушка хоста сеанса сенсора (T109ze-a4): элементы окна создаются в STA
-    /// (SetupWpf), команды окна и чужих фич ведут журнал строк, индикатор сенсора —
-    /// отдельный список значений (T112a2-a).</summary>
+    /// (SetupWpf), команды окна и чужих фич ведут журнал строк, индикатор сенсора и кнопка
+    /// сенсора — записываемые значения операций вместо элементов (T112a2-a, T112s-c6f).</summary>
     internal sealed class StubSensorSessionHost : ISensorSessionHost
     {
         public readonly List<string> Log = new List<string>();
@@ -61,7 +61,8 @@ namespace DanceLab.View.Tests
 
         public ComboBox ModeBoxValue = null!;  // элементы и фичи создаёт SetupWpf (STA)
         public ComboBox TrackerBoxValue = null!;
-        public Button SensorButtonValue = null!;
+        public bool SensorButtonEnabledValue = true; // кнопка сенсора: значения операций вместо элемента (T112s-c6f)
+        public string SensorButtonTextValue = "";
         public SceneFeature SceneValue = null!;
         public CountingSceneActions SceneActionsValue = null!;
         public Options OptsValue = Options.Parse(Array.Empty<string>());
@@ -70,7 +71,6 @@ namespace DanceLab.View.Tests
         {
             ModeBoxValue = new ComboBox();
             TrackerBoxValue = new ComboBox();
-            SensorButtonValue = new Button();
             var view = new StubSceneView();
             SceneValue = new SceneFeature(new StubSceneHost(), view);
             SceneActionsValue = new CountingSceneActions((ISceneActions)SceneValue);
@@ -78,7 +78,8 @@ namespace DanceLab.View.Tests
 
         public ComboBox ModeBox => ModeBoxValue;
         public ComboBox TrackerBox => TrackerBoxValue;
-        public Button SensorButton => SensorButtonValue;
+        public void SetSensorButtonEnabled(bool enabled) => SensorButtonEnabledValue = enabled;
+        public void SetSensorButtonText(string text) => SensorButtonTextValue = text;
 
         public bool SceneMode { get; set; }
         public PlayerSession? Session { get; set; }
@@ -172,6 +173,8 @@ namespace DanceLab.View.Tests
                     {
                         var call = Assert.Single(host.SensorIndicatorCalls);
                         Assert.True(call);
+                        Assert.Equal("Стоп сенсора", host.SensorButtonTextValue); // текст кнопки после удачного старта (T112s-c6f)
+                        Assert.True(host.SensorButtonEnabledValue); // кнопка снова доступна (T112s-c6f)
                     }
                     finally
                     {
@@ -195,6 +198,8 @@ namespace DanceLab.View.Tests
                 var call = Assert.Single(host.SensorIndicatorCalls);
                 Assert.False(call);
                 Assert.Equal(1, host.SceneActionsValue.ClearRawFloorCalls);
+                Assert.Equal("Старт сенсора", host.SensorButtonTextValue); // текст кнопки после остановки (T112s-c6f)
+                Assert.True(host.SensorButtonEnabledValue);
             });
         }
 

@@ -24,7 +24,7 @@ namespace DanceLab.Player
         /// настройки не зовётся: на шаге показов курсор спрятан.</summary>
         public static void DrivePass(ISceneSetupDriverHost o, double offsetXpx, double shiftXM)
         {
-            o.Shell.UpdateLayout();
+            o.UpdateShellLayout(); // компоновка оболочки операцией владельца, элемент у окна (T112s-c6f)
             for (var i = 0; i < o.Targets.Length
                 && o.Stage == SceneSetupStage.Points && o.Point < o.Targets.Length; i++)
             {
@@ -33,9 +33,9 @@ namespace DanceLab.Player
                 var aimsBefore = o.PassAims.Count;
                 var pointOffsetPx = pointBefore % 2 == 0 ? offsetXpx : -offsetXpx; // точки 1, 3, 5 — со сдвигом, 2, 4 — в другую сторону
                 o.GestureDemoPose = GestureDemo.PointAt(
-                    (targetU * o.Shell.ActualWidth) + pointOffsetPx,
-                    (1.0 - targetV) * o.Shell.ActualHeight,
-                    o.Shell.ActualWidth, o.Shell.ActualHeight, shiftXM);
+                    (targetU * o.ShellWidth) + pointOffsetPx,
+                    (1.0 - targetV) * o.ShellHeight,
+                    o.ShellWidth, o.ShellHeight, shiftXM);
                 for (var ticks = 0; ticks < 180 && o.PassAims.Count == aimsBefore; ticks++)
                 {
                     o.Step(1.0 / 30.0);
@@ -73,8 +73,8 @@ namespace DanceLab.Player
             }
 
             o.GestureDemoPose = GestureDemo.PointAt(
-                o.Shell.ActualWidth / 2.0, o.Shell.ActualHeight / 2.0,
-                o.Shell.ActualWidth, o.Shell.ActualHeight, DemoShiftM(o.Place));
+                o.ShellWidth / 2.0, o.ShellHeight / 2.0,
+                o.ShellWidth, o.ShellHeight, DemoShiftM(o.Place));
             for (var ticks = 0; ticks < 33 && o.Stage == SceneSetupStage.Place; ticks++)
             {
                 o.Step(1.0 / 30.0);
@@ -87,7 +87,7 @@ namespace DanceLab.Player
         /// внутри места, паузы кругов тикаются.</summary>
         public static void DriveLowShot(ISceneSetupDriverHost o)
         {
-            var shiftPx = 0.20 / GestureDemo.Scene.WidthM * o.Shell.ActualWidth;
+            var shiftPx = 0.20 / GestureDemo.Scene.WidthM * o.ShellWidth;
             for (var pass = 0; pass < o.MaxRounds * 3; pass++)
             {
                 DrivePlaceWait(o);

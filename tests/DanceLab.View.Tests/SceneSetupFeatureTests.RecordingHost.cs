@@ -63,7 +63,9 @@ namespace DanceLab.View.Tests
 
             public SceneSettings Scene { get => SceneState; set => SceneState = value; }
 
-            public Grid Shell => null!; // драйверам снимков нужна игровая площадь — без окна не проверяются
+            public double ShellWidth => 0.0; // драйверам снимков числа отдаёт заглушка — без окна (T112s-c6f)
+            public double ShellHeight => 0.0;
+            public void UpdateShellLayout() { }
 
             public ReconstructedPose? GestureDemoPose { get => GestureDemoPoseResult; set => GestureDemoPoseResult = value; }
 

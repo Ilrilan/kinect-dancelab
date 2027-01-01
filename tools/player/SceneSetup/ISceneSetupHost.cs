@@ -25,7 +25,13 @@ namespace DanceLab.Player
         PlayerSession? Session { get; }
         bool GesturesFrozen { get; }
         SceneSettings Scene { get; set; }
-        Grid Shell { get; }
+        /// <summary>Ширина и высота игровой площади окна (shell.ActualWidth и shell.ActualHeight):
+        /// элемент остаётся у окна, наружу идут числа (правило 9 шаблона, T112s-c6f).</summary>
+        double ShellWidth { get; }
+        double ShellHeight { get; }
+        /// <summary>Перестройка компоновки игровой площади окна (shell.UpdateLayout()): элемент
+        /// остаётся у окна (правило 9 шаблона, T112s-c6f).</summary>
+        void UpdateShellLayout();
         ReconstructedPose? GestureDemoPose { get; set; }
 
         // --- Поля области, оставшиеся в окне: читают и пишут другие области окна и проверки ---

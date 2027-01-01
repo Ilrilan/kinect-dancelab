@@ -262,7 +262,8 @@ namespace DanceLab.Player
         // --- T111f8cv1: явные реализации поверхностей вынесенных типов, по одной строке на член ---
         ComboBox ISensorSessionHost.ModeBox => debugPanel.ModeBox;
         ComboBox ISensorSessionHost.TrackerBox => debugPanel.TrackerBox;
-        Button ISensorSessionHost.SensorButton => sensorButton;
+        void ISensorSessionHost.SetSensorButtonEnabled(bool enabled) => sensorButton.IsEnabled = enabled;
+        void ISensorSessionHost.SetSensorButtonText(string text) => sensorButton.Content = text;
         void ISensorSessionView.ShowViews(bool visible) => views.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         void ISensorSessionView.ShowSceneView(bool visible) => sensorPanel.SceneView.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         bool ISensorSessionHost.SceneMode { get => mode == AppMode.Scene; set => mode = value ? AppMode.Scene : AppMode.Probe; }

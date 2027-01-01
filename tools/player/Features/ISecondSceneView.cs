@@ -65,6 +65,14 @@ namespace DanceLab.Player
         /// <summary>Панель сцены видима (ghostPanel.Visibility: true — Visible, false — Collapsed).</summary>
         void ShowGhostPanel(bool visible); // T112s-c6e
 
+        /// <summary>Колонка и протяжение панели видео в сетке views (Grid.SetColumn и
+        /// Grid.SetColumnSpan, T96): элемент остаётся у окна (правило 9 шаблона, T112s-c6f).</summary>
+        void SetVideoPanelColumn(int column, int columnSpan); // T112s-c6f
+
+        /// <summary>Панель видео видима (videoPanel.Visibility: true — Visible, false — Collapsed,
+        /// T96): элемент остаётся у окна (правило 9 шаблона, T112s-c6f).</summary>
+        void ShowVideoPanel(bool visible); // T112s-c6f
+
         /// <summary>Панель второго вида видима (secondViewPanel.Visibility: true — Visible,
         /// false — Collapsed, S136).</summary>
         void ShowSecondViewPanel(bool visible); // T112s-c6e

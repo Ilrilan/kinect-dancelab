@@ -101,18 +101,16 @@ namespace DanceLab.Player
         {
             if (host.VideoOk)
             {
-                Grid.SetColumn(host.VideoPanel, 0);
-                Grid.SetColumnSpan(host.VideoPanel, 1);
+                secondScene.SetVideoPanelColumn(0, 1); // панель видео операцией вида (T112s-c6f)
                 secondScene.SetGhostPanelColumn(1, 1); // панель сцены операцией вида (T112s-c6e)
-                host.VideoPanel.Visibility = Visibility.Visible;
+                secondScene.ShowVideoPanel(true);
                 secondScene.ShowGhostPanel(true);
             }
             else
             {
-                Grid.SetColumn(host.VideoPanel, 0);
-                Grid.SetColumnSpan(host.VideoPanel, 1);
+                secondScene.SetVideoPanelColumn(0, 1);
                 secondScene.SetGhostPanelColumn(0, 2); // призрак занимает обе колонки views операцией вида (T112s-c6e)
-                host.VideoPanel.Visibility = Visibility.Collapsed;
+                secondScene.ShowVideoPanel(false);
                 secondScene.ShowGhostPanel(true);
             }
 

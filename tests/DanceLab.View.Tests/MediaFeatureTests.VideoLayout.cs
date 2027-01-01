@@ -79,10 +79,11 @@ namespace DanceLab.View.Tests
             Run((feature, _, host, _) =>
             {
                 feature.ApplyVideoLayout();
-                Assert.Equal(0, Grid.GetColumn(host.VideoPanel));
+                Assert.Equal(0, host.SecondScene.LastVideoPanelColumn); // панель видео в колонке 0 операцией вида (T112s-c6f)
+                Assert.Equal(1, host.SecondScene.LastVideoPanelColumnSpan);
+                Assert.True(host.SecondScene.LastShowVideoPanel); // панель видео видима операцией вида (T112s-c6f)
                 Assert.Equal(1, host.SecondScene.LastGhostPanelColumn); // панель сцены в колонке 1 операцией вида (T112s-c6e)
                 Assert.Equal(1, host.SecondScene.LastGhostPanelColumnSpan);
-                Assert.Equal(Visibility.Visible, host.VideoPanel.Visibility);
                 Assert.True(host.SecondScene.LastShowGhostPanel); // панель сцены видима операцией вида (T112s-c6e)
                 Assert.False(host.SecondScene.LastShowSecondViewPanel); // viewCount = 1 (S136)
             }, videoOk: true);
@@ -98,7 +99,9 @@ namespace DanceLab.View.Tests
                 feature.ApplyVideoLayout();
                 Assert.Equal(0, host.SecondScene.LastGhostPanelColumn); // призрак занимает обе колонки операцией вида (T112s-c6e)
                 Assert.Equal(2, host.SecondScene.LastGhostPanelColumnSpan);
-                Assert.Equal(Visibility.Collapsed, host.VideoPanel.Visibility);
+                Assert.Equal(0, host.SecondScene.LastVideoPanelColumn); // панель видео операцией вида (T112s-c6f)
+                Assert.Equal(1, host.SecondScene.LastVideoPanelColumnSpan);
+                Assert.False(host.SecondScene.LastShowVideoPanel); // панель видео скрыта операцией вида (T112s-c6f)
                 Assert.True(host.SecondScene.LastShowGhostPanel);
                 Assert.True(host.SecondScene.LastShowSecondViewPanel); // два ракурса, панель второго вида видима (S136)
             }, viewCount: 2);
