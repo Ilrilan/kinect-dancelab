@@ -83,7 +83,7 @@ SA12. Одна правда о ходе танца: шаг автомата. З�
 | Фичи (`tools/player/Features/`) | `LoginFeature` (вход, ритуал, вход вдвоём), `SceneSetupFeature`, `SceneCheckFeature`, `TutorialFeature`, `RecordCardFeature`, `ProfilesFeature`, `SettingsFeature`, `SceneFeature` (параметры и 3D сцена) | состояние своей области до игры и назначенные ей действия |
 | | `AttemptFeature` (попытка, пауза, отсчёт, итоги, показ), `MediaFeature` (видео, музыка, звук скорости), `ViewsFeature` (ракурсы и виды), `HistoryFeature` (рекомендации, советчик, история) (К5) | состояние своей области хода танца и назначенные ей действия |
 | Переходники (`tools/player/Input/`, `Flow/`) | `UserInput` | единственный вход команд (с маршалингом в поток интерфейса, К9) |
-| | `FlowCoordinator`, `FlowActions`, `FlowGuards` | проведение команды: условие строки, автомат, действие, строка журнала перехода |
+| | `FlowCoordinator`, `FlowActions`, `FlowGuards`, `LoginReturnStep` | проведение команды: условие строки, автомат, действие, строка журнала перехода |
 | | `GestureInput`, `VoiceInput`, `PointerInput`, `KeyboardInput` | перевод сырого сигнала своего поставщика в команду |
 | | `InputOptions` | включатели источников на сеанс (режим оформления, жесты, микрофон) |
 | | `GestureController` (существует) | владелец жестового курсора: курсор, цели, ореолы, строки журнала о курсоре |
