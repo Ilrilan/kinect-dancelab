@@ -71,7 +71,8 @@ namespace DanceLab.View.Tests
                 owner.SpeedSoundOpened = true;
                 media.Source = new Uri("file:///C:/tmp/x.wav");
                 var clock = new FakeClock(FixedUtc);
-                RestartMedia.FromZero(owner, media, media2, speedMedia, stoppedAtZero: false, clock);
+                Func<IRecordCardActions> card = () => throw new NotSupportedException("card не зовётся в тесте FromZero");
+                RestartMedia.FromZero(owner, media, media2, speedMedia, card, stoppedAtZero: false, clock);
                 Assert.Equal(clock.UtcNow, owner.SpeedSoundAppliedUtcValue);
                 Assert.Equal(clock.UtcNow, owner.RestartClockGuardUtcValue);
             });

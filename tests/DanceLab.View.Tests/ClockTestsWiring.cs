@@ -81,7 +81,9 @@ namespace DanceLab.View.Tests
                 var media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
                 var media2 = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
                 var speedMedia = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
-                var restart = new AttemptRestart(view, state, flags, carrier, media, media2, speedMedia, timer, null, owner);
+                var restart = new AttemptRestart(view, state, flags, carrier, media, media2, speedMedia, timer, null, owner,
+                    () => throw new NotSupportedException("history не зовётся в тесте рестарта"),
+                    () => throw new NotSupportedException("card не зовётся в тесте рестарта"));
                 owner.MediaOk = true;
                 owner.VideoOk = false;
                 owner.SpeedSoundFile = "x.wav";
