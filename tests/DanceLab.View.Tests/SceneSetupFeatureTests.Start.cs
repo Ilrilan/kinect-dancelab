@@ -32,7 +32,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void StartSceneSetup_ResetsStateAndOpensDiagonalStep()
         {
-            feature.StartSceneSetup();
+            feature.StartSceneSetup(SceneSetupFlowSteps.EntryTo()); // T112s-b12-a: шаг из To строки входа таблицы
 
             Assert.True(host.SceneSetupActive);
             Assert.Equal(SceneSetupStage.Diagonal, host.SceneSetupStage);
@@ -62,7 +62,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupPauseUntil = 5.0;
             host.SceneSetupAccuracyLowOpenedAt = 5.0;
 
-            feature.StartSceneSetup();
+            feature.StartSceneSetup(SceneSetupFlowSteps.EntryTo()); // T112s-b12-a: шаг из To строки входа таблицы
 
             Assert.Empty(host.SceneSetupAims);
             Assert.Empty(host.SceneSetupPassAims);

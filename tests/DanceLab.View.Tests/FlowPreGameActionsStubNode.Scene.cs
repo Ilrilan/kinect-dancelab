@@ -21,12 +21,12 @@ namespace DanceLab.View.Tests
         public void SelectHeightBySensor() => Note("SelectHeightBySensor");
         public void ShowDiagonalBand() => Note("ShowDiagonalBand");
         public void SelectSceneParamsDiagonal(string step) => Note("SelectSceneParamsDiagonal:" + step);
-        public void StartSceneSetup() => Note("StartSceneSetup");
+        public void StartSceneSetup(string step) => Note("StartSceneSetup"); // T112s-b12-a: целевой шаг приходит из ребра, заглушка его не записывает
         public void OpenScene3d() => Note("OpenScene3d");
-        public void GoSceneSetupNext() => Note("GoSceneSetupNext");
-        public void GoSceneSetupReady() => Note("GoSceneSetupReady");
-        public void RestartSceneSetupShow() => Note("RestartSceneSetupShow");
-        public void RestartSceneSetup() => Note("RestartSceneSetup");
+        public void GoSceneSetupNext(string step) => Note("GoSceneSetupNext");
+        public void GoSceneSetupReady(string step) => Note("GoSceneSetupReady");
+        public void RestartSceneSetupShow(string step) => Note("RestartSceneSetupShow");
+        public void RestartSceneSetup(string step) => Note("RestartSceneSetup");
         public void KeepSceneSetupAsIs() => Note("KeepSceneSetupAsIs");
         public void FinishSceneSetupAtDone() => Note("FinishSceneSetupAtDone");
         public void SelectSceneSetupDiagonal(string step) => Note("SelectSceneSetupDiagonal:" + step);
@@ -36,7 +36,7 @@ namespace DanceLab.View.Tests
             return true;
         }
 
-        public void BeginSceneSetupPoints() => Note("BeginSceneSetupPoints"); // T111f4d (часть b1): действие строки Elapsed шага Place
+        public void BeginSceneSetupPoints(string step) => Note("BeginSceneSetupPoints"); // T111f4d (часть b1): действие строки Elapsed шага Place
         public void StartSecondRound() => Note("StartSecondRound"); // T111f4d (часть b1): действие строки Elapsed шага Points
         public bool SceneSetupPauseOver() // T111f4d (часть b1): условие строки Elapsed шага Points
         {

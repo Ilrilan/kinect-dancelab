@@ -18,7 +18,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void GoSceneSetupNext_InactiveIsNoop()
         {
-            feature.GoSceneSetupNext();
+            feature.GoSceneSetupNext(SceneSetupFlowSteps.NextTo()); // T112s-b12-a: шаг из To строки Confirm шага Diagonal
 
             Assert.False(host.SceneSetupActive);
             Assert.Empty(view.SceneSetupStepCalls);
@@ -32,7 +32,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupActive = true;
             host.SceneSetupStage = SceneSetupStage.Ready;
 
-            feature.GoSceneSetupNext();
+            feature.GoSceneSetupNext(SceneSetupFlowSteps.NextTo()); // T112s-b12-a: шаг из To строки Confirm шага Diagonal
 
             Assert.Equal(SceneSetupStage.Ready, host.SceneSetupStage);
             Assert.Empty(view.SceneSetupStepCalls);
@@ -46,7 +46,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupStage = SceneSetupStage.Diagonal;
             view.SelectedSetupDiagonalStepResult = 50.0;
 
-            feature.GoSceneSetupNext();
+            feature.GoSceneSetupNext(SceneSetupFlowSteps.NextTo()); // T112s-b12-a: шаг из To строки Confirm шага Diagonal
 
             Assert.Equal(50.0, host.SceneSetupDiagonal);
             Assert.Equal(SceneSetupStage.Ready, host.SceneSetupStage);

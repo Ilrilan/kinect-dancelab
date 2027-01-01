@@ -1,0 +1,238 @@
+// T112s-b12-a: проверка мест 16-21 смены шага настройки сцены через поток: настоящая
+// таблица PlayerFlow.Table, настоящий реестр действий (RegisterSceneFlowActions) и
+// условий (RegisterSceneFlowGuards), FlowMachine подбирает строку, узел зовёт фичу на
+// записывающих заглушках, окно не создаётся. После команды стадия host и шаг вида равны
+// To строки таблицы; имя шага тест читает из таблицы, литералов шага нет. Здесь же
+// помощники имён шагов (их берут и прямые тесты) и страж имён: PreGameSteps.SceneSetupSteps,
+// SceneSetupStep и SceneSetupStage совпадают попарно и по порядку.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DanceLab.Core.Flow;
+using DanceLab.Player;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    /// <summary>Имена шагов настройки сцены из таблицы потока (T112s-b12-a): каждый
+    /// следующий читается по цепочке рёбер таблицы, от входа в меню до «Точность низка».</summary>
+    internal static class SceneSetupFlowSteps
+    {
+        internal static FlowState Setup(string step) => FlowState.PreGame(PreGameScreen.SceneSetup, step);
+
+        /// <summary>To первого варианта клетки таблицы.</summary>
+        internal static string To(FlowState from, FlowKey key, int variant = 0) => PlayerFlow.Table[from][key][variant].To.Step;
+
+        /// <summary>To варианта клетки с условием guard.</summary>
+        internal static string GuardedTo(FlowState from, FlowKey key, string guard) =>
+            PlayerFlow.Table[from][key].First(edge => edge.Guard == guard).To.Step;
+
+        /// <summary>Вход в настройку: To клетки Press SceneSetup.Requested в меню (Diagonal).</summary>
+        internal static string EntryTo() => To(FlowState.PreGame(PreGameScreen.Menu), new FlowKey(CommandKind.Press, Targets.SceneSetupRequested));
+
+        /// <summary>«Дальше ›» диагонали: To клетки Confirm строки Diagonal (Ready).</summary>
+        internal static string NextTo() => To(Setup(EntryTo()), new FlowKey(CommandKind.Confirm, null));
+
+        /// <summary>«Готов» готовности: To клетки Confirm строки Ready (Points).</summary>
+        internal static string PointsTo() => To(Setup(NextTo()), new FlowKey(CommandKind.Confirm, null));
+
+        /// <summary>Шаг Retry: To строки SceneSolved с условием SceneSolvedRetry.</summary>
+        internal static string RetryTo() => GuardedTo(Setup(PointsTo()), new FlowKey(CommandKind.SceneSolved, null), PreGameGuards.SceneSolvedRetry);
+
+        /// <summary>Шаг Place: To строки SceneSolved с условием SceneSolvedPlace.</summary>
+        internal static string PlaceTo() => GuardedTo(Setup(PointsTo()), new FlowKey(CommandKind.SceneSolved, null), PreGameGuards.SceneSolvedPlace);
+
+        /// <summary>Шаг AccuracyLow: To строки SceneSolved с условием SceneSolvedAccuracyLow.</summary>
+        internal static string AccuracyLowTo() => GuardedTo(Setup(PointsTo()), new FlowKey(CommandKind.SceneSolved, null), PreGameGuards.SceneSolvedAccuracyLow);
+
+        /// <summary>«Повторить показ» на Retry: To клетки Press SceneSetup.Retry (Points).</summary>
+        internal static string RetryToTarget() => To(Setup(RetryTo()), new FlowKey(CommandKind.Press, Targets.SceneSetupRetry));
+
+        /// <summary>«Повторить настройку» на AccuracyLow: To клетки Press SceneSetup.Restart (Ready).</summary>
+        internal static string RestartTo() => To(Setup(AccuracyLowTo()), new FlowKey(CommandKind.Press, Targets.SceneSetupRestart));
+
+        internal static SceneSetupStep StepEnum(string step) => (SceneSetupStep)Enum.Parse(typeof(SceneSetupStep), step);
+        internal static SceneSetupStage StageEnum(string step) => (SceneSetupStage)Enum.Parse(typeof(SceneSetupStage), step);
+    }
+
+    /// <summary>Узел потока для тестов шагов настройки (T112s-b12-a): шесть методов шагов
+    /// зовут фичу на заглушках окна и вида и записывают пришедший целевой шаг, остальные
+    /// члены ведут к заглушке NodeStub.</summary>
+    internal sealed class SceneSetupFlowNode : ISceneFlowNode
+    {
+        private readonly SceneSetupFeature feature;
+        private readonly NodeStub inner = new NodeStub();
+
+        /// <summary>Имена шагов, пришедшие в методы от регистра действий, по порядку.</summary>
+        internal readonly List<string> TargetSteps = new List<string>();
+
+        internal SceneSetupFlowNode(SceneSetupFeature feature)
+        {
+            this.feature = feature;
+        }
+
+        void ISceneFlowNode.StartSceneSetup(string step) { TargetSteps.Add(step); feature.StartSceneSetup(step); }
+        void ISceneFlowNode.GoSceneSetupNext(string step) { TargetSteps.Add(step); feature.GoSceneSetupNext(step); }
+        void ISceneFlowNode.GoSceneSetupReady(string step) { TargetSteps.Add(step); feature.GoSceneSetupReady(step); }
+        void ISceneFlowNode.RestartSceneSetupShow(string step) { TargetSteps.Add(step); feature.RestartSceneSetupShow(step); }
+        void ISceneFlowNode.RestartSceneSetup(string step) { TargetSteps.Add(step); feature.RestartSceneSetup(step); }
+        void ISceneFlowNode.BeginSceneSetupPoints(string step) { TargetSteps.Add(step); feature.BeginSceneSetupPoints(step); }
+        void ISceneFlowNode.ShowScreen(PreGameScreen screen) => inner.ShowScreen(screen);
+        void ISceneFlowNode.SkipSceneCheck() => inner.SkipSceneCheck();
+        void ISceneFlowNode.TakeSceneCheckPoint() => inner.TakeSceneCheckPoint();
+        void ISceneFlowNode.FinishPassed() => inner.FinishPassed();
+        void ISceneFlowNode.FinishFailed() => inner.FinishFailed();
+        void ISceneFlowNode.OpenSceneParams() => inner.OpenSceneParams();
+        void ISceneFlowNode.ApplySceneParamsSave() => inner.ApplySceneParamsSave();
+        void ISceneFlowNode.ShowSceneParamsHeight() => inner.ShowSceneParamsHeight();
+        void ISceneFlowNode.StepSensorHeightDown() => inner.StepSensorHeightDown();
+        void ISceneFlowNode.StepSensorHeightUp() => inner.StepSensorHeightUp();
+        void ISceneFlowNode.SelectHeightBySensor() => inner.SelectHeightBySensor();
+        void ISceneFlowNode.ShowDiagonalBand() => inner.ShowDiagonalBand();
+        void ISceneFlowNode.SelectSceneParamsDiagonal(string step) => inner.SelectSceneParamsDiagonal(step);
+        void ISceneFlowNode.OpenScene3d() => inner.OpenScene3d();
+        void ISceneFlowNode.KeepSceneSetupAsIs() => inner.KeepSceneSetupAsIs();
+        void ISceneFlowNode.FinishSceneSetupAtDone() => inner.FinishSceneSetupAtDone();
+        void ISceneFlowNode.SelectSceneSetupDiagonal(string step) => inner.SelectSceneSetupDiagonal(step);
+        bool ISceneFlowNode.SceneSetupAccuracyLowNodAllowed() => inner.SceneSetupAccuracyLowNodAllowed();
+        bool ISceneFlowNode.SceneSetupPauseOver() => inner.SceneSetupPauseOver();
+        void ISceneFlowNode.StartSecondRound() => inner.StartSecondRound();
+        void ISceneFlowNode.BeginSceneSetupRetry() => inner.BeginSceneSetupRetry();
+        void ISceneFlowNode.BeginNextSceneSetupPlace() => inner.BeginNextSceneSetupPlace();
+        void ISceneFlowNode.ShowSceneSetupSolved() => inner.ShowSceneSetupSolved();
+        void ISceneFlowNode.StartRoundPause() => inner.StartRoundPause();
+        void ISceneFlowNode.BeginSceneSetupAccuracyLow() => inner.BeginSceneSetupAccuracyLow();
+    }
+
+    public partial class SceneSetupFeatureTests
+    {
+        /// <summary>Страж имён (T112s-b12-a): PreGameSteps.SceneSetupSteps, SceneSetupStep
+        /// и SceneSetupStage совпадают попарно и по порядку; при расхождении тест падает.</summary>
+        [Fact]
+        public void SceneSetupStepNames_MatchTableStepsInOrder()
+        {
+            Assert.Equal(Enum.GetNames(typeof(SceneSetupStep)), Enum.GetNames(typeof(SceneSetupStage)));
+            Assert.Equal(PreGameSteps.Of(PreGameScreen.SceneSetup), Enum.GetNames(typeof(SceneSetupStep)));
+        }
+
+        /// <summary>Проводок команды через машину, условия и реестр, как делает FlowCoordinator:
+        /// Find с условием, Jump(edge.To), Execute(FlowStep); возвращает To применённой строки.</summary>
+        private static string Send(FlowMachine machine, FlowActions actions, FlowGuards guards,
+            SceneSetupFlowNode node, FlowCommand command)
+        {
+            var from = machine.State;
+            var edge = machine.Find(command, candidate => guards.Pass(
+                new FlowStep(from, command, candidate.To, candidate.Action, candidate.Guard)))
+                ?? throw new InvalidOperationException("строки таблицы нет для команды " + command.Kind);
+            machine.Jump(edge.To);
+            actions.Execute(new FlowStep(from, command, edge.To, edge.Action, edge.Guard));
+            return edge.To.Step;
+        }
+
+        private static (FlowMachine Machine, FlowActions Actions, FlowGuards Guards, SceneSetupFlowNode Node) Wire(
+            SceneSetupFeatureTests self, FlowState start)
+        {
+            var node = new SceneSetupFlowNode(self.feature);
+            var actions = new FlowActions();
+            var guards = new FlowGuards();
+            MainWindow.RegisterSceneFlowActions(actions, node);
+            MainWindow.RegisterSceneFlowGuards(guards, node);
+            var machine = new FlowMachine(PlayerFlow.Table, start);
+            return (machine, actions, guards, node);
+        }
+
+        /// <summary>Вход (место 16): Press SceneSetup.Requested в меню ведёт на Diagonal,
+        /// стадия и шаг вида равны To строки (S112, T109t2).</summary>
+        [Fact]
+        public void Flow_EntryPressOpensSetupOnDiagonal()
+        {
+            var (machine, actions, guards, node) = Wire(this, FlowState.PreGame(PreGameScreen.Menu));
+
+            var to = Send(machine, actions, guards, node,
+                new FlowCommand(CommandKind.Press, Targets.SceneSetupRequested, FlowSource.Pointer));
+
+            Assert.Equal(to, node.TargetSteps[0]);
+            Assert.Equal(SceneSetupFlowSteps.StageEnum(to), host.SceneSetupStage);
+            Assert.Equal(new[] { SceneSetupFlowSteps.StepEnum(to) }, view.SceneSetupStepCalls);
+            Assert.Equal(new[] { PreGameScreen.SceneSetup }, view.ShowCalls);
+        }
+
+        /// <summary>«Дальше ›» (место 17): Confirm на Diagonal ведёт на Ready (S112).</summary>
+        [Fact]
+        public void Flow_ConfirmOnDiagonalGoesReady()
+        {
+            host.SceneSetupActive = true;
+            host.SceneSetupStage = SceneSetupStage.Diagonal;
+            var (machine, actions, guards, node) = Wire(this, SceneSetupFlowSteps.Setup(SceneSetupFlowSteps.EntryTo()));
+
+            var to = Send(machine, actions, guards, node, new FlowCommand(CommandKind.Confirm, null, FlowSource.Gesture));
+
+            Assert.Equal(to, node.TargetSteps[0]);
+            Assert.Equal(SceneSetupFlowSteps.StageEnum(to), host.SceneSetupStage);
+            Assert.Equal(new[] { SceneSetupFlowSteps.StepEnum(to) }, view.SceneSetupStepCalls);
+        }
+
+        /// <summary>«Готов» (место 18): Confirm на Ready ведёт на Points (S112, T110s2).</summary>
+        [Fact]
+        public void Flow_ConfirmOnReadyStartsPoints()
+        {
+            host.SceneSetupActive = true;
+            host.SceneSetupStage = SceneSetupStage.Ready;
+            var (machine, actions, guards, node) = Wire(this, SceneSetupFlowSteps.Setup(SceneSetupFlowSteps.NextTo()));
+
+            var to = Send(machine, actions, guards, node, new FlowCommand(CommandKind.Confirm, null, FlowSource.Gesture));
+
+            Assert.Equal(to, node.TargetSteps[0]);
+            Assert.Equal(SceneSetupFlowSteps.StageEnum(to), host.SceneSetupStage);
+            Assert.Equal(new[] { SceneSetupFlowSteps.StepEnum(to) }, view.SceneSetupStepCalls);
+        }
+
+        /// <summary>Начало показов (место 19): Elapsed на Place ведёт на Points (T111f4d, часть b1).</summary>
+        [Fact]
+        public void Flow_ElapsedOnPlaceStartsPoints()
+        {
+            host.SceneSetupActive = true;
+            host.SceneSetupStage = SceneSetupStage.Place;
+            var (machine, actions, guards, node) = Wire(this, SceneSetupFlowSteps.Setup(SceneSetupFlowSteps.PlaceTo()));
+
+            var to = Send(machine, actions, guards, node, new FlowCommand(CommandKind.Elapsed, null, FlowSource.Program));
+
+            Assert.Equal(to, node.TargetSteps[0]);
+            Assert.Equal(SceneSetupFlowSteps.StageEnum(to), host.SceneSetupStage);
+            Assert.Equal(new[] { SceneSetupFlowSteps.StepEnum(to) }, view.SceneSetupStepCalls);
+        }
+
+        /// <summary>«Повторить показ» (место 20): Press SceneSetup.Retry на Retry ведёт на Points (S113, T110s2).</summary>
+        [Fact]
+        public void Flow_RetryPressRestartsShow()
+        {
+            host.SceneSetupActive = true;
+            host.SceneSetupStage = SceneSetupStage.Retry;
+            var (machine, actions, guards, node) = Wire(this, SceneSetupFlowSteps.Setup(SceneSetupFlowSteps.RetryTo()));
+
+            var to = Send(machine, actions, guards, node,
+                new FlowCommand(CommandKind.Press, Targets.SceneSetupRetry, FlowSource.Pointer));
+
+            Assert.Equal(to, node.TargetSteps[0]);
+            Assert.Equal(SceneSetupFlowSteps.StageEnum(to), host.SceneSetupStage);
+            Assert.Equal(new[] { SceneSetupFlowSteps.StepEnum(to) }, view.SceneSetupStepCalls);
+        }
+
+        /// <summary>«Повторить настройку» (место 21): Press SceneSetup.Restart на AccuracyLow ведёт на Ready (S113, T110s2).</summary>
+        [Fact]
+        public void Flow_AccuracyLowPressRestartsSetup()
+        {
+            host.SceneSetupActive = true;
+            host.SceneSetupStage = SceneSetupStage.AccuracyLow;
+            var (machine, actions, guards, node) = Wire(this, SceneSetupFlowSteps.Setup(SceneSetupFlowSteps.AccuracyLowTo()));
+
+            var to = Send(machine, actions, guards, node,
+                new FlowCommand(CommandKind.Press, Targets.SceneSetupRestart, FlowSource.Pointer));
+
+            Assert.Equal(to, node.TargetSteps[0]);
+            Assert.Equal(SceneSetupFlowSteps.StageEnum(to), host.SceneSetupStage);
+            Assert.Equal(new[] { SceneSetupFlowSteps.StepEnum(to) }, view.SceneSetupStepCalls);
+        }
+    }
+}

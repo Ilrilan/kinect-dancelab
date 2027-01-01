@@ -12,6 +12,8 @@
 // T111f8sl36: запуск и перезапуск шагов (SceneSetupStartSteps), тик-диспетчер
 // (SceneSetupTickRouter), конец и выход (SceneSetupFinishExit) и живой кадр 3D-сцены
 // (Scene3dUserFeed); внутренняя поверхность фичи прежняя — методы ведут к вынесенным типам.
+// T112s-b12-a: этап и шаг вида пишет единственный метод EnterStep(имя шага), целевой шаг
+// приходит из ребра таблицы (поле To строки).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -34,6 +36,7 @@ namespace DanceLab.Player
     internal sealed class SceneSetupFeature : ISceneSetupActions, ISceneSetupDriverHost
     {
         private readonly ISceneSetupHost host;
+        private readonly ISceneSetupView preGame; // T112s-b12-a: вид для писателя этапа EnterStep
         // === Поля области, переехавшие из MainWindow.cs: их читают и пишут только методы этой области. ===
 
         /// <summary>Трекер руки быстрой проверки (S114, T110s3): тот же GestureTracker, что на
@@ -66,12 +69,13 @@ namespace DanceLab.Player
             SceneSetupShowAccept sceneSetupAccept, ISceneCheckActions sceneCheck, IPreGameFlow flow, IClock? clock = null)
         {
             this.host = host;
+            this.preGame = preGame;
             roundState = new SceneSetupRoundState(host);
             placeStep = new SceneSetupPlaceStep(host, preGame, journal, sceneSetupAccept, flow, roundState);
             pointsStep = new SceneSetupPointsStep(host, preGame, journal, sceneSetupAccept, sceneSetupTracker, roundState);
             roundSteps = new SceneSetupRoundSteps(host, preGame, roundState, placeStep, sceneCheck);
             roundSteps.Clock = clock ?? SystemClock.Instance; // шаги раунда живут на часах окна (T112s-a9)
-            startSteps = new SceneSetupStartSteps(host, preGame, sceneSetupAccept, sceneSetupTracker, roundState, pointsStep);
+            startSteps = new SceneSetupStartSteps(host, preGame, sceneSetupAccept, sceneSetupTracker, roundState, pointsStep, EnterStep);
             tickRouter = new SceneSetupTickRouter(host, preGame, journal, flow, roundState, placeStep, pointsStep);
             finishExit = new SceneSetupFinishExit(host, preGame, sceneSetupAccept, roundState);
             scene3dFeed = new Scene3dUserFeed(host, preGame);
@@ -127,32 +131,47 @@ namespace DanceLab.Player
         private string SceneSetupHintReady => host.SceneSetupHintReady;
         private string SceneSetupHintRetry => host.SceneSetupHintRetry;
 
+        /// <summary>Единственный писатель этапа и шага вида (T112s-b12-a): принимает имя шага
+        /// из PreGameSteps.SceneSetupSteps, присваивает host.SceneSetupStage и вызывает
+        /// preGame.SetSceneSetupStep. Имена шага, SceneSetupStage и SceneSetupStep совпадают
+        /// попарно и по порядку, разбор по имени; страж:
+        /// SceneSetupFeatureTests.SceneSetupStepNames_MatchTableStepsInOrder.</summary>
+        internal void EnterStep(string step)
+        {
+            host.SceneSetupStage = (SceneSetupStage)Enum.Parse(typeof(SceneSetupStage), step);
+            preGame.SetSceneSetupStep((SceneSetupStep)Enum.Parse(typeof(SceneSetupStep), step));
+        }
+
         // === Методы области настройки сцены: перенесены из MainWindow.SceneSetup.cs слово в слово (T111f5b). ===
         /// <summary>Полная настройка открыта с шага диагонали (S112, T109t2): прежняя ступень
         /// сцены или 65 подсвечена, цели — ступени и «Дальше ›»; выход без сохранения — «‹ Назад».
+        /// Целевой шаг приходит из ребра таблицы (T112s-b12-a).
         /// Строка состояния зовёт ответить головой (S121, T110b); Show идёт до неё, иначе
         /// строку состояния сбросит перестройка экрана.</summary>
-        internal void StartSceneSetup() => startSteps.StartSceneSetup(); // тело — в SceneSetupStartSteps (T111f8sl36)
+        internal void StartSceneSetup(string step) => startSteps.StartSceneSetup(step); // тело — в SceneSetupStartSteps (T111f8sl36)
 
         /// <summary>«3D сцена» главного меню (S116, T109t2): экран строится по свежей сцене.</summary>
         internal void OpenScene3d() => startSteps.OpenScene3d(); // тело — в SceneSetupStartSteps (T111f8sl36)
 
         /// <summary>«Дальше ›» шага диагонали (S112, T109t2): выбранная ступень или ступень
-        /// текущей сцены, иначе 65; подсказка встать на своё место.</summary>
-        internal void GoSceneSetupNext() => startSteps.GoSceneSetupNext(); // тело — в SceneSetupStartSteps (T111f8sl36)
+        /// текущей сцены, иначе 65; подсказка встать на своё место. Целевой шаг — из ребра
+        /// таблицы (T112s-b12-a).</summary>
+        internal void GoSceneSetupNext(string step) => startSteps.GoSceneSetupNext(step); // тело — в SceneSetupStartSteps (T111f8sl36)
 
         /// <summary>Ступень, совпадающая с внесённой диагональю сцены; не совпала — 65 (S112).
         /// Тело — в SceneSetupDiagonal (T111f8sl2).</summary>
         internal double StepOfCurrentSceneDiagonal() => SceneSetupDiagonal.StepOf(scene.DiagonalIn);
 
         /// <summary>«Готов» шага готовности (S112, T110s2): игрок встал на своё место; начинаются
-        /// показы центра первого круга по пяти точкам. Экран, действовавший в первом месте, —
-        /// сохранённый экран сцены, иначе экран по предположению (S120).</summary>
-        internal void GoSceneSetupReady() => startSteps.GoSceneSetupReady(); // тело — в SceneSetupStartSteps (T111f8sl36)
+        /// показы центра первого круга по пяти точкам. Целевой шаг — из ребра таблицы
+        /// (T112s-b12-a). Экран, действовавший в первом месте, — сохранённый экран сцены,
+        /// иначе экран по предположению (S120).</summary>
+        internal void GoSceneSetupReady(string step) => startSteps.GoSceneSetupReady(step); // тело — в SceneSetupStartSteps (T111f8sl36)
 
         /// <summary>Начало показов места с первой точки (S112, T110s2; место T110af3b):
-        /// подсветка, счётчик, приём показа с начала; шаг экрана — показы.</summary>
-        internal void BeginSceneSetupPoints() => startSteps.BeginSceneSetupPoints(); // тело — в SceneSetupStartSteps (T111f8sl36)
+        /// подсветка, счётчик, приём показа с начала; шаг экрана — показы. Целевой шаг —
+        /// из ребра таблицы (T112s-b12-a).</summary>
+        internal void BeginSceneSetupPoints(string step) => startSteps.BeginSceneSetupPoints(step); // тело — в SceneSetupStartSteps (T111f8sl36)
 
         /// <summary>Начало шага места (S128, T110af3b): игра требует сместиться в зону места;
         /// выдержка зоны с нуля, приём показа сброшен, подсказка места ставится по текущему
@@ -175,8 +194,9 @@ namespace DanceLab.Player
         internal void UpdateSceneSetupUi() => pointsStep.UpdateSceneSetupUi(); // тело — в SceneSetupPointsStep (T111f8sl18)
 
         /// <summary>«Повторить показ» (S113, T110s2): решатель не сошёлся — показы этого места
-        /// уже сброшены, место идёт заново с первой точки; действующий экран прежний.</summary>
-        internal void RestartSceneSetupShow() => startSteps.RestartSceneSetupShow(); // тело — в SceneSetupStartSteps (T111f8sl36)
+        /// уже сброшены, место идёт заново с первой точки; целевой шаг — из ребра таблицы
+        /// (T112s-b12-a); действующий экран прежний.</summary>
+        internal void RestartSceneSetupShow(string step) => startSteps.RestartSceneSetupShow(step); // тело — в SceneSetupStartSteps (T111f8sl36)
 
         /// <summary>Строка круга над точками (S113, T110af3b): «Круг 1 из 2 · центр».
         /// Тело — в SceneSetupTexts (T111f8aj).</summary>
@@ -224,8 +244,9 @@ namespace DanceLab.Player
         internal bool SceneSetupAccuracyLowNodAllowed() => roundState.SceneSetupAccuracyLowNodAllowed(); // тело — в SceneSetupRoundState (T111f8sl18)
 
         /// <summary>«Повторить настройку» при низкой точности (S113, T110s2): все показы
-        /// сбрасываются, настройка сначала — шаг готовности, диагональ остаётся выбранной.</summary>
-        internal void RestartSceneSetup() => startSteps.RestartSceneSetup(); // тело — в SceneSetupStartSteps (T111f8sl36)
+        /// сбрасываются, настройка сначала — шаг готовности, диагональ остаётся выбранной;
+        /// целевой шаг — из ребра таблицы (T112s-b12-a).</summary>
+        internal void RestartSceneSetup(string step) => startSteps.RestartSceneSetup(step); // тело — в SceneSetupStartSteps (T111f8sl36)
 
         /// <summary>«Сохранить как есть» при низкой точности (S113, T110s2): последний экран и
         /// последнее среднее смещение пишутся в сцену, показывается шаг итога (S126, T110ac).</summary>

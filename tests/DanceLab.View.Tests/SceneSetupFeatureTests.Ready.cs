@@ -36,7 +36,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupActive = true;
             host.SceneSetupStage = SceneSetupStage.Ready;
 
-            feature.GoSceneSetupReady();
+            feature.GoSceneSetupReady(SceneSetupFlowSteps.PointsTo()); // T112s-b12-a: шаг из To строки Confirm шага Ready
 
             Assert.NotNull(host.SceneSetupActing); // экрана сцены нет — предположение (S120)
             Assert.Equal(SceneSetupStage.Points, host.SceneSetupStage);

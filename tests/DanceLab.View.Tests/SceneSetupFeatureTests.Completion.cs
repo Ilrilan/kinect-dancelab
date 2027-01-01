@@ -34,7 +34,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupActive = true;
             host.SceneSetupStage = SceneSetupStage.Points;
 
-            feature.RestartSceneSetup();
+            feature.RestartSceneSetup(SceneSetupFlowSteps.RestartTo()); // T112s-b12-a: шаг из To строки Press SceneSetup.Restart
 
             Assert.Equal(SceneSetupStage.Points, host.SceneSetupStage);
             Assert.Empty(view.SceneSetupStepCalls);
@@ -49,7 +49,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupAims.Add(Aim());
             host.SceneSetupRound = 2;
 
-            feature.RestartSceneSetup();
+            feature.RestartSceneSetup(SceneSetupFlowSteps.RestartTo()); // T112s-b12-a: шаг из To строки Press SceneSetup.Restart
 
             Assert.Empty(host.SceneSetupAims);
             Assert.Equal(1, host.SceneSetupRound);

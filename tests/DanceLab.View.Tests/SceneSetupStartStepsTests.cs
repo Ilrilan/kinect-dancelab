@@ -1,8 +1,11 @@
 // T111f8sl36: тесты запуска и перезапуска шагов SceneSetupStartSteps — вход в настройку,
 // «3D сцена», «Дальше ›» диагонали, «Готов» готовности, начало показов, повтор показов
 // и «Повторить настройку» (S112, S113, S116, T109t2, T110s2, T110af3b) на подставном
-// окне и виде, без окна.
+// окне и виде, без окна. T112s-b12-a: целевой шаг методы принимают параметром, тест
+// передаёт имя из To строки таблицы (SceneSetupFlowSteps), писатель этапа подменён
+// заглушкой с тем же разбором имени, что у фичи.
 
+using System;
 using System.Collections.Generic;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
@@ -26,7 +29,15 @@ namespace DanceLab.View.Tests
         {
             roundState = new SceneSetupRoundState(host);
             pointsStep = new SceneSetupPointsStep(host, view, null, accept, tracker, roundState);
-            step = new SceneSetupStartSteps(host, view, accept, tracker, roundState, pointsStep);
+            step = new SceneSetupStartSteps(host, view, accept, tracker, roundState, pointsStep, EnterTestStep);
+        }
+
+        /// <summary>Подмена писателя этапа с тем же разбором имени, что у EnterStep фичи:
+        /// стадию и шаг вида ставит по имени из ребра таблицы (T112s-b12-a).</summary>
+        private void EnterTestStep(string step)
+        {
+            host.SceneSetupStage = (SceneSetupStage)Enum.Parse(typeof(SceneSetupStage), step);
+            view.SetSceneSetupStep((SceneSetupStep)Enum.Parse(typeof(SceneSetupStep), step));
         }
 
         /// <summary>Вход в настройку: шаг диагонали, ход и приём показа сброшены, экран настройки показан (S112, T109t2).</summary>
@@ -43,7 +54,7 @@ namespace DanceLab.View.Tests
             roundState.SceneSetupDoneUntil = 9.0;
             roundState.SceneSetupAcceptedUntil = 2.0;
 
-            step.StartSceneSetup();
+            step.StartSceneSetup(SceneSetupFlowSteps.EntryTo());
 
             Assert.True(host.SceneSetupActive);
             Assert.Equal(SceneSetupStage.Diagonal, host.SceneSetupStage);
@@ -82,7 +93,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupActive = true;
             host.SceneSetupStage = SceneSetupStage.Ready;
 
-            step.GoSceneSetupNext();
+            step.GoSceneSetupNext(SceneSetupFlowSteps.NextTo());
 
             Assert.Empty(view.Steps);
             Assert.Equal(SceneSetupStage.Ready, host.SceneSetupStage);
@@ -90,7 +101,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupActive = false;
             host.SceneSetupStage = SceneSetupStage.Diagonal;
 
-            step.GoSceneSetupNext();
+            step.GoSceneSetupNext(SceneSetupFlowSteps.NextTo());
 
             Assert.Empty(view.Steps);
             Assert.Equal(SceneSetupStage.Diagonal, host.SceneSetupStage);
@@ -103,7 +114,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupActive = true;
             host.SceneSetupStage = SceneSetupStage.Diagonal;
 
-            step.GoSceneSetupNext();
+            step.GoSceneSetupNext(SceneSetupFlowSteps.NextTo());
 
             Assert.Equal((double?)SceneSetupDiagonal.StepOf(host.Scene.DiagonalIn), host.SceneSetupDiagonal);
             Assert.Equal(SceneSetupStage.Ready, host.SceneSetupStage);
@@ -120,7 +131,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupStage = SceneSetupStage.Ready;
             host.SceneSetupRound = 2;
 
-            step.GoSceneSetupReady();
+            step.GoSceneSetupReady(SceneSetupFlowSteps.PointsTo());
 
             Assert.Equal(1, host.SceneSetupRound); // показы пусты, круг с центра
             Assert.Null(host.SceneSetupActing); // у пустой заглушки сцены нет ни экрана, ни предположения
@@ -137,7 +148,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupActive = true;
             host.SceneSetupStage = SceneSetupStage.Points;
 
-            step.RestartSceneSetupShow();
+            step.RestartSceneSetupShow(SceneSetupFlowSteps.RetryToTarget());
 
             Assert.Empty(host.DebugLines);
             Assert.Equal(SceneSetupStage.Points, host.SceneSetupStage);
@@ -152,7 +163,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupPoint = 4;
             host.SceneSetupPauseUntil = 9.0;
 
-            step.RestartSceneSetupShow();
+            step.RestartSceneSetupShow(SceneSetupFlowSteps.RetryToTarget());
 
             Assert.Contains("заново", host.DebugLines[0]);
             Assert.Equal(SceneSetupStage.Points, host.SceneSetupStage);
@@ -172,7 +183,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupLastMeanM = 0.4;
             host.SceneSetupPauseUntil = 5.0;
 
-            step.RestartSceneSetup();
+            step.RestartSceneSetup(SceneSetupFlowSteps.RestartTo());
 
             Assert.True(double.IsNaN(host.SceneSetupAccuracyLowOpenedAt));
             Assert.True(double.IsNaN(host.SceneSetupLastMeanM));

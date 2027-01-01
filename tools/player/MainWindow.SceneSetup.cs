@@ -66,14 +66,24 @@ namespace DanceLab.Player
 
         // --- Пересылки области настройки сцены (шаблон, шаг 5): тела — в SceneSetupFeature;
         // пересылка снимается, когда вызывающая область сама становится фичей. ---
-        internal void StartSceneSetup() => sceneSetupFeature.StartSceneSetup(); // internal: Regression/PreGameSceneDemos (К16-c)
+        // T112s-b12-a: фича принимает целевой шаг параметром, обёртки прямых вызовов
+        // (Regression, StartupProfileShots) берут его из таблицы потока: имя шага в теле
+        // не называется, передаётся To строки входа и строк шагов.
+        internal void StartSceneSetup() => sceneSetupFeature.StartSceneSetup(SceneSetupEntryTo()); // internal: Regression/PreGameSceneDemos (К16-c)
         private void OpenScene3d() => sceneSetupFeature.OpenScene3d();
-        internal void GoSceneSetupNext() => sceneSetupFeature.GoSceneSetupNext(); // internal: StartupProfileShots (T111f8st2)
-        internal void GoSceneSetupReady() => sceneSetupFeature.GoSceneSetupReady(); // internal: StartupProfileShots (T111f8st2)
+        internal void GoSceneSetupNext() => sceneSetupFeature.GoSceneSetupNext(SceneSetupNextTo()); // internal: StartupProfileShots (T111f8st2)
+        internal void GoSceneSetupReady() => sceneSetupFeature.GoSceneSetupReady(SceneSetupPointsTo()); // internal: StartupProfileShots (T111f8st2)
         internal void BeginSceneSetupPlace(SceneSetupPlace place) => sceneSetupFeature.BeginSceneSetupPlace(place); // internal: StartupProfileShots (T111f8st2)
         internal void UpdateSceneSetupPlaceHint(double? offsetM) => sceneSetupFeature.UpdateSceneSetupPlaceHint(offsetM); // internal: StartupProfileShots (T111f8st2)
-        private void RestartSceneSetupShow() => sceneSetupFeature.RestartSceneSetupShow();
-        private void RestartSceneSetup() => sceneSetupFeature.RestartSceneSetup();
+
+        /// <summary>Цели рёбер таблицы для обёрток прямых вызовов (T112s-b12-a): To строки
+        /// входа Menu (Diagonal), клетки Confirm строки Diagonal (Ready) и строки Ready
+        /// (Points); таблица единственный источник имени шага.</summary>
+        private static FlowState SceneSetupStepState(string step) => FlowState.PreGame(PreGameScreen.SceneSetup, step);
+        private static string SceneSetupEdgeTo(FlowState from, FlowKey key) => PlayerFlow.Table[from][key][0].To.Step;
+        private static string SceneSetupEntryTo() => SceneSetupEdgeTo(FlowState.PreGame(PreGameScreen.Menu), new FlowKey(CommandKind.Press, Targets.SceneSetupRequested));
+        private static string SceneSetupNextTo() => SceneSetupEdgeTo(SceneSetupStepState(SceneSetupEntryTo()), new FlowKey(CommandKind.Confirm, null));
+        private static string SceneSetupPointsTo() => SceneSetupEdgeTo(SceneSetupStepState(SceneSetupNextTo()), new FlowKey(CommandKind.Confirm, null));
         internal string SceneSetupPlaceName(SceneSetupPlace place) => sceneSetupFeature.SceneSetupPlaceName(place); // internal: Regression/PreGameSceneDemos (К16-c)
         private (double X, double Z, double LeftX, double LeftZ)? SceneSetupPlayerPosition() => sceneSetupFeature.SceneSetupPlayerPosition();
         private bool SceneSetupAccuracyLowNodAllowed() => sceneSetupFeature.SceneSetupAccuracyLowNodAllowed();
