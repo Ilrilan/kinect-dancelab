@@ -1,6 +1,6 @@
 // Features/ViewsFeature.cs — фича «Ракурсы и второй ракурс» (T111f5b, specs/player/architecture.md,
-// раздел «Фичи» и «Шаблон выноса фичи»): узкая поверхность для чужих фич (IViewsActions,
-// IViewsState), переключение ракурса (SwitchAngle) и значение кадра (OnZoomChanged, T111f12c:
+// раздел «Фичи» и «Шаблон выноса фичи»): узкая поверхность для чужих фич (IViewsActions),
+// переключение ракурса (SwitchAngle) и значение кадра (OnZoomChanged, T111f12c:
 // значение хранит фича — zoomFactor, вход ползка и показ идут через значение и хост). Дробление по
 // правилу размеров (T111f8sl1): кольцо кнопок — AngleRing, второй вид и число ракурсов —
 // SecondViewController, карточка и хранилище — CardViewController, чистые помощники кодов
@@ -18,10 +18,13 @@ using System.Windows.Controls;
 
 namespace DanceLab.Player
 {
-    /// <summary>Узкая поверхность чтения состояния ракурсов (правило 10, T111f8z; решение (2) строки
-    /// T111f8y–T111f8af): текущий ракурс, число ракурсов и камера второго вида читаются из фичи
-    /// ракурсов, а не через узел IAttemptHost.</summary>
-    internal interface IViewsState
+    /// <summary>Узкая поверхность фичи ракурсов для чужих фич (правило 9 шаблона выноса,
+    /// T111f5b3-2): положения карточки, номера камер, ряд ракурсов и источники видов, а также
+    /// чтение состояния ракурсов (правило 10, T111f8z; решение (2) строки T111f8y–T111f8af):
+    /// текущий ракурс, число ракурсов и камера второго вида читаются из фичи ракурсов,
+    /// а не через узел IAttemptHost. Реализует ViewsFeature явно; зовут попытка и карточка
+    /// записи.</summary>
+    internal interface IViewsActions
     {
         string? CurrentCamera { get; }
         int ViewCount { get; }
@@ -29,13 +32,7 @@ namespace DanceLab.Player
 
         /// <summary>Значение кадра (множитель 1,0 … 3,0, T111f12c).</summary>
         double ZoomValue { get; }
-    }
 
-    /// <summary>Узкая поверхность фичи ракурсов для чужих фич (правило 9 шаблона выноса,
-    /// T111f5b3-2): положения карточки, номера камер, ряд ракурсов и источники видов.
-    /// Реализует ViewsFeature явно; зовут попытка и карточка записи.</summary>
-    internal interface IViewsActions : IViewsState
-    {
         /// <summary>Доступные положения карточки записи (раздел 13, T108c).</summary>
         List<int> CardViewCameras();
 
@@ -116,10 +113,10 @@ namespace DanceLab.Player
         internal double ZoomValue => zoomFactor;
 
         // --- Явная реализация узкой поверхности чтения (правило 9 шаблона выноса). ---
-        string? IViewsState.CurrentCamera => ring.CurrentCamera;
-        int IViewsState.ViewCount => secondView.ViewCount;
-        string IViewsState.SecondViewCamera => secondView.SecondViewCamera;
-        double IViewsState.ZoomValue => zoomFactor;
+        string? IViewsActions.CurrentCamera => ring.CurrentCamera;
+        int IViewsActions.ViewCount => secondView.ViewCount;
+        string IViewsActions.SecondViewCamera => secondView.SecondViewCamera;
+        double IViewsActions.ZoomValue => zoomFactor;
 
         // --- Пересыльщики к вынесенным частям: имена и сигнатуры членов фичи прежние
         // (T111f8sl1), их зовут окно, чужие фичи, Regression и тесты. ---

@@ -19,7 +19,7 @@ namespace DanceLab.View.Tests
 
             feature.OnZoomChanged(1.234);
 
-            Assert.Equal(1.2, ((IViewsState)feature).ZoomValue, 10);
+            Assert.Equal(1.2, ((IViewsActions)feature).ZoomValue, 10);
             Assert.Equal(1.2, host.ShownZoomValue, 10);
             Assert.Equal("x1.2 × авто", host.ShownZoomText);
             Assert.Contains("SetZoom 1.2", game.Calls);
@@ -31,11 +31,11 @@ namespace DanceLab.View.Tests
             var (feature, host, game, _, _, _, _) = Make();
 
             feature.OnZoomChanged(5.0); // зажим сверху: 3,0
-            Assert.Equal(3.0, ((IViewsState)feature).ZoomValue, 10);
+            Assert.Equal(3.0, ((IViewsActions)feature).ZoomValue, 10);
             Assert.Equal(3.0, host.ShownZoomValue, 10);
 
             feature.OnZoomChanged(0.5); // зажим снизу: 1,0
-            Assert.Equal(1.0, ((IViewsState)feature).ZoomValue, 10);
+            Assert.Equal(1.0, ((IViewsActions)feature).ZoomValue, 10);
             Assert.Equal(1.0, host.ShownZoomValue, 10);
             Assert.Contains("SetZoom 3.0", game.Calls);
             Assert.Contains("SetZoom 1.0", game.Calls);
@@ -50,7 +50,7 @@ namespace DanceLab.View.Tests
             feature.OnZoomChanged(2.5); // идемпотентность: эхо события ползка гасится
 
             Assert.Equal(1, host.ShowZoomCalls);
-            Assert.Equal(2.5, ((IViewsState)feature).ZoomValue, 10);
+            Assert.Equal(2.5, ((IViewsActions)feature).ZoomValue, 10);
         }
 
         [Fact]
@@ -61,7 +61,7 @@ namespace DanceLab.View.Tests
             feature.OnZoomChanged(1.0); // стартовое значение — показ не нужен
 
             Assert.Equal(0, host.ShowZoomCalls);
-            Assert.Equal(1.0, ((IViewsState)feature).ZoomValue, 10);
+            Assert.Equal(1.0, ((IViewsActions)feature).ZoomValue, 10);
         }
     }
 }
