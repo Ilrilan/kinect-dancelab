@@ -21,8 +21,9 @@ namespace DanceLab.View.Tests
     {
         internal static FlowState Setup(string step) => FlowState.PreGame(PreGameScreen.SceneSetup, step);
 
-        /// <summary>To первого варианта клетки таблицы.</summary>
-        internal static string To(FlowState from, FlowKey key, int variant = 0) => PlayerFlow.Table[from][key][variant].To.Step;
+        /// <summary>To клетки через единую продуктовую функцию цели перехода (T112s-b12-a,
+        /// по ревью): копии пути поиска «строка, клетка, вариант» в тестах нет.</summary>
+        internal static string To(FlowState from, FlowKey key) => FlowEdgeTarget.StepOf(from, key);
 
         /// <summary>To варианта клетки с условием guard.</summary>
         internal static string GuardedTo(FlowState from, FlowKey key, string guard) =>
@@ -233,6 +234,32 @@ namespace DanceLab.View.Tests
             Assert.Equal(to, node.TargetSteps[0]);
             Assert.Equal(SceneSetupFlowSteps.StageEnum(to), host.SceneSetupStage);
             Assert.Equal(new[] { SceneSetupFlowSteps.StepEnum(to) }, view.SceneSetupStepCalls);
+        }
+
+        /// <summary>Единая функция цели для вызовов без ребра (T112s-b12-a, по ревью): на
+        /// всех строках, которыми пользуются обёртки окна (Regression, StartupProfileShots),
+        /// результат равен To строки PlayerFlow.Table; клетка с guard первым вариантом берёт
+        /// первый без guard и сверяется с таблицей; без без-guard вариантов даёт ошибку с
+        /// именем строки.</summary>
+        [Fact]
+        public void FlowEdgeTarget_MatchesTableToForWrapperRows()
+        {
+            var entry = FlowEdgeTarget.StepOf(FlowState.PreGame(PreGameScreen.Menu), new FlowKey(CommandKind.Press, Targets.SceneSetupRequested));
+            Assert.Equal(PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Menu)][new FlowKey(CommandKind.Press, Targets.SceneSetupRequested)][0].To.Step, entry);
+
+            var next = FlowEdgeTarget.StepOf(SceneSetupFlowSteps.Setup(entry), new FlowKey(CommandKind.Confirm, null));
+            Assert.Equal(PlayerFlow.Table[SceneSetupFlowSteps.Setup(entry)][new FlowKey(CommandKind.Confirm, null)][0].To.Step, next);
+
+            var points = FlowEdgeTarget.StepOf(SceneSetupFlowSteps.Setup(next), new FlowKey(CommandKind.Confirm, null));
+            Assert.Equal(PlayerFlow.Table[SceneSetupFlowSteps.Setup(next)][new FlowKey(CommandKind.Confirm, null)][0].To.Step, points);
+
+            // двухвариантная клетка входа «Параметров сцены» (T111f4c): первый вариант с guard
+            // SceneParamsNoScene не берётся молча, берётся первый без guard и сверяется с таблицей
+            var paramsEntry = FlowEdgeTarget.StepOf(FlowState.PreGame(PreGameScreen.Menu), new FlowKey(CommandKind.Press, Targets.SceneParamsOpen));
+            Assert.Equal(PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Menu)][new FlowKey(CommandKind.Press, Targets.SceneParamsOpen)][1].To.Step, paramsEntry);
+
+            Assert.Throws<InvalidOperationException>(() =>
+                FlowEdgeTarget.StepOf(SceneSetupFlowSteps.Setup(points), new FlowKey(CommandKind.SceneSolved, null)));
         }
     }
 }

@@ -41,8 +41,8 @@ namespace DanceLab.Player
 
         void SkipSceneCheck();
 
-        /// <summary>Действие SceneCheck.PointTaken строки события точки (T111f4,
-        /// часть e): счётчик точек плюс один, экран обновляется.</summary>
+        /// <summary>Действие SceneCheck.PointTaken строки события точки (T111f4, часть e):
+        /// счётчик точек плюс один, экран обновляется.</summary>
         void TakeSceneCheckPoint();
 
         /// <summary>Действие SceneCheck.Passed строки события точки шага Point3 (T111f4,

@@ -76,14 +76,13 @@ namespace DanceLab.Player
         internal void BeginSceneSetupPlace(SceneSetupPlace place) => sceneSetupFeature.BeginSceneSetupPlace(place); // internal: StartupProfileShots (T111f8st2)
         internal void UpdateSceneSetupPlaceHint(double? offsetM) => sceneSetupFeature.UpdateSceneSetupPlaceHint(offsetM); // internal: StartupProfileShots (T111f8st2)
 
-        /// <summary>Цели рёбер таблицы для обёрток прямых вызовов (T112s-b12-a): To строки
-        /// входа Menu (Diagonal), клетки Confirm строки Diagonal (Ready) и строки Ready
-        /// (Points); таблица единственный источник имени шага.</summary>
+        /// <summary>Строки и клетки таблицы для обёрток прямых вызовов (T112s-b12-a): вход
+        /// Menu (Diagonal), клетка Confirm строки Diagonal (Ready) и строки Ready (Points);
+        /// путь поиска один, продуктовая функция FlowEdgeTarget.StepOf, копий нет.</summary>
         private static FlowState SceneSetupStepState(string step) => FlowState.PreGame(PreGameScreen.SceneSetup, step);
-        private static string SceneSetupEdgeTo(FlowState from, FlowKey key) => PlayerFlow.Table[from][key][0].To.Step;
-        private static string SceneSetupEntryTo() => SceneSetupEdgeTo(FlowState.PreGame(PreGameScreen.Menu), new FlowKey(CommandKind.Press, Targets.SceneSetupRequested));
-        private static string SceneSetupNextTo() => SceneSetupEdgeTo(SceneSetupStepState(SceneSetupEntryTo()), new FlowKey(CommandKind.Confirm, null));
-        private static string SceneSetupPointsTo() => SceneSetupEdgeTo(SceneSetupStepState(SceneSetupNextTo()), new FlowKey(CommandKind.Confirm, null));
+        private static string SceneSetupEntryTo() => FlowEdgeTarget.StepOf(FlowState.PreGame(PreGameScreen.Menu), new FlowKey(CommandKind.Press, Targets.SceneSetupRequested));
+        private static string SceneSetupNextTo() => FlowEdgeTarget.StepOf(SceneSetupStepState(SceneSetupEntryTo()), new FlowKey(CommandKind.Confirm, null));
+        private static string SceneSetupPointsTo() => FlowEdgeTarget.StepOf(SceneSetupStepState(SceneSetupNextTo()), new FlowKey(CommandKind.Confirm, null));
         internal string SceneSetupPlaceName(SceneSetupPlace place) => sceneSetupFeature.SceneSetupPlaceName(place); // internal: Regression/PreGameSceneDemos (К16-c)
         private (double X, double Z, double LeftX, double LeftZ)? SceneSetupPlayerPosition() => sceneSetupFeature.SceneSetupPlayerPosition();
         private bool SceneSetupAccuracyLowNodAllowed() => sceneSetupFeature.SceneSetupAccuracyLowNodAllowed();
