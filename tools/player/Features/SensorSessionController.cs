@@ -2,14 +2,13 @@
 // размеров владельца (T111f8cv1, один тип в файле). Тела OnModeChanged, OnTrackerChanged,
 // OnSensorButton, StartAsync, StopAsync и RestartAttemptSessionAsync перенесены слово в слово;
 // личные данные сеанса (Session, busy, wantRunning) живут здесь. Нужное от окна приходит
-// через ISensorSessionHost, хост подаётся параметром метода (как solver.Solve(this)).
+// через ISensorSessionHost, хост подаётся параметром метода (как solver.Solve(this)); показ
+// панелей видов и сцены — через ISensorSessionView из конструктора (T112s-c8a).
 // Сторож Nuitrack-триала (T19) — отдельный тип AttemptSessionWatchdog, рестарт контроллер
 // даёт ему делегатом.
 using System;
 using System.Globalization;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
 using DanceLab.Capture;
 
 namespace DanceLab.Player
@@ -27,12 +26,14 @@ namespace DanceLab.Player
         internal bool WantRunning { get; set; }
 
         private readonly AttemptSessionWatchdog watchdog;
+        private readonly ISensorSessionView views; // показ панелей видов и сцены: операция вида, элементы у окна (T112s-c8a)
 
         /// <summary>Часы контроллера сеанса (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
         internal IClock Clock { get; set; } = SystemClock.Instance;
 
-        internal SensorSessionController(IClock? clock = null)
+        internal SensorSessionController(ISensorSessionView views, IClock? clock = null)
         {
+            this.views = views;
             Clock = clock ?? SystemClock.Instance; // часы окна (T112s-a9)
             watchdog = new AttemptSessionWatchdog(this, RestartAttemptSessionAsync) { Clock = Clock }; // сторож на тех же часах (T112s-a9)
         }
@@ -47,8 +48,8 @@ namespace DanceLab.Player
             }
 
             host.SceneMode = scene;
-            host.ShowViews(!scene);
-            host.ShowSceneView(scene);
+            views.ShowViews(!scene);
+            views.ShowSceneView(scene);
             host.SetStatus(scene
                 ? "Режим сцены сенсора: скелеты всех людей, вид спереди и сверху."
                 : "Режим игры: " + host.Opts.Seq + ".");

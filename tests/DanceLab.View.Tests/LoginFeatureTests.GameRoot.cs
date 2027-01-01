@@ -12,15 +12,15 @@ namespace DanceLab.View.Tests
         [Fact]
         public void ShowPreGame_GameRootHiddenPreGame_ShownInPlay()
         {
-            var (feature, _, host) = Make();
+            var (feature, view, host) = Make();
 
             Record.Exception(() => feature.ShowPreGame(true));
 
-            Assert.Equal(new[] { false }, host.GameRootCalls); // уход из игры: корень скрыт
+            Assert.Equal(new[] { false }, view.GameRootCalls); // уход из игры: корень скрыт
 
             Record.Exception(() => feature.ShowPreGame(false));
 
-            Assert.Equal(new[] { false, true }, host.GameRootCalls); // вход в игру: корень показан
+            Assert.Equal(new[] { false, true }, view.GameRootCalls); // вход в игру: корень показан
         }
     }
 }

@@ -71,19 +71,6 @@ namespace DanceLab.View.Tests
 
         public RitualLeader RitualLeader { get => RitualLeaderValue; set => RitualLeaderValue = value; }
 
-        public double PlayAreaHostWidthValue;
-        public double PlayAreaHostHeightValue;
-        public List<(double Width, double Height, double Left, double Top, double Right, double Bottom)> SetPlayAreaSizeCalls { get; } = new List<(double, double, double, double, double, double)>();
-
-        public double PlayAreaHostWidth => PlayAreaHostWidthValue;
-
-        public double PlayAreaHostHeight => PlayAreaHostHeightValue;
-
-        public void SetPlayAreaSize(double width, double height, double left, double top, double right, double bottom)
-        {
-            SetPlayAreaSizeCalls.Add((width, height, left, top, right, bottom));
-        }
-
         public double NormalMaxWidth => NormalMaxWidthValue;
 
         public double NormalMaxHeight => NormalMaxHeightValue;
@@ -117,6 +104,24 @@ namespace DanceLab.View.Tests
         public StopPoseParams StopPoseParams => StopPoseParamsValue;
 
         public EdgePager EdgePager => EdgePagerValue;
+    }
+
+    /// <summary>Записывающая заглушка вида площадки (T112s-c8a): размеры обёртки — простые
+    /// поля, операция SetPlayAreaSize записывает вызовы; элементы WPF не создаются.</summary>
+    internal sealed class StubPlayAreaView : IPlayAreaView
+    {
+        public double PlayAreaHostWidthValue;
+        public double PlayAreaHostHeightValue;
+        public List<(double Width, double Height, double Left, double Top, double Right, double Bottom)> SetPlayAreaSizeCalls { get; } = new List<(double, double, double, double, double, double)>();
+
+        public double PlayAreaHostWidth => PlayAreaHostWidthValue;
+
+        public double PlayAreaHostHeight => PlayAreaHostHeightValue;
+
+        public void SetPlayAreaSize(double width, double height, double left, double top, double right, double bottom)
+        {
+            SetPlayAreaSizeCalls.Add((width, height, left, top, right, bottom));
+        }
     }
 
     /// <summary>Заглушка фичи карточки записи (правило 9, T111f5b3-2): настройка зовёт строку

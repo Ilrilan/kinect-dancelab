@@ -36,7 +36,7 @@ using DanceLab.Voice;
 
 namespace DanceLab.Player
 {
-    internal sealed partial class MainWindow : Window, ISensorSessionHost, ISessionRecorderHost
+    internal sealed partial class MainWindow : Window, ISensorSessionHost, ISensorSessionView, ISessionRecorderHost
     {
 
         /// <summary>Переключение режима мгновенное (S16): тело в SensorSessionController (T111f8cv1).</summary>
@@ -263,8 +263,8 @@ namespace DanceLab.Player
         ComboBox ISensorSessionHost.ModeBox => debugPanel.ModeBox;
         ComboBox ISensorSessionHost.TrackerBox => debugPanel.TrackerBox;
         Button ISensorSessionHost.SensorButton => sensorButton;
-        void ISensorSessionHost.ShowViews(bool visible) => views.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        void ISensorSessionHost.ShowSceneView(bool visible) => sensorPanel.SceneView.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        void ISensorSessionView.ShowViews(bool visible) => views.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        void ISensorSessionView.ShowSceneView(bool visible) => sensorPanel.SceneView.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         bool ISensorSessionHost.SceneMode { get => mode == AppMode.Scene; set => mode = value ? AppMode.Scene : AppMode.Probe; }
         PlayerSession? ISensorSessionHost.Session { get => session; set => session = value; }
         string ISensorSessionHost.SelectedKey => SelectedKey;

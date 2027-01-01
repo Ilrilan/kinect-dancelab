@@ -3,8 +3,9 @@
 // состояния попытки (T112a4-a) и слота с намерением (T112y-b2-b) плюс RepoRoot и
 // LoadCamRoot, всего 30 членов; установщик у линзы только там,
 // где RecordCardLoader пишет через неё (записи сверены по коду RecordCardLoader.cs).
-// Строка состояния — операция ShowStatus, призраки зон — узкая поверхность
-// IGhostCanvasView (правило 9 шаблона выноса, T112s-c7): типов окна в показе нет.
+// Строка состояния — операция ShowStatus на IRecordCardView, призраки зон — узкая
+// поверхность IGhostCanvasView (правило 9 шаблона выноса, T112s-c7, T112s-c8a):
+// типов окна в показе нет.
 
 using System;
 using System.Collections.Generic;
@@ -18,10 +19,6 @@ namespace DanceLab.Player
     /// RecordCardLoader, T112a4-b): члены их линз; установщики у членов, которые пишет загрузчик.</summary>
     internal interface IRecordCardLoaderHost
     {
-        // показ
-        /// <summary>Строка состояния карточки (S25): текст и полная подсказка за один показ.</summary>
-        void ShowStatus(string text, string toolTip);
-
         // состояние окна вне области, чьё значение даёт окно
         Options Opts { get; }
         IRecordCardClock FallbackClock { get; }

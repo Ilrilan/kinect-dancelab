@@ -32,5 +32,9 @@ namespace DanceLab.Player
         void SetPlayersSwitch(bool duo, int playersCount);
         void OpenNewProfileScreen();
         PreGameScreen ProfileReturnScreen { get; }
+        /// <summary>Показать или скрыть корень игры (T112s-c8a): операция вида вместо члена
+        /// ILoginEntryStepHost; элемент (HudShellView.PlayRoot) окно передаёт хрому один раз
+        /// (UseGameRoot).</summary>
+        void ShowGameRoot(bool on);
     }
 }

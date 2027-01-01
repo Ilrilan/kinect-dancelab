@@ -30,6 +30,19 @@ namespace DanceLab.Player
     /// </summary>
     internal sealed partial class PreGameChrome : ILoginView
     {
+        // --- Корень игры (T112s-c8a, правило 9): элемент принадлежит окну, вид получает его
+        // один раз (UseGameRoot, вызов в конструкторе окна) и показывает операцией ILoginView. ---
+        private DockPanel loginGameRoot = null!;
+
+        /// <summary>Соединение вида с корнем игры окна: один вызов окна при сборке окна (T112s-c8a).</summary>
+        public void UseGameRoot(DockPanel playRoot)
+        {
+            loginGameRoot = playRoot;
+        }
+
+        /// <summary>Показать или скрыть корень игры (S69, T68): прежнее тело окна слово в слово.</summary>
+        public void ShowGameRoot(bool on) => loginGameRoot.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+
         /// <summary>Текст пояснения блока состояния входа — для проверок регрессии (T89b).</summary>
         public string LoginNoteText => loginNote.Text;
         /// <summary>Строка «Слева: …» входа вдвоём — для проверок регрессии (T107c); входа вдвоём нет — пусто.</summary>

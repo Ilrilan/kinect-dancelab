@@ -23,12 +23,13 @@ namespace DanceLab.View.Tests
             public readonly SplitMedia Media = new SplitMedia();
             public readonly SplitViews Views = new SplitViews();
             public readonly SplitGameView Game = new SplitGameView();
+            public readonly SplitView CardView = new SplitView(); // строка состояния — операция вида (T112s-c8a)
             public readonly RecordCardLoader Loader;
 
             public Rig()
             {
                 Media.Host = Host; // сброс носителей — операция заглушки фичи носителей, состояние окна пишет она (T112s-c3)
-                Loader = new RecordCardLoader(Host, Game, () => Attempt, () => Media, () => Views, seq => null);
+                Loader = new RecordCardLoader(Host, CardView, Game, () => Attempt, () => Media, () => Views, seq => null);
             }
         }
 
@@ -158,7 +159,7 @@ namespace DanceLab.View.Tests
             var state = InSta(rig =>
             {
                 rig.Loader.LoadRecord("zz");
-                return (rig.Host.TrackValue, rig.Host.StatusBlock.Text, rig.Attempt.Log.ToArray());
+                return (rig.Host.TrackValue, rig.CardView.StatusTextValue, rig.Attempt.Log.ToArray());
             });
             Assert.Null(state.Item1);
             Assert.StartsWith("Видео ? не найдено в data/aist/video", state.Item2);
@@ -171,7 +172,7 @@ namespace DanceLab.View.Tests
             var state = InSta(rig =>
             {
                 rig.Loader.LoadRecord("zz");
-                return (rig.Host.CurrentCameraValue, rig.Host.StatusBlock.Text,
+                return (rig.Host.CurrentCameraValue, rig.CardView.StatusTextValue,
                     rig.Host.CurrentMusicFileValue, rig.Media.Log.ToArray());
             });
             Assert.Equal("c01", state.Item1);
@@ -188,7 +189,7 @@ namespace DanceLab.View.Tests
             {
                 rig.Media.MusicResult = seq => musicPath;
                 rig.Loader.LoadRecord("zz");
-                return (rig.Host.CurrentMusicFileValue, rig.Host.StatusBlock.Text,
+                return (rig.Host.CurrentMusicFileValue, rig.CardView.StatusTextValue,
                     rig.Media.Log.ToArray(), rig.Host.MediaValue.Calls.ToArray());
             });
             Assert.Equal(musicPath, state.Item1);

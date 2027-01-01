@@ -19,17 +19,26 @@ namespace DanceLab.View.Tests
 {
     public partial class RecordCardFeatureTests
     {
-        /// <summary>Записывающая заглушка вида карточки (PreGameChrome).</summary>
+        /// <summary>Записывающая заглушка вида карточки (PreGameChrome): строка состояния —
+        /// операция ShowStatus, текст и подсказка записываются (T112s-c8a).</summary>
         private sealed class StubView : IRecordCardView
         {
             public readonly List<string> Log = new List<string>();
             public RecordEntry? LastRecord;
             public IReadOnlyList<RecordEntry>? LastTakes;
+            public string? StatusTextValue;
+            public string? StatusToolTipValue;
 
             public void SetRecord(RecordEntry entry) { LastRecord = entry; Log.Add("SetRecord " + entry.Seq); }
             public void SetTakes(IReadOnlyList<RecordEntry> takes, RecordEntry current) { LastTakes = takes; Log.Add("SetTakes " + takes.Count); }
             public void Show(PreGameScreen screen, string? remeasureProfileId = null) { Log.Add("Show " + screen); }
             public void SetSpeed(double speed) { Log.Add("SetSpeed " + speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)); }
+            public void ShowStatus(string text, string toolTip)
+            {
+                StatusTextValue = text;
+                StatusToolTipValue = toolTip;
+                Log.Add("ShowStatus");
+            }
         }
 
         /// <summary>Записывающая заглушка игрового вида (GameChrome).</summary>

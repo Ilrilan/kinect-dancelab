@@ -22,7 +22,6 @@ namespace DanceLab.View.Tests
     internal sealed class SplitHost : IRecordCardHost
     {
         public readonly List<string> Log = new List<string>();
-        public readonly TextBlock StatusBlock = new TextBlock();
         public readonly TextBlock SpeedValueBlock = new TextBlock { Text = "x1.0" };
         public Options OptsValue = new Options();
         public List<RecordEntry> CatalogValue = new List<RecordEntry>();
@@ -67,13 +66,8 @@ namespace DanceLab.View.Tests
         public IRecordCardDuoRun[] DuoPlayersValue = Array.Empty<IRecordCardDuoRun>();
 
         // --- T112a4-b: реализация называется по объявившему интерфейсу; у члена в
-        // нескольких поверхностях тело одно, остальные переходят к нему строкой ---
-        void IRecordCardFeatureHost.ShowStatus(string text, string toolTip)
-        {
-            StatusBlock.Text = text;
-            StatusBlock.ToolTip = toolTip;
-        }
-        void IRecordCardLoaderHost.ShowStatus(string text, string toolTip) => ((IRecordCardFeatureHost)this).ShowStatus(text, toolTip);
+        // нескольких поверхностях тело одно, остальные переходят к нему строкой. Строка
+        // состояния — операция вида IRecordCardView.ShowStatus (T112s-c8a) ---
         public void ShowSpeed(double value, string text)
         {
             SpeedSliderValue.Value = value;

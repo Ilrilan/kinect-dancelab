@@ -1,8 +1,9 @@
 // Features/SettingsFeature.cs — фича «настройки игры» (экран «Настройки», применение настроек)
 // (T111f5b, specs/player/architecture.md, раздел «Фичи», «Шаблон выноса фичи»): методы
 // области переехали из MainWindow.Settings.cs слово в слово (принципы 1, 2, 4, 5, 7, 11).
-// Окно и вид общаются с фичей через две узкие поверхности: ISettingsView — показ (реализует
-// PreGameChrome), ISettingsHost — члены окна вне области (реализует MainWindow явными
+// Окно и вид общаются с фичей через узкие поверхности: ISettingsView — показ (реализует
+// PreGameChrome), IPlayAreaView — площадка окна (реализует HudShellView, T112s-c8a),
+// ISettingsHost — члены окна вне области (реализует MainWindow явными
 // реализациями в MainWindow.Settings.cs). Состояния у фичи нет: поля области — общее
 // состояние приложения и поля окна, фича читает и пишет их через ISettingsHost; устройства
 // (журнал, курсор жестов, голос, вход, приёмники удержания, листалка) фича получает напрямую
@@ -64,15 +65,8 @@ namespace DanceLab.Player
         RitualTracker[] DuoRitual { get; }      // трекеры ритуала вдвоём: пересоздаются при смене удержания
         RitualLeader RitualLeader { get; set; } // лидер ритуала: пересоздаётся при каждом ApplyTuning
 
-        // --- Оформление окна (живёт в окне); размеры площадки — операции вида без типов
-        // окна (T112s-c8, правило 9 шаблона): обёртка читается двумя double, площадка
-        // задаётся шириной, высотой и отступами четырьмя double ---
-        double PlayAreaHostWidth { get; }
-        double PlayAreaHostHeight { get; }
-
-        /// <summary>Задать игровую площадку: ширина, высота и отступы (лево, верх, право, низ);
-        /// элемент у окна, фича передаёт числа (T112s-c8).</summary>
-        void SetPlayAreaSize(double width, double height, double left, double top, double right, double bottom);
+        // --- Оформление окна (живёт в окне); размеры площадки — узкая поверхность IPlayAreaView
+        // (T112s-c8a, правило 9 шаблона): реализует HudShellView, владелец PlayArea и PlayAreaHost ---
         double NormalMaxWidth { get; }                  // обычный максимум ширины: выход из полного экрана
         double NormalMaxHeight { get; }                 // обычный максимум высоты: выход из полного экрана
         double MaxWidth { set; }                        // максимум ширины окна (полный экран)
@@ -150,16 +144,17 @@ namespace DanceLab.Player
         /// (правило 9, T111f5b3-2).</summary>
         private IRecordCardActions Card => cardFactory();
 
-        /// <summary>Конструктор фичи запоминает только host, вид и отложенную поверхность карточки
+        /// <summary>Конструктор фичи запоминает host, вид, площадку (IPlayAreaView, T112s-c8a)
+        /// и отложенную поверхность карточки
         /// записи (Func&lt;IRecordCardActions&gt;); устройства окно отдаёт
         /// в момент вызова через ISettingsHost (правка после влива: члены окна, создаваемые
         /// позже первого обращения к фиче, в конструкторе запоминать нельзя).</summary>
-        public SettingsFeature(ISettingsHost host, ISettingsView preGame, Func<IRecordCardActions> card)
+        public SettingsFeature(ISettingsHost host, ISettingsView preGame, IPlayAreaView playArea, Func<IRecordCardActions> card)
         {
             this.host = host;
             this.preGame = preGame;
             this.cardFactory = card;
-            windowChrome = new SettingsWindowChrome(host);
+            windowChrome = new SettingsWindowChrome(host, playArea);
         }
 
 

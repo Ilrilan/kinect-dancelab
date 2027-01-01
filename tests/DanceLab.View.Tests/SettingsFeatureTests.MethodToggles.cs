@@ -61,7 +61,7 @@ namespace DanceLab.View.Tests
             stopPoseParams = new StopPoseParams();
             edgePager = new EdgePager(1.0, 1.0);
             card = new StubSettingsCard();
-            feature = new SettingsFeature(host, view, () => card); // строка состояния — поверхность карточки (T111f5b3-2)
+            feature = new SettingsFeature(host, view, new StubPlayAreaView(), () => card); // строка состояния — поверхность карточки (T111f5b3-2); площадка — заглушка вида (T112s-c8a)
             host.TuningPathValue = Path.Combine(root, "tuning.json");
             host.GesturesValue = gestures;
             host.VoiceValue = voice;

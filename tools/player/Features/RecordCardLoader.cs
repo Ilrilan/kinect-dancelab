@@ -23,10 +23,10 @@ namespace DanceLab.Player
         private readonly IRecordCardGameView game;
         private readonly Func<string, RecordEntry?> titleEntry; // запись для заголовка трека — RecordCardFeature
 
-        public RecordCardLoader(IRecordCardLoaderHost host, IRecordCardGameView game,
+        public RecordCardLoader(IRecordCardLoaderHost host, IRecordCardView cardView, IRecordCardGameView game,
             Func<IAttemptActions> attempt, Func<IMediaActions> media, Func<IViewsActions> views,
             Func<string, RecordEntry?> titleEntry)
-            : base(host, attempt, media, views)
+            : base(host, cardView, attempt, media, views)
         {
             this.game = game;
             this.titleEntry = titleEntry;

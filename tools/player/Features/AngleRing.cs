@@ -4,9 +4,10 @@
 // текущий ракурс живёт здесь, окно читает и пишет его через ViewsFeature.CurrentCamera,
 // переключение ракурса остаётся во ViewsFeature и правит подсветку через StyleRingButton.
 // T112s-c8 (правило 9 шаблона): холст кольца и призрак фиче не передаются — фича зовёт
-// операции вида ClearAngleRing, AddAngleRingButton (кнопку строит окно по данным) и
-// SetGhostCameraYaw; ракурс камеры призрака — одно знание с одной операцией для обоих
-// потребителей (PopulateAngles здесь и SwitchAngle во ViewsFeature).
+// операции вида ClearAngleRing, AddAngleRingButton и SetGhostCameraYaw; T112s-c8a: операции
+// в части IAngleRingView поверхности IViewsView, кнопку строит вид по данным; ракурс камеры
+// призрака — одно знание с одной операцией для обоих потребителей (PopulateAngles здесь
+// и SwitchAngle во ViewsFeature).
 using System;
 using System.Globalization;
 using System.IO;
@@ -55,7 +56,7 @@ namespace DanceLab.Player
         /// specs/player/catalog.md, раздел 13) — все девять положений, наличие файлов не проверяется.</summary>
         internal void PopulateAngles(string? videoPath)
         {
-            host.ClearAngleRing();
+            game.ClearAngleRing();
 
             if (videoPath == null)
             {
@@ -68,7 +69,7 @@ namespace DanceLab.Player
                     AddRingButton("c" + i.ToString("00", CultureInfo.InvariantCulture));
                 }
 
-                host.SetGhostCameraYaw(YawRad(currentCamera));
+                game.SetGhostCameraYaw(YawRad(currentCamera));
                 return;
             }
 
@@ -93,18 +94,18 @@ namespace DanceLab.Player
                 AddRingButton(cam);
             }
 
-            host.SetGhostCameraYaw(YawRad(currentCamera));
+            game.SetGhostCameraYaw(YawRad(currentCamera));
             viewCamera = currentCamera; // выбор игрока следует за камерой открытого файла (раздел 13, T108b)
         }
 
 
         /// <summary>Кнопка ракурса на кольце: позиция = ракурс (S24), раскладка из CameraRing.Layout —
         /// вид сверху (T108e), c05 внизу (спина), кнопки не перекрываются, между соседними зазор.
-        /// Кнопку строит окно из данных операции AddAngleRingButton (T112s-c8).</summary>
+        /// Кнопку строит вид из данных операции AddAngleRingButton (T112s-c8a).</summary>
         private void AddRingButton(string cam)
         {
             var (left, top) = CameraRing.Layout(int.Parse(cam.Substring(1), CultureInfo.InvariantCulture));
-            host.AddAngleRingButton(cam, AngleButtonLabel(cam), left, top, cam == currentCamera, anglePicked);
+            game.AddAngleRingButton(cam, AngleButtonLabel(cam), left, top, cam == currentCamera, anglePicked);
         }
 
         /// <summary>Цвета кнопки камеры (S24): выбранная — RingActive с тёмной подписью, остальная — RingIdle со светлой.</summary>

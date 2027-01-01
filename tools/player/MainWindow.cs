@@ -269,7 +269,7 @@ namespace DanceLab.Player
             opts = options;
             sceneCheckAccept = new(sceneCheckHoldSec, SceneSetupState.SceneSetupHoldDriftDeg); // приём показа быстрой проверки собирается при сборке окна (T112s-b6-b); до загрузки файла — умолчание
             sessionRecord.Clock = Clock; // запись кнопкой «Запись» живёт на часах окна (T112s-a9)
-            sensorSession = new SensorSessionController(Clock); // сеанс сенсора и сторож триала — на часах окна (T112s-a9)
+            sensorSession = new SensorSessionController(this, Clock); // вид панелей (ISensorSessionView, T112s-c8a) и сторож триала — на часах окна (T112s-a9)
             solver.Clock = Clock; // решатель настройки сцены живёт на часах окна (T112s-a9)
             tracker.Clock = Clock; // трекер ритуала живёт на часах окна (T112s-a9)
             ghost.AnchorClock = Clock; // фигура игрока живёт на часах окна (T112s-a9)
@@ -320,6 +320,7 @@ namespace DanceLab.Player
             duoScreen.ZoneGhostRight.AnchorClock = Clock; // холст зоны справа: те же часы (T112s-a9)
             WindowViewParts.BuildMainArea(this);
             hudShell = WindowViewParts.MakeHudShell(this); // игровое оформление (S52) и ступени окна — подвид HudShellView (T111f8vw2)
+            preGame.UseGameRoot(hudShell.PlayRoot); // корень игры передаётся хрому один раз (T112s-c8a, образец UseAttemptElements)
             WindowViewParts.FinishBuild(this);
 
             // Общий вход команд (T111f2b2, «Переходники: один вход команд»): части собирает

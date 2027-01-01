@@ -56,6 +56,7 @@ namespace DanceLab.View.Tests
     internal sealed class StubDuoEntryView : ILoginView
     {
         public (bool On, string Text)? LastHeader { get; private set; }
+        public void ShowGameRoot(bool on) { } // операция вида корня игры: в этих фактах не проверяется (T112s-c8a)
         public (bool Duo, int Count)? LastPlayersSwitch { get; private set; }
         public List<PreGameScreen> Shown { get; } = new List<PreGameScreen>();
 

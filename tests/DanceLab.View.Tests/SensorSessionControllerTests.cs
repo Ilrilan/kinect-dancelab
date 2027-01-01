@@ -2,7 +2,8 @@
 // specs/player/arch-critic-t109-change.md, сценарии У1-У3): индикатор сенсора идёт операцией
 // хоста SetSensorIndicator (класс вида PreGameChrome контроллеру не отдаётся), сырой пол
 // сбрасывается через узкую поверхность ISceneActions. Заглушка ISensorSessionHost: живые
-// элементы WPF (STA, StaRunner), SceneFeature над заглушками StubSceneHost/StubSceneView из
+// элементы WPF (STA, StaRunner), операции показа панелей видов и сцены — в заглушке вида
+// ISensorSessionView (T112s-c8a); SceneFeature над заглушками StubSceneHost/StubSceneView из
 // SceneFeatureTests.cs, обёрнутая в записывающий декоратор CountingSceneActions. Сенсор не
 // запускается: удачный и неудачный старт идут по --replay; запись синтетическая, пишется
 // библиотекой захвата во временный каталог (как в ReplayControllerTests), настоящие записи
@@ -40,6 +41,16 @@ namespace DanceLab.View.Tests
         public void ResetFloor() => inner.ResetFloor();
     }
 
+    /// <summary>Заглушка вида панелей (T112s-c8a): операции показа панелей видов и сцены
+    /// пишут списки значений; элементы окна остаются в заглушке хоста.</summary>
+    internal sealed class StubSensorSessionView : ISensorSessionView
+    {
+        public readonly List<bool> ViewsShownCalls = new List<bool>(); // операции показа панелей (T112s-c7)
+        public readonly List<bool> SceneViewShownCalls = new List<bool>();
+        public void ShowViews(bool visible) { ViewsShownCalls.Add(visible); }
+        public void ShowSceneView(bool visible) { SceneViewShownCalls.Add(visible); }
+    }
+
     /// <summary>Заглушка хоста сеанса сенсора (T109ze-a4): элементы окна создаются в STA
     /// (SetupWpf), команды окна и чужих фич ведут журнал строк, индикатор сенсора —
     /// отдельный список значений (T112a2-a).</summary>
@@ -51,8 +62,6 @@ namespace DanceLab.View.Tests
         public ComboBox ModeBoxValue = null!;  // элементы и фичи создаёт SetupWpf (STA)
         public ComboBox TrackerBoxValue = null!;
         public Button SensorButtonValue = null!;
-        public readonly List<bool> ViewsShownCalls = new List<bool>(); // операции показа панелей (T112s-c7)
-        public readonly List<bool> SceneViewShownCalls = new List<bool>();
         public SceneFeature SceneValue = null!;
         public CountingSceneActions SceneActionsValue = null!;
         public Options OptsValue = Options.Parse(Array.Empty<string>());
@@ -70,8 +79,6 @@ namespace DanceLab.View.Tests
         public ComboBox ModeBox => ModeBoxValue;
         public ComboBox TrackerBox => TrackerBoxValue;
         public Button SensorButton => SensorButtonValue;
-        public void ShowViews(bool visible) { ViewsShownCalls.Add(visible); }
-        public void ShowSceneView(bool visible) { SceneViewShownCalls.Add(visible); }
 
         public bool SceneMode { get; set; }
         public PlayerSession? Session { get; set; }
@@ -98,18 +105,19 @@ namespace DanceLab.View.Tests
 
     public class SensorSessionControllerTests
     {
-        /// <summary>Сущность с заглушкой хоста создаётся и вызывается в одном STA-потоке
-        /// (владение WPF). Контекст синхронизации диспетчера, как у UI-потока окна:
+        /// <summary>Сущность с заглушками хоста и вида создаётся и вызывается в одном
+        /// STA-потоке (владение WPF). Контекст синхронизации диспетчера, как у UI-потока окна:
         /// продолжения await возвращаются на STA-поток; очередь диспетчера качаем
         /// вручную с границей 10 секунд: дольше задача не завершится и тест отказывает,
         /// а не зависает (ревью T109ze-a4).</summary>
-        private static void Run(Func<SensorSessionController, StubSensorSessionHost, Task> call, Action<SensorSessionController, StubSensorSessionHost> body)
+        private static void Run(Func<SensorSessionController, StubSensorSessionHost, Task> call, Action<SensorSessionController, StubSensorSessionHost, StubSensorSessionView> body)
         {
             StaRunner.Run(() =>
             {
                 var host = new StubSensorSessionHost();
                 host.SetupWpf();
-                var controller = new SensorSessionController();
+                var view = new StubSensorSessionView();
+                var controller = new SensorSessionController(view);
                 SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
                 var task = call(controller, host);
                 var stopwatch = Stopwatch.StartNew();
@@ -122,7 +130,7 @@ namespace DanceLab.View.Tests
                 Assert.True(task.IsCompleted,
                     "Операция не завершилась за 10 секунд: продолжение не вернулось на диспетчер STA-потока"); // граница ожидания: отказ с сообщением, а не зависание
                 task.GetAwaiter().GetResult(); // исключение задачи пробрасывается в тест
-                body(controller, host);
+                body(controller, host, view);
             });
         }
 
@@ -158,7 +166,7 @@ namespace DanceLab.View.Tests
                 {
                     h.OptsValue.Replay = path;
                     return c.StartAsync(h);
-                }, (c, host) =>
+                }, (c, host, view) =>
                 {
                     try
                     {
@@ -182,7 +190,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void SensorIndicator_StopAsync_TurnsOffAndClearsRawFloorOnce()
         {
-            Run((c, h) => c.StopAsync(h), (c, host) =>
+            Run((c, h) => c.StopAsync(h), (c, host, view) =>
             {
                 var call = Assert.Single(host.SensorIndicatorCalls);
                 Assert.False(call);
@@ -200,7 +208,7 @@ namespace DanceLab.View.Tests
             {
                 h.OptsValue.Replay = Path.Combine(Path.GetTempPath(), "sensor-session-missing-" + Guid.NewGuid().ToString("N") + ".jsonl");
                 return c.StartAsync(h);
-            }, (c, host) =>
+            }, (c, host, view) =>
             {
                 var call = Assert.Single(host.SensorIndicatorCalls);
                 Assert.False(call);
@@ -209,7 +217,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Смена режима (S16, T112s-c7): OnModeChanged показывает и скрывает панели
-        /// видов и сцены двумя операциями вида — записи в заглушке хоста.</summary>
+        /// видов и сцены двумя операциями вида — записи в заглушке вида (T112s-c8a).</summary>
         [Fact]
         public void OnModeChanged_ShowsSceneView_AndHidesViews()
         {
@@ -219,10 +227,10 @@ namespace DanceLab.View.Tests
                 h.ModeBoxValue.SelectedIndex = 1; // режим «Сцена сенсора»
                 c.OnModeChanged(h);
                 return Task.CompletedTask;
-            }, (c, host) =>
+            }, (c, host, view) =>
             {
-                Assert.Equal(new[] { false }, host.ViewsShownCalls);    // виды скрыты (S16)
-                Assert.Equal(new[] { true }, host.SceneViewShownCalls); // сцена показана
+                Assert.Equal(new[] { false }, view.ViewsShownCalls);    // виды скрыты (S16)
+                Assert.Equal(new[] { true }, view.SceneViewShownCalls); // сцена показана
                 Assert.Contains("SetStatus", host.Log);
             });
         }
@@ -233,7 +241,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void StopAsync_SendsEmptyUserFrame_ToHost()
         {
-            Run((c, h) => c.StopAsync(h), (controller, host) =>
+            Run((c, h) => c.StopAsync(h), (controller, host, view) =>
             {
                 Assert.Contains("SetGhostUser кадр пуст, отклонения пусты", host.Log); // человек уходит и из второй сцены (S135, T109ze-a4)
             });

@@ -13,8 +13,9 @@ namespace DanceLab.Player
     /// <summary>
     /// Игровое оформление (S52) — подвид окна (T111f8vw2): корень игрового экрана,
     /// обёртка игровой площади и сборка ступеней окна; размеры меряет shell.
+    /// T112s-c8a: владелец PlayArea и PlayAreaHost, реализует IPlayAreaView.
     /// </summary>
-    internal sealed class HudShellView
+    internal sealed class HudShellView : IPlayAreaView
     {
         /// <summary>Обёртка игровой площади (T109lf, «Считалка» specs/player/layout-gesture.md):
         /// контейнер площади внутри окна; Content окна. Shell лежит в ней.</summary>
@@ -68,5 +69,22 @@ namespace DanceLab.Player
 
         /// <summary>Игровой экран — прежний корень окна; читают вход логина и Regression (К16-d).</summary>
         public DockPanel PlayRoot => _playRoot;
+
+        // --- IPlayAreaView (T112s-c8a): владелец PlayArea и PlayAreaHost — shell; размеры
+        // обёртки читает и площадку задаёт оформление окна настроек (SettingsWindowChrome),
+        // тела — прежние явные реализации окна слово в слово. ---
+        /// <summary>Размеры обёртки игровой площади: ширина.</summary>
+        public double PlayAreaHostWidth => _playAreaHost.ActualWidth;
+
+        /// <summary>Размеры обёртки игровой площади: высота.</summary>
+        public double PlayAreaHostHeight => _playAreaHost.ActualHeight;
+
+        /// <summary>Задать игровую площадку: ширина, высота и отступы (лево, верх, право, низ).</summary>
+        public void SetPlayAreaSize(double width, double height, double left, double top, double right, double bottom)
+        {
+            _playArea.Width = width;
+            _playArea.Height = height;
+            _playArea.Margin = new Thickness(left, top, right, bottom);
+        }
     }
 }

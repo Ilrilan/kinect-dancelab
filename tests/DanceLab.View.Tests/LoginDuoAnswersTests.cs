@@ -157,6 +157,7 @@ namespace DanceLab.View.Tests
         private sealed class StubView : ILoginView
         {
             public List<PreGameScreen> ShowCalls { get; } = new List<PreGameScreen>();
+            public void ShowGameRoot(bool on) { } // операция вида корня игры: в этих фактах не проверяется (T112s-c8a)
 
             public System.Windows.FrameworkElement Root => null!;
             public void RefreshBandFrame() { }

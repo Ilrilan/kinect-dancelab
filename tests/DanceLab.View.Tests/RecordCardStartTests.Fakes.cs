@@ -90,14 +90,23 @@ namespace DanceLab.View.Tests
         public void ShowPreGame(bool on) { Log.Add("ShowPreGame " + on); }
     }
 
-    /// <summary>Записывающая заглушка вида карточки (PreGameChrome), T111f8sl3.</summary>
+    /// <summary>Записывающая заглушка вида карточки (PreGameChrome), T111f8sl3: строка
+    /// состояния — операция ShowStatus, текст и подсказка записываются (T112s-c8a).</summary>
     internal sealed class SplitView : IRecordCardView
     {
         public readonly List<string> Log = new List<string>();
+        public string? StatusTextValue;
+        public string? StatusToolTipValue;
         public void SetRecord(RecordEntry entry) { Log.Add("SetRecord " + entry.Seq); }
         public void SetTakes(IReadOnlyList<RecordEntry> takes, RecordEntry current) { Log.Add("SetTakes " + takes.Count); }
         public void Show(PreGameScreen screen, string? remeasureProfileId = null) { Log.Add("Show " + screen); }
         public void SetSpeed(double speed) { Log.Add("SetSpeed " + speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)); }
+        public void ShowStatus(string text, string toolTip)
+        {
+            StatusTextValue = text;
+            StatusToolTipValue = toolTip;
+            Log.Add("ShowStatus");
+        }
     }
 
     /// <summary>Заглушка игрока пары (PlayerRun остаётся в окне), T111f8sl3.</summary>

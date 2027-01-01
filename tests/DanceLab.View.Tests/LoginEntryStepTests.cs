@@ -60,15 +60,15 @@ namespace DanceLab.View.Tests
         /// Падает, если операция не вызывается или получает не тот признак.</summary>
         [Fact] public void ShowPreGame_GameRootHiddenPreGame_ShownInPlay()
         {
-            var (entry, _, host, _) = Make();
+            var (entry, view, host, _) = Make();
 
             Record.Exception(() => entry.ShowPreGame(true));
 
-            Assert.Equal(new[] { false }, host.GameRootCalls); // уход из игры: корень скрыт
+            Assert.Equal(new[] { false }, view.GameRootCalls); // уход из игры: корень скрыт
 
             Record.Exception(() => entry.ShowPreGame(false));
 
-            Assert.Equal(new[] { false, true }, host.GameRootCalls); // вход в игру: корень показан
+            Assert.Equal(new[] { false, true }, view.GameRootCalls); // вход в игру: корень показан
         }
 
         /// <summary>(2) Сброс входа вдвоём: слоты пересозданы, флаги и закреплённые профили
@@ -176,6 +176,9 @@ namespace DanceLab.View.Tests
             public List<bool> LoginDuoCalls { get; } = new List<bool>();
             public List<bool> LoginDuoCreateModeCalls { get; } = new List<bool>();
 
+            /// <summary>Операция вида «показать или скрыть корень игры» (T112s-c8a): вызовы записываются.</summary>
+            public List<bool> GameRootCalls { get; } = new List<bool>(); public void ShowGameRoot(bool on) => GameRootCalls.Add(on);
+
             public System.Windows.FrameworkElement Root => null!;
             public void RefreshBandFrame() { }
             public PreGameScreen CurrentScreen { get; set; } = PreGameScreen.Login;
@@ -203,9 +206,6 @@ namespace DanceLab.View.Tests
         private sealed class StubHost : ILoginEntryStepHost, ILoginSoloStepHost, ILoginDuoStepHost, ILoginDuoAnswersHost, IPreGameFlow
         {
             public int KnownBuildsCount { get; private set; }
-
-            /// <summary>Операция вида «показать или скрыть корень игры» (T112s-c8): вызовы записываются.</summary>
-            public List<bool> GameRootCalls { get; } = new List<bool>(); public void ShowGameRoot(bool on) => GameRootCalls.Add(on);
 
             public Stage Stage { get; set; } = Stage.Play;
             public RitualState LastRitualState { get; set; } = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);

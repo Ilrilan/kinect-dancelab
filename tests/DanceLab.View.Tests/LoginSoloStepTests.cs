@@ -128,6 +128,7 @@ namespace DanceLab.View.Tests
         private sealed class StubView : ILoginView
         {
             public int SetRitualSceneCount { get; private set; }
+            public void ShowGameRoot(bool on) { } // операция вида корня игры: в этих фактах не проверяется (T112s-c8a)
             public (RitualState State, ProfileMatch Match, string Hint)? LastSetRitual { get; private set; }
 
             public System.Windows.FrameworkElement Root => null!;

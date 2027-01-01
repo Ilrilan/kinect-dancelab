@@ -10,7 +10,8 @@
 // общее состояние и члены окна вне области — через IViewsHost (явная реализация в
 // MainWindow.Views.cs). Регистрации действий таблицы в области нет (RegisterFlowActions —
 // в MainWindow.Input.cs). T112s-c8 (правило 9 шаблона): холст кольца и призрак фиче не
-// передаются — азимут камеры сцены ставится операцией вида host.SetGhostCameraYaw.
+// передаются — азимут камеры сцены ставится операцией вида game.SetGhostCameraYaw
+// (T112s-c8a: операции кольца и азимут — часть IAngleRingView поверхности IViewsView).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -179,7 +180,7 @@ namespace DanceLab.Player
                 viewCamera = cam;
                 game.SetCamera(currentCamera, uiMode == UiMode.Game);
                 ClosePauseCameraScreens(); // выбор ракурса закрывает экраны ракурсов (S55, T109le)
-                host.SetGhostCameraYaw(YawRad(cam));
+                game.SetGhostCameraYaw(YawRad(cam));
                 foreach (var b in ringButtons)
                 {
                     StyleRingButton(b, (string)b.Tag == cam);
@@ -232,7 +233,7 @@ namespace DanceLab.Player
             viewCamera = cam; // выбор игрока следует за камерой открытого файла (раздел 13, T108b)
             game.SetCamera(currentCamera, uiMode == UiMode.Game);
             ClosePauseCameraScreens(); // выбор ракурса закрывает экраны ракурсов (S55, T109le)
-            host.SetGhostCameraYaw(YawRad(cam)); // сцена поворачивается вместе с видео
+            game.SetGhostCameraYaw(YawRad(cam)); // сцена поворачивается вместе с видео
             foreach (var b in ringButtons)
             {
                 StyleRingButton(b, (string)b.Tag == cam);

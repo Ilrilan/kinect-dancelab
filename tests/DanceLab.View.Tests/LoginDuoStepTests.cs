@@ -156,6 +156,7 @@ namespace DanceLab.View.Tests
         private sealed class StubView : ILoginView
         {
             public int SetRitualSceneDuoCount { get; private set; }
+            public void ShowGameRoot(bool on) { } // операция вида корня игры: в этих фактах не проверяется (T112s-c8a)
             public bool LoginDuoShown { get; private set; }
             public (string Heading, string Note, string LeftLine, double LeftProgress01, DuoSlotButtons LeftButtons,
                 string RightLine, double RightProgress01, DuoSlotButtons RightButtons, bool PlayVisible)? LastPanel { get; private set; }

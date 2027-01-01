@@ -138,7 +138,7 @@ namespace DanceLab.Player
         /// </summary>
         internal void SetStatus(string text)
         {
-            host.ShowStatus(text, text);
+            preGame.ShowStatus(text, text);
         }
         /// <summary>Карточка записи по Seq из каталога: полоса поз, ряд исполнений связки и экран
         /// карточки (specs/player/pre-game.md, S65, T69; T95, разделы 5, 7). Связка — записи

@@ -33,6 +33,24 @@ namespace DanceLab.Player
     /// </summary>
     internal sealed partial class PreGameChrome : IRecordCardView, IPreGameCardHost
     {
+        // --- Строка состояния карточки записи (T112s-c8a, правило 9): элемент принадлежит окну,
+        // вид получает его один раз (UseCardStatus, вызов окна при создании фичи карточки) и
+        // показывает операцией IRecordCardView.ShowStatus; тело — прежняя реализация окна
+        // слово в слово (место рядом с SetStatusLine в PreGameChrome.cs освобождено по
+        // правилу размеров файлов: счётчик строк кода). ---
+        private TextBlock cardStatus = null!;
+
+        /// <summary>Соединение вида со строкой состояния карточки окна: один вызов окна при
+        /// создании фичи карточки записи (T112s-c8a).</summary>
+        public void UseCardStatus(TextBlock status) => cardStatus = status;
+
+        /// <summary>Строка состояния карточки (S25): текст и полная подсказка за один показ.</summary>
+        public void ShowStatus(string text, string toolTip)
+        {
+            cardStatus.Text = text;
+            cardStatus.ToolTip = toolTip;
+        }
+
         /// <summary>Номер положения из кода «c0N»; чужой код — 1 «актёр лицом в камеру» (S146, T109lc).</summary>
         private static int ViewCameraNumber(string camera) => ViewCameraLabels.ViewCameraNumber(camera);
         /// <summary>Корень экрана предложения показа (S106, dance-flow.md, T109o2) — для

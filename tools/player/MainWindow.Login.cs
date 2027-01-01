@@ -113,7 +113,6 @@ namespace DanceLab.Player
         bool ILoginEntryStepHost.DuoConfirmDeclined { get => windowLoginState.DuoConfirmDeclined; set => windowLoginState.DuoConfirmDeclined = value; }
         bool ILoginEntryStepHost.DuoLoginDemo => duoLoginDemo;
         int ILoginEntryStepHost.LoginDemoPeople => ((ILoginSoloStepHost)this).LoginDemoPeople;
-        void ILoginEntryStepHost.ShowGameRoot(bool on) => hudShell.PlayRoot.Visibility = on ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed; // корень игры у окна (T112s-c8)
         RitualLeader ILoginEntryStepHost.RitualLeader => ((ILoginSoloStepHost)this).RitualLeader;
         void ILoginEntryStepHost.ApplyKnownBuilds() => ApplyKnownBuilds();
         PlayerSession? ILoginDuoStepHost.Session => ((ILoginHost)this).Session;

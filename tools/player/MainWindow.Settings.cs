@@ -22,7 +22,7 @@ namespace DanceLab.Player
         /// лениво, при первом обращении из пересылок (T111f5b). Вид передан напрямую; устройства
         /// и остальные члены окна фича читает в момент вызова через ISettingsHost (правка после
         /// влива 03c8cd4: первое обращение к фиче — в конструкторе окна, до создания устройств).</summary>
-        private SettingsFeature settingsFeature => _settingsFeature ??= new SettingsFeature(this, preGame, () => recordCard);
+        private SettingsFeature settingsFeature => _settingsFeature ??= new SettingsFeature(this, preGame, hudShell, () => recordCard); // hudShell — IPlayAreaView: владелец площадки (T112s-c8a)
 
         // Пересылки области настроек (T111f5b): тела — в SettingsFeature; пересылки остаются,
         // пока методы зовут другие области окна и проверки (шаблон выноса фичи, п. 5).
@@ -62,17 +62,6 @@ namespace DanceLab.Player
         Brush ISettingsHost.RingIdle => WindowBrushes.RingIdle;
 
         Brush ISettingsHost.Text => WindowBrushes.Text;
-
-        double ISettingsHost.PlayAreaHostWidth => hudShell.PlayAreaHost.ActualWidth;
-
-        double ISettingsHost.PlayAreaHostHeight => hudShell.PlayAreaHost.ActualHeight;
-
-        void ISettingsHost.SetPlayAreaSize(double width, double height, double left, double top, double right, double bottom)
-        {
-            hudShell.PlayArea.Width = width;
-            hudShell.PlayArea.Height = height;
-            hudShell.PlayArea.Margin = new System.Windows.Thickness(left, top, right, bottom);
-        }
 
         double ISettingsHost.MaxWidth { set => MaxWidth = value; }
 

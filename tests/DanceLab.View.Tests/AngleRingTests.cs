@@ -1,8 +1,8 @@
 // AngleRingTests.cs — кольцо кнопок ракурсов без окна (T111f8sl1): построение ряда по файлу
 // видео и без него, текущий ракурс, выбор игрока за камерой файла. T112s-c8 (правило 9
-// шаблона): кнопки строит окно, тесты проверяют вызовы операций вида (ClearAngleRing,
-// AddAngleRingButton, SetGhostCameraYaw) на записывающей заглушке; WPF-элементы не
-// создаются, StaRunner не нужен.
+// шаблона): тесты проверяют вызовы операций вида (ClearAngleRing, AddAngleRingButton,
+// SetGhostCameraYaw) на записывающей заглушке; T112s-c8a: операции — часть IAngleRingView,
+// факты — на заглушке вида (FakeGame); WPF-элементы не создаются, StaRunner не нужен.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -42,12 +42,12 @@ namespace DanceLab.View.Tests
 
             ring.PopulateAngles(null); // запись без видео: все девять положений
 
-            Assert.Equal(1, host.ClearAngleRingCalls); // операция вида «очистить кольцо» вызвана
-            Assert.Equal(9, host.RingCanvasCount); // девять кнопок на кольце
-            Assert.Equal("c01", host.AddedRingButtons[0].Cam); // умолчание «актёр лицом в камеру» (T109b)
-            Assert.True(host.AddedRingButtons[0].Selected); // текущая кнопка в выбранном состоянии
+            Assert.Equal(1, game.ClearAngleRingCalls); // операция вида «очистить кольцо» вызвана
+            Assert.Equal(9, game.RingCanvasCount); // девять кнопок на кольце
+            Assert.Equal("c01", game.AddedRingButtons[0].Cam); // умолчание «актёр лицом в камеру» (T109b)
+            Assert.True(game.AddedRingButtons[0].Selected); // текущая кнопка в выбранном состоянии
             Assert.Equal("c01", ring.CurrentCamera);
-            Assert.Equal(CameraCodes.YawRad("c01"), host.GhostYawRad); // операция вида «азимут призрака»
+            Assert.Equal(CameraCodes.YawRad("c01"), game.GhostYawRad); // операция вида «азимут призрака»
             Assert.Equal(new[] { "SetCamera c01 False" }, game.Calls); // отладка: код камеры
         }
 
@@ -62,12 +62,12 @@ namespace DanceLab.View.Tests
             var (host, game, ring) = Make();
             ring.PopulateAngles(file); // с видео — только камеры с существующим файлом
 
-            Assert.Single(host.AddedRingButtons);
-            Assert.Equal("c05", host.AddedRingButtons[0].Cam);
-            Assert.True(host.AddedRingButtons[0].Selected);
+            Assert.Single(game.AddedRingButtons);
+            Assert.Equal("c05", game.AddedRingButtons[0].Cam);
+            Assert.True(game.AddedRingButtons[0].Selected);
             Assert.Equal("c05", ring.CurrentCamera);
             Assert.Equal("c05", host.ViewCamera); // выбор игрока следует за камерой файла (T108b)
-            Assert.Equal(CameraCodes.YawRad("c05"), host.GhostYawRad);
+            Assert.Equal(CameraCodes.YawRad("c05"), game.GhostYawRad);
             Assert.Contains("SetCamera c05 False", game.Calls);
         }
 
@@ -80,23 +80,23 @@ namespace DanceLab.View.Tests
             var (host, game, ring) = Make();
             ring.PopulateAngles(file); // в имени нет кода камеры: ряд не строится
 
-            Assert.Empty(host.AddedRingButtons);
+            Assert.Empty(game.AddedRingButtons);
             Assert.Null(ring.CurrentCamera);
-            Assert.Equal(double.NaN, host.GhostYawRad); // до операции вида «азимут» вызов не дошёл
+            Assert.Equal(double.NaN, game.GhostYawRad); // до операции вида «азимут» вызов не дошёл
             Assert.Empty(game.Calls);
         }
 
         [Fact]
         public void PopulateAngles_Twice_ReplacesPreviousButtons()
         {
-            var (host, _, ring) = Make();
+            var (host, game, ring) = Make();
 
             ring.PopulateAngles(null);
             ring.PopulateAngles(null);
 
-            Assert.Equal(2, host.ClearAngleRingCalls); // кольцо чистится перед каждым построением
-            Assert.Equal(18, host.AddedRingButtons.Count); // добавлено по девяти за построение
-            Assert.Equal(9, host.RingCanvasCount); // прежние кнопки сняты: на кольце последние девять
+            Assert.Equal(2, game.ClearAngleRingCalls); // кольцо чистится перед каждым построением
+            Assert.Equal(18, game.AddedRingButtons.Count); // добавлено по девяти за построение
+            Assert.Equal(9, game.RingCanvasCount); // прежние кнопки сняты: на кольце последние девять
         }
 
         internal static (ViewsPaneHost Host, FakeGame Game, AngleRing Ring) Make()
@@ -121,30 +121,6 @@ namespace DanceLab.View.Tests
 
         public int ShowSecondSceneLayersCalls; // вызовы правила окна слоёв (T112a8-a)
         public void ShowSecondSceneLayers() => ShowSecondSceneLayersCalls++;
-
-        // --- операции вида кольца ракурсов и призрака (T112s-c8): данные вместо элементов ---
-        public int ClearAngleRingCalls { get; private set; }
-
-        public void ClearAngleRing()
-        {
-            ClearAngleRingCalls++;
-            RingCanvasCount = 0;
-        }
-
-        /// <summary>Кнопки «на холсте»: операция добавления увеличивает счётчик, очистка ставит ноль.</summary>
-        public int RingCanvasCount { get; private set; }
-
-        public List<(string Cam, string Label, double Left, double Top, bool Selected)> AddedRingButtons { get; } = new List<(string, string, double, double, bool)>();
-
-        public void AddAngleRingButton(string cam, string label, double left, double top, bool selected, Action<string> picked)
-        {
-            AddedRingButtons.Add((cam, label, left, top, selected));
-            RingCanvasCount++;
-        }
-
-        public double GhostYawRad { get; private set; } = double.NaN;
-
-        public void SetGhostCameraYaw(double yawRad) => GhostYawRad = yawRad;
 
         // --- элементы прежних областей: ленивые, после первого обращения тот же экземпляр ---
         private Grid? views;

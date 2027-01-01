@@ -26,9 +26,18 @@ namespace DanceLab.Player
         /// Поверхность хода танца — отложенно (правило 9, T111f3-lite): resolving в момент вызова,
         /// ленивые свойства окна не зацикливаются. Хранилище чтения записи строит окно и передаёт
         /// фиче параметром (T112s-c6c); колбэк заголовка тот же TitleEntry окна.</summary>
-        private RecordCardFeature recordCard => _recordCard ??= new RecordCardFeature(this, preGame, game, () => attemptFeature,
-            () => mediaFeature, () => historyFeature, () => viewsFeature, () => login, this, this,
-            new RecordCardLoader(this, game, () => attemptFeature, () => mediaFeature, () => viewsFeature, TitleEntry));
+        private RecordCardFeature recordCard => _recordCard ??= MakeRecordCard();
+
+        /// <summary>Сборка фичи карточки (T112s-c8a): строку состояния окна вид получает один раз
+        /// при создании потребителя (образец UseAttemptElements), дальше показ идёт через
+        /// IRecordCardView.ShowStatus.</summary>
+        private RecordCardFeature MakeRecordCard()
+        {
+            preGame.UseCardStatus(status);
+            return new RecordCardFeature(this, preGame, game, () => attemptFeature,
+                () => mediaFeature, () => historyFeature, () => viewsFeature, () => login, this, this,
+                new RecordCardLoader(this, preGame, game, () => attemptFeature, () => mediaFeature, () => viewsFeature, TitleEntry));
+        }
 
         // --- пересылки (шаблон выноса, шаг 5): зовут другие области окна и проверки ---
         internal void SetStatus(string text) => recordCard.SetStatus(text);
@@ -42,13 +51,8 @@ namespace DanceLab.Player
 
         // --- поверхности окна (T112a4-b): члены окна вне области, которые зовёт перенесённый
         // код фичи; реализация называется по объявившему интерфейсу, у члена в нескольких
-        // поверхностях тело одно, остальные переходят к нему строкой ---
-        void IRecordCardFeatureHost.ShowStatus(string text, string toolTip)
-        {
-            status.Text = text;
-            status.ToolTip = toolTip;
-        }
-        void IRecordCardLoaderHost.ShowStatus(string text, string toolTip) => ((IRecordCardFeatureHost)this).ShowStatus(text, toolTip);
+        // поверхностях тело одно, остальные переходят к нему строкой. Строка состояния —
+        // операция вида IRecordCardView.ShowStatus, реализует PreGameChrome (T112s-c8a). ---
         void IRecordCardSpeedHost.ShowSpeed(double value, string text)
         {
             debugPanel.SpeedSlider.Value = value;

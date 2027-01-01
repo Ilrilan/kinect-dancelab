@@ -38,9 +38,18 @@ namespace DanceLab.Player
         private ViewsFeature? _viewsFeature;
 
         /// <summary>Фича области ракурсов и второго вида (T111f5b): создаётся лениво при первом
-        /// обращении — конструктор окна не знает о фиче (шаблон выноса фичи, п. 4).</summary>
-        internal ViewsFeature viewsFeature => _viewsFeature ??= new ViewsFeature(this, game, preGame, // internal: читатели напрямую (T111f8mw7)
-            () => recordCard, () => attemptFeature, () => mediaFeature);
+        /// обращении — конструктор окна не знает о фиче (шаблон выноса фичи, п. 4). Окно
+        /// собирает части: элементы кольца и призрак передаются хрому один раз при создании
+        /// потребителя (T112s-c8a, образец UseAttemptElements).</summary>
+        internal ViewsFeature viewsFeature
+        {
+            get
+            {
+                game.UseAngleRingElements(angleRing, ringButtons, ghost); // internal: читатели напрямую (T111f8mw7)
+                return _viewsFeature ??= new ViewsFeature(this, game, preGame,
+                    () => recordCard, () => attemptFeature, () => mediaFeature);
+            }
+        }
 
         // --- Пересылки: методы области зовут другие области окна и проверки; вызывающий
         // код в чужих файлах не менялся (шаблон выноса фичи, п. 5) ---
@@ -78,40 +87,6 @@ namespace DanceLab.Player
         MediaElement IViewsHost.Media => media;
         MediaElement IViewsHost.Media2 => media2;
         GhostCanvas IViewsHost.SecondGhost => secondGhost;
-
-        // --- Операции вида кольца ракурсов (T112s-c8): кнопки строит окно, порядок эффектов
-        // прежний (StyleRingButton, SetLeft/SetTop, подписка клика, холст, список). ---
-        void IViewsHost.ClearAngleRing()
-        {
-            foreach (var b in ringButtons)
-            {
-                angleRing.Children.Remove(b);
-            }
-
-            ringButtons.Clear();
-        }
-
-        void IViewsHost.AddAngleRingButton(string cam, string label, double left, double top, bool selected, System.Action<string> picked)
-        {
-            var button = new Button
-            {
-                Content = label,
-                Width = CameraRing.ButtonW,
-                Height = CameraRing.ButtonH,
-                FontSize = 11,
-                Padding = new System.Windows.Thickness(0),
-                Tag = cam,
-            };
-            button.Background = selected ? WindowBrushes.RingActive : WindowBrushes.RingIdle;
-            button.Foreground = selected ? WindowBrushes.RingActiveText : WindowBrushes.Text;
-            Canvas.SetLeft(button, left);
-            Canvas.SetTop(button, top);
-            button.Click += (s, e) => picked(cam);
-            angleRing.Children.Add(button);
-            ringButtons.Add(button);
-        }
-
-        void IViewsHost.SetGhostCameraYaw(double yawRad) => ghost.CameraYawRad = yawRad;
         IReadOnlyList<GhostCanvas> IViewsHost.SecondSceneCanvases => secondSceneCanvases; // список собран окном один раз (T112a3)
         bool IViewsHost.VideoOk => carrierState.VideoOk;
         bool IViewsHost.MediaOk => carrierState.MediaOk;

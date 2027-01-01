@@ -41,5 +41,8 @@ namespace DanceLab.Player
         void SetTakes(IReadOnlyList<RecordEntry> takes, RecordEntry current);
         void Show(PreGameScreen screen, string? remeasureProfileId = null);
         void SetSpeed(double speed);
+        /// <summary>Строка состояния карточки (S25): длинные сообщения обрезаются строкой,
+        /// полный текст живёт в подсказке — два знания за один показ (T112s-c8a).</summary>
+        void ShowStatus(string text, string toolTip);
     }
 }

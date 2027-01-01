@@ -24,7 +24,7 @@ namespace DanceLab.View.Tests
             feature.SwitchAngle("c03"); // запись без видео: ракурс, подпись и азимут сцены меняются
 
             Assert.Equal("c03", feature.CurrentCamera);
-            Assert.Equal(ViewsFeature.YawRad("c03"), host.GhostYawRad); // операция вида «азимут призрака»
+            Assert.Equal(ViewsFeature.YawRad("c03"), game.GhostYawRad); // операция вида «азимут призрака»
             Assert.Contains("SetCamera c03 False", game.Calls); // вид: код камеры для отладки
         }
 
@@ -43,14 +43,15 @@ namespace DanceLab.View.Tests
 
                 var host = new FakeHost { VideoOk = true, CurrentVideoFile = Path.Combine(dir, "mXX1_c05_video.mp4") };
                 host.Media = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
-                var feature = new ViewsFeature(host, new FakeGame(), new FakePreGame(),
+                var game = new FakeGame();
+                var feature = new ViewsFeature(host, game, new FakePreGame(),
                     () => new FakeCard(), () => new FakeAttempt(), () => new FakeMedia());
                 feature.CurrentCamera = "c05";
 
                 feature.SwitchAngle("c03"); // с видео: источник переоткрывается, азимут сцены следует за камерой
 
                 Assert.Equal("c03", feature.CurrentCamera);
-                Assert.Equal(ViewsFeature.YawRad("c03"), host.GhostYawRad); // операция вида «азимут призрака»
+                Assert.Equal(ViewsFeature.YawRad("c03"), game.GhostYawRad); // операция вида «азимут призрака»
             });
         }
     }

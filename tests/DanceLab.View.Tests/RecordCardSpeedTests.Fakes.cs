@@ -27,6 +27,7 @@ namespace DanceLab.View.Tests
             public void SetTakes(IReadOnlyList<RecordEntry> takes, RecordEntry current) { }
             public void Show(PreGameScreen screen, string? remeasureProfileId = null) { }
             public void SetSpeed(double speed) { Speed = speed; }
+            public void ShowStatus(string text, string toolTip) { } // строка состояния: в фактах скорости не проверяется (T112s-c8a)
         }
 
         /// <summary>Записывающая заглушка игрового вида: только скорость.</summary>

@@ -18,14 +18,16 @@ namespace DanceLab.Player
     internal class RecordCardHostBridge
     {
         protected readonly IRecordCardLoaderHost host;
+        protected readonly IRecordCardView cardView; // строка состояния — операция вида (T112s-c8a)
         protected readonly Func<IAttemptActions> attemptFactory;
         protected readonly Func<IMediaActions> mediaFactory;
         protected readonly Func<IViewsActions> viewsFactory;
 
-        protected RecordCardHostBridge(IRecordCardLoaderHost host,
+        protected RecordCardHostBridge(IRecordCardLoaderHost host, IRecordCardView cardView,
             Func<IAttemptActions> attemptFactory, Func<IMediaActions> mediaFactory, Func<IViewsActions> viewsFactory)
         {
             this.host = host;
+            this.cardView = cardView;
             this.attemptFactory = attemptFactory;
             this.mediaFactory = mediaFactory;
             this.viewsFactory = viewsFactory;
@@ -70,11 +72,11 @@ namespace DanceLab.Player
         protected string? FindVideo(string? fileName) => Media.FindVideo(fileName);
         protected string? FindMusic(string seq) => Media.FindMusic(seq);
         protected string? MusicFromCatalog(string seq) => Media.MusicFromCatalog(seq);
-        /// <summary>Строка состояния (S25): одна операция показа окна — текст и полная
-        /// подсказка, две записи в прежнем порядке (T112s-c7).</summary>
+        /// <summary>Строка состояния (S25): одна операция показа вида — текст и полная
+        /// подсказка, две записи в прежнем порядке (T112s-c7, T112s-c8a).</summary>
         protected void SetStatus(string text)
         {
-            host.ShowStatus(text, text);
+            cardView.ShowStatus(text, text);
         }
     }
 }

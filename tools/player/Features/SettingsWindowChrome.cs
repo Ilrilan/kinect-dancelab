@@ -12,16 +12,17 @@ using System.Windows;
 namespace DanceLab.Player
 {
     /// <summary>Применение настроек к оформлению окна (T111f8sl8): размеры игровой площади
-    /// и полный экран. Состояния нет: окно подаётся поверхностью ISettingsHost, члены окна
-    /// читаются в момент вызова — поведение прежнее.</summary>
+    /// и полный экран. Состояния нет: окно подаётся поверхностями ISettingsHost и
+    /// IPlayAreaView (T112s-c8a), члены окна читаются в момент вызова — поведение прежнее.</summary>
     internal sealed class SettingsWindowChrome
     {
         private readonly ISettingsHost host;
+        private readonly IPlayAreaView playArea; // площадка окна: владелец — HudShellView (T112s-c8a)
 
         // члены окна вне области, которые перенесённые тела зовут по именам: чтение в момент
         // вызова через поверхность, имена сохранены — перенесённые тела не менялись
-        private double playAreaHostWidth => host.PlayAreaHostWidth;
-        private double playAreaHostHeight => host.PlayAreaHostHeight;
+        private double playAreaHostWidth => playArea.PlayAreaHostWidth;
+        private double playAreaHostHeight => playArea.PlayAreaHostHeight;
         private double normalMaxWidth => host.NormalMaxWidth;
         private double normalMaxHeight => host.NormalMaxHeight;
         private double MaxWidth { set => host.MaxWidth = value; }
@@ -30,11 +31,12 @@ namespace DanceLab.Player
         private System.Windows.ResizeMode ResizeMode { set => host.ResizeMode = value; }
         private System.Windows.WindowState WindowState { set => host.WindowState = value; }
 
-        /// <summary>Конструктор запоминает только host: члены окна читаются и пишутся
+        /// <summary>Конструктор запоминает host и площадь: члены окна читаются и пишутся
         /// в момент вызова, как это делала SettingsFeature.</summary>
-        internal SettingsWindowChrome(ISettingsHost host)
+        internal SettingsWindowChrome(ISettingsHost host, IPlayAreaView playArea)
         {
             this.host = host;
+            this.playArea = playArea;
         }
 
         /// <summary>Размеры игровой площади в окне (T109lf): считает PlayArea.
@@ -44,7 +46,7 @@ namespace DanceLab.Player
         internal void ApplyPlayArea()
         {
             var (width, height, top) = PlayArea.Layout(playAreaHostWidth, playAreaHostHeight);
-            host.SetPlayAreaSize(width, height, 0, top, 0, 0);
+            playArea.SetPlayAreaSize(width, height, 0, top, 0, 0);
         }
 
         /// <summary>

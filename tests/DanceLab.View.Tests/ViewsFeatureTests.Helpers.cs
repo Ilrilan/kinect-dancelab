@@ -43,7 +43,8 @@ namespace DanceLab.View.Tests
         }
     }
 
-    /// <summary>Записывающая заглушка игрового вида (GameChrome).</summary>
+    /// <summary>Записывающая заглушка игрового вида (GameChrome): операции кольца ракурсов
+    /// и азимута призрака — части IAngleRingView (T112s-c8a) — пишут данные вместо элементов.</summary>
     internal sealed class FakeGame : IViewsView
     {
         public List<string> Calls { get; } = new List<string>();
@@ -57,6 +58,30 @@ namespace DanceLab.View.Tests
         {
             Calls.Add("SetZoom " + zoom.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
         }
+
+        // --- операции вида кольца ракурсов и призрака (T112s-c8a): фича зовёт, заглушка записывает ---
+        public int ClearAngleRingCalls { get; private set; }
+
+        public void ClearAngleRing()
+        {
+            ClearAngleRingCalls++;
+            RingCanvasCount = 0;
+        }
+
+        /// <summary>Кнопки «на холсте»: операция добавления увеличивает счётчик, очистка ставит ноль.</summary>
+        public int RingCanvasCount { get; private set; }
+
+        public List<(string Cam, string Label, double Left, double Top, bool Selected)> AddedRingButtons { get; } = new List<(string, string, double, double, bool)>();
+
+        public void AddAngleRingButton(string cam, string label, double left, double top, bool selected, Action<string> picked)
+        {
+            AddedRingButtons.Add((cam, label, left, top, selected));
+            RingCanvasCount++;
+        }
+
+        public double GhostYawRad { get; private set; } = double.NaN;
+
+        public void SetGhostCameraYaw(double yawRad) => GhostYawRad = yawRad;
     }
 
     /// <summary>Записывающая заглушка вида до игры (PreGameChrome).</summary>
@@ -103,20 +128,6 @@ namespace DanceLab.View.Tests
         // правило окна слоёв игроков второй сцены (T112a8-a)
         public int ShowSecondSceneLayersCalls { get; private set; }
         public void ShowSecondSceneLayers() => ShowSecondSceneLayersCalls++;
-
-        // операции вида кольца ракурсов и призрака (T112s-c8): фича зовёт, заглушка записывает
-        public int ClearAngleRingCalls { get; private set; }
-        public void ClearAngleRing() => ClearAngleRingCalls++;
-
-        public List<(string Cam, string Label, double Left, double Top, bool Selected)> AddedRingButtons { get; } = new List<(string, string, double, double, bool)>();
-
-        public void AddAngleRingButton(string cam, string label, double left, double top, bool selected, System.Action<string> picked)
-        {
-            AddedRingButtons.Add((cam, label, left, top, selected));
-        }
-
-        public double GhostYawRad { get; private set; } = double.NaN;
-        public void SetGhostCameraYaw(double yawRad) => GhostYawRad = yawRad;
 
         // Поверхности чужих фич — заглушки FakeCard, FakeAttempt, FakeMedia ниже.
 

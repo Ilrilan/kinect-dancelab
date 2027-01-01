@@ -26,7 +26,7 @@ namespace DanceLab.View.Tests
             var (text, toolTip) = InSta((feature, view, game, host, attempt) =>
             {
                 feature.SetStatus("проверка");
-                return (host.StatusBlock.Text, host.StatusBlock.ToolTip as string);
+                return (view.StatusTextValue, view.StatusToolTipValue);
             });
             Assert.Equal("проверка", text);
             Assert.Equal("проверка", toolTip);

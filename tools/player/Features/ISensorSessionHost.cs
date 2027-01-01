@@ -19,10 +19,6 @@ namespace DanceLab.Player
         ComboBox ModeBox { get; }
         ComboBox TrackerBox { get; }
         Button SensorButton { get; }
-        /// <summary>Показать или скрыть панели видов (режим игры/сцены, S16): одно знание показа.</summary>
-        void ShowViews(bool visible);
-        /// <summary>Показать или скрыть панель сцены сенсора (S16): одно знание показа.</summary>
-        void ShowSceneView(bool visible);
 
         // режим окна (S16: игра либо сцена сенсора; AppMode — внутренний тип в AppMode.cs (T111f8mw10),
         // поэтому наружу идёт узкий флаг), сеанс сенсора, ключ трекера, Opts, журнал,

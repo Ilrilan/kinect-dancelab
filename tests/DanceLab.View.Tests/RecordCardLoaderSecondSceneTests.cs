@@ -108,7 +108,7 @@ namespace DanceLab.View.Tests
                 {
                     var host = new SplitHost();
                     host.RepoRootValue = root;
-                    var loader = new RecordCardLoader(host, new SplitGameView(), () => new SplitAttempt(),
+                    var loader = new RecordCardLoader(host, new SplitView(), new SplitGameView(), () => new SplitAttempt(),
                         () => new SplitMedia(), () => new SplitViews(), seq => null);
                     var canvases = ((IRecordCardHost)host).SecondSceneCanvases; // тот же список, что читает загрузчик (T112a3)
                     var probe = Probe(track.Frames[0]);

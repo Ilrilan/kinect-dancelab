@@ -45,6 +45,10 @@ namespace DanceLab.View.Tests
             public int SetRitualDuoCount;
             public bool LoginDuoMode { get; set; }
 
+            /// <summary>Операция вида «показать или скрыть корень игры» (T112s-c8a): вызовы записываются.</summary>
+            public List<bool> GameRootCalls { get; } = new List<bool>();
+            public void ShowGameRoot(bool on) => GameRootCalls.Add(on);
+
             // Контракт Root — FrameworkElement, поэтому «без WPF» элемент невозможен: ленивая
             // заглушка создаёт Grid только на StaRunner-тестах (после восстановления среды
             // ApplyStage не падает с NRE), безоконные факты ShowGameRoot пишутся до него
@@ -135,10 +139,6 @@ namespace DanceLab.View.Tests
 
             /// <summary>Раковина событий до игры: подаваемые команды проверяют тесты ответов.</summary>
             internal readonly FlowRecorder Flow = new FlowRecorder();
-
-            /// <summary>Операция вида «показать или скрыть корень игры» (T112s-c8): вызовы записываются.</summary>
-            public List<bool> GameRootCalls { get; } = new List<bool>();
-            public void ShowGameRoot(bool on) => GameRootCalls.Add(on);
 
             public Stage Stage { get; set; } = Stage.Play;
             public RitualState LastRitualState { get; set; } = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
