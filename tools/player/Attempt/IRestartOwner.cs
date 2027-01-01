@@ -20,10 +20,10 @@ namespace DanceLab.Player
     {
         // --- состояние узла и настроек (после переносов владельцев групп полей строки явной
         // реализации во фиче пере-целиваются на поверхности владельцев) ---
-        bool MusicEnded { get; set; }        // слой даёт только get: установщик остаётся у владельца (T112s-b9)
+        new bool MusicEnded { get; set; }        // слой даёт только get: установщик остаётся у владельца (T112s-b9)
         string? CurrentMusicFile { get; }
         int MediaGeneration { get; set; }
-        bool SpeedSoundOpened { get; set; }  // слой даёт только get: установщик остаётся у владельца (T112s-b9)
+        new bool SpeedSoundOpened { get; set; }  // слой даёт только get: установщик остаётся у владельца (T112s-b9)
         DateTime SpeedSoundAppliedUtc { set; }
         string? SpeedSoundPendingSource { set; }
         DateTime RestartClockStartUtc { set; }
