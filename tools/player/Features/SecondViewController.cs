@@ -45,6 +45,8 @@ namespace DanceLab.Player
         private void RestartDiag(string who, string extra) => host.RestartDiag(who, extra);
         private string? FindVideo(string? fileName) => mediaFactory().FindVideo(fileName);
         private void ApplyVideoLayout() => mediaFactory().ApplyVideoLayout();
+        // T112s-c6b, разрешённый остаток детектора: подстрока «Button» в имени чистой функции
+        // строки CameraCodes.AngleButtonLabel, элемента окна нет (ревью T112s-c6b, п. 5)
         private string AngleLabel(string cam) => CameraCodes.AngleButtonLabel(cam, uiMode);
         private static double YawRad(string cam) => CameraCodes.YawRad(cam);
         private ICarrierView media => host.Media; // виды носителей окна (T112s-c6d)

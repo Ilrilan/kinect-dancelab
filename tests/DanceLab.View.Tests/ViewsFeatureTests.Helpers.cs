@@ -130,24 +130,15 @@ namespace DanceLab.View.Tests
         public void ShowSecondSceneLayers() => ShowSecondSceneLayersCalls++;
 
         // Поверхности чужих фич — заглушки FakeCard, FakeAttempt, FakeMedia ниже.
+        // Члены второго вида сняты из IViewsHost (T112s-c6b) и из заглушки: вид второго
+        // вида фича получает отдельной узкой поверхностью (StubSecondSceneView в тестах).
 
-        public Grid Views { get; } = null!;
-        public Grid DuoViews { get; } = null!;
-        public Grid GhostPanel { get; } = null!;
-        public Grid DuoCenter { get; } = null!;
-        public Grid SecondViewPanel { get; } = null!;
-        public TextBlock SecondViewLabel { get; } = null!;
         public List<Button> RingButtons { get; } = new List<Button>();
         // Media и Ghost устанавливаемые (T112y-b2): тесты цепочки смен ракурса подставляют
         // заглушку вида в STA (T112s-c6d), прежние тесты их не трогают
         public ICarrierView Media { get; set; } = null!;
         public ICarrierView Media2 { get; } = null!;
         public GhostCanvas Ghost { get; set; } = null!;
-        public GhostCanvas SecondGhost { get; } = null!;
-        public GhostCanvas SecondUserLeft { get; } = null!;   // слои игроков второй сцены (S6, T109ze-b)
-        public GhostCanvas SecondUserRight { get; } = null!;
-        /// <summary>Холсты второй сцены одним членом (T112a3): те же холсты, что заглушка держит поимённо.</summary>
-        public IReadOnlyList<GhostCanvas> SecondSceneCanvases => new GhostCanvas[] { SecondGhost, SecondUserLeft, SecondUserRight };
         public bool VideoOk { get; set; }
         public bool MediaOk { get; set; }
         public bool Paused { get; set; }
