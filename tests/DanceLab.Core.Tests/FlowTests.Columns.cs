@@ -30,7 +30,7 @@ namespace DanceLab.Core.Tests
             [PreGameScreen.NextUp] = new[] { CommandKind.Cancel, CommandKind.Back, CommandKind.PageNext, CommandKind.PagePrev },
             [PreGameScreen.Measures] = new[] { CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.PreviewOffer] = new[] { CommandKind.Cancel, CommandKind.Back },
-            [PreGameScreen.PreviewDone] = new[] { CommandKind.Cancel, CommandKind.Back },
+            [PreGameScreen.PreviewDone] = new[] { CommandKind.Cancel, CommandKind.Back, CommandKind.ToTracks }, // T112z-r1: голос «к трекам» строкой таблицы ведёт в Menu (PreviewDoneLibrary)
             [PreGameScreen.Tutorial] = new[] { CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.SceneCheck] = new[] { CommandKind.Confirm, CommandKind.Cancel, CommandKind.Back },
             [PreGameScreen.SceneParams] = new[] { CommandKind.Cancel, CommandKind.Back }, // T111f4c: Confirm ушёл в строку шага NoScene

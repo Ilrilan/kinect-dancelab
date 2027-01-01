@@ -37,7 +37,7 @@ namespace DanceLab.Core.Tests
             new("NextUp", 6, 0),
             new("Measures", 3, 0),
             new("PreviewOffer", 6, 1),
-            new("PreviewDone", 6, 1),
+            new("PreviewDone", 7, 1), // T112z-r1: ToTracks на PreviewDone ведёт в Menu, плюс один вариант
             new("Tutorial", 56, 12),
             new("SceneCheck", 32, 1),
             new("SceneParams", 22, 0),
