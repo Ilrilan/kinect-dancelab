@@ -6,7 +6,8 @@
 // (specs/player/architecture.md:97, :265); установщики MusicEnded и SpeedSoundOpened остаются
 // у владельца (пере-объявлены с set), set-члены рестарта остаются здесь.
 // T112s-b11: проходные члены SetStatus, AttemptParams, TogglePlay и AppendAttemptsForAll
-// убраны: попытка зовёт IRecordCardActions, IAttemptHost и IHistoryActions напрямую.
+// убраны: AttemptParams и TogglePlay потребителей не имели, историю и статус попытка зовёт
+// IHistoryActions и IRecordCardActions напрямую.
 
 using System;
 using System.Collections.Generic;

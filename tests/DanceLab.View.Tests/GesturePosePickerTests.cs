@@ -3,6 +3,7 @@
 // без тела места — null; вход вдвоём без выбора мест — null (главный слой головы не читает);
 // счётчик часов мест меню растёт на тик и виден через EmptySinceSec мест. Сессия настоящая
 // на подставном источнике кадров (образец LoginDuoStepTests), окно не создаётся.
+// T112s-b11: пятна мест приходят фабрикой-швом конструктора, тест подставляет пустые пятна.
 using System;
 using System.Collections.Generic;
 using DanceLab.Capture;
@@ -32,7 +33,6 @@ namespace DanceLab.View.Tests
             public int? PersonId = null;
             public Stage StageValue = Stage.PreGame;
             public int NearestUserIdValue = -1;
-            public List<BodySpot> BodySpots = new List<BodySpot>();
 
             PlayerSession? IGesturePoseHost.Session => Session;
             PreGameScreen IGesturePoseHost.CurrentScreen => Screen;
@@ -161,14 +161,15 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Часы мест меню (S10, T107f): тик растит счётчик на 1/30 с и виден через
-        /// EmptySinceSec пустых мест; на ступени Play места берутся из попытки без счёта.</summary>
+        /// EmptySinceSec пустых мест; на ступени Play места берутся из попытки без счёта.
+        /// Пятна мест заглушены пустыми (шов T112s-b11): факт прежний, про пустые места.</summary>
         [Fact]
         public void GestureMenuClock_TicksAndPlayTakesAttemptSlots()
         {
             var host = new HostStub { StageValue = Stage.PreGame };
             var (session, _) = MakeSession();
             host.Session = session;
-            var picker = new GesturePosePicker(host);
+            var picker = new GesturePosePicker(host, (frame, trackerId) => new List<BodySpot>());
 
             var views = picker.GestureDuoSlotViews();
 

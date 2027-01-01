@@ -199,7 +199,7 @@ namespace DanceLab.Player
         // Features/UiModeSwitcher.cs слово в слово; состояние окна сущности читают через узкие
         // поверхности (явные реализации в InputWindowHost.cs, T111f8in4), прежние имена — переходники к ним ---
         private GesturePosePicker? _gesturePosePickerField;
-        private GesturePosePicker gesturePosePicker => _gesturePosePickerField ??= new GesturePosePicker(inputHost);
+        private GesturePosePicker gesturePosePicker => _gesturePosePickerField ??= new GesturePosePicker(inputHost, LoginFeature.CollectBodySpots); // источник пятен по умолчанию передаёт место сборки (T112s-b11)
         private VoiceGate? _voiceGateField;
         internal VoiceGate voiceGate => _voiceGateField ??= new VoiceGate(inputHost); // internal: WindowVoiceRoute (T111f8in3)
         private UiModeSwitcher? _uiModeSwitcherField;

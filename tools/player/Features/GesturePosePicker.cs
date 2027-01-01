@@ -3,7 +3,9 @@
 // в игре вдвоём, человек пикера в одиночной игре; места для duo-ветки (пауза попытки или
 // меню жестов) и часы мест меню. Сущность вынесена из MainWindow.Input.cs слово в слово
 // (T111f8in2, specs/player/architecture.md, принцип 11); состояние окна сущность
-// читает через узкую поверхность IGesturePoseHost.
+// читает через узкую поверхность IGesturePoseHost. T112s-b11: пятна мест приходят фабрикой
+// (шов вместо члена IGesturePoseHost), по умолчанию LoginFeature.CollectBodySpots.
+using System;
 using System.Collections.Generic;
 using DanceLab.Capture;
 using DanceLab.Core.Flow;
@@ -50,14 +52,17 @@ namespace DanceLab.Player
     internal sealed class GesturePosePicker
     {
         private readonly IGesturePoseHost host;
+        private readonly Func<SkeletonFrame, string, List<BodySpot>> collectBodySpots; // источник пятен мест: та же сигнатура, что LoginFeature.CollectBodySpots (T112s-b11)
 
         /// <summary>Часы мест жестов, секунды: монотонные, для EmptySinceSec мест меню.</summary>
         private double gestureMenuSec;
 
-        /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
-        public GesturePosePicker(IGesturePoseHost host)
+        /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2); фабрика пятен
+        /// не передана — пятна мест собирает LoginFeature.CollectBodySpots.</summary>
+        public GesturePosePicker(IGesturePoseHost host, Func<SkeletonFrame, string, List<BodySpot>>? collectBodySpots = null)
         {
             this.host = host;
+            this.collectBodySpots = collectBodySpots ?? LoginFeature.CollectBodySpots;
         }
 
         /// <summary>
@@ -94,8 +99,8 @@ namespace DanceLab.Player
             }
 
             // вход вдвоём (T110aa, S18): главный слой жестов головы не читает — кивок и
-            // покачивание мест ведут смотрители голов (StepRitualDuo), двойной счёт повторил бы
-            // нажатие; курсора на входе всё равно нет (GestureRoot пуст)
+            // покачивание мест ведут смотрители голов (StepRitualDuo), двойной счёт
+            // повторил бы нажатие; курсора на входе всё равно нет (GestureRoot пуст)
             if (host.LoginDuoMode && host.DuoSlotChoosing == null && host.DuoSlotCreating == null)
             {
                 return null;
@@ -139,7 +144,7 @@ namespace DanceLab.Player
             var s = host.Session!;
             var frame = s.Latest;
             gestureMenuSec += 1.0 / 30.0;
-            return host.GestureMenuSlots.Update(frame != null ? LoginFeature.CollectBodySpots(frame, s.TrackerId) : new List<BodySpot>(), gestureMenuSec);
+            return host.GestureMenuSlots.Update(frame != null ? collectBodySpots(frame, s.TrackerId) : new List<BodySpot>(), gestureMenuSec);
         }
     }
 }

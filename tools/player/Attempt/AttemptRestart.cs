@@ -36,7 +36,7 @@ namespace DanceLab.Player
         private readonly SessionJournal? journal;
         private readonly IRestartOwner owner; // узкая поверхность владельца (фичи) — правило 9 шаблона выноса
         private readonly Func<IHistoryActions> history; // история пишется попыткой напрямую (правило 9, T112s-b11)
-        private readonly Func<IRecordCardActions> card; // карточка зовёт ход танца в ответ (правило 9, T112s-b11)
+        private readonly Func<IRecordCardActions> card; // строка статуса рестарта идёт в карточку (правило 9, T112s-b11)
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
         public AttemptRestart(IAttemptView game, PlayState state, AttemptFlags flags, CarrierState carrier, MediaElement media,
