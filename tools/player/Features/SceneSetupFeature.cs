@@ -110,7 +110,7 @@ namespace DanceLab.Player
         private ReconstructedPose? NearestPoseForGestures() => host.NearestPoseForGestures();
         // --- Поля области, оставшиеся в окне (потребители вне области): строки окна, фича ходит через host. ---
         private bool sceneSetupActive { get => host.SceneSetupActive; set => host.SceneSetupActive = value; }
-        private SceneSetupStage sceneSetupStage { get => host.SceneSetupStage; set => host.SceneSetupStage = value; }
+        private SceneSetupStage sceneSetupStage => host.SceneSetupStage; // только чтение: этап пишет писатель EnterStep (T112s-b12-b, по ревью)
         private List<ScreenAim> sceneSetupAims => host.SceneSetupAims;
         private List<ScreenAim> sceneSetupPassAims => host.SceneSetupPassAims;
         private int sceneSetupRound { get => host.SceneSetupRound; set => host.SceneSetupRound = value; }

@@ -10,7 +10,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DanceLab.Core.Flow;
-using DanceLab.Core.Scene;
 using DanceLab.Player;
 using Xunit;
 
@@ -26,9 +25,10 @@ namespace DanceLab.View.Tests
         /// по ревью): копии пути поиска «строка, клетка, вариант» в тестах нет.</summary>
         internal static string To(FlowState from, FlowKey key) => FlowEdgeTarget.StepOf(from, key);
 
-        /// <summary>To варианта клетки с условием guard.</summary>
+        /// <summary>To варианта клетки с условием guard: та же продуктовая функция ядра,
+        /// что зовут обёртки окна (T112s-b12-b, по ревью).</summary>
         internal static string GuardedTo(FlowState from, FlowKey key, string guard) =>
-            PlayerFlow.Table[from][key].First(edge => edge.Guard == guard).To.Step;
+            FlowEdgeTarget.StepOf(from, key, guard);
 
         /// <summary>Вход в настройку: To клетки Press SceneSetup.Requested в меню (Diagonal).</summary>
         internal static string EntryTo() => To(FlowState.PreGame(PreGameScreen.Menu), new FlowKey(CommandKind.Press, Targets.SceneSetupRequested));
@@ -249,8 +249,9 @@ namespace DanceLab.View.Tests
         /// <summary>Единая функция цели для вызовов без ребра (T112s-b12-a, по ревью): на
         /// всех строках, которыми пользуются обёртки окна (Regression, StartupProfileShots),
         /// результат равен To строки PlayerFlow.Table; клетка с guard первым вариантом берёт
-        /// первый без guard и сверяется с таблицей; без без-guard вариантов даёт ошибку с
-        /// именем строки.</summary>
+        /// первый без guard и сверяется с таблицей; без без-guard вариантов даёт ошибку.
+        /// T112s-b12-b (по ревью): две клетки строки Points, которые читают обёртки окна
+        /// прямых вызовов, сверяются через перегрузку с guard.</summary>
         [Fact]
         public void FlowEdgeTarget_MatchesTableToForWrapperRows()
         {
@@ -267,6 +268,15 @@ namespace DanceLab.View.Tests
             // SceneParamsNoScene не берётся молча, берётся первый без guard и сверяется с таблицей
             var paramsEntry = FlowEdgeTarget.StepOf(FlowState.PreGame(PreGameScreen.Menu), new FlowKey(CommandKind.Press, Targets.SceneParamsOpen));
             Assert.Equal(PlayerFlow.Table[FlowState.PreGame(PreGameScreen.Menu)][new FlowKey(CommandKind.Press, Targets.SceneParamsOpen)][1].To.Step, paramsEntry);
+
+            // две клетки строки Points, которые читают обёртки окна прямых вызовов
+            // (T112s-b12-b, по ревью): перегрузка с guard равна To таблицы
+            var solvedCell = new FlowKey(CommandKind.SceneSolved, null);
+            var placeSolved = FlowEdgeTarget.StepOf(SceneSetupFlowSteps.Setup(points), solvedCell, PreGameGuards.SceneSolvedPlace);
+            Assert.Equal(PlayerFlow.Table[SceneSetupFlowSteps.Setup(points)][solvedCell].First(edge => edge.Guard == PreGameGuards.SceneSolvedPlace).To.Step, placeSolved);
+
+            var savedSolved = FlowEdgeTarget.StepOf(SceneSetupFlowSteps.Setup(points), solvedCell, PreGameGuards.SceneSolvedSaved);
+            Assert.Equal(PlayerFlow.Table[SceneSetupFlowSteps.Setup(points)][solvedCell].First(edge => edge.Guard == PreGameGuards.SceneSolvedSaved).To.Step, savedSolved);
 
             Assert.Throws<InvalidOperationException>(() =>
                 FlowEdgeTarget.StepOf(SceneSetupFlowSteps.Setup(points), new FlowKey(CommandKind.SceneSolved, null)));

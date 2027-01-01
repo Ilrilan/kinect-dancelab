@@ -1,7 +1,8 @@
 // Заглушки тестов раундов и исходов решателя (T111f8sl18): подставное окно, вид и запись
-// сцены. Вынесены из SceneSetupRoundStepsTests.cs (T112s-b12-b), чтобы оба файла держались
-// в пределах 200 строк кода; RoundStepsHost и RoundStepsView берут и другие тесты
-// (SceneSetupTickRouterTests, SceneSetupStartStepsTests) без изменений.
+// сцены. Вынесены из SceneSetupRoundStepsTests.cs (T112s-b12-b), чтобы файлы держались
+// в пределах 200 строк кода. Пользователи без изменений: RoundStepsHost и RoundStepsView
+// зовут SceneSetupRoundStepsTests, SceneSetupStartStepsTests, SceneSetupTickRouterTests
+// и SceneSetupFinishExitTests; RoundStepsCheck зовёт только SceneSetupRoundStepsTests.
 
 using System.Collections.Generic;
 using System.Windows.Controls;

@@ -229,7 +229,7 @@ namespace DanceLab.Player
             });
             actions.Register(Targets.SceneSetupRestart, step => node.RestartSceneSetup(step.To.Step)); // шаг AccuracyLow: «Повторить настройку» ведёт на Ready
             actions.Register(Targets.SceneSetupKeep, step => node.KeepSceneSetupAsIs(step.To.Step)); // шаг AccuracyLow: «Сохранить как есть» ведёт на Done, цель из To (T112s-b12-b)
-            actions.Register(Targets.SceneSetupFinish, step => node.FinishSceneSetupAtDone()); // шаг Done: «Готов» ведёт в меню, Show(Menu) под условием (SceneSetupFeature.cs:646-649); цель To не потребляет: уход на экран Menu (место 32)
+            actions.Register(Targets.SceneSetupFinish, step => node.FinishSceneSetupAtDone()); // шаг Done: «Готов» ведёт в меню, Show(Menu) под условием: проверка в FinishSceneSetupAtDone ниже по этому файлу, тело выхода в SceneSetupFinishExit.cs; цель To не потребляет: уход на экран Menu (место 32)
             actions.Register(Targets.SceneSetupSecondRound, step => node.StartSecondRound(step.To.Step)); // шаг Points: конец паузы круга, место второго круга (T111f4d, часть b1), цель из To (T112s-b12-b)
             actions.Register(Targets.SceneSetupRetry, step => node.BeginSceneSetupRetry(step.To.Step)); // шаг Points: решатель не сошёлся (T111f4d, часть b2), цель из To (T112s-b12-b)
             actions.Register(Targets.SceneSetupPlace, step => node.BeginNextSceneSetupPlace(step.To.Step)); // шаг Points: место решено, в круге есть следующее (часть b2), цель из To (T112s-b12-b)

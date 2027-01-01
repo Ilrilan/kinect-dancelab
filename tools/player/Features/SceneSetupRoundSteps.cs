@@ -34,7 +34,7 @@ namespace DanceLab.Player
             this.roundState = roundState;
             this.placeStep = placeStep;
             this.sceneCheck = sceneCheck;
-            this.enterStep = enterStep;
+            this.enterStep = enterStep ?? throw new ArgumentNullException(nameof(enterStep)); // как у соседнего flow
         }
 
         /// <summary>Часы всемирного времени (D2, T112s-a8): штампы экрана и проверки в сохранённой сцене.</summary>

@@ -6,7 +6,6 @@
 // члены окна остаются закрытыми. Вид реализует ISceneSetupView (PreGameChrome.SceneSetup.cs,
 // PreGameChrome.SceneParams.cs и остальные части PreGameChrome).
 using System.Collections.Generic;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
@@ -82,20 +81,15 @@ namespace DanceLab.Player
         /// <summary>Строки и клетки таблицы для обёрток прямых вызовов (T112s-b12-a): вход
         /// Menu (Diagonal), клетка Confirm строки Diagonal (Ready) и строки Ready (Points);
         /// путь поиска один, продуктовая функция FlowEdgeTarget.StepOf, копий нет.
-        /// T112s-b12-b: строка Points без-guard вариантов не имеет (Elapsed под guard
-        /// SceneSetupPauseOver, SceneSolved под guard исходов решателя), поэтому обёртки
-        /// шага места и итога берут цель из варианта с guard: место с решённого места
+        /// T112s-b12-b: обёртки шага места и итога берут цель из варианта с guard той же
+        /// функцией ядра (перегрузка с guard, по ревью): место с решённого места
         /// (SceneSolvedPlace) ведёт на Place, итог после сохранения (SceneSolvedSaved) на Done.</summary>
         private static FlowState SceneSetupStepState(string step) => FlowState.PreGame(PreGameScreen.SceneSetup, step);
         private static string SceneSetupEntryTo() => FlowEdgeTarget.StepOf(FlowState.PreGame(PreGameScreen.Menu), new FlowKey(CommandKind.Press, Targets.SceneSetupRequested));
         private static string SceneSetupNextTo() => FlowEdgeTarget.StepOf(SceneSetupStepState(SceneSetupEntryTo()), new FlowKey(CommandKind.Confirm, null));
         private static string SceneSetupPointsTo() => FlowEdgeTarget.StepOf(SceneSetupStepState(SceneSetupNextTo()), new FlowKey(CommandKind.Confirm, null));
-        private static string SceneSetupPlaceTo() => PlayerFlow.Table[SceneSetupStepState(SceneSetupPointsTo())]
-            [new FlowKey(CommandKind.SceneSolved, null)]
-            .First(edge => edge.Guard == PreGameGuards.SceneSolvedPlace).To.Step;
-        private static string SceneSetupDoneTo() => PlayerFlow.Table[SceneSetupStepState(SceneSetupPointsTo())]
-            [new FlowKey(CommandKind.SceneSolved, null)]
-            .First(edge => edge.Guard == PreGameGuards.SceneSolvedSaved).To.Step;
+        private static string SceneSetupPlaceTo() => FlowEdgeTarget.StepOf(SceneSetupStepState(SceneSetupPointsTo()), new FlowKey(CommandKind.SceneSolved, null), PreGameGuards.SceneSolvedPlace);
+        private static string SceneSetupDoneTo() => FlowEdgeTarget.StepOf(SceneSetupStepState(SceneSetupPointsTo()), new FlowKey(CommandKind.SceneSolved, null), PreGameGuards.SceneSolvedSaved);
         internal string SceneSetupPlaceName(SceneSetupPlace place) => sceneSetupFeature.SceneSetupPlaceName(place); // internal: Regression/PreGameSceneDemos (К16-c)
         private (double X, double Z, double LeftX, double LeftZ)? SceneSetupPlayerPosition() => sceneSetupFeature.SceneSetupPlayerPosition();
         private bool SceneSetupAccuracyLowNodAllowed() => sceneSetupFeature.SceneSetupAccuracyLowNodAllowed();

@@ -34,7 +34,7 @@ namespace DanceLab.Player
             this.sceneSetupAccept = sceneSetupAccept;
             this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
             this.roundState = roundState;
-            this.enterStep = enterStep;
+            this.enterStep = enterStep ?? throw new ArgumentNullException(nameof(enterStep)); // как у соседнего flow
         }
 
         /// <summary>Начало шага места (S128, T110af3b): игра требует сместиться в зону места;
