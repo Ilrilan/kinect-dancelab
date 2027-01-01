@@ -251,10 +251,10 @@
 | PreviewDone | ToTracks (голос «к трекам») | | Menu | PreviewDone.Library |
 | PreviewOffer, PreviewDone | Cancel | | Record | CardBack |
 | PreviewOffer, PreviewDone | Back | | Record | HeaderBack |
-
-Поправка таблицы 01.01.2027 (решение ведущего по умолчанию, показано владельцу; факты и разбор в `specs/player/arch-critic-t109-change.md`, абзац «Разбор неголосовых отказов e2e 255»): голосовое «к трекам» на шаге PreviewDone ведёт в Menu тем же действием, что кнопка «К трекам» карточки (`PreviewDone.Library`); голосовой слой команду по экрану не различает (`VoiceInput` шлёт `ToTracks`, `play-states.md`), строка добавляется в маршруте потока; до поправки команда на этом шаге не применялась.
 | Record | Press Players.Count:<n> | | Record | Players.SetCount |
 | Menu | Press Record.Dance (кнопка «Танцевать» главного меню) | | Styles | Record.OpenStyles |
+
+Поправка таблицы 01.01.2027 (решение ведущего по умолчанию, показано владельцу; факты и разбор в `specs/player/arch-critic-t109-change.md`, абзац «Разбор неголосовых отказов e2e 255»): голосовое «к трекам» на шаге PreviewDone ведёт в Menu тем же действием, что кнопка «К трекам» карточки (`PreviewDone.Library`); голосовой слой команду по экрану не различает (`VoiceInput` шлёт `ToTracks`, `play-states.md`), строка добавляется в маршруте потока; до поправки команда на этом шаге не применялась.
 
 Условие `GateWanted` то же, что на ступени Play (сенсорная сессия или её суррогат). Программная запись шага внутри старта попытки (`NoteProgram`) остаётся: она пишет тот же шаг, что и строка, и меняет только лишнюю строку `flow`.
 
