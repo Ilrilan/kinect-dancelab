@@ -45,7 +45,7 @@ namespace DanceLab.View.Tests
             public int SetRitualDuoCount;
             public bool LoginDuoMode { get; set; }
 
-            public System.Windows.FrameworkElement Root { get; } = new System.Windows.Controls.Grid();
+            public System.Windows.FrameworkElement Root => null!; // без окна: StaRunner-тесты падают средой и без этого элемента (ревью T112s-c8)
             public void RefreshBandFrame() { }
             public PreGameScreen CurrentScreen => PreGameScreen.Login;
             public PreGameScreen ProfileReturnScreen => PreGameScreen.Records;
@@ -172,7 +172,6 @@ namespace DanceLab.View.Tests
             public int? DuoDemoRightBodyId { get; set; }
             public Action<string>? SaySink => null;
             public int LoginDemoPeople => -1;
-            public System.Windows.Controls.DockPanel PlayRoot { get; } = new System.Windows.Controls.DockPanel();
             public RitualLeader RitualLeader => null!;
             public int DuoDemoLeftId => 9001;
             public int DuoDemoRightId => 9002;

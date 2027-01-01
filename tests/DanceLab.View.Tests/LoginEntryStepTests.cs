@@ -54,6 +54,23 @@ namespace DanceLab.View.Tests
             Assert.Equal(new[] { PreGameScreen.Login }, view.ShowCalls); // экран входа открыт
         }
 
+        /// <summary>Операция вида «показать или скрыть корень игры» (ревью T112s-c8, замечание 1):
+        /// уход из игры скрывает корень, вход в игру показывает; факт записывается до NRE
+        /// от Root безоконной заглушки, поэтому вызов ShowPreGame идёт через Record.Exception.
+        /// Падает, если операция не вызывается или получает не тот признак.</summary>
+        [Fact] public void ShowPreGame_GameRootHiddenPreGame_ShownInPlay()
+        {
+            var (entry, _, host, _) = Make();
+
+            Record.Exception(() => entry.ShowPreGame(true));
+
+            Assert.Equal(new[] { false }, host.GameRootCalls); // уход из игры: корень скрыт
+
+            Record.Exception(() => entry.ShowPreGame(false));
+
+            Assert.Equal(new[] { false, true }, host.GameRootCalls); // вход в игру: корень показан
+        }
+
         /// <summary>(2) Сброс входа вдвоём: слоты пересозданы, флаги и закреплённые профили
         /// обнулены, ApplyKnownBuilds зовётся, вопрос «Играем вдвоём?» скрыт (T107c).</summary>
         [Fact]
@@ -188,8 +205,7 @@ namespace DanceLab.View.Tests
             public int KnownBuildsCount { get; private set; }
 
             /// <summary>Операция вида «показать или скрыть корень игры» (T112s-c8): вызовы записываются.</summary>
-            public List<bool> GameRootCalls { get; } = new List<bool>();
-            public void ShowGameRoot(bool on) => GameRootCalls.Add(on);
+            public List<bool> GameRootCalls { get; } = new List<bool>(); public void ShowGameRoot(bool on) => GameRootCalls.Add(on);
 
             public Stage Stage { get; set; } = Stage.Play;
             public RitualState LastRitualState { get; set; } = new RitualState(RitualPhase.Waiting, 0, 0.0, null, null, false);
@@ -225,7 +241,6 @@ namespace DanceLab.View.Tests
             public bool DuoLoginDemo { get; set; }
             public Action<string>? SaySink => null;
             public int LoginDemoPeople { get; set; } = -1;
-            public System.Windows.Controls.DockPanel PlayRoot => null!;
             public RitualLeader RitualLeader { get; } = new RitualLeader(TuningSettings.DefaultHoldSec);
             public int DuoDemoLeftId => 9001;
             public int DuoDemoRightId => 9002;

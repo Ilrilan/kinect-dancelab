@@ -126,7 +126,6 @@ namespace DanceLab.View.Tests
         public Grid DuoCenter { get; } = null!;
         public Grid SecondViewPanel { get; } = null!;
         public TextBlock SecondViewLabel { get; } = null!;
-        public Canvas AngleRing { get; } = null!;
         public List<Button> RingButtons { get; } = new List<Button>();
         // Media и Ghost устанавливаемые (T112y-b2): тесты цепочки смен ракурса подставляют
         // реальные элементы в STA, прежние тесты их не трогают

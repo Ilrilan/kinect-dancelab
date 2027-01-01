@@ -1,8 +1,10 @@
-// Features/GestureTargetScanner.cs — сбор целей жестов: обход визуального дерева корня
+// GestureTargetScanner.cs — сбор целей жестов: обход визуального дерева корня
 // (видимые кнопки и элементы с прикреплённым действием, в границах окна) и цели паузы
 // и итогов (корень полосы итогов, экраны паузы, кнопка «Нет» шапки первой). Сущность
 // вынесена из MainWindow.Input.cs слово в слово (T111f8in1, specs/player/architecture.md,
 // принцип 11); состояние окна сущность читает через узкую поверхность IGestureScanHost.
+// T112s-c8 (решение по ревью): переходник слоя окна, не фича — файл перенесён из Features/
+// в корень tools/player/ рядом с InputWindowHost.cs, его единственным хостом.
 using System;
 using System.Collections.Generic;
 using System.Windows;

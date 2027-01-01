@@ -88,8 +88,9 @@ namespace DanceLab.Player
         internal void ApplyStage()
         {
             var pre = stage == Stage.PreGame;
+            host.ShowGameRoot(!pre); // корень игры: скрыт на экранах до трека, показан в игре (T112s-c8);
+            // порядок с показом корня до игры ненаблюдаем: оба показа на потоке окна, между ними нет чтения
             preGame.Root.Visibility = pre ? Visibility.Visible : Visibility.Collapsed;
-            host.ShowGameRoot(!pre); // корень игры: скрыт на экранах до трека, показан в игре (T112s-c8)
             if (pre)
             {
                 // показ свёрнутого корня (возврат из игры, из отладки F4): SizeChanged не
