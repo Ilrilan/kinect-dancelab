@@ -26,6 +26,9 @@ namespace DanceLab.Player
     {
         private LiveRecorder? recorder;
 
+        /// <summary>Часы всемирного времени (D2, T112s-a8): имя каталога сессии через местный штамп.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         /// <summary>Запись сессии по кнопке (контракт player, Integration): data/captures/&lt;время&gt;_&lt;трекер&gt;_trial_&lt;секвенция&gt;.</summary>
         internal void ToggleRecord(ISessionRecorderHost host)
         {
@@ -38,7 +41,7 @@ namespace DanceLab.Player
                     return;
                 }
 
-                var dir = Path.Combine(host.RepoRoot(), "data", "captures", DateTime.Now.ToString("yyyyMMdd-HHmmss") + "_" + s.Key + "_trial_" + host.Seq);
+                var dir = Path.Combine(host.RepoRoot(), "data", "captures", LocalStamp.Text(Clock.UtcNow, "yyyyMMdd-HHmmss") + "_" + s.Key + "_trial_" + host.Seq);
                 recorder = LiveRecorder.Start(s.Source, dir, "trial_" + host.Seq, s.Version, s.Key == "nuitrack-ai" ? "CNN_HPE" : null);
                 host.recordButtonText = "Стоп записи";
                 host.SetStatus("Запись: " + recorder.Path);

@@ -125,6 +125,9 @@ namespace DanceLab.Player
             WritePreviewRow(host.Profiles.CurrentId, sec, done);
         }
 
+        /// <summary>Часы всемирного времени (D2, T112s-a8): штамп строки истории preview.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         /// <summary>Строка показа одного профиля (S106, T109o2): тот же разбор полей, что у
         /// попытки (CatalogHistoryFields), итог 0, попытка в ходу не поднимается. Ошибка записи
         /// (диск, права) игру не прерывает — отладочная печать, как у попытки.</summary>
@@ -140,7 +143,7 @@ namespace DanceLab.Player
             {
                 History.CatalogHistoryFields(out var style, out var level, out var typeNo, out var title);
                 var attempt = new AttemptRecord(
-                    DateTime.UtcNow, host.Opts.Seq, style, level, typeNo, title,
+                    Clock.UtcNow, host.Opts.Seq, style, level, typeNo, title,
                     0.0, 0, 0.0, sec, host.SpeedFactor, done, preview: true);
                 AttemptHistory.Append(History.HistoryPath(owner), attempt);
                 // строка дописывается и в список в памяти окна ([history.md](history.md), раздел 6):

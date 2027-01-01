@@ -59,5 +59,14 @@ namespace DanceLab.View.Tests
                 utc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
                 LocalStamp.Text(utc, "yyyy-MM-dd HH:mm:ss"));
         }
+
+        [Fact]
+        public void SceneParamsCalc_Demo_FakeClock_Stamp()
+        {
+            var clock = new FakeClock(new DateTime(2027, 1, 1, 12, 0, 0, DateTimeKind.Utc));
+            var scene = SceneParamsCalc.Demo(clock); // штампы демо-сцены от подставных часов (D2, T112s-a8)
+            Assert.Equal(clock.UtcNow, scene.CalibratedUtc);
+            Assert.Equal(clock.UtcNow, scene.CheckedUtc);
+        }
     }
 }

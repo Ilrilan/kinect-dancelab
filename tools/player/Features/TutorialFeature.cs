@@ -222,6 +222,9 @@ namespace DanceLab.Player
         }
 
 
+        /// <summary>Часы всемирного времени (D2, T112s-a8): отметка прохождения обучения в профиле.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         /// <summary>Обучение пройдено или пропущено (S80): профиль запоминает, хранилище пишется,
         /// открывается главное меню (S138), за ним быстрая проверка сцены (S114, T110d).</summary>
         internal void FinishTutorial()
@@ -237,7 +240,7 @@ namespace DanceLab.Player
             var current = profiles.Current;
             if (current != null && current.TutorialDoneUtc == null)
             {
-                var done = current.WithTutorialDone(DateTime.UtcNow);
+                var done = current.WithTutorialDone(Clock.UtcNow);
                 profiles = new ProfileStoreState(
                     profiles.Profiles.Select(p => p.Id == done.Id ? done : p).ToList(), profiles.CurrentId);
                 SaveProfiles();

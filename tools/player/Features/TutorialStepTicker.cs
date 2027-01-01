@@ -49,6 +49,9 @@ namespace DanceLab.Player
             this.restoreMask = restoreMask;
         }
 
+        /// <summary>Часы всемирного времени (D2, T112s-a8): интервал между тиками.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         /// <summary>Часы наставника внутри шага, секунды: их читает показ шага.</summary>
         internal double T => tutorialT;
 
@@ -63,7 +66,7 @@ namespace DanceLab.Player
         /// <summary>Реальное время между тиками обучения, не больше 0.1 секунды (S80).</summary>
         internal double Dt()
         {
-            var now = DateTime.UtcNow;
+            var now = Clock.UtcNow;
             var dt = tutorialLastTickUtc == DateTime.MinValue ? 0.0 : (now - tutorialLastTickUtc).TotalSeconds;
             tutorialLastTickUtc = now;
             return Math.Max(0.0, Math.Min(0.1, dt));

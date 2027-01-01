@@ -198,6 +198,9 @@ namespace DanceLab.Player
             return mean;
         }
 
+        /// <summary>Часы всемирного времени (D2, T112s-a8): штампы экрана и проверки в сохранённой сцене.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         /// <summary>Шаги 6-9 разведки (T111f7f): маршрут исхода с записью сцены в ветке Saved.</summary>
         private void RouteOutcome(ISceneSetupSolverHost host, double mean, string placeName, double diagonal, ScreenPlane plane)
         {
@@ -217,8 +220,8 @@ namespace DanceLab.Player
             if (mean <= host.SceneCheckTolM)
             {
                 host.Scene = host.Scene.WithDiagonal(diagonal)
-                    .WithScreen(plane, DateTime.UtcNow)
-                    .WithCheck(mean, DateTime.UtcNow);
+                    .WithScreen(plane, Clock.UtcNow)
+                    .WithCheck(mean, Clock.UtcNow);
                 host.SaveScene();
                 host.EmitSceneSolved(SceneSetupFeature.SolvedSaved); // шаг итога ведёт действие строки
                 return;

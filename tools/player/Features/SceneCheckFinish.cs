@@ -43,6 +43,9 @@ namespace DanceLab.Player
             return SceneCheckAimError.Mean(state.sceneCheckErrors) <= SceneCheckState.SceneCheckTolM;
         }
 
+        /// <summary>Часы всемирного времени (D2, T112s-a8): запись проверки в сцену.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         /// <summary>Итог быстрой проверки (S114, T110s3): решение приходит от строки
         /// таблицы (T111f4, часть e) — на шаге Point3 условие SceneCheckPassed выбирает
         /// действие SceneCheck.Passed или SceneCheck.Failed. Средняя ошибка по ResidualM
@@ -61,7 +64,7 @@ namespace DanceLab.Player
             if (passed)
             {
                 preGame.SetSceneCheck(0, SceneCheckState.SceneCheckPoints.Length, result);
-                scene = scene.WithCheck(mean, DateTime.UtcNow);
+                scene = scene.WithCheck(mean, Clock.UtcNow);
                 SaveScene();
                 state.sceneCheckDoneUntil = state.sceneCheckClock + SceneCheckState.SceneCheckDoneSec; // итог стоит с результатом, меню само (S126, T110ac)
                 return;

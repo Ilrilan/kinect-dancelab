@@ -32,6 +32,9 @@ namespace DanceLab.Player
             this.sceneCheck = sceneCheck;
         }
 
+        /// <summary>Часы всемирного времени (D2, T112s-a8): штампы экрана и проверки в сохранённой сцене.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         /// <summary>«Сохранить как есть» при низкой точности (S113, T110s2): последний экран и
         /// последнее среднее смещение пишутся в сцену, показывается шаг итога (S126, T110ac).</summary>
         internal void KeepSceneSetupAsIs()
@@ -42,8 +45,8 @@ namespace DanceLab.Player
             }
 
             host.Scene = host.Scene.WithDiagonal(host.SceneSetupDiagonal ?? SceneSettings.DefaultDiagonalIn)
-                .WithScreen(host.SceneSetupSolved, DateTime.UtcNow)
-                .WithCheck(host.SceneSetupLastMeanM, DateTime.UtcNow);
+                .WithScreen(host.SceneSetupSolved, Clock.UtcNow)
+                .WithCheck(host.SceneSetupLastMeanM, Clock.UtcNow);
             sceneCheck.SaveScene(); // запись сцены — владелец SceneCheckFeature (S110, T109s)
             ShowSceneSetupDone("Сцена сохранена как есть",
                 "Среднее смещение "

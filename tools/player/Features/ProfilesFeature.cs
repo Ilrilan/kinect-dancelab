@@ -66,6 +66,9 @@ namespace DanceLab.Player
             this.attemptFactory = attempt;
         }
 
+        /// <summary>Часы всемирного времени (D2, T112s-a8): создание профиля и отметка последнего запуска.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы
         // остаются internal, члены поверхности ведут к ним. ---
         void IProfilesActions.SaveProfiles() => SaveProfiles();
@@ -116,7 +119,7 @@ namespace DanceLab.Player
             {
                 duoSlotCreating = null;
                 preGame.SetLoginDuoCreateMode(false);
-                var duoProfile = UserProfile.Create(name, colorHex, DateTime.UtcNow);
+                var duoProfile = UserProfile.Create(name, colorHex, Clock.UtcNow);
                 var duoList = new List<UserProfile>(profiles.Profiles) { duoProfile };
                 profiles = new ProfileStoreState(duoList, slot == 1 ? profiles.CurrentId : duoProfile.Id);
                 SaveProfiles();
@@ -128,7 +131,7 @@ namespace DanceLab.Player
                 return;
             }
 
-            var profile = UserProfile.Create(name, colorHex, DateTime.UtcNow);
+            var profile = UserProfile.Create(name, colorHex, Clock.UtcNow);
             if (LoginMeasures() is { } login)
             {
                 profile = profile.WithVersion(login);
@@ -179,7 +182,7 @@ namespace DanceLab.Player
                     continue;
                 }
 
-                var selected = p.WithLastUsed(DateTime.UtcNow);
+                var selected = p.WithLastUsed(Clock.UtcNow);
                 if (login is { } measures)
                 {
                     selected = selected.WithVersion(measures);

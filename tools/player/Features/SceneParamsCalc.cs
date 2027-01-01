@@ -18,9 +18,9 @@ namespace DanceLab.Player
         /// точку (0; 0,95; −1,25), проверка 0,05 метра. Точка игрока между сенсором (0,0,0)
         /// и экраном (0; 1,2; −2,5), а не в вершине сенсора (ux-scene, замечание 6, T112z-e3-b:
         /// маркер и подпись «Сенсор» читаются у своего маркера, не в ногах фигуры).</summary>
-        internal static SceneSettings Demo()
+        internal static SceneSettings Demo(IClock? clock = null)
         {
-            var utc = DateTime.UtcNow;
+            var utc = (clock ?? SystemClock.Instance).UtcNow;
             return SceneSettings.Empty
                 .WithScreen(GestureDemo.Scene, utc)
                 .WithFloor(new FloorInfo(1.2, 0.0, 0.0))
