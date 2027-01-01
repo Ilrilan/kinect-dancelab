@@ -17,7 +17,6 @@ namespace DanceLab.View.Tests
         public (double TSec, double DurationSec)? TimeArgs;
         public (bool HasScore, double Running01, double Total01, int Errors)? ScoreArgs;
         public double? LastSpeed;
-        public double? LastZoom;
         public double ZoomValueValue = 1.0;
         public void SetPauseMenuHint(string text) => Calls.Add("SetPauseMenuHint " + text);
         public void SetPauseMenu(bool open) => Calls.Add("SetPauseMenu " + open);

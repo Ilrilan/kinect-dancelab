@@ -4,7 +4,7 @@
 // (T111f8af4, specs/player/architecture.md, правило о выделенных сущностях): тела
 // переехали из Features/AttemptFeature.cs слово в слово (принцип 11). Данные фичи и окна
 // сущность читает и пишет через узкую поверхность IAttemptCommandsHost (реализует
-// AttemptFeature), показ — через IAttemptCountdownView и IAttemptPreviewView.
+// AttemptFeature), показ — через IAttemptFlowCommandsView.
 using System.Windows.Threading;
 using DanceLab.Core.Flow;
 
@@ -48,21 +48,19 @@ namespace DanceLab.Player
 
     /// <summary>Команды автомата фичи попытки (T111f8af4): тела явных реализаций IAttemptActions
     /// — решают по флагам хода и состоянию носителя и зовут ядра фичи. Данные — через
-    /// IAttemptCommandsHost, показ — через IAttemptCountdownView и IAttemptPreviewView
+    /// IAttemptCommandsHost, показ — через IAttemptFlowCommandsView
     /// (принцип 11, specs/player/architecture.md).</summary>
     internal sealed class AttemptFlowCommands
     {
         private readonly IAttemptCommandsHost host;
-        private readonly IAttemptCountdownView game; // отсчёт: ShowCountdown, ShowPrepare, SetCountdownOverlay
-        private readonly IAttemptPreviewView preview; // режим показа: SetPreview
+        private readonly IAttemptFlowCommandsView game; // отсчёт и показ: ShowCountdown, ShowPrepare, SetCountdownOverlay, SetPreview
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2): контролы
-        /// вида не передаются, показ — через IAttemptCountdownView и IAttemptPreviewView.</summary>
+        /// вида не передаются, показ — через IAttemptFlowCommandsView.</summary>
         public AttemptFlowCommands(IAttemptCommandsHost host, IAttemptView game)
         {
             this.host = host;
             this.game = game;
-            this.preview = game;
         }
 
         /// <summary>Загружена новая запись (RecordCardFeature.LoadRecord): пауза снята, меню
@@ -82,7 +80,7 @@ namespace DanceLab.Player
         internal void LeaveToPreGame()
         {
             host.ResetStartGateHold();
-            preview.SetPreview(false);
+            game.SetPreview(false);
             host.SetPauseMenuCore(false); // уход в библиотеку закрывает меню паузы (S103); ядро — перехода не пишет (T111f3c1a)
             host.ClosePauseCameraScreensCore(); // и экраны ракурсов паузы (T109le)
             host.CountdownTimer.Stop();
@@ -103,14 +101,14 @@ namespace DanceLab.Player
             game.ShowPrepare(null);
             host.ResetStopPoseTrackers();
             host.RestartFromZeroCore(); // носитель с нуля и играет; счётчик и оценка сброшены, «Сначала» в показе не работает
-            preview.SetPreview(true);
+            game.SetPreview(true);
         }
 
         /// <summary>Показ кончился (MediaFeature.EndPreview): режим показа выключен. Шаг не
         /// пишет (B7a): цель строки задаёт автомат до действия.</summary>
         internal void PreviewEnded()
         {
-            preview.SetPreview(false); // признак показа снял автомат, ведя на экран после показа (C1c-1): здесь только вид
+            game.SetPreview(false); // признак показа снял автомат, ведя на экран после показа (C1c-1): здесь только вид
         }
 
         /// <summary>Носитель открылся после смены ракурса (окно, MediaOpened, ветка

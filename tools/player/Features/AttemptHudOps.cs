@@ -3,7 +3,8 @@
 // specs/player/architecture.md, правило о выделенных сущностях): тела переехали из
 // Features/AttemptFeature.cs слово в слово (принцип 11). Данные фичи и окна сущность читает
 // через узкую поверхность IAttemptHudHost (реализует AttemptFeature), показ — через
-// IAttemptHudView и IAttemptCountdownView; данные попытки (PlayState), флаги хода (AttemptFlags) и личное состояние
+// IAttemptHudOpsView (узкая поверхность по потребителю); данные попытки (PlayState), флаги хода
+// (AttemptFlags) и личное состояние
 // человека (IAttemptBody) переданы конструктором, носитель (MediaElement) — как у фичи,
 // сцена — ленивая фабрика (правило 9).
 using System;
@@ -36,13 +37,12 @@ namespace DanceLab.Player
 
     /// <summary>Надписи экрана фичи попытки (T111f8af3): табло отладки и паузы (UpdateHud),
     /// игровой экран (UpdateGameChrome, S53-S54), строка калибровки ног (LegHudLine, T18).
-    /// Данные фичи и окна — через IAttemptHudHost, показ — через IAttemptHudView и
-    /// IAttemptCountdownView (принцип 11, specs/player/architecture.md).</summary>
+    /// Данные фичи и окна — через IAttemptHudHost, показ — через IAttemptHudOpsView
+    /// (принцип 11, specs/player/architecture.md).</summary>
     internal sealed class AttemptHudOps
     {
         private readonly IAttemptHudHost host;
-        private readonly IAttemptHudView game; // HUD: объект для HudTexts.ShowHud и ShowChrome
-        private readonly IAttemptCountdownView countdown; // отсчёт: ShowCountdown
+        private readonly IAttemptHudOpsView game; // показ: объект в HudTexts.ShowHud и ShowChrome, ShowCountdown
         private readonly PlayState state;
         private readonly AttemptFlags flags;
         private readonly IAttemptBody soloBody;
@@ -58,7 +58,6 @@ namespace DanceLab.Player
         {
             this.host = host;
             this.game = game;
-            this.countdown = game;
             this.state = state;
             this.flags = flags;
             this.soloBody = soloBody;
@@ -117,7 +116,7 @@ namespace DanceLab.Player
             {
                 // цифра отсчёта на идущем треке не рисуется (S102, T112z-e5, ux-game-solo
                 // замечание 5): носитель пошёл — остатка отсчёта на экране нет ни в одном кадре
-                countdown.ShowCountdown(null);
+                game.ShowCountdown(null);
             }
 
             HudTexts.ShowChrome(game, t, duration, score, !opts.NoSensor && session != null && score != null,

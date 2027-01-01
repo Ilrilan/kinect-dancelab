@@ -28,7 +28,7 @@ namespace DanceLab.Player
     internal sealed class AttemptRestart
     {
         private readonly IAttemptCountdownView game; // отсчёт: ShowCountdown, ShowPrepare, SetCountdown, SetCountdownOverlay
-        private readonly IAttemptGateView gate; // ворота: ShowStartGate
+        private readonly IStartGateShowView gate; // ворота: ShowStartGate (остальные члены ворот класс не зовёт)
         private readonly PlayState state;   // данные попытки (T111f8t)
         private readonly AttemptFlags flags; // семь признаков хода из шага автомата и данных носителя (C1c-1, C1c-2)
         private readonly CarrierState carrier; // данные носителя «стоит или идёт»: пишут операции носителя этого класса (C1c-2)

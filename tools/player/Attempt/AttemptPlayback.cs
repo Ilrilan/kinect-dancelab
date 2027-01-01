@@ -29,7 +29,7 @@ namespace DanceLab.Player
     /// подготовка продолжения, кнопка и композиция действий.</summary>
     internal sealed class AttemptPlayback
     {
-        private readonly IAttemptHudView game; // HUD: SetPlayButton, SetPlaying, SetPaused
+        private readonly IAttemptPlaybackView game; // кнопка и признаки хода: SetPlayButton, SetPlaying, SetPaused
         private readonly IAttemptPlayMenuView menu; // меню паузы: SetPauseMenuHint, SetPauseMenu
         private readonly PlayState state;   // данные попытки (T111f8t)
         private readonly AttemptFlags flags; // семь признаков хода из шага автомата и данных носителя (C1c-1, C1c-2)

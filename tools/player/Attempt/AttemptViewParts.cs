@@ -1,58 +1,40 @@
 // T112s-b10-a (T112s, specs/player/architecture.md:97): поверхности попытки по частям экрана.
-// T112s-b10-b: каждая поверхность содержит только те члены, которые зовёт её потребитель;
-// поверхность с несколькими потребителями делится по потребителям. Сигнатуры из IAttemptView.cs
-// слово в слово. IAttemptView (IAttemptView.cs) наследует все части и остаётся объединением для
-// корня сборки и заглушки тестов. Реализация всех членов: GameChrome (GameChrome.Attempt.cs).
+// T112s-b10-b: поля и параметры потребителей типизированы узкими поверхностями ровно из
+// вызываемых членов (поля: IAttemptPlaybackView, IAttemptHudOpsView, IAttemptFlowCommandsView,
+// IStartGateShowView, IGhostUserView; параметры HudTexts.ShowHud и ShowChrome: IShowHudView,
+// IShowChromeView). Совпадающие у нескольких потребителей члены вынесены в общие меньшие
+// поверхности IHudStateView и ICountdownShowView, узкие поверхности наследуют их. Части экрана
+// остались объединениями для корня сборки, GameChrome, заглушки тестов и потребителей, зовущих
+// их целиком; каждый их член зовётся кем-то из потребителей. Сигнатуры из IAttemptView.cs
+// слово в слово. IAttemptView (IAttemptView.cs) наследует все части и узкие поверхности.
+// Реализация всех членов: GameChrome (GameChrome.Attempt.cs).
 
 using System.Collections.Generic;
 using DanceLab.Core.Canonical;
 
 namespace DanceLab.Player
 {
-    /// <summary>Ворота начальной позы (потребители: AttemptStartGateOps, AttemptRestart).</summary>
-    internal interface IAttemptGateView
+    /// <summary>Ворота начальной позы: SetStartGateHint, ShowStartGate (наследован из
+    /// IStartGateShowView), SetStartGateProgress. Потребитель целиком: AttemptStartGateOps;
+    /// AttemptRestart зовёт ShowStartGate через узкую IStartGateShowView.</summary>
+    internal interface IAttemptGateView : IStartGateShowView
     {
         /// <summary>Подсказка ожидания начальной позы (S105).</summary>
         void SetStartGateHint(string hint);
-
-        /// <summary>Надпись и подсказка ожидания начальной позы (S104).</summary>
-        void ShowStartGate(bool open);
 
         /// <summary>Полоса удержания начальной позы (T110v).</summary>
         void SetStartGateProgress(double fraction01);
     }
 
-    /// <summary>HUD и табло (потребители: HudTexts, AttemptHudOps, AttemptPlayback).</summary>
-    internal interface IAttemptHudView
+    /// <summary>HUD и табло: объединение IShowHudView (SetHud, SetPauseHud), IShowChromeView
+    /// (SetTime, SetScore, SetSpeed, плюс SetPlaying и SetPaused из IHudStateView) и
+    /// IAttemptPlaybackView (SetPlayButton); своих объявлений нет.</summary>
+    internal interface IAttemptHudView : IAttemptPlaybackView, IShowHudView, IShowChromeView
     {
-        /// <summary>HUD отладки: строка состояния (S15, T18).</summary>
-        void SetHud(string text);
-
-        /// <summary>HUD отладки на паузе (S22): строки, первая — крупная «поза: NN%».</summary>
-        void SetPauseHud(string poseLine, string totalLine, string errorsLine, string timeLine,
-            string floorLine, string? legLine);
-
-        /// <summary>Игровой экран: время трека и длительность (S53, S54).</summary>
-        void SetTime(double tSec, double durationSec);
-
-        /// <summary>Игровой экран: оценка (S53).</summary>
-        void SetScore(bool hasScore, double running01, double total01, int errors);
-
-        /// <summary>Игровой экран: скорость.</summary>
-        void SetSpeed(double speed);
-
-        /// <summary>Игровой экран: признак «трек играет».</summary>
-        void SetPlaying(bool playing);
-
-        /// <summary>Игровой экран: признак паузы.</summary>
-        void SetPaused(bool paused);
-
-        /// <summary>Кнопка «Плей/Пауза» отладки (S102).</summary>
-        void SetPlayButton(bool paused);
     }
 
-    /// <summary>Отсчёт попытки (потребители: PrepareCountdown, AttemptRestart, AttemptHudOps,
-    /// AttemptFlowCommands).</summary>
+    /// <summary>Отсчёт попытки (потребители целиком: PrepareCountdown, AttemptRestart;
+    /// AttemptHudOps и AttemptFlowCommands зовут часть членов через узкие поверхности).</summary>
     internal interface IAttemptCountdownView
     {
         /// <summary>Отсчёт попытки: число секунд или null (S14).</summary>
@@ -136,7 +118,8 @@ namespace DanceLab.Player
         void SetFinalCardVisible(bool visible);
     }
 
-    /// <summary>Режим показа (потребитель: AttemptFlowCommands).</summary>
+    /// <summary>Режим показа (потребитель: AttemptFlowCommands через узкую
+    /// IAttemptFlowCommandsView).</summary>
     internal interface IAttemptPreviewView
     {
         /// <summary>Режим показа (S106, T109o2): надпись «Показ» и кнопка «Остановить показ».
@@ -170,13 +153,11 @@ namespace DanceLab.Player
         double GhostHeight { get; }
     }
 
-    /// <summary>Фигура пользователя у призрака (T112s-b10-b: выделено из IAttemptStageView
-    /// по потребителям; потребители: AttemptLiveRun, UserBodyDisplay).</summary>
-    internal interface IUserBodyView
+    /// <summary>Фигура пользователя у призрака: SetGhostUser (наследован из IGhostUserView) и
+    /// SetGhostLengths. Потребитель целиком: UserBodyDisplay; AttemptLiveRun зовёт SetGhostUser
+    /// через узкую IGhostUserView.</summary>
+    internal interface IUserBodyView : IGhostUserView
     {
-        /// <summary>Фигура пользователя у призрака: кадр и отклонения костей для краски (T14).</summary>
-        void SetGhostUser(CanonicalFrame? frame, double[]? deviationRad);
-
         /// <summary>Пропорции призрака (S123, T110g).</summary>
         void SetGhostLengths(GhostLengths lengths);
     }
@@ -187,5 +168,96 @@ namespace DanceLab.Player
     {
         /// <summary>Индикатор позы остановки: видимость и число секунд до паузы (S107, T110p).</summary>
         void SetStopPoseHold(bool visible, int secondsLeft);
+    }
+
+    // --- T112s-b10-b (правка по ревью): общие меньшие и узкие поверхности потребителей ---
+
+    /// <summary>Признаки «играет» и «пауза» игрового экрана (общая меньшая поверхность: зовут
+    /// AttemptPlayback и HudTexts.ShowChrome).</summary>
+    internal interface IHudStateView
+    {
+        /// <summary>Игровой экран: признак «трек играет».</summary>
+        void SetPlaying(bool playing);
+
+        /// <summary>Игровой экран: признак паузы.</summary>
+        void SetPaused(bool paused);
+    }
+
+    /// <summary>Число отсчёта попытки (общая меньшая поверхность: зовут AttemptHudOps,
+    /// AttemptFlowCommands, AttemptRestart, PrepareCountdown).</summary>
+    internal interface ICountdownShowView
+    {
+        /// <summary>Отсчёт попытки: число секунд или null (S14).</summary>
+        void ShowCountdown(int? seconds);
+    }
+
+    /// <summary>Строки табло отладки и паузы (узкая поверхность параметра HudTexts.ShowHud:
+    /// SetHud, SetPauseHud).</summary>
+    internal interface IShowHudView
+    {
+        /// <summary>HUD отладки: строка состояния (S15, T18).</summary>
+        void SetHud(string text);
+
+        /// <summary>HUD отладки на паузе (S22): строки, первая — крупная «поза: NN%».</summary>
+        void SetPauseHud(string poseLine, string totalLine, string errorsLine, string timeLine,
+            string floorLine, string? legLine);
+    }
+
+    /// <summary>Числа игрового экрана (узкая поверхность параметра HudTexts.ShowChrome:
+    /// SetTime, SetScore, SetSpeed плюс признаки хода из IHudStateView).</summary>
+    internal interface IShowChromeView : IHudStateView
+    {
+        /// <summary>Игровой экран: время трека и длительность (S53, S54).</summary>
+        void SetTime(double tSec, double durationSec);
+
+        /// <summary>Игровой экран: оценка (S53).</summary>
+        void SetScore(bool hasScore, double running01, double total01, int errors);
+
+        /// <summary>Игровой экран: скорость.</summary>
+        void SetSpeed(double speed);
+    }
+
+    /// <summary>Узкая поверхность AttemptHudOps: объект передаётся в HudTexts.ShowHud и
+    /// ShowChrome и зовёт ShowCountdown; своих членов нет.</summary>
+    internal interface IAttemptHudOpsView : IShowHudView, IShowChromeView, ICountdownShowView
+    {
+    }
+
+    /// <summary>Узкая поверхность AttemptPlayback: SetPlayButton плюс признаки хода из
+    /// IHudStateView.</summary>
+    internal interface IAttemptPlaybackView : IHudStateView
+    {
+        /// <summary>Кнопка «Плей/Пауза» отладки (S102).</summary>
+        void SetPlayButton(bool paused);
+    }
+
+    /// <summary>Узкая поверхность AttemptFlowCommands: ShowCountdown из ICountdownShowView,
+    /// плюс ShowPrepare, SetCountdownOverlay и SetPreview.</summary>
+    internal interface IAttemptFlowCommandsView : ICountdownShowView
+    {
+        /// <summary>Плашка «Приготовиться» или null (S102).</summary>
+        void ShowPrepare(string? text);
+
+        /// <summary>Оверлей отсчёта в отладке: виден вне игрового оформления (в игре рисует игровой слой).</summary>
+        void SetCountdownOverlay(bool visible);
+
+        /// <summary>Режим показа (S106, T109o2): надпись «Показ» и кнопка «Остановить показ».</summary>
+        void SetPreview(bool on);
+    }
+
+    /// <summary>Узкая поверхность AttemptRestart для ворот: ShowStartGate; остальные члены
+    /// ворот (SetStartGateHint, SetStartGateProgress) класс не зовёт.</summary>
+    internal interface IStartGateShowView
+    {
+        /// <summary>Надпись и подсказка ожидания начальной позы (S104).</summary>
+        void ShowStartGate(bool open);
+    }
+
+    /// <summary>Узкая поверхность AttemptLiveRun: SetGhostUser; SetGhostLengths класс не зовёт
+    /// (его зовёт UserBodyDisplay, потребитель IUserBodyView).</summary>
+    internal interface IGhostUserView
+    {
+        /// <summary>Фигура пользователя у призрака: кадр и отклонения костей для краски (T14).</summary>
+        void SetGhostUser(CanonicalFrame? frame, double[]? deviationRad);
     }
 }
