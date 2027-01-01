@@ -124,5 +124,31 @@ namespace DanceLab.View.Tests
                 }
             }
         }
+
+        [Fact]
+        public void BackLabel_StaticScreens_KeepLiteralTexts()
+        {
+            // T112s-b3 (ревью): буквальные подписи держат таблицу на прежнем словаре меток независимо от старых тестов
+            Assert.Equal("‹ Назад", BackButtonLabels.For(PreGameScreen.Camera, PreGameScreen.Menu, PreGameScreen.Menu, false));
+            Assert.Equal("‹ Главное", BackButtonLabels.For(PreGameScreen.Styles, PreGameScreen.Menu, PreGameScreen.Menu, false));
+            Assert.Equal("‹ Кто играет", BackButtonLabels.For(PreGameScreen.Profile, PreGameScreen.Menu, PreGameScreen.Menu, false));
+            Assert.Equal("‹ Профиль", BackButtonLabels.For(PreGameScreen.ProfileColours, PreGameScreen.Menu, PreGameScreen.Menu, false));
+            Assert.Equal("‹ Назад", BackButtonLabels.For(PreGameScreen.PreviewOffer, PreGameScreen.Menu, PreGameScreen.Menu, false));
+        }
+
+        [Fact]
+        public void BackRoute_Screens_KeepLiteralActions()
+        {
+            // T112s-b3 (ревью): буквальные маршруты держат таблицу на прежних ветках перехода независимо от старых тестов
+            Assert.Equal(BackAction.ShowScreen, ScreenTable.Describe(PreGameScreen.Records).BackAction);
+            Assert.Equal(PreGameScreen.Styles, ScreenTable.Describe(PreGameScreen.Records).BackTarget);
+            Assert.Equal(BackAction.LibraryRequested, ScreenTable.Describe(PreGameScreen.Record).BackAction);
+            Assert.Equal(BackAction.CameraRowBack, ScreenTable.Describe(PreGameScreen.Camera).BackAction);
+            Assert.Equal(BackAction.CloseSecondRowThenShow, ScreenTable.Describe(PreGameScreen.Views).BackAction);
+            Assert.Equal(PreGameScreen.Camera, ScreenTable.Describe(PreGameScreen.Views).BackTarget);
+            Assert.Equal(BackAction.CancelEditor, ScreenTable.Describe(PreGameScreen.ProfileEdit).BackAction);
+            Assert.Equal(BackAction.ShowScreen, ScreenTable.Describe(PreGameScreen.ProfileDelete).BackAction);
+            Assert.Equal(PreGameScreen.Profile, ScreenTable.Describe(PreGameScreen.ProfileDelete).BackTarget);
+        }
     }
 }

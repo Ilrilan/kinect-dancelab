@@ -141,7 +141,7 @@ namespace DanceLab.Core.Flow
                 back: BackAction.CameraRowBack, backTarget: PreGameScreen.Camera, backLabel: "‹ Назад",
                 backLabelRule: BackLabelRule.Static, panels: NoPanels),
             new ScreenDescriptor(PreGameScreen.Views, "Ракурсы эталона", pageable: false,
-                back: BackAction.CloseSecondRowThenShow, backTarget: PreGameScreen.Camera, backLabel: "‹ Ракурс",
+                back: BackAction.CloseSecondRowThenShow, backTarget: PreGameScreen.Camera, backLabel: "‹ Ракурс", // «‹ Назад» с «Ракурсов эталона» ведёт на «Ракурс» (S146, T109zc2)
                 backLabelRule: BackLabelRule.Static, panels: NoPanels),
             new ScreenDescriptor(PreGameScreen.Profiles, "Кто играет", pageable: true,
                 back: BackAction.ProfileClosed, backTarget: PreGameScreen.Profiles, backLabel: "‹ Записи",
@@ -168,18 +168,19 @@ namespace DanceLab.Core.Flow
                 back: BackAction.ShowScreen, backTarget: PreGameScreen.Profile, backLabel: "‹ Профиль",
                 backLabelRule: BackLabelRule.Static, panels: new PanelId[] { PanelId.Measures }),
             new ScreenDescriptor(PreGameScreen.PreviewOffer, "Показ", pageable: false,
-                back: BackAction.ShowScreen, backTarget: PreGameScreen.Record, backLabel: "‹ Назад",
+                back: BackAction.ShowScreen, backTarget: PreGameScreen.Record, backLabel: "‹ Назад", // «‹ Назад» шапки экранов показа ведёт на карточку (S106, T109o2; подпись T109lm)
                 backLabelRule: BackLabelRule.Static, panels: NoPanels),
             new ScreenDescriptor(PreGameScreen.PreviewDone, "Показ закончен", pageable: false,
-                back: BackAction.ShowScreen, backTarget: PreGameScreen.Record, backLabel: "‹ Назад",
+                back: BackAction.ShowScreen, backTarget: PreGameScreen.Record, backLabel: "‹ Назад", // «‹ Назад» шапки экранов показа ведёт на карточку (S106, T109o2; подпись T109lm)
                 backLabelRule: BackLabelRule.Static, panels: NoPanels),
-            new ScreenDescriptor(PreGameScreen.Tutorial, "Обучение", pageable: false,
+            new ScreenDescriptor(PreGameScreen.Tutorial, "Обучение", pageable: false, // уход из обучения иначе, чем по шагам: не отмечается (S80)
                 back: BackAction.ShowScreen, backTarget: PreGameScreen.Menu, backLabel: "‹ Главное",
                 backLabelRule: BackLabelRule.Static, panels: new PanelId[] { PanelId.Mentor }),
-            new ScreenDescriptor(PreGameScreen.SceneCheck, "Проверка сцены", pageable: false,
+            new ScreenDescriptor(PreGameScreen.SceneCheck, "Проверка сцены", pageable: false, // общий выход шапки: как «Позже», без записи (T109t4)
+                // шапка общая на быстрой проверке (S114, T109t4)
                 back: BackAction.ShowScreen, backTarget: PreGameScreen.Menu, backLabel: "‹ Главное",
                 backLabelRule: BackLabelRule.Static, panels: new PanelId[] { PanelId.SceneCheck }),
-            new ScreenDescriptor(PreGameScreen.SceneParams, "Параметры сцены", pageable: false,
+            new ScreenDescriptor(PreGameScreen.SceneParams, "Параметры сцены", pageable: false, // «‹ Главное»: параметры открыты из меню (S117, T109t1)
                 back: BackAction.ShowScreen, backTarget: PreGameScreen.Menu, backLabel: "‹ Главное",
                 backLabelRule: BackLabelRule.Static, panels: new PanelId[] { PanelId.SceneParamsTable }),
             new ScreenDescriptor(PreGameScreen.SceneSetup, "Настройка сцены", pageable: false,
