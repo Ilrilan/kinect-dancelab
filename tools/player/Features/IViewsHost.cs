@@ -8,7 +8,6 @@
 using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
-using System.Windows.Media;
 
 namespace DanceLab.Player
 {
@@ -49,9 +48,5 @@ namespace DanceLab.Player
         string AppearancePath { get; }
         List<RecordEntry> Catalog { get; }
         UiMode UiMode { get; }
-        Brush Text { get; }
-        Brush RingIdle { get; }
-        Brush RingActive { get; }
-        Brush RingActiveText { get; }
     }
 }

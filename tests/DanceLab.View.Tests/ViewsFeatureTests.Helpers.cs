@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Windows.Controls;
-using System.Windows.Media;
 using DanceLab.Core.Canonical;
 using DanceLab.Player;
 using Xunit;
@@ -160,10 +159,6 @@ namespace DanceLab.View.Tests
         public string AppearancePath { get; set; } = string.Empty;
         public List<RecordEntry> Catalog { get; } = new List<RecordEntry>();
         public UiMode UiMode { get; set; } = UiMode.Debug;
-        public Brush Text { get; } = null!;
-        public Brush RingIdle { get; } = null!;
-        public Brush RingActive { get; } = null!;
-        public Brush RingActiveText { get; } = null!;
     }
 
     /// <summary>Записывающая заглушка фичи карточки записи (правило 9, T111f5b3-2): ракурсы

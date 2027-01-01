@@ -30,9 +30,9 @@ namespace DanceLab.View.Tests
             Assert.Contains("SetCamera c03 False", game.Calls); // вид: код камеры для отладки
         }
 
-        /// <summary>Ветка с видео (переоткрытие источника): азимут ставится той же операцией
-        /// вида. Носитель настоящий в STA: в сбойной среде тест падает средово, как и прочие
-        /// StaRunner-тесты, после восстановления среды — зелёный.</summary>
+        /// <summary>Ветка с видео (переоткрытие источника): азимут и выбор кнопки кольца
+        /// ставятся операциями вида. Носитель — заглушка StubCarrierView (T112s-c6d):
+        /// элементов WPF тест не создаёт и в сбойной среде зелёный.</summary>
         [Fact]
         public void SwitchAngle_WithVideo_SetsGhostCameraYawThroughView()
         {

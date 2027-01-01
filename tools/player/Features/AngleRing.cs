@@ -16,8 +16,8 @@ using DanceLab.View;
 
 namespace DanceLab.Player
 {
-    /// <summary>Кольцо кнопок камер вокруг «танцора» (S13, S24): только построение ряда
-    /// и подсветка кнопок.</summary>
+    /// <summary>Кольцо кнопок камер вокруг «танцора» (S13, S24): только построение ряда;
+    /// подсветку выбранной кнопки делает вид, GameChrome.SelectAngleRingButton (T112s-c8c).</summary>
     internal sealed class AngleRing
     {
         private readonly IViewsHost host;

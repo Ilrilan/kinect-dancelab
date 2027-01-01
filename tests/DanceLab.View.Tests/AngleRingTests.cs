@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using DanceLab.Player;
 using Xunit;
 
@@ -168,10 +167,6 @@ namespace DanceLab.View.Tests
         public string AppearancePath { get; set; } = string.Empty;
         public List<RecordEntry> Catalog { get; } = new List<RecordEntry>();
         public UiMode UiMode { get; set; } = UiMode.Debug;
-        public Brush Text { get; } = null!;
-        public Brush RingIdle { get; } = null!;
-        public Brush RingActive { get; } = null!;
-        public Brush RingActiveText { get; } = null!;
 
         // --- ISecondSceneView (T112s-c6b): вид второго вида над теми же ленивыми элементами;
         // нужен фактам раскладки с Measure/Arrange, безоконные факты идут на StubSecondSceneView ---

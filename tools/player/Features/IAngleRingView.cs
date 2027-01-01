@@ -3,7 +3,7 @@
 // specs/player/architecture.md). Часть составной поверхности IViewsView (образец:
 // Attempt/AttemptViewParts.cs); реализует GameChrome (GameChrome.Views.cs). Элементы
 // (холст кольца, кнопки, призрак) принадлежат окну и передаются виду один раз
-// (UseAngleRingElements, вызов в MainWindow.Views.cs, принцип 10 «окно собирает части»).
+// (UseAngleRingElements, вызов в конструкторе окна, MainWindow.cs:323, принцип 10 «окно собирает части»).
 
 using System;
 using System.Collections.Generic;

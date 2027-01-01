@@ -89,10 +89,6 @@ namespace DanceLab.Player
         string IViewsHost.AppearancePath => settingsState.AppearancePath;
         List<RecordEntry> IViewsHost.Catalog => catalog;
         UiMode IViewsHost.UiMode => settingsState.UiMode;
-        Brush IViewsHost.Text => WindowBrushes.Text;
-        Brush IViewsHost.RingIdle => WindowBrushes.RingIdle;
-        Brush IViewsHost.RingActive => WindowBrushes.RingActive;
-        Brush IViewsHost.RingActiveText => WindowBrushes.RingActiveText;
 
         // --- ISecondSceneView: вид второго вида (T112s-c6b) — тот же код, что стоял в правых
         // частях пересылающих свойств IViewsHost; поведение продукта не меняется ---

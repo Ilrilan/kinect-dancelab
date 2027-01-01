@@ -6,7 +6,7 @@
 // с медиа, элементами управления и таймерами, без окна не проверяются и перечислены
 // в отчёте T111f5b (UpdateSecondView, UpdateSecondViewLabel, ApplySecondViewSource,
 // SetViewCount на смену числа, SwitchAngle с видео, PopulateAngles, AddRingButton,
-// StyleRingButton, YawRad). Значение кадра проверяется в ViewsFeatureTests.Zoom.cs (T111f12c).
+// YawRad). Значение кадра проверяется в ViewsFeatureTests.Zoom.cs (T111f12c).
 // Окно не создаётся.
 using System;
 using System.Collections.Generic;
