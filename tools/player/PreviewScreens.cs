@@ -66,7 +66,7 @@ namespace DanceLab.Player
             setContentRowLabel(null);
             cardsRowElements.Clear();
             setBand(false,
-                new BandItem("Танцевать", CommandKind.Press, Targets.PreviewDoneDance, selected: true),
+                new BandItem(CommandLabels.Dance, CommandKind.Press, Targets.PreviewDoneDance, selected: true),
                 new BandItem("К трекам", CommandKind.Press, Targets.PreviewDoneLibrary));
             var title = GameStyle.MakeText(
                 "Показ закончен",

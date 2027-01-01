@@ -77,7 +77,7 @@ namespace DanceLab.Player
             setBand(false, new BandItem[]
             {
                 new BandItem("Удалить", CommandKind.Press, Targets.ProfileDelete),
-                new BandItem("Отмена", CommandKind.Press, Targets.ProfileDeleteCancel)});
+                new BandItem(CommandLabels.Cancel, CommandKind.Press, Targets.ProfileDeleteCancel)});
             if (bandButtons().Count > 0 && bandButtons()[0].Content is TextBlock deleteLabel)
             {
                 deleteLabel.Foreground = GameStyle.Solid(Color.FromRgb(0xE5, 0x39, 0x35)); // красная кнопка, как прежде (S67, T71)

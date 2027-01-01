@@ -102,7 +102,7 @@ namespace DanceLab.Player
             restartButton.Margin = new Thickness(8, 0, 0, 0);
             FlowDecl.SetKind(restartButton, CommandKind.Restart); // без цели, как GameChrome.NoButton.cs
 
-            var attemptButton = GameButtons.MakePrimaryButton("Старт", 110);
+            var attemptButton = GameButtons.MakePrimaryButton(CommandLabels.Start, 110);
             attemptButton.Margin = new Thickness(16, 0, 0, 0);
             FlowDecl.SetKind(attemptButton, CommandKind.Start); // без цели
 

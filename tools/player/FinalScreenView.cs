@@ -15,6 +15,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using DanceLab.Core.Flow;
 
 namespace DanceLab.Player
 {
@@ -70,7 +71,7 @@ namespace DanceLab.Player
                 TextAlignment = TextAlignment.Center,
                 Margin = new Thickness(0, 0, 0, 18),
             };
-            _retryButton = new Button { Content = "Старт", Width = 130, Height = 32, Margin = new Thickness(0, 0, 12, 0), Background = ringIdle, Foreground = text };
+            _retryButton = new Button { Content = CommandLabels.Start, Width = 130, Height = 32, Margin = new Thickness(0, 0, 12, 0), Background = ringIdle, Foreground = text };
             _closeButton = new Button { Content = "К трекам", Width = 130, Height = 32, Background = ringIdle, Foreground = text };
 
             // Отладочная карточка итога игры вдвоём (duel, раздел 4 «Итог», T107d):

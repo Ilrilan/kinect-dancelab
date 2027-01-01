@@ -134,7 +134,7 @@ namespace DanceLab.Player
                 new BandItem("Цвет ›", CommandKind.Press, Targets.ProfileColours),
                 new BandItem("Перезаписать мерки", CommandKind.Press, Targets.RemeasureMeasures),
                 new BandItem("Сохранить", CommandKind.Press, Targets.ProfileSave),
-                new BandItem("Отмена", CommandKind.Press, Targets.ProfileEditCancel)});
+                new BandItem(CommandLabels.Cancel, CommandKind.Press, Targets.ProfileEditCancel)});
             editorSaveButton = bandButtons().Count > 2 ? bandButtons()[2] : null; // доступность ведёт имя (S67)
             setProfileCancelButton(bandButtons().Count > 3 ? bandButtons()[3] : null); // проверка регрессии «отмена карточки места» (T107c3)
             if (bandButtons().Count > 1)

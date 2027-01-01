@@ -48,7 +48,7 @@ namespace DanceLab.Player
         {
             contentPanel.Children.Clear();
             band.SetBand(false,
-                new BandItem("Танцевать", CommandKind.Press, Targets.RecordDance), // Styles зовёт действие окна (T111f5d2m)
+                new BandItem(CommandLabels.Dance, CommandKind.Press, Targets.RecordDance), // Styles зовёт действие окна (T111f5d2m)
                 new BandItem("Обучение", CommandKind.Press, Targets.TutorialOpen),
                 new BandItem("Настройка сцены", CommandKind.Press, Targets.SceneSetupRequested), // полная настройка (S112, T109t2)
                 new BandItem("Параметры сцены", CommandKind.Press, Targets.SceneParamsOpen), // экран параметров (S117, T109t1)

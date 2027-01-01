@@ -87,7 +87,7 @@ namespace DanceLab.Player
             // дважды; ввидовые переходы показывает зарегистрированное действие окна
             // («Изменить» и «Удалить» ставят состояние редактора и подтверждения).
             host.SetBand(false,
-                new BandItem("Танцевать", CommandKind.Press, Targets.ProfileSelect(profile.Id), selected: true),
+                new BandItem(CommandLabels.Dance, CommandKind.Press, Targets.ProfileSelect(profile.Id), selected: true),
                 new BandItem("Изменить", CommandKind.Press, Targets.ProfileEdit),
                 new BandItem("Удалить", CommandKind.Press, Targets.ProfileDeleteScreen),
                 new BandItem("История", CommandKind.Press, Targets.ProfileHistory),

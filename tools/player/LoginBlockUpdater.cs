@@ -247,7 +247,7 @@ namespace DanceLab.Player
             {
                 // команда таблицы (T111f5d2z1): клетка Press Profile.Close шага Remeasure
                 // (PlayerFlow.PreGame.Login.cs), действие то же CloseProfiles
-                AddCommandLoginButton(GameButtons.MakeSecondaryButton("Отмена", 180), Targets.ProfileClose);
+                AddCommandLoginButton(GameButtons.MakeSecondaryButton(CommandLabels.Cancel, 180), Targets.ProfileClose);
             }
         }
         /// <summary>Кнопка с командой таблицы и промежутком 12, как в ряду кнопок входа

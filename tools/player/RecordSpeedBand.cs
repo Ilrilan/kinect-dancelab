@@ -34,7 +34,7 @@ namespace DanceLab.Player
             // переходов; Show(Camera) и старт исполняют зарегистрированные действия окна
             // (MainWindow.Flow.Record.cs, Record.Camera и Record.Start)
             items.Add(new BandItem("Ракурс ›", CommandKind.Press, Targets.RecordCamera));
-            items.Add(new BandItem("Старт", CommandKind.Press, Targets.RecordStart, selected: true));
+            items.Add(new BandItem(CommandLabels.Start, CommandKind.Press, Targets.RecordStart, selected: true));
             return items.ToArray();
         }
         /// <summary>Подсветка ступеней скорости из запомненного: выбранная на акценте,

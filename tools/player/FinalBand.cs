@@ -81,7 +81,7 @@ namespace DanceLab.Player
 
             var finalBandHandlers = new[]
             {
-                (Text: "Старт", Kind: CommandKind.Retry),
+                (Text: CommandLabels.Start, Kind: CommandKind.Retry),
                 (Text: "К трекам", Kind: CommandKind.ToTracks),
             };
             for (var i = 0; i < finalBandHandlers.Length; i++)
