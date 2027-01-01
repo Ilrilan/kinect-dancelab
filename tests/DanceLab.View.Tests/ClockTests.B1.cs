@@ -10,6 +10,41 @@ namespace DanceLab.View.Tests
     /// (T112s-a6), здесь используется как ClockTests.FakeClock.</summary>
     public class ClockTestsB1
     {
+        /// <summary>Минимальная заглушка ITrackClockHost: SceneDt часов хост не читает,
+        /// состояние не важно; тест перенесён из TrackClockTests.cs ради лимита 200 строк
+        /// кода на файл.</summary>
+        private sealed class EmptyClockHost : ITrackClockHost
+        {
+            public bool StartGate { get; set; }
+            public bool MediaOk { get; set; }
+            public bool VideoOk { get; set; }
+            public StopwatchLike FallbackClock { get; } = new StopwatchLike();
+            public bool SwitchingCamera { get; set; }
+            public bool MusicEnded { get; set; }
+            public double MusicEndSeconds { get; set; }
+            public StopwatchLike MusicTailClock { get; } = new StopwatchLike();
+            public TimeSpan MediaPosition { get; set; }
+            public double LastVideoSeconds { get; set; }
+            public DateTime RestartClockGuardUtc { get; set; }
+            public DateTime RestartClockStartUtc { get; set; } = DateTime.MinValue;
+            public double SpeedFactor { get; set; } = 1.0;
+            public int RestartClockFixes { get; set; }
+            public bool RestartDiagActive { get; set; }
+            public System.Collections.Generic.List<string> RestartDiagLines { get; } = new System.Collections.Generic.List<string>();
+            public int RestartDiagRun { get; set; }
+            public System.Diagnostics.Stopwatch RestartDiagClock { get; } = new System.Diagnostics.Stopwatch();
+        }
+
+        [Fact]
+        public void TrackClock_FakeClock_SceneDtClampedToTenth()
+        {
+            var fake = new ClockTests.FakeClock(new DateTime(2025, 6, 15, 12, 0, 0, DateTimeKind.Utc));
+            var track = new TrackClock(new EmptyClockHost()) { Clock = fake };
+            Assert.Equal(0.0, track.SceneDt()); // первый тик: прошлого показания нет
+            fake.AdvanceSeconds(1.0);
+            Assert.Equal(0.1, track.SceneDt()); // зажим 0.1 (T109t3); на системных часах второй тик дал бы 0
+        }
+
         [Fact]
         public void DemoHistory_FakeClock_RecordDates()
         {

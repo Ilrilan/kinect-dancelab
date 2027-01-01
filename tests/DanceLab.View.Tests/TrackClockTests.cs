@@ -50,16 +50,6 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
-        public void SceneDt_FakeClock_FirstZeroThenClampedToTenth()
-        {
-            var fake = new ClockTests.FakeClock(new DateTime(2025, 6, 15, 12, 0, 0, DateTimeKind.Utc));
-            var track = new TrackClock(new StubHost()) { Clock = fake };
-            Assert.Equal(0.0, track.SceneDt()); // первый тик: прошлого показания нет
-            fake.AdvanceSeconds(1.0);
-            Assert.Equal(0.1, track.SceneDt()); // секунда между тиками не нужна: зажим 0.1 (T109t3)
-        }
-
-        [Fact]
         public void ClockSecondsFallsBackToReserveClockWhenCarrierClosed()
         {
             var host = new StubHost { MediaOk = false, MediaPosition = TimeSpan.FromSeconds(9.0) };
