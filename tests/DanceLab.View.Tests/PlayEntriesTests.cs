@@ -32,7 +32,7 @@ namespace DanceLab.View.Tests
                 var timer = new DispatcherTimer();
                 var calls = new SplitCalls();
                 var carrierOps = new CarrierOps(media, media2, speedMedia, carrier, owner, () => calls.OpenMenu++, () => calls.UpdateButton++);
-                var countdown = new PrepareCountdown(view, state, media, media2, timer, owner, () => calls.CloseMenu++);
+                var countdown = new PrepareCountdown(view, state, media, media2, timer, owner, owner, () => calls.CloseMenu++); // guardOps — тот же owner (T112s-c10a)
                 var entries = new PlayEntries(flags, state, media, owner, carrierOps, countdown, () => calls.ResumePrep++, () => calls.UpdateButton++);
                 body(entries, view, owner, state, carrier, flow, calls);
             });

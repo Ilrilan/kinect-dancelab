@@ -16,9 +16,9 @@ namespace DanceLab.Player
     /// <summary>Держатель поверхностей владельца (T111f8af5): IPlaybackOwner для AttemptPlayback
     /// (T111f8w), AttemptFinalizer и PlayEntries; IRestartOwner для AttemptRestart (T111f8x2) и
     /// RestartMedia (T111f8x1); слои носителя ICarrierReader, ICarrierDiagnostics и
-    /// ICarrierPlaybackReader для PrepareCountdown и CarrierOps. По строке на член через
-    /// переданные объекты и пересылки (правило 9 шаблона выноса). Поведение не меняется: те же
-    /// строки делала фича.</summary>
+    /// ICarrierPlaybackReader для PrepareCountdown и CarrierOps; операции состояния рестарта и
+    /// носителя IRestartStateOps (T112s-c10a). По строке на член через переданные объекты и
+    /// пересылки (правило 9 шаблона выноса). Поведение не меняется: те же строки делала фича.</summary>
     internal sealed class AttemptOwnerHost : IPlaybackOwner, IRestartOwner
     {
         private readonly IAttemptHost host;
@@ -75,15 +75,13 @@ namespace DanceLab.Player
         private bool mediaOk => carrierState.MediaOk;
         private bool media2Ok => carrierState.Media2Ok;
         private bool videoOk => carrierState.VideoOk;
-        private bool musicEnded { get => carrierState.MusicEnded; set => carrierState.MusicEnded = value; }
+        private bool musicEnded => carrierState.MusicEnded;
         private double speedFactor => carrierState.SpeedFactor;
-        private int mediaGeneration { get => carrierState.MediaGeneration; set => carrierState.MediaGeneration = value; }
+        private int mediaGeneration => carrierState.MediaGeneration;
         private string? currentMusicFile => carrierState.CurrentMusicFile;
         private string? speedSoundFile => carrierState.SpeedSoundFile;
         private double speedSoundStep => carrierState.SpeedSoundStep;
-        private bool speedSoundOpened { get => carrierState.SpeedSoundOpened; set => carrierState.SpeedSoundOpened = value; }
-        private DateTime speedSoundAppliedUtc { set => carrierState.SpeedSoundAppliedUtc = value; }
-        private string? speedSoundPendingSource { set => carrierState.SpeedSoundPendingSource = value; }
+        private bool speedSoundOpened => carrierState.SpeedSoundOpened;
         private IAttemptClock musicTailClock => host.MusicTailClock;
         private IAttemptClock fallbackClock => host.FallbackClock;
         private int countdownIndex => host.CountdownIndex;
@@ -124,11 +122,33 @@ namespace DanceLab.Player
         bool ICarrierReader.SpeedSoundOpened => speedSoundOpened;
         UiMode ICarrierReader.UiMode => uiMode;
         double ICarrierDiagnostics.StopPoseStartClock => state.StopPoseStartClock;
-        DateTime ICarrierDiagnostics.RestartClockGuardUtc { set => restartState.ClockGuardUtc = value; }
         string ICarrierDiagnostics.Pos() => Pos();
         double ICarrierDiagnostics.ClockSeconds() => ClockSeconds();
         void ICarrierDiagnostics.RestartDiag(string who, string extra) => RestartDiag(who, extra);
         void ICarrierDiagnostics.ClosePauseCameraScreensCore() => ClosePauseCameraScreensCore();
+
+        // --- Операции владельца состояния рестарта и носителя (T112s-c10a): каждая операция
+        // пишет те же поля, что снятые set-члены IRestartOwner и ICarrierDiagnostics, в том же
+        // порядке; явная реализация IRestartClockGuardOps общая для IPlaybackOwner и
+        // IRestartStateOps ---
+        void IRestartClockGuardOps.ClearRestartClockGuard() => restartState.ClockGuardUtc = DateTime.MinValue;
+        void IRestartClockGuardOps.ArmRestartClockGuard(DateTime nowUtc) => restartState.ClockGuardUtc = nowUtc;
+        void IRestartStateOps.ResetRestartClock()
+        {
+            restartState.ClockStartUtc = DateTime.MinValue;
+            restartState.ClockFixes = 0;
+        }
+
+        void IRestartStateOps.ResetSpeedSoundForRestart(DateTime nowUtc, string? pendingSource)
+        {
+            carrierState.SpeedSoundOpened = false;
+            carrierState.SpeedSoundAppliedUtc = nowUtc;
+            carrierState.SpeedSoundPendingSource = pendingSource;
+        }
+
+        void IRestartStateOps.NextMediaGeneration() => carrierState.MediaGeneration++;
+        void IRestartStateOps.ClearMusicEnded() => carrierState.MusicEnded = false;
+        void IRestartStateOps.NextRestartDiagRun() => restartState.DiagRun++;
 
         // --- IPlaybackOwner: узкая поверхность владельца для AttemptPlayback (T111f8w, правило 9
         // шаблона выноса): каждый член — одна строка через существующие пересылки фичи ---
@@ -142,19 +162,14 @@ namespace DanceLab.Player
 
         // --- IRestartOwner: узкая поверхность владельца для RestartMedia (T111f8x1, правило 9
         // шаблона выноса): каждый член — одна строка через существующие пересылки фичи; общие
-        // члены носителя реализованы один раз в слоях выше (T112s-b9) ---
+        // члены носителя реализованы один раз в слоях выше (T112s-b9), записи состояния —
+        // операции IRestartStateOps (T112s-c10a) ---
         string? IRestartOwner.CurrentMusicFile => currentMusicFile;
-        int IRestartOwner.MediaGeneration { get => mediaGeneration; set => mediaGeneration = value; }
-        bool IRestartOwner.SpeedSoundOpened { get => speedSoundOpened; set => speedSoundOpened = value; }
-        DateTime IRestartOwner.SpeedSoundAppliedUtc { set => speedSoundAppliedUtc = value; }
-        string? IRestartOwner.SpeedSoundPendingSource { set => speedSoundPendingSource = value; }
-        DateTime IRestartOwner.RestartClockStartUtc { set => restartState.ClockStartUtc = value; }
-        int IRestartOwner.RestartClockFixes { set => restartState.ClockFixes = value; }
+        int IRestartOwner.MediaGeneration => mediaGeneration;
         IAttemptClock IRestartOwner.FallbackClock => fallbackClock;
 
         // --- IRestartOwner, группа «отсчёт и рестарт» (T111f8x2, правило 9 шаблона выноса):
         // члены AttemptRestart — каждая строка через существующие пересылки фичи ---
-        bool IRestartOwner.MusicEnded { get => musicEnded; set => musicEnded = value; }
         void IRestartOwner.ResetScoreFields(bool closeAttempt) => ResetScoreFields(closeAttempt);
         void IRestartOwner.SetTrackScorer(CanonicalTrack? track) => SetTrackScorer(track);
         int IRestartOwner.CountdownIndex => countdownIndex;
@@ -162,7 +177,7 @@ namespace DanceLab.Player
         string IRestartOwner.Seq => opts.Seq;
         string? IRestartOwner.Regress => opts.Regress;
         System.Diagnostics.Stopwatch IRestartOwner.RestartDiagClock => restartState.DiagClock;
-        int IRestartOwner.RestartDiagRun { get => restartState.DiagRun; set => restartState.DiagRun = value; }
+        int IRestartOwner.RestartDiagRun => restartState.DiagRun;
         List<string> IRestartOwner.RestartDiagLines => restartState.DiagLines;
         IAttemptBody IRestartOwner.SoloBody => soloBody;
         string IRestartOwner.AttemptPlayersText() => AttemptPlayersText();

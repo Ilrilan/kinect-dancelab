@@ -1,5 +1,6 @@
 // T111f8x1 (T111f8, specs/player/architecture.md): перезапуск носителей с нуля при рестарте
 // попытки — блок из ядра рестарта RestartFromZeroCore (Features/AttemptFeature.cs), слово в слово.
+// T112s-c10a: записи состояния — операции владельца IRestartStateOps, прямых set-членов у писателя нет.
 
 using System;
 using System.Windows.Controls;
@@ -7,8 +8,9 @@ using System.Windows.Controls;
 namespace DanceLab.Player
 {
     /// <summary>Статическая сущность «перезапуск носителей с нуля» (T111f8x1): без состояния —
-    /// носители приходят параметрами, остальное читается и пишется через IRestartOwner; строка
-    /// статуса идёт в IRecordCardActions (T112s-b11).</summary>
+    /// носители приходят параметрами, остальное читается через IRestartOwner, состояние пишут
+    /// операции владельца IRestartStateOps (T112s-c10a); строка статуса идёт в IRecordCardActions
+    /// (T112s-b11).</summary>
     internal static class RestartMedia
     {
         /// <summary>Перезапуск носителей с нуля при рестарте попытки (T111f8x1): видео — стоп и
@@ -38,7 +40,7 @@ namespace DanceLab.Player
                     {
                         // установка позиции закрывает окно защиты часов (sound.md,
                         // раздел 4) — как пользовательская перемотка в ResumeFromPause
-                        owner.RestartClockGuardUtc = DateTime.MinValue;
+                        owner.ClearRestartClockGuard();
                     }
                 }
                 else if (owner.VideoOk)
@@ -67,9 +69,8 @@ namespace DanceLab.Player
                     // Окно защиты 2 с: позиция не должна опережать линию от нуля больше допуска.
                     // Ставится до Close и назначения источника (T112y-b2-b): условие повторного
                     // открытия (CarrierEvents) не зависит от порядка диспетчера
-                    owner.RestartClockGuardUtc = now;
-                    owner.RestartClockStartUtc = DateTime.MinValue;
-                    owner.RestartClockFixes = 0;
+                    owner.ArmRestartClockGuard(now);
+                    owner.ResetRestartClock();
                     // закрыть и открыть заново — надёжный путь тот же, что у сторожа музыки (T91)
                     var restartSource = media.Source; // источник читается видом (T112s-c6d)
                     media.Close();
@@ -84,9 +85,7 @@ namespace DanceLab.Player
                     // переоткрытием (Stop+Play у играющего элемента нестабилен, прогоны T106b)
                     speedMedia.Close();
                     owner.RestartDiag("второй-закрыт", string.Empty);
-                    owner.SpeedSoundOpened = false;
-                    owner.SpeedSoundAppliedUtc = now;
-                    owner.SpeedSoundPendingSource = owner.SpeedSoundFile;
+                    owner.ResetSpeedSoundForRestart(now, owner.SpeedSoundFile);
                 }
             }
             else
@@ -94,7 +93,7 @@ namespace DanceLab.Player
                 if (owner.CurrentMusicFile != null)
                 {
                     // сторож останавливается: повторное открытие посреди попытки отбросило бы часы трека на ноль
-                    owner.MediaGeneration++;
+                    owner.NextMediaGeneration();
                     card().SetStatus(owner.UiMode == UiMode.Game
                         ? "Музыка не открылась. Попытка пойдёт без звука."
                         : "Музыка не открылась: " + owner.CurrentMusicFile + ". Часы трека идут без музыки.");

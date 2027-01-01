@@ -28,7 +28,9 @@ namespace DanceLab.View.Tests
         public int ViewCount { get; set; } = 1;
         public double StopPoseStartClock { get; set; }
         public double Seconds { get; set; }
-        public DateTime RestartClockGuardUtc { set { GuardReset = value == DateTime.MinValue; } }
+        // T112s-c10a: операции IRestartClockGuardOps вместо снятого set-члена: Clear писал MinValue, Arm — now
+        public void ClearRestartClockGuard() { GuardReset = true; }
+        public void ArmRestartClockGuard(DateTime nowUtc) { GuardReset = false; }
         public string? SpeedSoundFile { get; set; }
         public UiMode UiMode { get; set; } = UiMode.Debug;
         public string MenuHintText { get; } = "подсказка владельца";

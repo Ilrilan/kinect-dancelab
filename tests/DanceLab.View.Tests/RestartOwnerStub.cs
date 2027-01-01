@@ -24,9 +24,16 @@ namespace DanceLab.View.Tests
         public int ViewCount { get; set; } = 1; public double Seconds { get; set; }
         public int MediaGeneration { get; set; } public string? CurrentMusicFile { get; set; }
         public string? SpeedSoundFile { get; set; } public double SpeedSoundStep { get; } = 1.0;
-        public DateTime SpeedSoundAppliedUtcValue; public DateTime SpeedSoundAppliedUtc { set { SpeedSoundAppliedUtcValue = value; } } public string? SpeedSoundPendingSource { set { } } // значения пишутся для тестов часов (T112s-a9)
-        public DateTime RestartClockGuardUtcValue; public DateTime RestartClockGuardUtc { set { RestartClockGuardUtcValue = value; } } public DateTime RestartClockStartUtc { set { } } // значения пишутся для тестов часов (T112s-a9)
-        public int RestartClockFixes { set { } }
+        public DateTime SpeedSoundAppliedUtcValue; public string? SpeedSoundPendingSourceValue; // значения пишутся для тестов часов (T112s-a9)
+        public DateTime RestartClockGuardUtcValue; public DateTime RestartClockStartUtcValue; public int RestartClockFixesValue;
+        // T112s-c10a: операции владельца IRestartStateOps вместо снятых set-членов: те же записи значений
+        public void ClearRestartClockGuard() { RestartClockGuardUtcValue = DateTime.MinValue; }
+        public void ArmRestartClockGuard(DateTime nowUtc) { RestartClockGuardUtcValue = nowUtc; }
+        public void ResetRestartClock() { RestartClockStartUtcValue = DateTime.MinValue; RestartClockFixesValue = 0; }
+        public void ResetSpeedSoundForRestart(DateTime nowUtc, string? pendingSource) { SpeedSoundOpened = false; SpeedSoundAppliedUtcValue = nowUtc; SpeedSoundPendingSourceValue = pendingSource; }
+        public void NextMediaGeneration() { MediaGeneration++; }
+        public void ClearMusicEnded() { MusicEnded = false; }
+        public void NextRestartDiagRun() { RestartDiagRun++; }
         public Stopwatch RestartDiagClock { get; } = new Stopwatch();
         public int RestartDiagRun { get; set; }
         public List<string> RestartDiagLines { get; } = new List<string>();

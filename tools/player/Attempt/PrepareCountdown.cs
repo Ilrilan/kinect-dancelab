@@ -2,6 +2,8 @@
 // Attempt/AttemptPlayback.cs): тела ResumeWithRollback (начало отсчёта с откатом позы
 // остановки) и PrepareEndCore (конец отсчёта) перенесены из AttemptPlayback.cs слово в слово.
 // Закрытие меню паузы приходит параметром closePauseMenu (остаётся на AttemptPlayback).
+// T112s-c10a: сброс окна защиты часов — операция владельца IRestartClockGuardOps, приходит
+// параметром конструктора; AttemptPlayback передаёт своего owner.
 using System;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -18,11 +20,12 @@ namespace DanceLab.Player
         private readonly ICarrierView media, media2; // виды носителей окна (T112s-c6d)
         private readonly DispatcherTimer countdownTimer;
         private readonly ICarrierDiagnostics owner;
+        private readonly IRestartClockGuardOps guardOps; // сброс окна защиты — операция владельца (T112s-c10a)
         private readonly Action closePauseMenu; // меню паузы закрывает AttemptPlayback.SetPauseMenuCore(false)
 
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
         public PrepareCountdown(IAttemptCountdownView game, PlayState state, ICarrierView media, ICarrierView media2,
-            DispatcherTimer countdownTimer, ICarrierDiagnostics owner, Action closePauseMenu)
+            DispatcherTimer countdownTimer, ICarrierDiagnostics owner, IRestartClockGuardOps guardOps, Action closePauseMenu)
         {
             this.game = game;
             this.state = state;
@@ -30,6 +33,7 @@ namespace DanceLab.Player
             this.media2 = media2;
             this.countdownTimer = countdownTimer;
             this.owner = owner;
+            this.guardOps = guardOps;
             this.closePauseMenu = closePauseMenu;
         }
 
@@ -55,7 +59,7 @@ namespace DanceLab.Player
                 {
                     // пользовательская перемотка обязана закрывать окно защиты часов (sound.md,
                     // раздел 4): иначе защита вернёт носитель с точки отката на линию от нуля
-                    owner.RestartClockGuardUtc = DateTime.MinValue;
+                    guardOps.ClearRestartClockGuard();
                 }
             }
 

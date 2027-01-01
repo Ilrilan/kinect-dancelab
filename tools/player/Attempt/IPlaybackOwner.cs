@@ -2,6 +2,8 @@
 // T112s-b9: общие члены носителя переехали в слои ICarrierReader и ICarrierDiagnostics
 // (specs/player/architecture.md:97, :265), владелец наследует их; остаются только члены,
 // которых касается AttemptPlayback.
+// T112s-c10a: владелец наследует IRestartClockGuardOps: сброс окна защиты часов PrepareCountdown
+// получает параметром конструктора — AttemptPlayback передаёт ему своего owner.
 
 using System;
 
@@ -9,9 +11,10 @@ namespace DanceLab.Player
 {
     /// <summary>Узкая поверхность владельца (фичи) для AttemptPlayback (T111f8w, правило 9 шаблона
     /// выноса, образец IRecordCardClock): ровно те члены, которые зовут перенесённые тела. Слои
-    /// носителя наследуются от ICarrierPlaybackReader (T112s-b9). Реализует AttemptFeature явными
-    /// реализациями (одна строка на член).</summary>
-    internal interface IPlaybackOwner : ICarrierPlaybackReader
+    /// носителя наследуются от ICarrierPlaybackReader (T112s-b9); операции окна защиты часов —
+    /// IRestartClockGuardOps (T112s-c10a). Реализует AttemptFeature явными реализациями (одна
+    /// строка на член).</summary>
+    internal interface IPlaybackOwner : ICarrierPlaybackReader, IRestartClockGuardOps
     {
         string MenuHintText { get; }
 

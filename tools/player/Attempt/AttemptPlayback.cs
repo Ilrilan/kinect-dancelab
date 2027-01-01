@@ -60,7 +60,7 @@ namespace DanceLab.Player
             this.owner = owner;
             this.finalizer = new AttemptFinalizer(journal, media, media2, speedMedia, carrier, state, flags, owner, history, UpdatePlayButton); // историю пишет IHistoryActions напрямую (T112s-b11)
             this.carrierOps = new CarrierOps(media, media2, speedMedia, carrier, owner, () => SetPauseMenuCore(true), UpdatePlayButton);
-            this.countdown = new PrepareCountdown(game, state, media, media2, countdownTimer, owner, () => SetPauseMenuCore(false));
+            this.countdown = new PrepareCountdown(game, state, media, media2, countdownTimer, owner, owner, () => SetPauseMenuCore(false)); // guardOps — тот же owner: IPlaybackOwner наследует IRestartClockGuardOps (T112s-c10a)
             this.entries = new PlayEntries(flags, state, media, owner, carrierOps, countdown, ResumePrep, UpdatePlayButton);
         }
 

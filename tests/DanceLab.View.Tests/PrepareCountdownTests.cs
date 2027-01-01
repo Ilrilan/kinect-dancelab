@@ -26,7 +26,7 @@ namespace DanceLab.View.Tests
                 var media2 = new StubCarrierView();
                 var timer = new DispatcherTimer();
                 var calls = new SplitCalls();
-                var countdown = new PrepareCountdown(view, state, media, media2, timer, owner, () => calls.CloseMenu++);
+                var countdown = new PrepareCountdown(view, state, media, media2, timer, owner, owner, () => calls.CloseMenu++); // guardOps — тот же owner (T112s-c10a)
                 body(countdown, view, owner, state, timer, calls);
             });
         }

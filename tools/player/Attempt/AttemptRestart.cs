@@ -231,7 +231,7 @@ namespace DanceLab.Player
                 // прежний шаг строки передаёт окно (C1c-2): автомат уже пишет в цель строки до действия,
                 // а пауза выводится из шага; вход без строки печатает прочерк
                 owner.RestartDiagClock.Restart();
-                owner.RestartDiagRun++;
+                owner.NextRestartDiagRun(); // новый прогон диагностики — операция владельца (T112s-c10a)
                 var dinv = CultureInfo.InvariantCulture;
                 owner.RestartDiagLines.Add("диаг R#" + owner.RestartDiagRun.ToString(dinv) + " нажатие clock="
                     + owner.ClockSeconds().ToString("0.000", dinv) + " mediaOk=" + owner.MediaOk + " videoOk=" + owner.VideoOk
@@ -247,7 +247,7 @@ namespace DanceLab.Player
             // отметку отката и отсчёт «Приготовиться» снимает шаг, куда строка ведёт рестарт (C1c-1)
             game.ShowPrepare(null);
             owner.ResetStopPoseTrackers(); // удержание позы начинается заново на новой попытке (S101)
-            owner.MusicEnded = false; // рестарт с нуля снова играет музыку с начала (S4, T98c)
+            owner.ClearMusicEnded(); // рестарт с нуля снова играет музыку с начала (S4, T98c); операция владельца (T112s-c10a)
             owner.ResetStartGateHold(); // удержание позы ожидания начинается заново (S104)
             if (stoppedAtZero)
             {

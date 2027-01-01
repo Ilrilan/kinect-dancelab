@@ -163,11 +163,14 @@ namespace DanceLab.View.Tests
             public int ViewCount { get; set; } = 1; public int MediaGeneration { get; set; }
             public string? CurrentMusicFile { get; set; } public string? SpeedSoundFile { get; set; }
             public bool SpeedSoundOpened { get; set; }
-            public DateTime SpeedSoundAppliedUtc { set => SpeedSoundWritten = true; }
-            public string? SpeedSoundPendingSource { set { SpeedSoundWritten = true; SpeedSoundPendingSourceValue = value; } }
-            public DateTime RestartClockGuardUtc { set { RestartClockWritten = true; RestartClockGuardUtcValue = value; } }
-            public DateTime RestartClockStartUtc { set => RestartClockWritten = true; }
-            public int RestartClockFixes { set => RestartClockWritten = true; }
+            // T112s-c10a: операции владельца IRestartStateOps вместо снятых set-членов: те же флаги и значения записей
+            public void ClearRestartClockGuard() { RestartClockWritten = true; RestartClockGuardUtcValue = DateTime.MinValue; }
+            public void ArmRestartClockGuard(DateTime nowUtc) { RestartClockWritten = true; RestartClockGuardUtcValue = nowUtc; }
+            public void ResetRestartClock() { RestartClockWritten = true; }
+            public void ResetSpeedSoundForRestart(DateTime nowUtc, string? pendingSource) { SpeedSoundOpened = false; SpeedSoundWritten = true; SpeedSoundPendingSourceValue = pendingSource; }
+            public void NextMediaGeneration() { MediaGeneration++; }
+            public void ClearMusicEnded() { MusicEnded = false; }
+            public void NextRestartDiagRun() { RestartDiagRun++; }
             public UiMode UiMode { get; set; } = UiMode.Debug;
             public void RestartDiag(string who, string extra) => Diag.Add(who); public void SetStatus(string text) => Statuses.Add(text); // SetStatus — IRecordCardActions (T112s-b11)
             public RecordingClock Fallback { get; } = new RecordingClock();

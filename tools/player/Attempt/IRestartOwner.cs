@@ -3,11 +3,10 @@
 // тремя комментариями-заголовками (решение разбора третьей волны: «состояние узла и настроек»,
 // «данные попытки», «действия фичи и узла»).
 // T112s-b9: общие get-члены носителя переехали в слои ICarrierReader и ICarrierDiagnostics
-// (specs/player/architecture.md:97, :265); установщики MusicEnded и SpeedSoundOpened остаются
-// у владельца (пере-объявлены с set), set-члены рестарта остаются здесь.
-// T112s-b11: проходные члены SetStatus, AttemptParams, TogglePlay и AppendAttemptsForAll
-// убраны: AttemptParams и TogglePlay потребителей не имели, историю и статус попытка зовёт
-// IHistoryActions и IRecordCardActions напрямую.
+// (specs/player/architecture.md:97, :265); set-члены рестарта оставались здесь.
+// T112s-c10a: восемь set-членов сняты: состояние пишут операции владельца IRestartStateOps
+// (IRestartStateOps.cs); get-члены MusicEnded и SpeedSoundOpened даёт слой ICarrierReader,
+// MediaGeneration и RestartDiagRun остались get-членами здесь.
 
 using System;
 using System.Collections.Generic;
@@ -17,22 +16,17 @@ namespace DanceLab.Player
 {
     /// <summary>Узкая поверхность владельца для RestartMedia (T111f8x1) и AttemptRestart (T111f8x2),
     /// образец IPlaybackOwner: ровно те члены, которых касаются перенесённые тела. Слой носителя
-    /// наследуется от ICarrierDiagnostics (T112s-b9). Реализует AttemptFeature явными реализациями
+    /// наследуется от ICarrierDiagnostics (T112s-b9); записи состояния — операции владельца
+    /// IRestartStateOps (T112s-c10a). Реализует AttemptFeature явными реализациями
     /// (одна строка на член).</summary>
-    internal interface IRestartOwner : ICarrierDiagnostics
+    internal interface IRestartOwner : ICarrierDiagnostics, IRestartStateOps
     {
         // --- состояние узла и настроек (после переносов владельцев групп полей строки явной
         // реализации во фиче пере-целиваются на поверхности владельцев) ---
-        new bool MusicEnded { get; set; }        // слой даёт только get: установщик остаётся у владельца (T112s-b9)
         string? CurrentMusicFile { get; }
-        int MediaGeneration { get; set; }
-        new bool SpeedSoundOpened { get; set; }  // слой даёт только get: установщик остаётся у владельца (T112s-b9)
-        DateTime SpeedSoundAppliedUtc { set; }
-        string? SpeedSoundPendingSource { set; }
-        DateTime RestartClockStartUtc { set; }
-        int RestartClockFixes { set; }
+        int MediaGeneration { get; }             // пишет операция NextMediaGeneration (T112s-c10a)
         System.Diagnostics.Stopwatch RestartDiagClock { get; }
-        int RestartDiagRun { get; set; }
+        int RestartDiagRun { get; }              // пишет операция NextRestartDiagRun (T112s-c10a)
         List<string> RestartDiagLines { get; }
         int CountdownIndex { get; }
         CanonicalTrack? Track { get; }
