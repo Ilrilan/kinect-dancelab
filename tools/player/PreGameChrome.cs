@@ -259,9 +259,9 @@ namespace DanceLab.Player
         /// подстановки подсказки жестов; для безоконных проверок шагов полной настройки.</summary>
         internal string StatusLineText => statusHint.Text;
 
-        public PreGameChrome(DanceLab.Core.Settings.TuningSettings? startupTuning = null, int profilesPerPage = ProfilesLibrary.ProfilesPerPage)
+        public PreGameChrome(TuningSettings? startupTuning = null, int profilesPerPage = ProfilesLibrary.ProfilesPerPage)
         {
-            settingsTuning = startupTuning ?? DanceLab.Core.Settings.TuningSettings.Default; holdSec = settingsTuning.HoldSec; ProfilesPerPage = profilesPerPage; // умолчания приходят при сборке (T112s-b6-b); при старте окно уточняет их в ApplyTuning (SetTuning)
+            settingsTuning = startupTuning ?? TuningSettings.Default; holdSec = settingsTuning.HoldSec; ProfilesPerPage = profilesPerPage; // умолчания приходят при сборке (T112s-b6-b); при старте окно уточняет их в ApplyTuning (SetTuning)
 
             // подвид рамки с полосой (T111f8l): связь с видом — действия конструктора
             band = new BandFrame(root, header, statusHint, contentPanel, SetStatusLine, UpdateGridMetrics, UpdateRecordCardGeometry, () => CurrentScreen, () => HasPages);

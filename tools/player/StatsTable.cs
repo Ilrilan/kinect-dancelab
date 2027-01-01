@@ -36,7 +36,7 @@ namespace DanceLab.Player
                 {
                     complete = false;
                     lines.Add(entry.Seq + "\t" + entry.GenreCode + "\t" + Level(entry) + "\t" + entry.TypeNo
-                              + "\t" + entry.Source + "\t-\t-\t-\t-\t-");
+                              + "\t" + entry.Source + "\t-\t-\t-\t-\t-\t-");
                     continue;
                 }
 

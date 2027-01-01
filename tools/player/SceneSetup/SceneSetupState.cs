@@ -92,8 +92,14 @@ namespace DanceLab.Player
         public int SceneSetupRound { get; set; } = 1;
 
         /// <summary>Правило приёма показа (S112, T110s2): удержание при остановке, дрейф, сдвиг
-        /// руки; порог из настройки задаёт конструктор (T110ae2).</summary>
-        public SceneSetupShowAccept SceneSetupAccept { get; } = new SceneSetupShowAccept(TuningSettings.DefaultHoldSec, SceneSetupHoldDriftDeg);
+        /// руки; порог из настройки задаёт конструктор (T110ae2). Умолчание удержания приходит
+        /// при сборке параметром конструктора (T112s-b6-b).</summary>
+        public SceneSetupShowAccept SceneSetupAccept { get; }
+
+        public SceneSetupState(double acceptHoldSec = TuningSettings.DefaultHoldSec)
+        {
+            SceneSetupAccept = new SceneSetupShowAccept(acceptHoldSec, SceneSetupHoldDriftDeg);
+        }
 
         /// <summary>Принятые показы всех мест по порядку (S113): показы копятся, решатель идёт по всем сразу.</summary>
         public List<ScreenAim> Aims { get; } = new();
