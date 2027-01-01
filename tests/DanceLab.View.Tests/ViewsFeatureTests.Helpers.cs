@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Windows.Controls;
 using DanceLab.Core.Canonical;
 using DanceLab.Player;
 using Xunit;
