@@ -21,7 +21,7 @@ namespace DanceLab.Player
     /// SceneViews и SceneTextStack вынесены в свои файлы; здесь состояние холста, публичные методы,
     /// OnRender с DrawAxon и тонкие вызовы ввода; ввод вращения аксонометрии в AxonViewInput (T111f8ea6).
     /// </summary>
-    internal sealed class SceneCanvas : FrameworkElement
+    internal sealed class SceneCanvas : FrameworkElement, ISceneLayerView
     {
         private static readonly Brush Background = AxonGeometry.Freeze(new SolidColorBrush(Color.FromRgb(0x14, 0x15, 0x19)));
         private static readonly Pen GridPen = AxonGeometry.Freeze(new Pen(new SolidColorBrush(Color.FromRgb(0x2c, 0x2e, 0x36)), 1));

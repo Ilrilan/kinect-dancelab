@@ -29,10 +29,10 @@ namespace DanceLab.Player
 
         // --- Поверхности: показ живой сцены (ISceneView) и члены окна вне области (ISceneHost),
         // которые перенесённый код зовёт по именам; закрытые члены окна остаются закрытыми. ---
-        SceneCanvas ISceneView.SceneFront => sensorPanel.SceneFront;
-        SceneCanvas ISceneView.SceneTop => sensorPanel.SceneTop;
-        TextBlock ISceneView.SceneStats => sensorPanel.SceneStats;
-        TextBlock ISceneView.SceneNoSensor => sensorPanel.SceneNoSensor;
+        ISceneLayerView ISceneView.SceneFront => sensorPanel.SceneFront;
+        ISceneLayerView ISceneView.SceneTop => sensorPanel.SceneTop;
+        void ISceneView.SetSceneStats(string text) => sensorPanel.SceneStats.Text = text;
+        void ISceneView.ShowNoSensor(bool visible) => sensorPanel.SceneNoSensor.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
 
         double ISceneHost.MeasuredFloorHeightM { get => measuredFloorHeightM; set => measuredFloorHeightM = value; }
         SceneSettings ISceneHost.Scene => scene;

@@ -51,8 +51,8 @@ namespace DanceLab.View.Tests
         public ComboBox ModeBoxValue = null!;  // элементы и фичи создаёт SetupWpf (STA)
         public ComboBox TrackerBoxValue = null!;
         public Button SensorButtonValue = null!;
-        public Grid ViewsValue = null!;
-        public Grid SceneViewValue = null!;
+        public readonly List<bool> ViewsShownCalls = new List<bool>(); // операции показа панелей (T112s-c7)
+        public readonly List<bool> SceneViewShownCalls = new List<bool>();
         public SceneFeature SceneValue = null!;
         public CountingSceneActions SceneActionsValue = null!;
         public Options OptsValue = Options.Parse(Array.Empty<string>());
@@ -62,10 +62,7 @@ namespace DanceLab.View.Tests
             ModeBoxValue = new ComboBox();
             TrackerBoxValue = new ComboBox();
             SensorButtonValue = new Button();
-            ViewsValue = new Grid();
-            SceneViewValue = new Grid();
             var view = new StubSceneView();
-            view.SetupWpf();
             SceneValue = new SceneFeature(new StubSceneHost(), view);
             SceneActionsValue = new CountingSceneActions((ISceneActions)SceneValue);
         }
@@ -73,8 +70,8 @@ namespace DanceLab.View.Tests
         public ComboBox ModeBox => ModeBoxValue;
         public ComboBox TrackerBox => TrackerBoxValue;
         public Button SensorButton => SensorButtonValue;
-        public Grid Views => ViewsValue;
-        public Grid SceneView => SceneViewValue;
+        public void ShowViews(bool visible) { ViewsShownCalls.Add(visible); }
+        public void ShowSceneView(bool visible) { SceneViewShownCalls.Add(visible); }
 
         public bool SceneMode { get; set; }
         public PlayerSession? Session { get; set; }
@@ -208,6 +205,25 @@ namespace DanceLab.View.Tests
                 var call = Assert.Single(host.SensorIndicatorCalls);
                 Assert.False(call);
                 Assert.Null(host.Session);
+            });
+        }
+
+        /// <summary>Смена режима (S16, T112s-c7): OnModeChanged показывает и скрывает панели
+        /// видов и сцены двумя операциями вида — записи в заглушке хоста.</summary>
+        [Fact]
+        public void OnModeChanged_ShowsSceneView_AndHidesViews()
+        {
+            Run((c, h) =>
+            {
+                h.ModeBoxValue.ItemsSource = new[] { "игра", "сцена сенсора" };
+                h.ModeBoxValue.SelectedIndex = 1; // режим «Сцена сенсора»
+                c.OnModeChanged(h);
+                return Task.CompletedTask;
+            }, (c, host) =>
+            {
+                Assert.Equal(new[] { false }, host.ViewsShownCalls);    // виды скрыты (S16)
+                Assert.Equal(new[] { true }, host.SceneViewShownCalls); // сцена показана
+                Assert.Contains("SetStatus", host.Log);
             });
         }
 

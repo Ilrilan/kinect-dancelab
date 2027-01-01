@@ -21,7 +21,7 @@ namespace DanceLab.Player
     /// GhostFloorPainter, GhostLabelPainter и GhostFigurePainter (T111f8ea3): OnRender зовёт их
     /// с явными параметрами состояния холста, публичная и internal поверхность прежние.
     /// </summary>
-    internal sealed class GhostCanvas : FrameworkElement
+    internal sealed class GhostCanvas : FrameworkElement, IGhostCanvasView
     {
         private static readonly Brush Background = Freeze(new SolidColorBrush(Color.FromRgb(0x14, 0x15, 0x19)));
 
@@ -291,6 +291,13 @@ namespace DanceLab.Player
         /// означает, что стопы уходят под пол. 0, если в треке нет кадров с валидными ногами.
         /// </summary>
         public static double ComputeGroundShift(CanonicalTrack track) => GhostPoseSolver.ComputeGroundShift(track);
+
+        /// <summary>Y точки (x, y) холста в системе холста отсчёта (IGhostCanvasView, T112s-c7):
+        /// тот же TranslatePoint.Y; холст отсчёта приходит за интерфейсом, элемент вида — реализация.</summary>
+        double IGhostCanvasView.TranslatePointY(double x, double y, IGhostCanvasView relativeTo)
+        {
+            return TranslatePoint(new Point(x, y), (UIElement)relativeTo).Y;
+        }
 
         protected override void OnRender(DrawingContext dc)
         {

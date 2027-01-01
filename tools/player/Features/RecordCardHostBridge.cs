@@ -1,6 +1,7 @@
 // RecordCardHostBridge.cs — мост к хосту чтения записи (T111f7f-c2, правило размеров файлов):
 // имена членов окна и чужих фич, которые зовёт перенесённый код; вынесен из RecordCardLoader.
-// Тела перенесены слово в слово, поведение не меняется.
+// Тела перенесены слово в слово, поведение не меняется. Строка состояния и призраки зон
+// идут операциями поверхностей окна (правило 9 шаблона, T112s-c7).
 
 using System;
 using System.Collections.Generic;
@@ -35,7 +36,6 @@ namespace DanceLab.Player
         protected IViewsActions Views => viewsFactory();
 
         // --- члены окна вне области, чьи имена зовёт перенесённый код (через host) ---
-        protected TextBlock status => host.Status;
         protected Options opts => host.Opts; // загрузчик Opts только читает (T112a4-b)
         protected IRecordCardClock fallbackClock => host.FallbackClock;
         protected int secondViewCorrections { get => host.SecondViewCorrections; set => host.SecondViewCorrections = value; }
@@ -50,10 +50,10 @@ namespace DanceLab.Player
         protected double lastVideoSeconds { get => host.LastVideoSeconds; set => host.LastVideoSeconds = value; }
         protected MediaElement media => host.Media;
         protected MediaElement media2 => host.Media2;
-        protected GhostCanvas ghost => host.Ghost;
+        protected IGhostCanvasView ghost => host.Ghost;
         protected IReadOnlyList<GhostCanvas> secondSceneCanvases => host.SecondSceneCanvases; // список холстов второй сцены, собран окном (T112a3)
-        protected GhostCanvas zoneGhostLeft => host.ZoneGhostLeft;
-        protected GhostCanvas zoneGhostRight => host.ZoneGhostRight;
+        protected IGhostCanvasView zoneGhostLeft => host.ZoneGhostLeft;
+        protected IGhostCanvasView zoneGhostRight => host.ZoneGhostRight;
         protected bool videoOk { get => host.VideoOk; set => host.VideoOk = value; }
         protected string? currentCamera { get => host.CurrentCamera; set => host.CurrentCamera = value; }
         protected string? viewCamera => host.ViewCamera;
@@ -70,12 +70,11 @@ namespace DanceLab.Player
         protected string? FindVideo(string? fileName) => Media.FindVideo(fileName);
         protected string? FindMusic(string seq) => Media.FindMusic(seq);
         protected string? MusicFromCatalog(string seq) => Media.MusicFromCatalog(seq);
-        /// <summary>Строка состояния (S25): как в RecordCardFeature.SetStatus, своей копией —
-        /// свойство status здесь своё.</summary>
+        /// <summary>Строка состояния (S25): одна операция показа окна — текст и полная
+        /// подсказка, две записи в прежнем порядке (T112s-c7).</summary>
         protected void SetStatus(string text)
         {
-            status.Text = text;
-            status.ToolTip = text;
+            host.ShowStatus(text, text);
         }
     }
 }

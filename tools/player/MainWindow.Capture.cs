@@ -263,8 +263,8 @@ namespace DanceLab.Player
         ComboBox ISensorSessionHost.ModeBox => debugPanel.ModeBox;
         ComboBox ISensorSessionHost.TrackerBox => debugPanel.TrackerBox;
         Button ISensorSessionHost.SensorButton => sensorButton;
-        Grid ISensorSessionHost.Views => views;
-        Grid ISensorSessionHost.SceneView => sensorPanel.SceneView;
+        void ISensorSessionHost.ShowViews(bool visible) => views.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        void ISensorSessionHost.ShowSceneView(bool visible) => sensorPanel.SceneView.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         bool ISensorSessionHost.SceneMode { get => mode == AppMode.Scene; set => mode = value ? AppMode.Scene : AppMode.Probe; }
         PlayerSession? ISensorSessionHost.Session { get => session; set => session = value; }
         string ISensorSessionHost.SelectedKey => SelectedKey;

@@ -47,8 +47,8 @@ namespace DanceLab.Player
             }
 
             host.SceneMode = scene;
-            host.Views.Visibility = scene ? Visibility.Collapsed : Visibility.Visible;
-            host.SceneView.Visibility = scene ? Visibility.Visible : Visibility.Collapsed;
+            host.ShowViews(!scene);
+            host.ShowSceneView(scene);
             host.SetStatus(scene
                 ? "Режим сцены сенсора: скелеты всех людей, вид спереди и сверху."
                 : "Режим игры: " + host.Opts.Seq + ".");

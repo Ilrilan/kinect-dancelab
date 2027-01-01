@@ -4,15 +4,15 @@
 // допустимое отличие — private -> internal в подписях методов, зовущихся из чужих файлов окна.
 // Поверхности: ISceneView — показ (реализует MainWindow: элементы сцены — его поля),
 // ISceneHost — члены окна вне области, включая общие поля пола, которые зовут Play, Capture,
-// SceneCheck, Tutorial и Login через свои поверхности.
+// SceneCheck, Tutorial и Login через свои поверхности. Холсты сцены приходят как узкая
+// поверхность ISceneLayerView (T112s-c7), текст статистики и надпись «нет сенсора» —
+// две операции ISceneView (правило 9 шаблона, критик D второго круга, находка 1).
 // T111f8sl11: расчёт пола вынесен в SceneFloorEstimator (тот же файл-папка); SceneFeature
 // сохраняет прежнюю внутреннюю поверхность (её читают MainWindow, чужие фичи и тесты)
 // и делегирует в расчёт пола.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Windows;
-using System.Windows.Controls;
 using DanceLab.Capture;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
@@ -22,20 +22,22 @@ namespace DanceLab.Player
 {
     /// <summary>Поверхность показа живой 3D-сцены (принцип 5): ровно те члены, которые перенесённый
     /// код зовёт сегодня. Реализует MainWindow явной реализацией: холсты сцены и подписи — поля окна,
-    /// сцена показывается самим окном (панель «Сцена сенсора»); у видов-хромов членов живой сцены нет.</summary>
+    /// сцена показывается самим окном (панель «Сцена сенсора»); у видов-хромов членов живой сцены нет.
+    /// Холсты типизированы узкой поверхностью ISceneLayerView, типы окна в поверхности нет
+    /// (правило 9 шаблона выноса, T112s-c7).</summary>
     internal interface ISceneView
     {
-        /// <summary>Холст «вид спереди (x, y)»: TrackerId, SetUsers, SetFloor.</summary>
-        SceneCanvas SceneFront { get; }
+        /// <summary>Слой «вид спереди (x, y)»: TrackerId, SetUsers, SetFloor.</summary>
+        ISceneLayerView SceneFront { get; }
 
-        /// <summary>Холст «вид сверху (x, z)»: TrackerId, SetUsers.</summary>
-        SceneCanvas SceneTop { get; }
+        /// <summary>Слой «вид сверху (x, z)»: TrackerId, SetUsers.</summary>
+        ISceneLayerView SceneTop { get; }
 
-        /// <summary>Строка статистики потока под холстами: Text.</summary>
-        TextBlock SceneStats { get; }
+        /// <summary>Строка статистики потока под холстами: задать текст (одно знание показа).</summary>
+        void SetSceneStats(string text);
 
-        /// <summary>Подпись «сенсор не запущен»: Visibility.</summary>
-        TextBlock SceneNoSensor { get; }
+        /// <summary>Надпись «сенсор не запущен»: показать или скрыть (одно знание показа).</summary>
+        void ShowNoSensor(bool visible);
     }
 
     /// <summary>Поверхность окна на время переноса (шаблон выноса, п. 3): члены окна вне области —
@@ -134,11 +136,9 @@ namespace DanceLab.Player
         internal FloorSource FloorSourceForChecks { get => floor.FloorSourceForChecks; set => floor.FloorSourceForChecks = value; }
         internal double FloorYmForChecks { get => floor.FloorYmForChecks; set => floor.FloorYmForChecks = value; }
 
-        // элементы показа: имена прежние — тела методов не менялись
-        private SceneCanvas sceneFront => view.SceneFront;
-        private SceneCanvas sceneTop => view.SceneTop;
-        private TextBlock sceneStats => view.SceneStats;
-        private TextBlock sceneNoSensor => view.SceneNoSensor;
+        // слои показа: имена прежние, тип — узкая поверхность слоя (T112s-c7)
+        private ISceneLayerView sceneFront => view.SceneFront;
+        private ISceneLayerView sceneTop => view.SceneTop;
 
         /// <summary>Конструктор фичи только запоминает переданное (шаблон выноса, п. 2);
         /// расчёт пола — своя сущность на том же окне (T111f8sl11).</summary>
@@ -231,12 +231,12 @@ namespace DanceLab.Player
             if (tick % 6 == 0)
             {
                 var inv = CultureInfo.InvariantCulture;
-                sceneStats.Text = "скелет: " + (s?.SkeletonFps ?? 0).ToString("0.0", inv) + " fps" + Environment.NewLine
+                view.SetSceneStats("скелет: " + (s?.SkeletonFps ?? 0).ToString("0.0", inv) + " fps" + Environment.NewLine
                     + "людей в кадре: " + users.Count.ToString(inv) + Environment.NewLine
                     + "ближайший: " + (nearest >= 0 ? "id " + nearest.ToString(inv) : "—") + Environment.NewLine
                     + FloorHudLine(inv) + Environment.NewLine
-                    + "корень ближайшего: " + (double.IsNaN(rootY) ? "—" : rootY.ToString("0.00", inv) + " м");
-                sceneNoSensor.Visibility = s == null ? Visibility.Visible : Visibility.Collapsed;
+                    + "корень ближайшего: " + (double.IsNaN(rootY) ? "—" : rootY.ToString("0.00", inv) + " м"));
+                view.ShowNoSensor(s == null);
             }
         }
 

@@ -43,8 +43,12 @@ namespace DanceLab.Player
         // --- поверхности окна (T112a4-b): члены окна вне области, которые зовёт перенесённый
         // код фичи; реализация называется по объявившему интерфейсу, у члена в нескольких
         // поверхностях тело одно, остальные переходят к нему строкой ---
-        TextBlock IRecordCardFeatureHost.Status => status;
-        TextBlock IRecordCardLoaderHost.Status => ((IRecordCardFeatureHost)this).Status;
+        void IRecordCardFeatureHost.ShowStatus(string text, string toolTip)
+        {
+            status.Text = text;
+            status.ToolTip = toolTip;
+        }
+        void IRecordCardLoaderHost.ShowStatus(string text, string toolTip) => ((IRecordCardFeatureHost)this).ShowStatus(text, toolTip);
         void IRecordCardSpeedHost.ShowSpeed(double value, string text)
         {
             debugPanel.SpeedSlider.Value = value;
@@ -85,10 +89,10 @@ namespace DanceLab.Player
         MediaElement IRecordCardStartHost.Media2 => ((IRecordCardFeatureHost)this).Media2;
         MediaElement IRecordCardFeatureHost.SpeedMedia => speedMedia;
         MediaElement IRecordCardStartHost.SpeedMedia => ((IRecordCardFeatureHost)this).SpeedMedia;
-        GhostCanvas IRecordCardLoaderHost.Ghost => ghost;
+        IGhostCanvasView IRecordCardLoaderHost.Ghost => ghost;
         IReadOnlyList<GhostCanvas> IRecordCardLoaderHost.SecondSceneCanvases => secondSceneCanvases; // список собран окном один раз (T112a3)
-        GhostCanvas IRecordCardLoaderHost.ZoneGhostLeft => duoScreen.ZoneGhostLeft;
-        GhostCanvas IRecordCardLoaderHost.ZoneGhostRight => duoScreen.ZoneGhostRight;
+        IGhostCanvasView IRecordCardLoaderHost.ZoneGhostLeft => duoScreen.ZoneGhostLeft;
+        IGhostCanvasView IRecordCardLoaderHost.ZoneGhostRight => duoScreen.ZoneGhostRight;
         bool IRecordCardLoaderHost.MediaOk => carrierState.MediaOk;
         bool IRecordCardFeatureHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;
         bool IRecordCardSpeedHost.MediaOk => ((IRecordCardLoaderHost)this).MediaOk;

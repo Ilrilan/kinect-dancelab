@@ -1,17 +1,16 @@
 // T111f5b: безоконная проверка фичи «3D сцена и пол» (specs/player/architecture.md,
-// раздел «Фичи», «Шаблон выноса фичи», шаг 6): фича с подставными поверхностями — заглушки
-// ISceneView и ISceneHost; после вызова метода фичи элементы вида получили ожидаемый показ,
-// а общие поля пола окна (живут в заглушке окна) изменились как в сегодняшнем коде.
-// Методы с устройствами без окна не проверяются: UpdateScene при запущенной сессии (нужна
-// живая сессия сенсора PlayerSession) — проверен только путь «сенсор не запущен»; медиа и
-// таймеров у фичи нет. Фича создаётся и вызывается в одном STA-потоке StaRunner (владение
-// WPF: SceneCanvas и TextBlock), окно не создаётся.
+// раздел «Фичи», «Шаблон выноса фичи», шаг 6): фича с подставными поверхностями —
+// заглушки ISceneView и ISceneHost; после вызова метода фичи операции вида получили
+// ожидаемый показ, а общие поля пола окна (живут в заглушке окна) изменились как в
+// сегодняшнем коде. С T112s-c7 слои сцены — заглушки ISceneLayerView, текст статистики
+// и надпись «нет сенсора» — две операции заглушки ISceneView: элементов WPF нет,
+// StaRunner не нужен. Методы с устройствами без окна не проверяются: UpdateScene при
+// запущенной сессии (нужна живая сессия сенсора PlayerSession) — проверен только путь
+// «сенсор не запущен»; медиа и таймеров у фичи нет.
 
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Windows;
-using System.Windows.Controls;
 using DanceLab.Capture;
 using DanceLab.Core.Reconstruction;
 using DanceLab.Core.Scene;
@@ -21,26 +20,38 @@ using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Заглушка вида: живые элементы сцены, как в окне; фича показывает через ISceneView.</summary>
-    internal sealed class StubSceneView : ISceneView
+    /// <summary>Заглушка слоя сцены (ISceneLayerView, T112s-c7): операции показа пишут
+    /// вызовы, идентификатор трекера — свойство; элемента WPF нет.</summary>
+    internal sealed class StubSceneLayer : ISceneLayerView
     {
-        public SceneCanvas SceneFrontValue = null!;
-        public SceneCanvas SceneTopValue = null!;
-        public TextBlock SceneStatsValue = null!;
-        public TextBlock SceneNoSensorValue = null!;
+        public string TrackerId { get; set; } = "";
+        public int SetUsersCalls;
+        public int LastUsersCount = -1;
+        public int SetFloorCalls;
 
-        public void SetupWpf()
+        public void SetUsers(IReadOnlyList<(int id, ReconstructedPose pose)> newUsers)
         {
-            SceneFrontValue = new SceneCanvas(false, "вид спереди (x, y)");
-            SceneTopValue = new SceneCanvas(true, "вид сверху (x, z)");
-            SceneStatsValue = new TextBlock();
-            SceneNoSensorValue = new TextBlock { Visibility = Visibility.Collapsed };
+            SetUsersCalls++;
+            LastUsersCount = newUsers.Count;
         }
 
-        public SceneCanvas SceneFront => SceneFrontValue;
-        public SceneCanvas SceneTop => SceneTopValue;
-        public TextBlock SceneStats => SceneStatsValue;
-        public TextBlock SceneNoSensor => SceneNoSensorValue;
+        public void SetFloor(double floorMeters, bool ready) => SetFloorCalls++;
+    }
+
+    /// <summary>Заглушка вида сцены (ISceneView, T112s-c7): два слоя-заглушки, текст
+    /// статистики и флаг надписи «нет сенсора» — поля; элемента WPF нет.</summary>
+    internal sealed class StubSceneView : ISceneView
+    {
+        public readonly StubSceneLayer FrontLayer = new StubSceneLayer();
+        public readonly StubSceneLayer TopLayer = new StubSceneLayer();
+        public ISceneLayerView SceneFront => FrontLayer;
+        public ISceneLayerView SceneTop => TopLayer;
+        public string StatsText = string.Empty;
+        public bool NoSensorVisible;
+
+        public void SetSceneStats(string text) => StatsText = text;
+
+        public void ShowNoSensor(bool visible) => NoSensorVisible = visible;
     }
 
     /// <summary>Заглушка окна: состояние пола с T111f8aa хранит сама фича (свойства ForChecks);
@@ -64,13 +75,9 @@ namespace DanceLab.View.Tests
     {
         private static void Run(Action<SceneFeature, StubSceneHost, StubSceneView> action)
         {
-            StaRunner.Run(() =>
-            {
-                var host = new StubSceneHost();
-                var view = new StubSceneView();
-                view.SetupWpf();
-                action(new SceneFeature(host, view), host, view);
-            });
+            var host = new StubSceneHost();
+            var view = new StubSceneView();
+            action(new SceneFeature(host, view), host, view);
         }
 
         /// <summary>Поза с суставами на оси Y (высоты лодыжек для пола).</summary>
@@ -198,9 +205,14 @@ namespace DanceLab.View.Tests
                 feature.UpdateScene();
                 Assert.Equal(Topology.Kinect, view.SceneFront.TrackerId); // без сессии — Kinect (S16)
                 Assert.Equal(Topology.Kinect, view.SceneTop.TrackerId);
-                Assert.Contains("людей в кадре: 0", view.SceneStats.Text);
-                Assert.Contains("пол: оцениваю", view.SceneStats.Text);
-                Assert.Equal(Visibility.Visible, view.SceneNoSensor.Visibility);
+                Assert.Equal(1, view.FrontLayer.SetUsersCalls); // скелеты людей — в оба слоя (S16)
+                Assert.Equal(1, view.TopLayer.SetUsersCalls);
+                Assert.Equal(0, view.FrontLayer.LastUsersCount); // сессии нет — людей нет
+                Assert.Equal(1, view.FrontLayer.SetFloorCalls); // пол — только слою спереди
+                Assert.Equal(0, view.TopLayer.SetFloorCalls);
+                Assert.Contains("людей в кадре: 0", view.StatsText);
+                Assert.Contains("пол: оцениваю", view.StatsText);
+                Assert.True(view.NoSensorVisible); // надпись «сенсор не запущен» показана
             });
         }
 
@@ -211,10 +223,11 @@ namespace DanceLab.View.Tests
             {
                 host.TickValue = 1; // не шестой тик: HUD не переписывается
                 feature.UpdateScene();
-                Assert.Equal(string.Empty, view.SceneStats.Text);
+                Assert.Equal(string.Empty, view.StatsText);
                 host.TickValue = 6;
                 feature.UpdateScene();
-                Assert.Contains("скелет: 0.0 fps", view.SceneStats.Text);
+                Assert.Contains("скелет: 0.0 fps", view.StatsText);
+                Assert.True(view.NoSensorVisible); // сессии нет — надпись показана (S16)
             });
         }
     }

@@ -96,7 +96,7 @@ namespace DanceLab.Player
 
         private DuoZoneRenderer? duoZoneField;
         private DuoZoneRenderer duoZone => duoZoneField ??= new DuoZoneRenderer(
-            duoScreen.ZoneGhostLeft, duoScreen.ZoneGhostRight, secondUserLeft, secondUserRight, ghost, mainArea,
+            duoScreen.ZoneGhostLeft, duoScreen.ZoneGhostRight, secondUserLeft, secondUserRight, ghost,
             ghostLen: () => ghostLen, track: () => track, duoAttemptOn: DuoAttemptOn,
             playerBySide: side => PlayerBySide(side), coverageOk: comparison => CoverageOk(comparison),
             setZoneLost: (index, lost) => game.SetZoneLost(index, lost),

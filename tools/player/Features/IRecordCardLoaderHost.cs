@@ -3,6 +3,8 @@
 // состояния попытки (T112a4-a) и слота с намерением (T112y-b2-b) плюс RepoRoot и
 // LoadCamRoot, всего 30 членов; установщик у линзы только там,
 // где RecordCardLoader пишет через неё (записи сверены по коду RecordCardLoader.cs).
+// Строка состояния — операция ShowStatus, призраки зон — узкая поверхность
+// IGhostCanvasView (правило 9 шаблона выноса, T112s-c7): типов окна в показе нет.
 
 using System;
 using System.Collections.Generic;
@@ -17,7 +19,8 @@ namespace DanceLab.Player
     internal interface IRecordCardLoaderHost
     {
         // показ
-        TextBlock Status { get; }
+        /// <summary>Строка состояния карточки (S25): текст и полная подсказка за один показ.</summary>
+        void ShowStatus(string text, string toolTip);
 
         // состояние окна вне области, чьё значение даёт окно
         Options Opts { get; }
@@ -35,13 +38,13 @@ namespace DanceLab.Player
         double LastVideoSeconds { get; set; }
         MediaElement Media { get; }
         MediaElement Media2 { get; }
-        GhostCanvas Ghost { get; }
+        IGhostCanvasView Ghost { get; }
 
         /// <summary>Холсты второй сцены (T112a3): список собран окном один раз, порядок:
         /// призрак эталона, слой левого игрока, слой правого игрока.</summary>
         IReadOnlyList<GhostCanvas> SecondSceneCanvases { get; }
-        GhostCanvas ZoneGhostLeft { get; }
-        GhostCanvas ZoneGhostRight { get; }
+        IGhostCanvasView ZoneGhostLeft { get; }
+        IGhostCanvasView ZoneGhostRight { get; }
         bool MediaOk { get; } // пишет сброс носителей на фиче Media (T112s-c3)
         bool VideoOk { get; set; }
         bool Media2Ok { get; } // пишет сброс носителей на фиче Media (T112s-c3)

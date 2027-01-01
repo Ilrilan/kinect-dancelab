@@ -2,6 +2,8 @@
 // Члены — прежние имена и куски состояния окна, которые читают и пишут тела контроллера
 // (OnModeChanged, OnTrackerChanged, OnSensorButton, StartAsync, StopAsync, WatchAttemptSession,
 // RestartAttemptSessionAsync); MainWindow реализует интерфейс явно, по одной строке на член.
+// Панели видов и сцены — операции показа ShowViews/ShowSceneView (правило 9 шаблона
+// выноса, T112s-c7): типы окна в показе нет.
 using System;
 using System.Windows.Controls;
 using DanceLab.Capture;
@@ -17,8 +19,10 @@ namespace DanceLab.Player
         ComboBox ModeBox { get; }
         ComboBox TrackerBox { get; }
         Button SensorButton { get; }
-        Grid Views { get; }
-        Grid SceneView { get; }
+        /// <summary>Показать или скрыть панели видов (режим игры/сцены, S16): одно знание показа.</summary>
+        void ShowViews(bool visible);
+        /// <summary>Показать или скрыть панель сцены сенсора (S16): одно знание показа.</summary>
+        void ShowSceneView(bool visible);
 
         // режим окна (S16: игра либо сцена сенсора; AppMode — внутренний тип в AppMode.cs (T111f8mw10),
         // поэтому наружу идёт узкий флаг), сеанс сенсора, ключ трекера, Opts, журнал,

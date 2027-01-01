@@ -105,7 +105,6 @@ namespace DanceLab.Player
         // --- члены окна вне области, чьи имена зовёт перенесённый код (через поверхности host);
         // члены для сущностей «ряд исполнений», «старт попытки», «чтение записи», «смена
         // скорости» переехали в свои типы (T111f8sl3, T111f8sl23) ---
-        private TextBlock status => host.Status;
         private List<RecordEntry> catalog => host.Catalog; // фича Catalog только читает (T112a4-b)
 
         // --- поля окна вне области, чьи имена зовёт перенесённый код (через host) ---
@@ -139,8 +138,7 @@ namespace DanceLab.Player
         /// </summary>
         internal void SetStatus(string text)
         {
-            status.Text = text;
-            status.ToolTip = text;
+            host.ShowStatus(text, text);
         }
         /// <summary>Карточка записи по Seq из каталога: полоса поз, ряд исполнений связки и экран
         /// карточки (specs/player/pre-game.md, S65, T69; T95, разделы 5, 7). Связка — записи

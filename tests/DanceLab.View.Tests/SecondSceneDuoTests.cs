@@ -1,15 +1,13 @@
-// SecondSceneDuoTests.cs — слои игроков второй сцены парной игры без окна (S6, S7,
-// T109ze-b): оба слоя в строке 1 рамки второго вида рядом с secondGhost, без эталона
-// (ReferenceOpacity 0) и без пола, подписей и стрелки; тик зон кормит слои теми же кадрами
-// и отклонениями, что боковые зоны, выключение попытки вдвоём пустит слои вместе с зонами;
-// одиночная игра кормит только вторую сцену каналом SetGhostUser, слои не кормятся.
-// GhostCanvas запечатан: факты читаются по якорю (UserAnchor) и габариту фигуры игрока
-// (UserBounds), как в GameChromeSecondSceneTests; зоны — настоящий DuoZoneRenderer на STA
-// (StaRunner); настоящее окно без Show — раскладка, одиночный тик сессии и выключение
-// парного вида (как в LoginLayoutTests).
+// SecondSceneDuoTests.cs — слои игроков второй сцены парной игры (S6, S7, T109ze-b):
+// тик зон кормит слои теми же кадрами, что боковые зоны, выключение попытки вдвоём
+// пустит слои вместе с зонами, у ушедшего игрока зона и слой очищены, у оставшегося —
+// с кадром. С T112s-c7 зоны и слои в тиках — заглушки IGhostCanvasView с записью
+// операций: элементов WPF нет и StaRunner не нужен. Факты настоящих холстов окна
+// (раскладка слоёв, UserAnchor/UserBounds, второй вид, SetGhostUser, DuoLayoutView)
+// остаются на настоящем окне в STA — это область второй вида (задача T112s-c6b).
+using System;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Play;
 using DanceLab.Player;
@@ -53,15 +51,12 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Тик парной игры (S6, T109ze-b): оба слоя получили кадры игроков с теми же
-        /// отклонениями, что боковые зоны.</summary>
+        /// отклонениями, что боковые зоны; кадр приходит операцией SetUser заглушки (T112s-c7).</summary>
         [Fact]
         public void DuoTick_FeedsBothUserLayers_WithZoneFrames()
         {
-            StaRunner.Run(() =>
+            RunOnStubs(h =>
             {
-                var h = new ZoneHarness();
-                h.Track = Track();
-                h.ArrangeCanvases();
                 var frame = Frame(1.0);
                 h.LeftPlayer.LastFrame = frame;
                 h.LeftPlayer.LastComparison = new AttemptComparison(new double[CanonicalFrame.BoneCount], 0.1, 1.0);
@@ -69,12 +64,10 @@ namespace DanceLab.View.Tests
 
                 h.Create().Update(2.0);
 
-                Assert.Same(frame, h.ZoneGhostLeft.UserAnchor);   // зоны получили кадры, как прежде
-                Assert.Same(frame, h.ZoneGhostRight.UserAnchor);
-                Assert.Same(frame, h.SecondUserLeft.UserAnchor);  // слои — те же кадры игроков (S6)
-                Assert.Same(frame, h.SecondUserRight.UserAnchor);
-                Assert.NotNull(h.SecondUserLeft.UserBounds());
-                Assert.NotNull(h.SecondUserRight.UserBounds());   // фигуры игроков есть в обоих слоях
+                Assert.Same(frame, h.ZoneGhostLeft.LastUserFrame);   // зоны получили кадры, как прежде
+                Assert.Same(frame, h.ZoneGhostRight.LastUserFrame);
+                Assert.Same(frame, h.SecondUserLeft.LastUserFrame);  // слои — те же кадры игроков (S6)
+                Assert.Same(frame, h.SecondUserRight.LastUserFrame);
             });
         }
 
@@ -82,24 +75,21 @@ namespace DanceLab.View.Tests
         [Fact]
         public void DuoOff_ClearsZones_AndUserLayers()
         {
-            StaRunner.Run(() =>
+            RunOnStubs(h =>
             {
-                var h = new ZoneHarness();
-                h.Track = Track();
-                h.ArrangeCanvases();
                 h.LeftPlayer.LastFrame = Frame(1.0);
                 h.RightPlayer.LastFrame = Frame(1.0);
                 h.Create().Update(2.0);
-                Assert.NotNull(h.SecondUserLeft.UserBounds());
-                Assert.NotNull(h.SecondUserRight.UserBounds());
+                Assert.NotNull(h.SecondUserLeft.LastUserFrame);
+                Assert.NotNull(h.SecondUserRight.LastUserFrame);
 
                 h.DuoOn = false; // попытка вдвоём кончилась: зоны пустеют, слои вместе с ними
                 h.Create().Update(3.0);
 
-                Assert.Null(h.ZoneGhostLeft.UserBounds());
-                Assert.Null(h.ZoneGhostRight.UserBounds());
-                Assert.Null(h.SecondUserLeft.UserBounds());
-                Assert.Null(h.SecondUserRight.UserBounds());
+                Assert.Null(h.ZoneGhostLeft.LastUserFrame);
+                Assert.Null(h.ZoneGhostRight.LastUserFrame);
+                Assert.Null(h.SecondUserLeft.LastUserFrame);
+                Assert.Null(h.SecondUserRight.LastUserFrame);
             });
         }
 
@@ -110,26 +100,23 @@ namespace DanceLab.View.Tests
         [Fact]
         public void PlayerLost_ClearsHisZoneAndLayer_KeepsOther()
         {
-            StaRunner.Run(() =>
+            RunOnStubs(h =>
             {
-                var h = new ZoneHarness();
-                h.Track = Track();
-                h.ArrangeCanvases();
                 h.LeftPlayer.LastFrame = Frame(1.0);
                 h.RightPlayer.LastFrame = Frame(1.0);
 
                 h.Create().Update(2.0);
-                Assert.NotNull(h.ZoneGhostLeft.UserBounds());    // до потери оба игрока накормлены
-                Assert.NotNull(h.SecondUserLeft.UserBounds());
+                Assert.NotNull(h.ZoneGhostLeft.LastUserFrame);   // до потери оба игрока накормлены
+                Assert.NotNull(h.SecondUserLeft.LastUserFrame);
 
                 h.LeftPlayer.LastFrame = null; // слева кадра нет: игрок пропал, справа на месте
 
                 h.Create().Update(3.0);
 
-                Assert.Null(h.ZoneGhostLeft.UserBounds());     // ушедший: зона и слой очищены
-                Assert.Null(h.SecondUserLeft.UserBounds());
-                Assert.NotNull(h.ZoneGhostRight.UserBounds()); // оставшийся: зона и слой с кадром
-                Assert.NotNull(h.SecondUserRight.UserBounds());
+                Assert.Null(h.ZoneGhostLeft.LastUserFrame);     // ушедший: зона и слой очищены
+                Assert.Null(h.SecondUserLeft.LastUserFrame);
+                Assert.NotNull(h.ZoneGhostRight.LastUserFrame); // оставшийся: зона и слой с кадром
+                Assert.NotNull(h.SecondUserRight.LastUserFrame);
             });
         }
 
@@ -184,23 +171,29 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Зоны и слои: ровно то, что передаёт окно (MainWindow.Duo, T109ze-b).</summary>
+        /// <summary>Тик зон над заглушками (T112s-c7): тело с DuoZoneRenderer без окна.</summary>
+        private static void RunOnStubs(Action<ZoneHarness> body)
+        {
+            body(new ZoneHarness());
+        }
+
+        /// <summary>Зоны и слои — заглушки IGhostCanvasView: ровно то, что передаёт окно
+        /// (MainWindow.Duo, T109ze-b), без элементов WPF (T112s-c7).</summary>
         private sealed class ZoneHarness
         {
-            public readonly GhostCanvas ZoneGhostLeft = new GhostCanvas();
-            public readonly GhostCanvas ZoneGhostRight = new GhostCanvas();
-            public readonly GhostCanvas SecondUserLeft = new GhostCanvas();
-            public readonly GhostCanvas SecondUserRight = new GhostCanvas();
-            public readonly GhostCanvas Ghost = new GhostCanvas();
-            public readonly Grid MainArea = new Grid();
-            public CanonicalTrack? Track;
+            public readonly StubGhostCanvas ZoneGhostLeft = new StubGhostCanvas { WidthValue = 200, HeightValue = 300 };
+            public readonly StubGhostCanvas ZoneGhostRight = new StubGhostCanvas { WidthValue = 200, HeightValue = 300 };
+            public readonly StubGhostCanvas SecondUserLeft = new StubGhostCanvas();
+            public readonly StubGhostCanvas SecondUserRight = new StubGhostCanvas();
+            public readonly StubGhostCanvas Ghost = new StubGhostCanvas();
+            public CanonicalTrack? Track = Track(); // попытка вдвоём по умолчанию с эталоном
             public bool DuoOn = true;
             public bool Coverage = true;
             public readonly PlayerRun LeftPlayer = new PlayerRun();
             public readonly PlayerRun RightPlayer = new PlayerRun();
 
             public DuoZoneRenderer Create() => new DuoZoneRenderer(
-                ZoneGhostLeft, ZoneGhostRight, SecondUserLeft, SecondUserRight, Ghost, MainArea,
+                ZoneGhostLeft, ZoneGhostRight, SecondUserLeft, SecondUserRight, Ghost,
                 ghostLen: () => GhostLengths.FromLeg(0.8), track: () => Track,
                 duoAttemptOn: () => DuoOn,
                 playerBySide: side => side == PlayerSide.Left ? LeftPlayer : RightPlayer,
@@ -208,23 +201,6 @@ namespace DanceLab.View.Tests
                 setZoneLost: (index, lost) => { },
                 setZoneScore: (index, name, hasScore, running01) => { },
                 duoLostHintSec: 1.0);
-
-            /// <summary>Размеры холстов без окна: зоны 200x300 (порог ширины 50),
-            /// центральный призрак 300x400, слои второй сцены 120x68.</summary>
-            public void ArrangeCanvases()
-            {
-                Arrange(Ghost, 300, 400);
-                Arrange(ZoneGhostLeft, 200, 300);
-                Arrange(ZoneGhostRight, 200, 300);
-                Arrange(SecondUserLeft, 120, 68);
-                Arrange(SecondUserRight, 120, 68);
-            }
-
-            private static void Arrange(FrameworkElement element, double width, double height)
-            {
-                element.Measure(new Size(width, height));
-                element.Arrange(new Rect(0, 0, width, height));
-            }
         }
 
         /// <summary>Кадр эталона в момент tSec: восемь валидных костей стойки, двойник
