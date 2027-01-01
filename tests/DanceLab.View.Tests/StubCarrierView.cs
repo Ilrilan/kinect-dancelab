@@ -41,7 +41,11 @@ namespace DanceLab.View.Tests
             }
         }
 
-        public void Open(Uri? source) => Note("Open " + (source == null ? "null" : source.OriginalString)); // путь в том виде, в каком его передали (ревью T112s-c6a); null — снятие источника (T112s-c6d)
+        public void Open(Uri? source)
+        {
+            SourceValue = source; // источник меняется, как настоящий носитель через обёртку: CarrierView.Open ставит carrier.Source, null снимает (дополнение ревью)
+            Note("Open " + (source == null ? "null" : source.OriginalString)); // путь в том виде, в каком его передали (ревью T112s-c6a); null — снятие источника (T112s-c6d)
+        }
         public void Play() => Note("Play");
         public void Pause() => Note("Pause");
         public void Stop() => Note("Stop");
