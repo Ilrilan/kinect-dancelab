@@ -78,7 +78,7 @@ SA12. Одна правда о ходе танца: шаг автомата. З�
 | Слой | Часть | Ответственность |
 | --- | --- | --- |
 | Ядро (`src/DanceLab.Core`, без WPF) | трекеры жестов, ритуала, позы остановки; геометрия сцены и решатель; профили и мерки | чистые правила и вычисления (существуют) |
-| | `Flow` (типы, `PlayerFlow`, `FlowMachine`, `PlaySteps`, `PlayGuards`) | таблица переходов и её применение к состоянию |
+| | `Flow` (типы, `PlayerFlow`, `FlowMachine`, `PlaySteps`, `PlayGuards`, `FlowEdgeTarget`) | таблица переходов и её применение к состоянию |
 | | `PlayerPicker` (новое) | решение «кто в кадре игрок» (К6): чистая функция по кадру и удержанию |
 | Фичи (`tools/player/Features/`) | `LoginFeature` (вход, ритуал, вход вдвоём), `SceneSetupFeature`, `SceneCheckFeature`, `TutorialFeature`, `RecordCardFeature`, `ProfilesFeature`, `SettingsFeature`, `SceneFeature` (параметры и 3D сцена) | состояние своей области до игры и назначенные ей действия |
 | | `AttemptFeature` (попытка, пауза, отсчёт, итоги, показ), `MediaFeature` (видео, музыка, звук скорости), `ViewsFeature` (ракурсы и виды), `HistoryFeature` (рекомендации, советчик, история) (К5) | состояние своей области хода танца и назначенные ей действия |
