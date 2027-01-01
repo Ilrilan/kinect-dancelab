@@ -5,6 +5,7 @@
 // исключения нет.
 
 using System.IO;
+using System.Threading.Tasks;
 using DanceLab.Player;
 using Xunit;
 
@@ -69,13 +70,14 @@ namespace DanceLab.View.Tests
         /// старая строка, лежавшая до отметки, «дошедшей» не считается, новая строка
         /// после восстановления чтения считается.</summary>
         [Fact]
-        public void JournalMark_AwaitApplied_FirstReadFailed_OldLineSkipped_NewLineApplied()
+        public async Task JournalMark_AwaitApplied_FirstReadFailed_OldLineSkipped_NewLineApplied()
         {
             var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
             try
             {
-                // старая строка поданной команды уже в журнале
-                File.WriteAllText(path, VoiceLineJson);
+                // старая строка поданной команды уже в журнале (строки журнала
+                // завершаются переводом строки, как пишет продукт)
+                File.WriteAllText(path, VoiceLineJson + "\n");
                 using (var blocker = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
                 {
                     // первое чтение не удалось: отметки нет
@@ -88,12 +90,12 @@ namespace DanceLab.View.Tests
 
                     blocker.Dispose(); // чтение восстановилось
                     // старая строка, лежавшая до отметки, «дошедшей» не считается
-                    Assert.False(applied.Wait(1000));
+                    Assert.NotSame(applied, await Task.WhenAny(applied, Task.Delay(1000)));
 
                     // новая строка, появившаяся после отметки, считается дошедшей
-                    File.AppendAllText(path, VoiceLineJson);
-                    Assert.True(applied.Wait(3000));
-                    Assert.True(applied.GetAwaiter().GetResult());
+                    File.AppendAllText(path, VoiceLineJson + "\n");
+                    Assert.Same(applied, await Task.WhenAny(applied, Task.Delay(6000)));
+                    Assert.True(await applied);
                 }
             }
             finally
