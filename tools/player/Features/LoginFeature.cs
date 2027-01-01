@@ -70,7 +70,7 @@ namespace DanceLab.Player
             duoStep = new LoginDuoStep(host, preGame, flow, journal, duoLogin); // счёт мест — общее данное фичи (T111f8lf2)
             answers = new LoginDuoAnswers(host, preGame, flow, journal, duoLogin, this); // ответы мест зовут фичу через явную поверхность (T111f8lf3)
             entry = new LoginEntryStep(host, preGame, journal, ritualCount, duoLogin, solo, duoStep, answers); // вход, режим и тик — тела в LoginEntryStep (T111f8lf4)
-            entry.Clock = clock ?? SystemClock.Instance; // шаг входа живёт на часах окна (T112s-a9)
+            entry.Clock = Clock = clock ?? SystemClock.Instance; // часы окна у самой фичи и шага входа (T112s-a9)
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы

@@ -13,7 +13,7 @@ namespace DanceLab.View.Tests
     /// Безоконные тесты сброса якоря призрака игрока после перерыва (S123, T110j, specs/player/pre-game.md):
     /// якорь равен первому непустому кадру после ResetFrame и после перерыва, когда кадра игрока не было
     /// дольше UserAnchorResetSec (0,5 с); краткие пропадания трекинга (короче 0,5 с) якорь не трогают.
-    /// Время подставляется через GhostCanvas.AnchorUtcNow, якорь проверяется акцессором GhostCanvas.UserAnchor,
+    /// Время подставляется через GhostCanvas.AnchorClock, якорь проверяется акцессором GhostCanvas.UserAnchor,
     /// положение нарисованной фигуры — GhostCanvas.UserBounds. Всё в StaRunner: WPF-элементы требуют STA,
     /// окно не создаётся и не показывается.
     /// </summary>

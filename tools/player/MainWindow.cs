@@ -272,6 +272,8 @@ namespace DanceLab.Player
             sensorSession = new SensorSessionController(Clock); // сеанс сенсора и сторож триала — на часах окна (T112s-a9)
             solver.Clock = Clock; // решатель настройки сцены живёт на часах окна (T112s-a9)
             tracker.Clock = Clock; // трекер ритуала живёт на часах окна (T112s-a9)
+            ghost.AnchorClock = Clock; // фигура игрока живёт на часах окна (T112s-a9)
+            secondGhost.AnchorClock = Clock; // вторая сцена: те же часы (T112s-a9)
             secondSceneCanvases = new[] { secondGhost, secondUserLeft, secondUserRight }; // вторая сцена списком: один массив на все тики (S6, T109ze-b2)
             WindowJournal.Start(this);
 
