@@ -71,7 +71,7 @@ namespace DanceLab.View.Tests
 
                 bounds = visual.ContentBounds;
                 floorY = Scene.Project(0, 0, 0, 200, 150, 100).Y;
-                textHeight = GhostRenderHelpers.MakeText("пол", 11, new SolidColorBrush(Colors.Gray), 1.0).Height;
+                textHeight = GhostGeometry.MakeText("пол", 11, new SolidColorBrush(Colors.Gray), 1.0).Height;
             });
 
             // подпись «пол» на 16 px выше проекции цели; подложка: верх на 4 выше текста,

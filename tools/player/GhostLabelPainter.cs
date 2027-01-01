@@ -27,13 +27,13 @@ namespace DanceLab.Player
             // (на обоих концах f = 1), поэтому высота подписи — Y проекции точки цели;
             // текст на x = 12, чтобы подложка (левое поле 8) начиналась в 4 px от края и не обрезалась
             var floorY = scene.Project(targetXm, 0, targetZm, cx, cy, scale).Y;
-            GhostRenderHelpers.TextOnPill(dc, GhostRenderHelpers.MakeText("пол", 11, GhostFloorPainter.FloorPen.Brush, pixelsPerDip), 12, floorY - 16);
+            GhostGeometry.TextOnPill(dc, GhostGeometry.MakeText("пол", 11, GhostFloorPainter.FloorPen.Brush, pixelsPerDip), 12, floorY - 16);
 
             // подпись панели прижата к правому верхнему углу: слева её перекрывает HUD игры;
             // позиция текста сохранена, подложка с полями 8 и 4 рисуется вокруг него
             var deg = (cameraYawRad * 180.0 / Math.PI).ToString("0", System.Globalization.CultureInfo.InvariantCulture);
-            var title = GhostRenderHelpers.MakeText("сцена 3D (азимут " + deg + "°), сетка пола 1 м", 13, LabelBrush, pixelsPerDip);
-            GhostRenderHelpers.TextOnPill(dc, title, w - title.Width - 8, 6);
+            var title = GhostGeometry.MakeText("сцена 3D (азимут " + deg + "°), сетка пола 1 м", 13, LabelBrush, pixelsPerDip);
+            GhostGeometry.TextOnPill(dc, title, w - title.Width - 8, 6);
         }
 
         private static T Freeze<T>(T freezable)

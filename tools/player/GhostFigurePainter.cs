@@ -72,7 +72,7 @@ namespace DanceLab.Player
 
                 void Cone(GhostVec from, GhostVec to, double raPx, double rbPx, Color color, double alpha)
                 {
-                    dc.DrawGeometry(GhostSkin.Fade(color, alpha), null, GhostRenderHelpers.ConeGeometry(P(from), P(to), raPx, rbPx));
+                    dc.DrawGeometry(GhostSkin.Fade(color, alpha), null, GhostGeometry.ConeGeometry(P(from), P(to), raPx, rbPx));
                 }
 
                 var raPx = radiusA * scale * F(a);
@@ -135,7 +135,7 @@ namespace DanceLab.Player
 
             var torsoBrush = new SolidColorBrush(torsoColor);
             var fNeck = F(j.Neck); // толщина торса и позвоночника по глубине шеи
-            dc.DrawGeometry(torsoBrush, new Pen(torsoBrush, 0.04 * scale * fNeck) { LineJoin = PenLineJoin.Round }, GhostRenderHelpers.Quad(P(j.ShL), P(j.ShR), P(j.HipR), P(j.HipL)));
+            dc.DrawGeometry(torsoBrush, new Pen(torsoBrush, 0.04 * scale * fNeck) { LineJoin = PenLineJoin.Round }, GhostGeometry.Quad(P(j.ShL), P(j.ShR), P(j.HipR), P(j.HipL)));
 
             // панели торса: те же слои перед/зад, что у капсул; ближний к камере поверх
             var panelOff = j.FwdT * (TorsoPanelOffsetFrac * leg);
@@ -144,7 +144,7 @@ namespace DanceLab.Player
             void Panel(GhostVec off, Color color, double alpha)
             {
                 var brush = GhostSkin.Fade(color, alpha);
-                dc.DrawGeometry(brush, new Pen(brush, panelPenWidth) { LineJoin = PenLineJoin.Round }, GhostRenderHelpers.Quad(P(j.ShL + off), P(j.ShR + off), P(j.HipR + off), P(j.HipL + off)));
+                dc.DrawGeometry(brush, new Pen(brush, panelPenWidth) { LineJoin = PenLineJoin.Round }, GhostGeometry.Quad(P(j.ShL + off), P(j.ShR + off), P(j.HipR + off), P(j.HipL + off)));
             }
 
             if (frontNearer)
@@ -181,7 +181,7 @@ namespace DanceLab.Player
             var brimTipR = brimBaseR + (fv * (GhostPoseSolver.CapBrimForwardFrac * l.HeadR)) - (j.LeftH * (0.55 * l.HeadR));
             void Brim()
             {
-                dc.DrawGeometry(GhostSkin.Fade(skin.Brim, 1.0), null, GhostRenderHelpers.Quad(P(brimBaseL), P(brimBaseR), P(brimTipR), P(brimTipL)));
+                dc.DrawGeometry(GhostSkin.Fade(skin.Brim, 1.0), null, GhostGeometry.Quad(P(brimBaseL), P(brimBaseR), P(brimTipR), P(brimTipL)));
             }
 
             var brimAhead = F(j.HeadC + (fv * (GhostPoseSolver.CapBrimForwardFrac * l.HeadR * 0.5))) > fHead;

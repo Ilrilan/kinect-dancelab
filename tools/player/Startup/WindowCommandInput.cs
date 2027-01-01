@@ -81,7 +81,6 @@ namespace DanceLab.Player
             MainWindow.RegisterSceneFlowGuards(window.guards, window);
             MainWindow.RegisterRecordFlowGuards(window.guards, window);
             MainWindow.RegisterProfilesFlowGuards(window.guards, window);
-            MainWindow.RegisterLoginFlowGuards(window.guards, window);
         }
 
         internal static GestureInput MakeGestureInput(MainWindow window)

@@ -5,13 +5,13 @@ using System.Windows.Media;
 namespace DanceLab.Player
 {
     /// <summary>
-    /// Чистые помощники отрисовки GhostCanvas (T111f8ea2): геометрия Quad/ConeGeometry (S43) и
+    /// Чистая геометрия и текст отрисовки GhostCanvas (T111f8ea2): фигуры Quad/ConeGeometry (S43) и
     /// подписи FormattedText на пилюлях-подложках (S41, приём из SceneCanvas). Без состояния и без
     /// привязки к элементу: пиксели на DIP передаются параметром (холст даёт VisualTreeHelper.GetDpi
     /// своего элемента); подложка пилюли — статическое поле здесь. Холст зовёт их через однострочные
     /// обёртки с прежними именами и сигнатурами.
     /// </summary>
-    internal static class GhostRenderHelpers
+    internal static class GhostGeometry
     {
         /// <summary>Подложка подписей сцены (S41): цвет фона #0A0B0E с непрозрачностью 0xB0 (приём из SceneCanvas).</summary>
         private static readonly Brush LabelPillBrush = Freeze(new SolidColorBrush(Color.FromArgb(0xB0, 0x0A, 0x0B, 0x0E)));
