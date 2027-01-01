@@ -2,7 +2,8 @@
 // состояния хода StagePlay, попытка по программе StartAttempt, продолжение с конца файла
 // RestartFromEnd, пауза по позе остановки PauseByStopPose. Хост — локальная заглушка
 // IAttemptOpsHost, канал событий — StubAttemptFlow, соседние сущности — настоящие (без окна),
-// вид — StubAttemptView; носители — настоящие MediaElement без источника, все факты в STA.
+// вид — StubAttemptView; носители — настоящие MediaElement без источника. Факты — в STA,
+// кроме теста полноты шагов: он без Run и без STA (T112s-c1).
 using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
@@ -141,34 +142,46 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>Полнота шагов хода (критик O, T112s-c1): StagePlay не попадает в default
-        /// ни на одном шаге водителя — компилятор полноту switch по строкам не проверяет, и
-        /// убранный case ловится только прогоном. Перечень имён механический — PlaySteps.All;
-        /// паузы с суффиксом .Stop по контракту StagePlay не ставит (их ставит автомат по
-        /// строке, S102) — для них ArgumentException обязателен, исключены по HasStopSuffix;
-        /// Prepare данных водителя не ставит (находка T112s-c1: case в StagePlay нет, правка
-        /// поведения вне задачи). Порог 9 ловит и молчаливое сжатие All. Соседи не строятся:
-        /// конструктор только запоминает (T111f8af5), StagePlay читает carrier, stage и данные
-        /// попытки; MediaElement не создаётся — тест без STA, в сбойной среде (WPF-объекты в
-        /// новом процессе падают, T112s-c1) выполняется всегда.</summary>
+        /// <summary>Полнота шагов хода (критик O, T112s-c1, ревью T112s-c1): договор с двух
+        /// сторон — StagePlay не попадает в default ни на одном шаге водителя, а имена без
+        /// постановки водителем бросают ArgumentException. Перечень имён механический —
+        /// PlaySteps.All. Исключённые имена договорные: Prepare ставит автомат (строки
+        /// ResumeWithRollback и CountdownTickStep, PlayerFlow.Play.cs:142 и :152), имена с
+        /// суффиксом .Stop ставят только их владельцы (S102) — case Prepare в StagePlay не
+        /// нужен (решение ведущего): если его добавят, тест покраснеет и решение будет
+        /// осознанным. Порог 9 ловит и молчаливое сжатие All. Соседи не строятся: конструктор
+        /// только запоминает (T111f8af5), StagePlay читает carrier, stage и данные попытки;
+        /// MediaElement не создаётся — тест без STA, в сбойной среде (WPF-объекты в новом
+        /// процессе падают, T112s-c1) выполняется всегда.</summary>
         [Fact]
         public void StagePlay_EveryDriverStep_NoDefault()
         {
             var names = new List<string>();
+            var nonDriverNames = new List<string>();
             foreach (var name in PlaySteps.All)
             {
-                if (!PlaySteps.HasStopSuffix(name) && name != PlaySteps.Prepare)
+                if (PlaySteps.HasStopSuffix(name) || name == PlaySteps.Prepare)
+                {
+                    nonDriverNames.Add(name);
+                }
+                else
                 {
                     names.Add(name);
                 }
             }
 
             Assert.Equal(9, names.Count);
+            Assert.Equal(5, nonDriverNames.Count);
             var ops = new AttemptStageOps(new StubStageOpsHost(), new StubAttemptFlow(),
                 new PlayState(), new CarrierState(), null!, null!, null!);
             foreach (var name in names)
             {
                 ops.StagePlay(name); // ArgumentException = убранный case вернул шаг в default
+            }
+
+            foreach (var name in nonDriverNames)
+            {
+                Assert.Throws<ArgumentException>(() => ops.StagePlay(name));
             }
         }
     }
