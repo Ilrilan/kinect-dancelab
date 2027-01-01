@@ -354,8 +354,8 @@ namespace DanceLab.Player
         private void UpdateCameraTarget() => scene.UpdateCameraTarget();
 
         /// <summary>Горизонтальный корень позы в мире: heading-фрейм на RootForward/RootSide (высота добавляется отдельно в Solve).
-        /// Делегат GhostPoseSolver.RootOf; после T112s-c7 рендерер зон зовёт GhostPoseSolver.RootOf напрямую,
-        /// вызывающих у члена не осталось.</summary>
+        /// Делегат GhostPoseSolver.RootOf. Снаружи после T112s-c7 не зовёт никто (рендерер зон — GhostPoseSolver.RootOf
+        /// напрямую); единственный вызов — SetStaticView этого холста: корень эталона в статичном виде зоны (duel, T107f).</summary>
         internal static GhostVec RootOf(CanonicalFrame f, GhostLengths len) => GhostPoseSolver.RootOf(f, len);
 
         /// <summary>

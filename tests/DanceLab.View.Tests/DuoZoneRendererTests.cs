@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Play;
 using DanceLab.Player;
+using DanceLab.View;
 using Xunit;
 
 namespace DanceLab.View.Tests
@@ -184,6 +185,8 @@ namespace DanceLab.View.Tests
                 Assert.Same(frame, h.SecondUserLeft.LastUserFrame);  // и слою второй сцены (S6)
                 Assert.Equal(CanonicalFrame.BoneCount, h.ZoneGhostLeft.LastUserDeviation!.Length); // краска отклонений
                 Assert.Equal(1, h.ZoneGhostLeft.SetStaticViewCalls);
+                // масштаб зоны (T107f): масштаб центра по высотам холстов зоны и центра
+                Assert.Equal(ZoneProjection.ZoneScale(h.Ghost.ScaleValue, 300, 400), h.ZoneGhostLeft.LastStaticScale, 10);
                 // перевод точки: ревью T112s-c7 — проверены оба аргумента, холст отсчёта и точка
                 Assert.Same(h.Ghost, h.ZoneGhostLeft.LastTranslateRelativeTo); // отсчёт — центральный призрак
                 Assert.Equal(0, h.ZoneGhostLeft.LastTranslateX, 10);           // точка (0, 0) — верх холста зоны

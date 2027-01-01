@@ -46,12 +46,9 @@ namespace DanceLab.View.Tests
         public readonly MediaElement MediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close };
         public readonly MediaElement Media2Value = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, IsMuted = true, Volume = 0 };
         public readonly MediaElement SpeedMediaValue = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, Visibility = Visibility.Collapsed };
-        public readonly GhostCanvas GhostValue = new GhostCanvas();
         public readonly GhostCanvas SecondGhostValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false };
         public readonly GhostCanvas SecondUserLeftValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 }; // слой игрока второй сцены (S6, T109ze-b)
         public readonly GhostCanvas SecondUserRightValue = new GhostCanvas { ShowFloor = false, ShowLabels = false, ShowDirectionArrow = false, UserAtReferenceRoot = true, ReferenceOpacity = 0 };
-        public readonly GhostCanvas ZoneGhostLeftValue = new GhostCanvas();
-        public readonly GhostCanvas ZoneGhostRightValue = new GhostCanvas();
         public readonly StubGhostCanvas GhostStub = new StubGhostCanvas(); // записывающие заглушки призраков: ревью
         public readonly StubGhostCanvas ZoneGhostLeftStub = new StubGhostCanvas(); // T112s-c7 проверяет вызовы
         public readonly StubGhostCanvas ZoneGhostRightStub = new StubGhostCanvas(); // ResetFrame/SetGroundShift

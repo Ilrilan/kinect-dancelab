@@ -29,6 +29,7 @@ namespace DanceLab.View.Tests
         public CanonicalFrame? LastUserFrame;
         public double[]? LastUserDeviation;
         public double LastStaticFloor = double.NaN;
+        public double LastStaticScale = double.NaN;
         public IGhostCanvasView? LastTranslateRelativeTo; // холст отсчёта последнего перевода точки
         public double LastTranslateX = double.NaN;
         public double LastTranslateY = double.NaN;
@@ -42,6 +43,7 @@ namespace DanceLab.View.Tests
         {
             SetStaticViewCalls++;
             LastStaticFloor = floorScreenY;
+            LastStaticScale = scalePxPerM;
         }
 
         public double ScalePxPerM
