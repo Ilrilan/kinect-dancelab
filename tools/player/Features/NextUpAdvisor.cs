@@ -48,9 +48,11 @@ namespace DanceLab.Player
         /// варианты и пояснение сразу — шаблонную фразу, строку про модель под ней; текст модели
         /// придёт позже и заменит шаблонную фразу (S9). Историю и список танцев каталога
         /// строит владелец и передаёт готовыми (T111f8sd7).</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance; // часы сегодняшней местной даты рекомендаций (T112s-a7)
+
         internal void RefreshRecommendations(IReadOnlyList<AttemptRecord> history, List<DanceRef> danceRefs)
         {
-            recommendations = Recommendations.Build(history, danceRefs, DateTime.Now);
+            recommendations = Recommendations.Build(history, danceRefs, LocalStamp.FromUtc(Clock.UtcNow));
             recommendGen++;
             advisorFallback = recommendations.Count > 0
                 ? AdvisorPrompts.FallbackText(recommendations, danceRefs)

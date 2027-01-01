@@ -21,7 +21,7 @@ namespace DanceLab.Player
     /// </summary>
     internal static class AdvisorCheck
     {
-        internal static int Run(string root)
+        internal static int Run(string root, IClock? clock = null)
         {
             var logPath = Path.Combine(root, "data", "preview", "advisor-check.log");
             Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
@@ -35,7 +35,7 @@ namespace DanceLab.Player
                 }
             }
 
-            Log("=== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " ===");
+            Log("=== " + LocalStamp.Text((clock ?? SystemClock.Instance).UtcNow, "yyyy-MM-dd HH:mm:ss") + " ===");
             return RunAdvisorCheckAsync(root, Log).GetAwaiter().GetResult();
         }
 

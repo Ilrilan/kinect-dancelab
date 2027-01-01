@@ -65,6 +65,8 @@ namespace DanceLab.Player
     /// очищает.</summary>
     internal sealed class TrackClock
     {
+        internal IClock Clock { get; set; } = SystemClock.Instance; // часы SceneDt и защиты часов рестарта (T112s-a7)
+
         private readonly ITrackClockHost host;
         private DateTime sceneLastTickUtc = DateTime.MinValue; // часы реального времени сцены: проверка и настройка (T109t3)
         private bool diagLineWritten; // есть ли в памяти последняя записанная строка канала RestartDiag (T112x)
@@ -84,7 +86,7 @@ namespace DanceLab.Player
         /// часы «от прошлого вызова» дважды за тик звать нельзя.</summary>
         internal double SceneDt()
         {
-            var now = DateTime.UtcNow;
+            var now = Clock.UtcNow;
             var dt = sceneLastTickUtc == DateTime.MinValue ? 0.0 : (now - sceneLastTickUtc).TotalSeconds;
             sceneLastTickUtc = now;
             return Math.Max(0.0, Math.Min(0.1, dt));
@@ -174,7 +176,7 @@ namespace DanceLab.Player
                 return;
             }
 
-            var sinceRestart = (DateTime.UtcNow - host.RestartClockGuardUtc).TotalSeconds;
+            var sinceRestart = (Clock.UtcNow - host.RestartClockGuardUtc).TotalSeconds;
             if (sinceRestart < 0 || sinceRestart > 2.0)
             {
                 return;
@@ -186,13 +188,13 @@ namespace DanceLab.Player
                 // часы ещё не пошли с нуля: запомнить момент первого хода (молчание до этого — норма)
                 if (pos > 0.001)
                 {
-                    host.RestartClockStartUtc = DateTime.UtcNow;
+                    host.RestartClockStartUtc = Clock.UtcNow;
                 }
 
                 return;
             }
 
-            var bound = (DateTime.UtcNow - host.RestartClockStartUtc).TotalSeconds * Math.Abs(host.SpeedFactor) + 0.12;
+            var bound = (Clock.UtcNow - host.RestartClockStartUtc).TotalSeconds * Math.Abs(host.SpeedFactor) + 0.12;
             if (pos > bound)
             {
                 var wasPos = pos;
@@ -200,7 +202,7 @@ namespace DanceLab.Player
                 host.RestartClockFixes++;
                 RestartDiag("защита-часов", "clock_было=" + wasPos.ToString("0.000", CultureInfo.InvariantCulture)
                     + " clock_стало=" + (bound - 0.12).ToString("0.000", CultureInfo.InvariantCulture)
-                    + " от_нуля=" + (DateTime.UtcNow - host.RestartClockStartUtc).TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture));
+                    + " от_нуля=" + (Clock.UtcNow - host.RestartClockStartUtc).TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture));
             }
         }
     }

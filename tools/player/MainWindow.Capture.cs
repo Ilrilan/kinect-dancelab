@@ -185,7 +185,7 @@ namespace DanceLab.Player
         private void UpdateReplayDebug()
         {
             var s = session;
-            var nowTicks = DateTime.UtcNow.Ticks;
+            var nowTicks = Clock.UtcNow.Ticks; // часы окна (T112s-a7)
             if (s == null || opts.Replay == null || lastReplayDebugTicks + 2_500_000 > nowTicks)
             {
                 return;
@@ -249,7 +249,7 @@ namespace DanceLab.Player
         private readonly SensorSessionController sensorSession = new SensorSessionController(); // сеанс сенсора и сторож триала (B3)
         // --replay (specs/player/replay.md, раздел «Игра», T111b): троттлинг строки отладки
         // не чаще 4 раз в секунду; часы записи (первый и последний кадр) — в ReplayClock
-        private long lastReplayDebugTicks; // DateTime.UtcNow.Ticks: 250 мс = 2 500 000 тиков
+        private long lastReplayDebugTicks; // Clock.UtcNow.Ticks: 250 мс = 2 500 000 тиков
 
         /// <summary>Сенсор должен идти: состояние в SensorSessionController, переходник с прежним
         /// именем для прямого старта игры (T111f8cv1).</summary>

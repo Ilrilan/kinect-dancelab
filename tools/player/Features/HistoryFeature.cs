@@ -41,6 +41,8 @@ namespace DanceLab.Player
         /// (правило 9, T111f5b3-2).</summary>
         private IRecordCardActions Card => cardFactory();
 
+        internal IClock Clock { get; set; } = SystemClock.Instance; // часы штампа записи попытки (T112s-a7)
+
         internal HistoryFeature(IHistoryHost host, IHistoryView view,
             ISceneSetupActions sceneSetup, ISceneCheckActions sceneCheck,
             Func<IAttemptActions> attempt, Func<IRecordCardActions> card, INextUpAdvisorHost advisorHost)
@@ -248,7 +250,7 @@ namespace DanceLab.Player
                 CatalogHistoryFields(out var style, out var level, out var typeNo, out var title);
                 var coverage = covCount > 0 ? covSum / covCount : 0.0;
                 var attempt = new AttemptRecord(
-                    DateTime.UtcNow, host.Opts.Seq, style, level, typeNo, title,
+                    Clock.UtcNow, host.Opts.Seq, style, level, typeNo, title,
                     score.Total01, score.Errors, coverage, sec, host.SpeedFactor, done);
                 AttemptHistory.Append(historyFile, attempt);
                 // попытка дописывается и в список в памяти окна (history, раздел 6):

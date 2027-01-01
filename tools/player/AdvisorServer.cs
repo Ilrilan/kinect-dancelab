@@ -165,11 +165,13 @@ namespace DanceLab.Player
             return started;
         }
 
+        internal IClock Clock { get; set; } = SystemClock.Instance; // часы дедлайна опроса /health (T112s-a7)
+
         /// <summary>Опрос /health раз в полсекунды до готовности, смерти процесса или лимита 90 секунд (бывший цикл StartFlowAsync).</summary>
         private async Task<bool> WaitForServerAsync(Process started)
         {
-            var deadline = DateTime.UtcNow + ReadyLimit;
-            while (DateTime.UtcNow < deadline)
+            var deadline = Clock.UtcNow + ReadyLimit;
+            while (Clock.UtcNow < deadline)
             {
                 await Task.Delay(HealthPollInterval).ConfigureAwait(false);
                 bool gone;

@@ -19,6 +19,8 @@ namespace DanceLab.Player
     /// </summary>
     internal sealed class RegressionLog : IDisposable
     {
+        internal IClock Clock { get; set; } = SystemClock.Instance; // часы штампов строк журнала (T112s-a7)
+
         private readonly object gate = new object();
         private readonly string path;
         private readonly Action? exitProcess;
@@ -46,7 +48,7 @@ namespace DanceLab.Player
 
         public void Say(string line)
         {
-            var stamped = "[" + DateTime.Now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + "] " + line;
+            var stamped = "[" + LocalStamp.Text(Clock.UtcNow, "HH:mm:ss.fff") + "] " + line;
             lock (gate)
             {
                 try
@@ -72,7 +74,7 @@ namespace DanceLab.Player
             string stamped;
             lock (gate)
             {
-                stamped = "[" + DateTime.Now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + "] "
+                stamped = "[" + LocalStamp.Text(Clock.UtcNow, "HH:mm:ss.fff") + "] "
                     + "RESULT: FAIL: время прогона вышло, последний шаг " + (StepName ?? "нет");
                 try
                 {

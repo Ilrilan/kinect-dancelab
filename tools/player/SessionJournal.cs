@@ -62,11 +62,11 @@ namespace DanceLab.Player
         }
 
         /// <summary>Старт с часами теста (контракт «Журнал»: время вводится в класс).</summary>
-        internal static SessionJournal? Start(string sessionsRoot, string startDetails, Func<double>? clockSeconds)
+        internal static SessionJournal? Start(string sessionsRoot, string startDetails, Func<double>? clockSeconds, IClock? clock = null)
         {
             try
             {
-                var name = DateTime.Now.ToString("yyyyMMdd-HHmmss", Inv);
+                var name = LocalStamp.Text((clock ?? SystemClock.Instance).UtcNow, "yyyyMMdd-HHmmss");
                 var dir = IoPath.Combine(sessionsRoot, name);
                 Directory.CreateDirectory(dir);
                 var journal = new SessionJournal(dir, clockSeconds);
