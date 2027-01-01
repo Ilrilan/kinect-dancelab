@@ -3,9 +3,12 @@
 // согласует панель второго вида, перекрытие параметром запуска --views идёт тем же
 // методом после настройки; запись делает WindowSettingsLoader.ApplyViewCount, который
 // конструктор окна зовёт после построения частей окна (T112a8-b2). Окно создаётся без
-// показа, как в SecondSceneSoloTests; настройка — демонстрационный файл
-// data/preview/appearance-demo.json (как в регрессиях и снимках состояний: рабочий
-// data/settings/appearance.json не читается и не пишется), файл пишет помощник и после факта возвращает прежнее содержимое, а удаляет файл, если его не было. WPF-элементы требуют STA, факт идёт через StaRunner.
+// показа, как в SecondSceneSoloTests; настройка — демонстрационный файл appearance-demo.json
+// во временной папке прогона (T112z-th: настоящий data/preview/appearance-demo.json тест
+// не пишет и не восстанавливает); путь окно получает через Options.AppearanceDemoPath,
+// профили окна идут во временную папку через ViewTestPaths. Файл пишет помощник и после
+// факта возвращает прежнее содержимое, а удаляет файл, если его не было. WPF-элементы
+// требуют STA, факт идёт через StaRunner.
 using System;
 using System.IO;
 using System.Windows;
@@ -16,9 +19,20 @@ namespace DanceLab.View.Tests
 {
     public class WindowSettingsLoaderTests
     {
+        private static string? demoPath;
+
         private static string DemoPath()
         {
-            return Path.Combine(MainWindow.RepoRoot(), "data", "preview", "appearance-demo.json");
+            // демонстрационный файл настройки в отдельной временной папке прогона:
+            // настоящий data/preview/appearance-demo.json тест не трогает (T112z-th)
+            if (demoPath == null)
+            {
+                var dir = Path.Combine(Path.GetTempPath(), "appearance-demo-tests-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(dir);
+                demoPath = Path.Combine(dir, "appearance-demo.json");
+            }
+
+            return demoPath;
         }
 
         private static string DemoAppearanceText(int viewCount)
@@ -60,7 +74,12 @@ namespace DanceLab.View.Tests
             {
                 WithDemoAppearanceFile(DemoAppearanceText(2), () =>
                 {
-                    var window = new MainWindow(new Options { Regress = "views" });
+                    var window = new MainWindow(new Options
+                    {
+                        Regress = "views",
+                        AppearanceDemoPath = DemoPath(),
+                        Profiles = ViewTestPaths.TempProfilesPath(),
+                    });
 
                     Assert.Equal(2, window.viewsFeature.ViewCount);
                     Assert.Equal(Visibility.Visible, window.secondViewPanel.Visibility);
@@ -78,7 +97,13 @@ namespace DanceLab.View.Tests
             {
                 WithDemoAppearanceFile(DemoAppearanceText(1), () =>
                 {
-                    var window = new MainWindow(new Options { Regress = "views", Views = 2 });
+                    var window = new MainWindow(new Options
+                    {
+                        Regress = "views",
+                        Views = 2,
+                        AppearanceDemoPath = DemoPath(),
+                        Profiles = ViewTestPaths.TempProfilesPath(),
+                    });
 
                     Assert.Equal(2, window.viewsFeature.ViewCount);
                     Assert.Equal(Visibility.Visible, window.secondViewPanel.Visibility);
@@ -95,7 +120,13 @@ namespace DanceLab.View.Tests
             {
                 WithDemoAppearanceFile(DemoAppearanceText(2), () =>
                 {
-                    var window = new MainWindow(new Options { Regress = "views", Views = 1 });
+                    var window = new MainWindow(new Options
+                    {
+                        Regress = "views",
+                        Views = 1,
+                        AppearanceDemoPath = DemoPath(),
+                        Profiles = ViewTestPaths.TempProfilesPath(),
+                    });
 
                     Assert.Equal(1, window.viewsFeature.ViewCount);
                     Assert.Equal(Visibility.Collapsed, window.secondViewPanel.Visibility);
@@ -112,7 +143,12 @@ namespace DanceLab.View.Tests
             {
                 WithDemoAppearanceFile(DemoAppearanceText(1), () =>
                 {
-                    var window = new MainWindow(new Options { Regress = "views" });
+                    var window = new MainWindow(new Options
+                    {
+                        Regress = "views",
+                        AppearanceDemoPath = DemoPath(),
+                        Profiles = ViewTestPaths.TempProfilesPath(),
+                    });
 
                     Assert.Equal(1, window.viewsFeature.ViewCount);
                     Assert.Equal(Visibility.Collapsed, window.secondViewPanel.Visibility);

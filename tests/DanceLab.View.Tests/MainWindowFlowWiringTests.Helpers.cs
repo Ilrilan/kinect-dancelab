@@ -67,13 +67,24 @@ namespace DanceLab.View.Tests
         /// <summary>Окно в тестовом хосте, в игровом оформлении и на ступени PreGame (S50, S69).</summary>
         private MainWindow CreateWindowInGame(out PreGameChrome preGame, out FlowCoordinator coordinator, out FlowActions actions)
         {
-            var window = new MainWindow(new Options()); // без Show: как в LoginLayoutTests
+            var window = new MainWindow(new Options { Profiles = ViewTestPaths.TempProfilesPath() }); // без Show: как в LoginLayoutTests; профили во временной папке (T112z-th)
             CallPrivate(window, "SetUiMode", UiMode.Game); // игровое оформление тем же путём, каким его ставят регрессии
             CallPrivate(window, "ShowPreGame", true); // ступень PreGame (S69)
             preGame = (PreGameChrome)typeof(MainWindow).GetField("preGame", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
             coordinator = window.coordinator;
             actions = window.actions;
             return window;
+        }
+
+        /// <summary>T112z-th: окно из общего помощника держит путь профилей во временной
+        /// папке, а не в data репозитория.</summary>
+        [Fact]
+        public void CreateWindowInGame_PointsProfilesToTempDirectory()
+        {
+            var window = CreateWindowInGame(out _, out _, out _);
+
+            Assert.StartsWith(Path.GetTempPath(), window.Profiles.profilesPath);
+            Assert.DoesNotContain(Path.Combine(MainWindow.RepoRoot(), "data"), window.Profiles.profilesPath);
         }
 
         /// <summary>Журнал в координаторе: окно в тестовом процессе журнал не создаёт

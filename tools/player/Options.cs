@@ -44,6 +44,11 @@ namespace DanceLab.Player
         /// <summary>Хранилище профилей запуска из --profiles <файл> (S68/T71); относительный путь от корня репозитория; без аргумента ProfileStore.DefaultPath.</summary>
         public string? Profiles { get; internal set; }
 
+        /// <summary>Подмена пути демонстрационного файла настройки ракурсов (T112z-th, только для тестов):
+        /// путь к appearance-demo.json вместо выбора по умолчанию; null — прежнее поведение
+        /// (demo при --regress/--game-state, иначе рабочий appearance.json).</summary>
+        public string? AppearanceDemoPath { get; internal set; }
+
         /// <summary>Стартовый ракурс (S13): c01..c09, null — ракурс видео эталона, без видео — умолчание
         /// c01 «актёр лицом в камеру» (раздел 13, T109b).</summary>
         public string? Camera { get; internal set; }

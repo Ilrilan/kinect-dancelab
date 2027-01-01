@@ -47,9 +47,10 @@ namespace DanceLab.Player
         // здесь один раз, шаг записи ApplyViewCount получает настройки параметром
         internal static AppearanceSettings ApplyAppearance(MainWindow window)
         {
-            window.settingsState.AppearancePath = window.opts.Regress != null || window.opts.GameState != null
-                ? Path.Combine(MainWindow.RepoRoot(), "data", "preview", "appearance-demo.json")
-                : AppearanceStore.DefaultPath;
+            window.settingsState.AppearancePath = window.opts.AppearanceDemoPath
+                ?? (window.opts.Regress != null || window.opts.GameState != null
+                    ? Path.Combine(MainWindow.RepoRoot(), "data", "preview", "appearance-demo.json")
+                    : AppearanceStore.DefaultPath); // подмена пути demo-файла только для тестов (T112z-th); без неё выбор прежний
             var appearance = AppearanceStore.Load(window.settingsState.AppearancePath);
             window.viewsFeature.SecondViewCamera = appearance.SecondCamera; // ракурс второй камеры до числа: SetViewCount сам подгружает источник второго вида (S132)
             if (window.opts.Camera2 != null)
