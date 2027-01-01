@@ -1,6 +1,8 @@
 // T111f8sl18: тесты раундов и исходов решателя SceneSetupRoundSteps — второй круг после паузы
 // (T111f4d b1), пауза круга, повтор показов, следующее место, итоги и «Точность низка»
-// (T111f4d b2, S113, S126, S130) на подставном окне и виде.
+// (T111f4d b2, S113, S126, S130) на подставном окне и виде. T112s-b12-b: целевой шаг
+// методы принимают параметром из To строки таблицы (SceneSetupFlowSteps), писатель этапа
+// подменён заглушкой с тем же разбором имени, что у фичи.
 
 using System;
 using System.Collections.Generic;
@@ -28,8 +30,16 @@ namespace DanceLab.View.Tests
         public SceneSetupRoundStepsTests()
         {
             roundState = new SceneSetupRoundState(host);
-            placeStep = new SceneSetupPlaceStep(host, view, null, new SceneSetupShowAccept(0.5, 3.0), flow, roundState);
-            step = new SceneSetupRoundSteps(host, view, roundState, placeStep, sceneCheck);
+            placeStep = new SceneSetupPlaceStep(host, view, null, new SceneSetupShowAccept(0.5, 3.0), flow, roundState, EnterTestStep);
+            step = new SceneSetupRoundSteps(host, view, roundState, placeStep, sceneCheck, EnterTestStep);
+        }
+
+        /// <summary>Подмена писателя этапа с тем же разбором имени, что у EnterStep фичи:
+        /// стадию и шаг вида ставит по имени из ребра таблицы (T112s-b12-b).</summary>
+        private void EnterTestStep(string step)
+        {
+            host.SceneSetupStage = (SceneSetupStage)Enum.Parse(typeof(SceneSetupStage), step);
+            view.SetSceneSetupStep((SceneSetupStep)Enum.Parse(typeof(SceneSetupStep), step));
         }
 
         /// <summary>Пока пауза не кончилась, второй круг не начинается (T111f4d, часть b1).</summary>
@@ -39,7 +49,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupPauseUntil = -1.0;
             host.SceneSetupClock = 9.0;
 
-            step.StartSecondRound();
+            step.StartSecondRound(SceneSetupFlowSteps.SecondRoundTo());
 
             Assert.Equal(1, host.SceneSetupRound);
             Assert.Empty(view.Steps);
@@ -52,7 +62,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupPauseUntil = 2.0;
             host.SceneSetupClock = 2.0;
 
-            step.StartSecondRound();
+            step.StartSecondRound(SceneSetupFlowSteps.SecondRoundTo());
 
             Assert.Equal(-1.0, host.SceneSetupPauseUntil);
             Assert.Equal(2, host.SceneSetupRound);
@@ -79,7 +89,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void BeginSceneSetupRetry_ShowsRetryStageWithDeviationLine()
         {
-            step.BeginSceneSetupRetry();
+            step.BeginSceneSetupRetry(SceneSetupFlowSteps.RetryTo());
 
             Assert.Equal(SceneSetupStage.Retry, host.SceneSetupStage);
             Assert.Equal(new[] { host.SceneSetupHintRetry }, view.Hints);
@@ -92,12 +102,12 @@ namespace DanceLab.View.Tests
         public void BeginNextSceneSetupPlace_CyclesCenterLeftRight()
         {
             host.SceneSetupPlace = SceneSetupPlace.Center;
-            step.BeginNextSceneSetupPlace();
+            step.BeginNextSceneSetupPlace(SceneSetupFlowSteps.PlaceTo());
             Assert.Equal(SceneSetupPlace.Left, host.SceneSetupPlace);
             Assert.Equal(SceneSetupStage.Place, host.SceneSetupStage);
 
             host.SceneSetupPlace = SceneSetupPlace.Left;
-            step.BeginNextSceneSetupPlace();
+            step.BeginNextSceneSetupPlace(SceneSetupFlowSteps.PlaceTo());
             Assert.Equal(SceneSetupPlace.Right, host.SceneSetupPlace);
             Assert.Equal(new[] { SceneSetupStep.Place, SceneSetupStep.Place }, view.Steps);
         }
@@ -109,7 +119,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupLastMeanM = 0.5;
             host.SceneSetupClock = 3.0;
 
-            step.ShowSceneSetupSolved();
+            step.ShowSceneSetupSolved(SceneSetupFlowSteps.SolvedDoneTo());
 
             Assert.Equal(SceneSetupStage.Done, host.SceneSetupStage);
             Assert.Equal(new[] { "Сцена настроена" }, view.Hints);
@@ -124,7 +134,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupLastMeanM = 0.5;
             host.SceneSetupClock = 7.0;
 
-            step.BeginSceneSetupAccuracyLow();
+            step.BeginSceneSetupAccuracyLow(SceneSetupFlowSteps.AccuracyLowTo());
 
             Assert.Equal(7.0, host.SceneSetupAccuracyLowOpenedAt);
             Assert.Equal(SceneSetupStage.AccuracyLow, host.SceneSetupStage);
@@ -139,104 +149,15 @@ namespace DanceLab.View.Tests
         {
             host.SceneSetupActive = true;
             host.SceneSetupStage = SceneSetupStage.Points;
-            step.KeepSceneSetupAsIs();
+            step.KeepSceneSetupAsIs(SceneSetupFlowSteps.SolvedDoneTo());
 
             Assert.Equal(0, sceneCheck.SaveSceneCalls);
 
             host.SceneSetupStage = SceneSetupStage.AccuracyLow;
             host.SceneSetupSolved = null;
-            step.KeepSceneSetupAsIs();
+            step.KeepSceneSetupAsIs(SceneSetupFlowSteps.SolvedDoneTo());
 
             Assert.Equal(0, sceneCheck.SaveSceneCalls); // решатель не сошёлся: сохранять нечего
         }
-    }
-
-    /// <summary>Заглушка записи сцены фичи быстрой проверки.</summary>
-    internal sealed class RoundStepsCheck : ISceneCheckActions
-    {
-        public int SaveSceneCalls;
-        public bool SceneCheckActive { get; set; }
-        public double SceneCheckDoneUntil { get; set; }
-        public void SaveScene() => SaveSceneCalls++;
-        public void OpenSceneCheckAfterLogin() { }
-        public void CalibrateSceneFromRitual(SceneInfo? frameScene) { }
-    }
-
-    /// <summary>Подставное окно для раундов и исходов решателя.</summary>
-    internal sealed class RoundStepsHost : ISceneSetupHost
-    {
-        public readonly List<string> DebugLines = new();
-        public int SolveCalls;
-        public Stage StageResult = Stage.PreGame;
-        public SceneSettings SceneState = SceneSettings.Empty;
-        public ReconstructedPose? PoseResult;
-        public void SayDebug(string line) => DebugLines.Add(line);
-        public void SolveSceneSetup() => SolveCalls++;
-        public ReconstructedPose? NearestPoseForGestures() => PoseResult;
-        public Stage Stage => StageResult;
-        public PlayerSession? Session => null;
-        public bool GesturesFrozen => false;
-        public SceneSettings Scene { get => SceneState; set => SceneState = value; }
-        public Grid Shell => null!;
-        public ReconstructedPose? GestureDemoPose { get => PoseResult; set => PoseResult = value; }
-        public bool SceneSetupActive { get; set; }
-        public SceneSetupStage SceneSetupStage { get; set; }
-        public double? SceneSetupDiagonal { get; set; }
-        public List<ScreenAim> SceneSetupAims { get; } = new();
-        public List<ScreenAim> SceneSetupPassAims { get; } = new();
-        public int SceneSetupRound { get; set; } = 1;
-        public SceneSetupPlace SceneSetupPlace { get; set; } = SceneSetupPlace.Center;
-        public int SceneSetupPoint { get; set; }
-        public ScreenPlane? SceneSetupActing { get; set; }
-        public ScreenPlane? SceneSetupSolved { get; set; }
-        public double SceneSetupLastMeanM { get; set; } = double.NaN;
-        public double SceneSetupLastDeviationM => double.NaN;
-        public double SceneSetupCenterX { get; set; } = double.NaN;
-        public double SceneSetupCenterZ { get; set; } = double.NaN;
-        public List<(double X, double Z)> SceneSetupCenterSamples { get; } = new();
-        public bool SceneSetupZoneAsked { get; set; }
-        public double SceneSetupAccuracyLowOpenedAt { get; set; } = double.NaN;
-        public double SceneSetupPauseUntil { get; set; } = -1.0;
-        public double SceneSetupClock { get; set; }
-        public (double U, double V)[] SceneSetupTargets { get; } = { (0.5, 0.5), (0.15, 0.85), (0.85, 0.85), (0.85, 0.15), (0.15, 0.15) };
-        public double SetupPlaceSettleSec => 1.0;
-        public int SetupMaxRounds => 2;
-        public double AccuracyLowNodDelaySec => 1.5;
-        public double SceneSetupDoneSec => 4.0;
-        public double SceneSetupPauseSec => 4.0;
-        public string SceneSetupHintDiagonal => "d";
-        public string SceneSetupHintReady => "r";
-        public string SceneSetupHintRetry => "x";
-    }
-
-    /// <summary>Подставной вид для раундов и исходов решателя: собирает вызовы показа настройки.</summary>
-    internal sealed class RoundStepsView : ISceneSetupView
-    {
-        public readonly List<SceneSetupStep> Steps = new();
-        public readonly List<string> Hints = new();
-        public readonly List<(int Shown, int Total)> Counters = new();
-        public readonly List<string> PassLines = new();
-        public readonly List<double> Holds = new();
-        public readonly List<int> Points = new();
-        public readonly List<string> Results = new();
-        public readonly List<(string Title, string Remaining)> PlaceHints = new();
-        public readonly List<string> Statuses = new();
-        public int ResetSetupDiagonalCalls;
-        public double? SelectedSetupDiagonalStep => null;
-        public string SceneSetupResultText => string.Empty;
-        public PreGameScreen CurrentScreen { get; set; } = PreGameScreen.SceneSetup;
-        public SceneCanvas Scene3dCanvas => null!;
-        public void ResetSetupDiagonal() => ResetSetupDiagonalCalls++;
-        public void SetSceneSetupStep(SceneSetupStep step) => Steps.Add(step);
-        public void SetSceneSetupHint(string text) => Hints.Add(text);
-        public void SetSceneSetupCounter(int shown, int total) => Counters.Add((shown, total));
-        public void SetSceneSetupPassLine(string text) => PassLines.Add(text);
-        public void SetSceneSetupHold(double progress) => Holds.Add(progress);
-        public void SetSceneSetupPoint(int index) => Points.Add(index);
-        public void SetSceneSetupResult(string text) => Results.Add(text);
-        public void SetSceneSetupPlaceHint(string title, string remaining) => PlaceHints.Add((title, remaining));
-        public void SetSceneSetupStatus(string text) => Statuses.Add(text);
-        public void SetScene(SceneSettings scene) { }
-        public void Show(PreGameScreen screen, string? remeasureProfileId = null) { }
     }
 }

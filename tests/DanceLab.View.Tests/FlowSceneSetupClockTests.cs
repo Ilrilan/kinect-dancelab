@@ -229,7 +229,7 @@ namespace DanceLab.View.Tests
                 window.sceneSetupState.SceneSetupPauseUntil = 10.0;
                 window.sceneSetupState.SceneSetupClock = 1.0;
 
-                FeatureOf(window).StartSecondRound();
+                FeatureOf(window).StartSecondRound(SceneSetupFlowSteps.SecondRoundTo()); // T112s-b12-b: цель из To строки Elapsed шага Points
 
                 Assert.Equal("Points", StageOf(window));
                 Assert.Equal(1, window.sceneSetupState.SceneSetupRound);

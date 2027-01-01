@@ -27,6 +27,8 @@
 // (SceneCheck.PointTaken, SceneCheck.Passed, SceneCheck.Failed) зовут узел.
 // T112s-b12-a: действия строк шагов настройки передают в узел целевой шаг из ребра
 // (step.To.Step), этап и шаг вида пишет единственный писатель фичи EnterStep.
+// T112s-b12-b: то же для строк событий часов и решателя — Keep, SecondRound, Retry,
+// Place, Done, AccuracyLow; Keep ведёт прямо к фиче, приватная обёртка окна снята.
 using System.Globalization;
 using DanceLab.Core.Flow;
 
@@ -72,7 +74,7 @@ namespace DanceLab.Player
         void GoSceneSetupReady(string step);
         void RestartSceneSetupShow(string step);
         void RestartSceneSetup(string step);
-        void KeepSceneSetupAsIs();
+        void KeepSceneSetupAsIs(string step); // T112s-b12-b: цель из To строки Cancel, Press Keep шага AccuracyLow
         void FinishSceneSetupAtDone();
         void SelectSceneSetupDiagonal(string step);
 
@@ -85,8 +87,9 @@ namespace DanceLab.Player
         bool SceneSetupPauseOver();
 
         /// <summary>Действие SceneSetup.SecondRound строки Elapsed шага Points (T111f4d,
-        /// часть b1): конец паузы круга, место второго круга.</summary>
-        void StartSecondRound();
+        /// часть b1): конец паузы круга, место второго круга; цель из To строки
+        /// (T112s-b12-b).</summary>
+        void StartSecondRound(string step);
 
         /// <summary>Действие SceneSetup.Points строки Elapsed шага Place (T111f4d, часть b1):
         /// выдержка места истекла, показы этого места начинаются; целевой шаг — из ребра
@@ -96,11 +99,11 @@ namespace DanceLab.Player
         /// <summary>Действия строк SceneSolved шага Points (T111f4d, часть b2): шаг повтора,
         /// шаг места следующего места, шаг итога, пауза круга, шаг низкой точности; зовут
         /// методы фичи с теми же текстами, что писал решатель прежде.</summary>
-        void BeginSceneSetupRetry();
-        void BeginNextSceneSetupPlace();
-        void ShowSceneSetupSolved();
-        void StartRoundPause();
-        void BeginSceneSetupAccuracyLow();
+        void BeginSceneSetupRetry(string step); // T112s-b12-b: цели четырёх строк SceneSolved шага Points из To
+        void BeginNextSceneSetupPlace(string step);
+        void ShowSceneSetupSolved(string step);
+        void StartRoundPause(); // без смены шага: строку результата и срок паузы пишет тело (место 30)
+        void BeginSceneSetupAccuracyLow(string step);
     }
 
     internal sealed partial class MainWindow : ISceneFlowNode
@@ -225,14 +228,14 @@ namespace DanceLab.Player
                 }
             });
             actions.Register(Targets.SceneSetupRestart, step => node.RestartSceneSetup(step.To.Step)); // шаг AccuracyLow: «Повторить настройку» ведёт на Ready
-            actions.Register(Targets.SceneSetupKeep, step => node.KeepSceneSetupAsIs()); // шаг AccuracyLow: «Сохранить как есть» ведёт на Done
-            actions.Register(Targets.SceneSetupFinish, step => node.FinishSceneSetupAtDone()); // шаг Done: «Готов» ведёт в меню, Show(Menu) под условием (SceneSetupFeature.cs:646-649)
-            actions.Register(Targets.SceneSetupSecondRound, step => node.StartSecondRound()); // шаг Points: конец паузы круга, место второго круга (T111f4d, часть b1)
-            actions.Register(Targets.SceneSetupRetry, step => node.BeginSceneSetupRetry()); // шаг Points: решатель не сошёлся (T111f4d, часть b2)
-            actions.Register(Targets.SceneSetupPlace, step => node.BeginNextSceneSetupPlace()); // шаг Points: место решено, в круге есть следующее (часть b2)
-            actions.Register(Targets.SceneSetupDone, step => node.ShowSceneSetupSolved()); // шаг Points: конец круга в допуске, сцена записана (часть b2)
-            actions.Register(Targets.SceneSetupRoundPause, step => node.StartRoundPause()); // шаг Points: конец круга вне допуска, пауза круга (часть b2)
-            actions.Register(Targets.SceneSetupAccuracyLow, step => node.BeginSceneSetupAccuracyLow()); // шаг Points: конец круга вне допуска, круг последний (часть b2)
+            actions.Register(Targets.SceneSetupKeep, step => node.KeepSceneSetupAsIs(step.To.Step)); // шаг AccuracyLow: «Сохранить как есть» ведёт на Done, цель из To (T112s-b12-b)
+            actions.Register(Targets.SceneSetupFinish, step => node.FinishSceneSetupAtDone()); // шаг Done: «Готов» ведёт в меню, Show(Menu) под условием (SceneSetupFeature.cs:646-649); цель To не потребляет: уход на экран Menu (место 32)
+            actions.Register(Targets.SceneSetupSecondRound, step => node.StartSecondRound(step.To.Step)); // шаг Points: конец паузы круга, место второго круга (T111f4d, часть b1), цель из To (T112s-b12-b)
+            actions.Register(Targets.SceneSetupRetry, step => node.BeginSceneSetupRetry(step.To.Step)); // шаг Points: решатель не сошёлся (T111f4d, часть b2), цель из To (T112s-b12-b)
+            actions.Register(Targets.SceneSetupPlace, step => node.BeginNextSceneSetupPlace(step.To.Step)); // шаг Points: место решено, в круге есть следующее (часть b2), цель из To (T112s-b12-b)
+            actions.Register(Targets.SceneSetupDone, step => node.ShowSceneSetupSolved(step.To.Step)); // шаг Points: конец круга в допуске, сцена записана (часть b2), цель из To (T112s-b12-b)
+            actions.Register(Targets.SceneSetupRoundPause, step => node.StartRoundPause()); // шаг Points: конец круга вне допуска, пауза круга (часть b2); без смены шага, To не потребляет (место 30)
+            actions.Register(Targets.SceneSetupAccuracyLow, step => node.BeginSceneSetupAccuracyLow(step.To.Step)); // шаг Points: конец круга вне допуска, круг последний (часть b2), цель из To (T112s-b12-b)
             actions.Register(Targets.SceneSetupDiagonalStepPrefix, step => node.SelectSceneSetupDiagonal(Targets.AfterColon(step)));
         }
 
@@ -261,7 +264,7 @@ namespace DanceLab.Player
         void ISceneFlowNode.GoSceneSetupReady(string step) => sceneSetupFeature.GoSceneSetupReady(step);
         void ISceneFlowNode.RestartSceneSetupShow(string step) => sceneSetupFeature.RestartSceneSetupShow(step);
         void ISceneFlowNode.RestartSceneSetup(string step) => sceneSetupFeature.RestartSceneSetup(step);
-        void ISceneFlowNode.KeepSceneSetupAsIs() => KeepSceneSetupAsIs();
+        void ISceneFlowNode.KeepSceneSetupAsIs(string step) => sceneSetupFeature.KeepSceneSetupAsIs(step); // «Сохранить как есть» с целью из ребра (T112s-b12-b); приватная обёртка окна снята: звал её только узел
         void ISceneFlowNode.FinishSceneSetupAtDone() => FinishSceneSetupAtDone();
         void ISceneFlowNode.ShowSceneParamsHeight() => preGame.OpenHeightBand(); // прежнее действие кнопки «Высота сенсора ›» (T111f5d2g)
         void ISceneFlowNode.StepSensorHeightDown() => preGame.StepSensorHeightDown(); // «− 1 см» полосы высоты (T111f5d2ze)
@@ -287,12 +290,12 @@ namespace DanceLab.Player
 
         bool ISceneFlowNode.SceneSetupAccuracyLowNodAllowed() => SceneSetupAccuracyLowNodAllowed(); // метод фичи с тем же именем (T111f4d)
         bool ISceneFlowNode.SceneSetupPauseOver() => sceneSetupFeature.SceneSetupPauseOver(); // конец паузы круга (T111f4d, часть b1)
-        void ISceneFlowNode.StartSecondRound() => sceneSetupFeature.StartSecondRound(); // второй круг с места центра (T111f4d, часть b1)
+        void ISceneFlowNode.StartSecondRound(string step) => sceneSetupFeature.StartSecondRound(step); // второй круг с места центра, цель из ребра (T111f4d часть b1, T112s-b12-b)
         void ISceneFlowNode.BeginSceneSetupPoints(string step) => sceneSetupFeature.BeginSceneSetupPoints(step); // показы места начинаются (T111f4d, часть b1)
-        void ISceneFlowNode.BeginSceneSetupRetry() => sceneSetupFeature.BeginSceneSetupRetry(); // шаг повтора после неудачи решателя (T111f4d, часть b2)
-        void ISceneFlowNode.BeginNextSceneSetupPlace() => sceneSetupFeature.BeginNextSceneSetupPlace(); // шаг места следующего места (часть b2)
-        void ISceneFlowNode.ShowSceneSetupSolved() => sceneSetupFeature.ShowSceneSetupSolved(); // шаг итога после сохранения (часть b2)
-        void ISceneFlowNode.StartRoundPause() => sceneSetupFeature.StartRoundPause(); // пауза круга (часть b2)
-        void ISceneFlowNode.BeginSceneSetupAccuracyLow() => sceneSetupFeature.BeginSceneSetupAccuracyLow(); // шаг низкой точности (часть b2)
+        void ISceneFlowNode.BeginSceneSetupRetry(string step) => sceneSetupFeature.BeginSceneSetupRetry(step); // шаг повтора после неудачи решателя, цель из ребра (T111f4d часть b2, T112s-b12-b)
+        void ISceneFlowNode.BeginNextSceneSetupPlace(string step) => sceneSetupFeature.BeginNextSceneSetupPlace(step); // шаг места следующего места, цель из ребра (часть b2, T112s-b12-b)
+        void ISceneFlowNode.ShowSceneSetupSolved(string step) => sceneSetupFeature.ShowSceneSetupSolved(step); // шаг итога после сохранения, цель из ребра (часть b2, T112s-b12-b)
+        void ISceneFlowNode.StartRoundPause() => sceneSetupFeature.StartRoundPause(); // пауза круга (часть b2), без смены шага
+        void ISceneFlowNode.BeginSceneSetupAccuracyLow(string step) => sceneSetupFeature.BeginSceneSetupAccuracyLow(step); // шаг низкой точности, цель из ребра (часть b2, T112s-b12-b)
     }
 }

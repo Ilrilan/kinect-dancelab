@@ -4,6 +4,8 @@
 // в слово: host-backed поля — напрямую через ISceneSetupHost, состояние хода (выдержка зоны,
 // последнее смещение) — через SceneSetupRoundState, журнал и раковина событий до игры
 // переданы конструктором; приём показа сбрасывает тот же экземпляр, что и фича.
+// T112s-b12-b: целевой шаг приходит параметром из ребра таблицы (поле To строки), этап и
+// шаг вида пишет единственный метод фичи EnterStep, переданный конструктором.
 
 using System;
 using System.Globalization;
@@ -21,9 +23,10 @@ namespace DanceLab.Player
         private readonly SceneSetupShowAccept sceneSetupAccept;
         private readonly IPreGameFlow flow; // раковина событий до игры: выдержка места подаёт Elapsed (T111f4d, часть b1)
         private readonly SceneSetupRoundState roundState;
+        private readonly Action<string> enterStep; // T112s-b12-b: единственный писатель этапа и шага вида
 
         internal SceneSetupPlaceStep(ISceneSetupHost host, ISceneSetupView preGame, SessionJournal? journal,
-            SceneSetupShowAccept sceneSetupAccept, IPreGameFlow flow, SceneSetupRoundState roundState)
+            SceneSetupShowAccept sceneSetupAccept, IPreGameFlow flow, SceneSetupRoundState roundState, Action<string> enterStep)
         {
             this.host = host;
             this.preGame = preGame;
@@ -31,20 +34,22 @@ namespace DanceLab.Player
             this.sceneSetupAccept = sceneSetupAccept;
             this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
             this.roundState = roundState;
+            this.enterStep = enterStep;
         }
 
         /// <summary>Начало шага места (S128, T110af3b): игра требует сместиться в зону места;
         /// выдержка зоны с нуля, приём показа сброшен, подсказка места ставится по текущему
-        /// кадру. Кивок и покачивание на шаге ничего не делают (S121, в PreGameChrome уже так).</summary>
-        internal void BeginSceneSetupPlace(SceneSetupPlace place)
+        /// кадру. Кивок и покачивание на шаге ничего не делают (S121, в PreGameChrome уже так).
+        /// Целевой шаг приходит из ребра таблицы (T112s-b12-b); стадию и шаг вида пишет
+        /// EnterStep на месте прежнего вызова вида, между сбросами стадию никто не читает.</summary>
+        internal void BeginSceneSetupPlace(SceneSetupPlace place, string step)
         {
             host.SceneSetupPlace = place;
-            host.SceneSetupStage = SceneSetupStage.Place;
             host.SceneSetupPoint = 0;
             roundState.SceneSetupZoneSince = null;
             host.SceneSetupZoneAsked = false;
             sceneSetupAccept.Reset();
-            preGame.SetSceneSetupStep(SceneSetupStep.Place);
+            enterStep(step); // T112s-b12-b: стадия Place и шаг вида из To строки таблицы
             preGame.SetSceneSetupPassLine(SceneSetupPassLine());
             preGame.SetSceneSetupHold(0.0);
             preGame.SetSceneSetupResult(string.Empty);

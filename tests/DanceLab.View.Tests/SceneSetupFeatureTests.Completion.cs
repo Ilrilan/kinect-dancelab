@@ -67,7 +67,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupStage = SceneSetupStage.AccuracyLow;
             host.SceneSetupSolved = null;
 
-            feature.KeepSceneSetupAsIs();
+            feature.KeepSceneSetupAsIs(SceneSetupFlowSteps.SolvedDoneTo()); // T112s-b12-b: цель из To строки SceneSolvedSaved
 
             Assert.True(double.IsNaN(host.Scene.CheckErrorM));
             Assert.Empty(view.SceneSetupStepCalls);
@@ -84,7 +84,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupSolved = solved;
             host.SceneSetupLastMeanM = 0.03;
 
-            feature.KeepSceneSetupAsIs();
+            feature.KeepSceneSetupAsIs(SceneSetupFlowSteps.SolvedDoneTo());
 
             Assert.Equal(solved, host.Scene.Screen);
             Assert.Equal(SceneSettings.DefaultDiagonalIn, host.Scene.DiagonalIn, 9); // диагональ не выбрана — 65
@@ -101,7 +101,7 @@ namespace DanceLab.View.Tests
         {
             host.SceneSetupClock = 2.0;
 
-            feature.ShowSceneSetupDone("итог настройки", "результат");
+            feature.ShowSceneSetupDone(SceneSetupFlowSteps.SolvedDoneTo(), "итог настройки", "результат");
 
             Assert.Equal(SceneSetupStage.Done, host.SceneSetupStage);
             Assert.Equal(new[] { SceneSetupStep.Done }, view.SceneSetupStepCalls);

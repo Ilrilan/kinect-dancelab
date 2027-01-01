@@ -27,7 +27,7 @@ namespace DanceLab.View.Tests
         public void GoSceneSetupReady(string step) => Note("GoSceneSetupReady");
         public void RestartSceneSetupShow(string step) => Note("RestartSceneSetupShow");
         public void RestartSceneSetup(string step) => Note("RestartSceneSetup");
-        public void KeepSceneSetupAsIs() => Note("KeepSceneSetupAsIs");
+        public void KeepSceneSetupAsIs(string step) => Note("KeepSceneSetupAsIs"); // T112s-b12-b: цель приходит из ребра, заглушка её не записывает
         public void FinishSceneSetupAtDone() => Note("FinishSceneSetupAtDone");
         public void SelectSceneSetupDiagonal(string step) => Note("SelectSceneSetupDiagonal:" + step);
         public bool SceneSetupAccuracyLowNodAllowed() // T111f4d: условие строки Confirm шага AccuracyLow
@@ -37,17 +37,17 @@ namespace DanceLab.View.Tests
         }
 
         public void BeginSceneSetupPoints(string step) => Note("BeginSceneSetupPoints"); // T111f4d (часть b1): действие строки Elapsed шага Place
-        public void StartSecondRound() => Note("StartSecondRound"); // T111f4d (часть b1): действие строки Elapsed шага Points
+        public void StartSecondRound(string step) => Note("StartSecondRound"); // T111f4d (часть b1): действие строки Elapsed шага Points
         public bool SceneSetupPauseOver() // T111f4d (часть b1): условие строки Elapsed шага Points
         {
             Note("SceneSetupPauseOver");
             return false;
         }
 
-        public void BeginSceneSetupRetry() => Note("BeginSceneSetupRetry"); // T111f4d (часть b2): действия строк SceneSolved шага Points
-        public void BeginNextSceneSetupPlace() => Note("BeginNextSceneSetupPlace");
-        public void ShowSceneSetupSolved() => Note("ShowSceneSetupSolved");
+        public void BeginSceneSetupRetry(string step) => Note("BeginSceneSetupRetry"); // T111f4d (часть b2): действия строк SceneSolved шага Points
+        public void BeginNextSceneSetupPlace(string step) => Note("BeginNextSceneSetupPlace");
+        public void ShowSceneSetupSolved(string step) => Note("ShowSceneSetupSolved");
         public void StartRoundPause() => Note("StartRoundPause");
-        public void BeginSceneSetupAccuracyLow() => Note("BeginSceneSetupAccuracyLow");
+        public void BeginSceneSetupAccuracyLow(string step) => Note("BeginSceneSetupAccuracyLow");
     }
 }

@@ -4,7 +4,9 @@
 // S130) и «Сохранить как есть» (S113, T110s2). Вынесено из Features/SceneSetupFeature.cs
 // слово в слово: host-backed поля — напрямую через ISceneSetupHost, состояние хода — через
 // SceneSetupRoundState, начало шага места — через SceneSetupPlaceStep, запись сцены — через
-// ISceneCheckActions фичи быстрой проверки.
+// ISceneCheckActions фичи быстрой проверки. T112s-b12-b: целевой шаг приходит параметром
+// из ребра таблицы (поле To строки), этап и шаг вида пишет единственный метод фичи
+// EnterStep, переданный конструктором.
 
 using System;
 using System.Globalization;
@@ -21,23 +23,27 @@ namespace DanceLab.Player
         private readonly SceneSetupRoundState roundState;
         private readonly SceneSetupPlaceStep placeStep;
         private readonly ISceneCheckActions sceneCheck;
+        private readonly Action<string> enterStep; // T112s-b12-b: единственный писатель этапа и шага вида
 
         internal SceneSetupRoundSteps(ISceneSetupHost host, ISceneSetupView preGame,
-            SceneSetupRoundState roundState, SceneSetupPlaceStep placeStep, ISceneCheckActions sceneCheck)
+            SceneSetupRoundState roundState, SceneSetupPlaceStep placeStep, ISceneCheckActions sceneCheck,
+            Action<string> enterStep)
         {
             this.host = host;
             this.preGame = preGame;
             this.roundState = roundState;
             this.placeStep = placeStep;
             this.sceneCheck = sceneCheck;
+            this.enterStep = enterStep;
         }
 
         /// <summary>Часы всемирного времени (D2, T112s-a8): штампы экрана и проверки в сохранённой сцене.</summary>
         internal IClock Clock { get; set; } = SystemClock.Instance;
 
         /// <summary>«Сохранить как есть» при низкой точности (S113, T110s2): последний экран и
-        /// последнее среднее смещение пишутся в сцену, показывается шаг итога (S126, T110ac).</summary>
-        internal void KeepSceneSetupAsIs()
+        /// последнее среднее смещение пишутся в сцену, показывается шаг итога (S126, T110ac).
+        /// Целевой шаг — из ребра таблицы (T112s-b12-b).</summary>
+        internal void KeepSceneSetupAsIs(string step)
         {
             if (!host.SceneSetupActive || host.SceneSetupStage != SceneSetupStage.AccuracyLow || host.SceneSetupSolved == null)
             {
@@ -48,19 +54,19 @@ namespace DanceLab.Player
                 .WithScreen(host.SceneSetupSolved, Clock.UtcNow)
                 .WithCheck(host.SceneSetupLastMeanM, Clock.UtcNow);
             sceneCheck.SaveScene(); // запись сцены — владелец SceneCheckFeature (S110, T109s)
-            ShowSceneSetupDone("Сцена сохранена как есть",
+            ShowSceneSetupDone(step, "Сцена сохранена как есть",
                 "Среднее смещение "
                 + (host.SceneSetupLastMeanM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
         }
 
         /// <summary>Шаг итога настройки (S126, T110ac): экран настройки остаётся с итогом,
         /// в полосе кнопка «Готов»; меню открывается по кивку, голосу или кнопке, а без них
-        /// само через SceneSetupDoneSec. Сначала SetSceneSetupStep — он перестраивает экран
-        /// и ставит кнопку, иначе перестройка сотрёт тексты (как в StartSceneSetup).</summary>
-        internal void ShowSceneSetupDone(string hint, string result)
+        /// само через SceneSetupDoneSec. Сначала EnterStep — писатель зовёт SetSceneSetupStep,
+        /// тот перестраивает экран и ставит кнопку, иначе перестройка сотрёт тексты (как в
+        /// StartSceneSetup). Целевой шаг — из ребра таблицы (T112s-b12-b).</summary>
+        internal void ShowSceneSetupDone(string step, string hint, string result)
         {
-            host.SceneSetupStage = SceneSetupStage.Done;
-            preGame.SetSceneSetupStep(SceneSetupStep.Done);
+            enterStep(step); // T112s-b12-b: стадия Done и шаг вида из To строки таблицы
             preGame.SetSceneSetupHint(hint);
             preGame.SetSceneSetupCounter(0, host.SceneSetupTargets.Length);
             preGame.SetSceneSetupPassLine(string.Empty);
@@ -72,8 +78,8 @@ namespace DanceLab.Player
 
         /// <summary>Действие строки Elapsed шага Points, цель Place второго круга (T111f4d,
         /// часть b1): событие подаётся каждым тиком, пока действие не отработало, поэтому
-        /// проверка конца паузы повторяется.</summary>
-        internal void StartSecondRound()
+        /// проверка конца паузы повторяется. Целевой шаг — из ребра таблицы (T112s-b12-b).</summary>
+        internal void StartSecondRound(string step)
         {
             if (!roundState.SceneSetupPauseOver())
             {
@@ -82,7 +88,7 @@ namespace DanceLab.Player
 
             host.SceneSetupPauseUntil = -1.0;
             host.SceneSetupRound++;
-            placeStep.BeginSceneSetupPlace(SceneSetupPlace.Center);
+            placeStep.BeginSceneSetupPlace(SceneSetupPlace.Center, step);
         }
 
         // --- Шаги после исхода решателя (T111f4d, часть b2): решатель подаёт SceneSolved
@@ -91,11 +97,11 @@ namespace DanceLab.Player
 
         /// <summary>Шаг повтора после неудачи решателя (S113, T110s2): стадия Retry,
         /// подсказка, счётчик с нуля, пустые строки полосы и хода, статус с отклонением
-        /// последнего не сошедшегося решателя (SceneSetupLastDeviationM).</summary>
-        internal void BeginSceneSetupRetry()
+        /// последнего не сошедшегося решателя (SceneSetupLastDeviationM). Целевой шаг —
+        /// из ребра таблицы (T112s-b12-b).</summary>
+        internal void BeginSceneSetupRetry(string step)
         {
-            host.SceneSetupStage = SceneSetupStage.Retry;
-            preGame.SetSceneSetupStep(SceneSetupStep.Retry);
+            enterStep(step); // T112s-b12-b: стадия Retry и шаг вида из To строки таблицы
             preGame.SetSceneSetupHint(host.SceneSetupHintRetry);
             preGame.SetSceneSetupCounter(0, host.SceneSetupTargets.Length);
             preGame.SetSceneSetupPassLine(string.Empty);
@@ -106,19 +112,20 @@ namespace DanceLab.Player
         }
 
         /// <summary>Шаг места следующего места круга (S113, T110af3b): порядок внутри
-        /// круга — центр, лево, право.</summary>
-        internal void BeginNextSceneSetupPlace()
+        /// круга — центр, лево, право. Целевой шаг — из ребра таблицы (T112s-b12-b).</summary>
+        internal void BeginNextSceneSetupPlace(string step)
         {
             placeStep.BeginSceneSetupPlace(host.SceneSetupPlace == SceneSetupPlace.Center
                 ? SceneSetupPlace.Left
-                : SceneSetupPlace.Right);
+                : SceneSetupPlace.Right, step);
         }
 
         /// <summary>Шаг итога после сохранения сцены (S126, T110ac): «Сцена настроена»
-        /// со средним смещением последнего круга (SceneSetupLastMeanM).</summary>
-        internal void ShowSceneSetupSolved()
+        /// со средним смещением последнего круга (SceneSetupLastMeanM). Целевой шаг —
+        /// из ребра таблицы (T112s-b12-b).</summary>
+        internal void ShowSceneSetupSolved(string step)
         {
-            ShowSceneSetupDone("Сцена настроена",
+            ShowSceneSetupDone(step, "Сцена настроена",
                 "Среднее смещение "
                 + (host.SceneSetupLastMeanM * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " см");
         }
@@ -135,12 +142,11 @@ namespace DanceLab.Player
 
         /// <summary>Шаг «Точность низка» после последнего круга вне допуска (S130,
         /// T110af3b): задержка кива ведётся от открытия шага, поле содержания — только
-        /// «Точность низка» и инструкция.</summary>
-        internal void BeginSceneSetupAccuracyLow()
+        /// «Точность низка» и инструкция. Целевой шаг — из ребра таблицы (T112s-b12-b).</summary>
+        internal void BeginSceneSetupAccuracyLow(string step)
         {
             host.SceneSetupAccuracyLowOpenedAt = host.SceneSetupClock; // задержка кива без цели ведётся от открытия шага (S130, T110af3b)
-            host.SceneSetupStage = SceneSetupStage.AccuracyLow;
-            preGame.SetSceneSetupStep(SceneSetupStep.AccuracyLow);
+            enterStep(step); // T112s-b12-b: стадия AccuracyLow и шаг вида из To строки таблицы
             preGame.SetSceneSetupHint(string.Empty); // поле содержания — только «Точность низка» и инструкция (S130, снимок T110af3c)
             preGame.SetSceneSetupPassLine(string.Empty);
             preGame.SetSceneSetupHold(0.0);

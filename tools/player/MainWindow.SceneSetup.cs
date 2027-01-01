@@ -6,6 +6,7 @@
 // члены окна остаются закрытыми. Вид реализует ISceneSetupView (PreGameChrome.SceneSetup.cs,
 // PreGameChrome.SceneParams.cs и остальные части PreGameChrome).
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using DanceLab.Core.Flow;
@@ -68,28 +69,39 @@ namespace DanceLab.Player
         // пересылка снимается, когда вызывающая область сама становится фичей. ---
         // T112s-b12-a: фича принимает целевой шаг параметром, обёртки прямых вызовов
         // (Regression, StartupProfileShots) берут его из таблицы потока: имя шага в теле
-        // не называется, передаётся To строки входа и строк шагов.
+        // не называется, передаётся To строки входа и строк шагов. T112s-b12-b: то же для
+        // BeginSceneSetupPlace и ShowSceneSetupDone; обёртка KeepSceneSetupAsIs снята,
+        // звал её только узел потока.
         internal void StartSceneSetup() => sceneSetupFeature.StartSceneSetup(SceneSetupEntryTo()); // internal: Regression/PreGameSceneDemos (К16-c)
         private void OpenScene3d() => sceneSetupFeature.OpenScene3d();
         internal void GoSceneSetupNext() => sceneSetupFeature.GoSceneSetupNext(SceneSetupNextTo()); // internal: StartupProfileShots (T111f8st2)
         internal void GoSceneSetupReady() => sceneSetupFeature.GoSceneSetupReady(SceneSetupPointsTo()); // internal: StartupProfileShots (T111f8st2)
-        internal void BeginSceneSetupPlace(SceneSetupPlace place) => sceneSetupFeature.BeginSceneSetupPlace(place); // internal: StartupProfileShots (T111f8st2)
+        internal void BeginSceneSetupPlace(SceneSetupPlace place) => sceneSetupFeature.BeginSceneSetupPlace(place, SceneSetupPlaceTo()); // internal: StartupProfileShots (T111f8st2), цель из To строки (T112s-b12-b)
         internal void UpdateSceneSetupPlaceHint(double? offsetM) => sceneSetupFeature.UpdateSceneSetupPlaceHint(offsetM); // internal: StartupProfileShots (T111f8st2)
 
         /// <summary>Строки и клетки таблицы для обёрток прямых вызовов (T112s-b12-a): вход
         /// Menu (Diagonal), клетка Confirm строки Diagonal (Ready) и строки Ready (Points);
-        /// путь поиска один, продуктовая функция FlowEdgeTarget.StepOf, копий нет.</summary>
+        /// путь поиска один, продуктовая функция FlowEdgeTarget.StepOf, копий нет.
+        /// T112s-b12-b: строка Points без-guard вариантов не имеет (Elapsed под guard
+        /// SceneSetupPauseOver, SceneSolved под guard исходов решателя), поэтому обёртки
+        /// шага места и итога берут цель из варианта с guard: место с решённого места
+        /// (SceneSolvedPlace) ведёт на Place, итог после сохранения (SceneSolvedSaved) на Done.</summary>
         private static FlowState SceneSetupStepState(string step) => FlowState.PreGame(PreGameScreen.SceneSetup, step);
         private static string SceneSetupEntryTo() => FlowEdgeTarget.StepOf(FlowState.PreGame(PreGameScreen.Menu), new FlowKey(CommandKind.Press, Targets.SceneSetupRequested));
         private static string SceneSetupNextTo() => FlowEdgeTarget.StepOf(SceneSetupStepState(SceneSetupEntryTo()), new FlowKey(CommandKind.Confirm, null));
         private static string SceneSetupPointsTo() => FlowEdgeTarget.StepOf(SceneSetupStepState(SceneSetupNextTo()), new FlowKey(CommandKind.Confirm, null));
+        private static string SceneSetupPlaceTo() => PlayerFlow.Table[SceneSetupStepState(SceneSetupPointsTo())]
+            [new FlowKey(CommandKind.SceneSolved, null)]
+            .First(edge => edge.Guard == PreGameGuards.SceneSolvedPlace).To.Step;
+        private static string SceneSetupDoneTo() => PlayerFlow.Table[SceneSetupStepState(SceneSetupPointsTo())]
+            [new FlowKey(CommandKind.SceneSolved, null)]
+            .First(edge => edge.Guard == PreGameGuards.SceneSolvedSaved).To.Step;
         internal string SceneSetupPlaceName(SceneSetupPlace place) => sceneSetupFeature.SceneSetupPlaceName(place); // internal: Regression/PreGameSceneDemos (К16-c)
         private (double X, double Z, double LeftX, double LeftZ)? SceneSetupPlayerPosition() => sceneSetupFeature.SceneSetupPlayerPosition();
         private bool SceneSetupAccuracyLowNodAllowed() => sceneSetupFeature.SceneSetupAccuracyLowNodAllowed();
         internal double SceneSetupDemoShiftM(SceneSetupPlace place) => SceneSetupDriver.DemoShiftM(place); // internal: Regression/PreGameSceneDemos (К16-c)
         internal void DriveSceneSetupLowShot() => SceneSetupDriver.DriveLowShot(sceneSetupFeature); // internal: ShotBeams (T111f8st1)
-        private void KeepSceneSetupAsIs() => sceneSetupFeature.KeepSceneSetupAsIs();
-        internal void ShowSceneSetupDone(string hint, string result) => sceneSetupFeature.ShowSceneSetupDone(hint, result); // internal: Regression/PreGameSceneSetupPointsRegression (К16-g)
+        internal void ShowSceneSetupDone(string hint, string result) => sceneSetupFeature.ShowSceneSetupDone(SceneSetupDoneTo(), hint, result); // internal: Regression/PreGameSceneSetupPointsRegression (К16-g), цель из To строки (T112s-b12-b)
         internal void StepSceneSetup(double dt) => sceneSetupFeature.StepSceneSetup(dt); // internal: Regression/PreGameSceneDemos (К16-c)
         private void FinishSceneSetup() => sceneSetupFeature.FinishSceneSetup();
         private void UpdateScene3d() => sceneSetupFeature.UpdateScene3d();

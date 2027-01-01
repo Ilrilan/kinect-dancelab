@@ -1,7 +1,9 @@
 // T111f8sl36: тесты тик-диспетчера SceneSetupTickRouter — часы настройки, гашение «Принято»,
 // автоуход итога, ветки места и показов, пауза круга с подачей Elapsed (S112, S113, T110s2,
 // T110af3b, T111f4d часть b1) на подставном окне, виде и раковине событий, без окна.
+// T112s-b12-b: шаг места получает подмену писателя этапа с тем же разбором имени, что у фичи.
 
+using System;
 using System.Collections.Generic;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Gestures;
@@ -24,9 +26,17 @@ namespace DanceLab.View.Tests
         public SceneSetupTickRouterTests()
         {
             roundState = new SceneSetupRoundState(host);
-            placeStep = new SceneSetupPlaceStep(host, view, null, new SceneSetupShowAccept(0.5, 3.0), flow, roundState);
+            placeStep = new SceneSetupPlaceStep(host, view, null, new SceneSetupShowAccept(0.5, 3.0), flow, roundState, EnterTestStep);
             pointsStep = new SceneSetupPointsStep(host, view, null, new SceneSetupShowAccept(0.5, 3.0), new GestureTracker(), roundState);
             router = new SceneSetupTickRouter(host, view, null, flow, roundState, placeStep, pointsStep);
+        }
+
+        /// <summary>Подмена писателя этапа с тем же разбором имени, что у EnterStep фичи:
+        /// стадию и шаг вида ставит по имени из ребра таблицы (T112s-b12-b).</summary>
+        private void EnterTestStep(string step)
+        {
+            host.SceneSetupStage = (SceneSetupStage)Enum.Parse(typeof(SceneSetupStage), step);
+            view.SetSceneSetupStep((SceneSetupStep)Enum.Parse(typeof(SceneSetupStep), step));
         }
 
         /// <summary>Тик стоит при неактивной настройке, чужом экране и вне PreGame (S112).</summary>

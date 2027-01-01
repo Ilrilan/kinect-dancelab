@@ -89,7 +89,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupActive = true;
             host.SceneSetupRound = 1;
 
-            feature.BeginSceneSetupPlace(SceneSetupPlace.Left);
+            feature.BeginSceneSetupPlace(SceneSetupPlace.Left, SceneSetupFlowSteps.PlaceTo()); // T112s-b12-b: цель из To строки SceneSolvedPlace
 
             Assert.Equal(SceneSetupPlace.Left, host.SceneSetupPlace);
             Assert.Equal(SceneSetupStage.Place, host.SceneSetupStage);

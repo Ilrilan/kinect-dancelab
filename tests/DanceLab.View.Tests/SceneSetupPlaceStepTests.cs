@@ -1,5 +1,7 @@
 // T111f8sl18: тесты шага места полной настройки SceneSetupPlaceStep — открытие шага, выдержка
-// зоны без человека и подсказка места на подставном окне и виде.
+// зоны без человека и подсказка места на подставном окне и виде. T112s-b12-b: целевой шаг
+// BeginSceneSetupPlace принимает параметром из To строки таблицы (SceneSetupFlowSteps),
+// писатель этапа подменён заглушкой с тем же разбором имени, что у фичи.
 
 using System;
 using System.Collections.Generic;
@@ -24,7 +26,15 @@ namespace DanceLab.View.Tests
         public SceneSetupPlaceStepTests()
         {
             roundState = new SceneSetupRoundState(host);
-            step = new SceneSetupPlaceStep(host, view, null, new SceneSetupShowAccept(0.5, 3.0), flow, roundState);
+            step = new SceneSetupPlaceStep(host, view, null, new SceneSetupShowAccept(0.5, 3.0), flow, roundState, EnterTestStep);
+        }
+
+        /// <summary>Подмена писателя этапа с тем же разбором имени, что у EnterStep фичи:
+        /// стадию и шаг вида ставит по имени из ребра таблицы (T112s-b12-b).</summary>
+        private void EnterTestStep(string step)
+        {
+            host.SceneSetupStage = (SceneSetupStage)Enum.Parse(typeof(SceneSetupStage), step);
+            view.SetSceneSetupStep((SceneSetupStep)Enum.Parse(typeof(SceneSetupStep), step));
         }
 
         /// <summary>Начало шага места: место и стадия на экране, показы с первой точки, приём показа сброшен (S128, T110af3b).</summary>
@@ -32,11 +42,11 @@ namespace DanceLab.View.Tests
         public void BeginSceneSetupPlace_OpensPlaceStepAndResetsAccept()
         {
             var accept = new SceneSetupShowAccept(0.5, 3.0);
-            var ownStep = new SceneSetupPlaceStep(host, view, null, accept, flow, roundState);
+            var ownStep = new SceneSetupPlaceStep(host, view, null, accept, flow, roundState, EnterTestStep);
             accept.Feed(1.0, true, new Vec3(0, 0, 1)); // удержание пошло
             Assert.True(accept.Holding);
 
-            ownStep.BeginSceneSetupPlace(SceneSetupPlace.Left);
+            ownStep.BeginSceneSetupPlace(SceneSetupPlace.Left, SceneSetupFlowSteps.PlaceTo());
 
             Assert.False(accept.Holding); // приём показа сброшен: показы этого места с начала
             Assert.Equal(SceneSetupPlace.Left, host.SceneSetupPlace);
@@ -55,7 +65,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void StepSceneSetupPlace_WithoutHuman_DwellResetsAndNoEvent()
         {
-            step.BeginSceneSetupPlace(SceneSetupPlace.Center);
+            step.BeginSceneSetupPlace(SceneSetupPlace.Center, SceneSetupFlowSteps.PlaceTo());
             host.SceneSetupClock = 5.0;
             roundState.SceneSetupZoneSince = 4.0; // как будто выдержка шла
 
@@ -71,7 +81,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void StepSceneSetupPlace_UpdatesHintWithCurrentPlace()
         {
-            step.BeginSceneSetupPlace(SceneSetupPlace.Left);
+            step.BeginSceneSetupPlace(SceneSetupPlace.Left, SceneSetupFlowSteps.PlaceTo());
             view.PlaceHints.Clear();
 
             step.StepSceneSetupPlace();

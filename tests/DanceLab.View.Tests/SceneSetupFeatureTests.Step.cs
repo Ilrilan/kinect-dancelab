@@ -63,7 +63,7 @@ namespace DanceLab.View.Tests
             Assert.Equal(1, host.SceneSetupRound);
             Assert.Equal(SceneSetupStage.Points, host.SceneSetupStage);
 
-            feature.StartSecondRound(); // действие строки Elapsed шага Points, как зовёт его таблица
+            feature.StartSecondRound(SceneSetupFlowSteps.SecondRoundTo()); // действие строки Elapsed шага Points, как зовёт его таблица (T112s-b12-b: цель из To)
 
             Assert.Equal(-1.0, host.SceneSetupPauseUntil);
             Assert.Equal(2, host.SceneSetupRound);
@@ -83,7 +83,7 @@ namespace DanceLab.View.Tests
             host.SceneSetupStage = SceneSetupStage.Done;
             host.SceneSetupClock = 10.0;
             view.CurrentScreenResult = PreGameScreen.SceneSetup;
-            feature.ShowSceneSetupDone("итог", "результат"); // срок: 10 + SceneSetupDoneSec
+            feature.ShowSceneSetupDone(SceneSetupFlowSteps.SolvedDoneTo(), "итог", "результат"); // срок: 10 + SceneSetupDoneSec
             host.SceneSetupClock = 10.0 + 4.5;
             view.ShowCalls.Clear();
 

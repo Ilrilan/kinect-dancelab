@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DanceLab.Core.Flow;
+using DanceLab.Core.Scene;
 using DanceLab.Player;
 using Xunit;
 
@@ -44,6 +45,12 @@ namespace DanceLab.View.Tests
         /// <summary>Шаг Place: To строки SceneSolved с условием SceneSolvedPlace.</summary>
         internal static string PlaceTo() => GuardedTo(Setup(PointsTo()), new FlowKey(CommandKind.SceneSolved, null), PreGameGuards.SceneSolvedPlace);
 
+        /// <summary>Второй круг: To строки Elapsed шага Points с условием SceneSetupPauseOver (Place).</summary>
+        internal static string SecondRoundTo() => GuardedTo(Setup(PointsTo()), new FlowKey(CommandKind.Elapsed, null), PreGameGuards.SceneSetupPauseOver);
+
+        /// <summary>Итог после сохранения: To строки SceneSolved с условием SceneSolvedSaved (Done).</summary>
+        internal static string SolvedDoneTo() => GuardedTo(Setup(PointsTo()), new FlowKey(CommandKind.SceneSolved, null), PreGameGuards.SceneSolvedSaved);
+
         /// <summary>Шаг AccuracyLow: To строки SceneSolved с условием SceneSolvedAccuracyLow.</summary>
         internal static string AccuracyLowTo() => GuardedTo(Setup(PointsTo()), new FlowKey(CommandKind.SceneSolved, null), PreGameGuards.SceneSolvedAccuracyLow);
 
@@ -57,9 +64,9 @@ namespace DanceLab.View.Tests
         internal static SceneSetupStage StageEnum(string step) => (SceneSetupStage)Enum.Parse(typeof(SceneSetupStage), step);
     }
 
-    /// <summary>Узел потока для тестов шагов настройки (T112s-b12-a): шесть методов шагов
-    /// зовут фичу на заглушках окна и вида и записывают пришедший целевой шаг, остальные
-    /// члены ведут к заглушке NodeStub.</summary>
+    /// <summary>Узел потока для тестов шагов настройки (T112s-b12-a): методы шагов зовут
+    /// фичу на заглушках окна и вида и записывают пришедший целевой шаг (T112s-b12-b: и
+    /// события часов и решателя), остальные члены ведут к заглушке NodeStub.</summary>
     internal sealed class SceneSetupFlowNode : ISceneFlowNode
     {
         private readonly SceneSetupFeature feature;
@@ -93,17 +100,17 @@ namespace DanceLab.View.Tests
         void ISceneFlowNode.ShowDiagonalBand() => inner.ShowDiagonalBand();
         void ISceneFlowNode.SelectSceneParamsDiagonal(string step) => inner.SelectSceneParamsDiagonal(step);
         void ISceneFlowNode.OpenScene3d() => inner.OpenScene3d();
-        void ISceneFlowNode.KeepSceneSetupAsIs() => inner.KeepSceneSetupAsIs();
+        void ISceneFlowNode.KeepSceneSetupAsIs(string step) { TargetSteps.Add(step); feature.KeepSceneSetupAsIs(step); }
         void ISceneFlowNode.FinishSceneSetupAtDone() => inner.FinishSceneSetupAtDone();
         void ISceneFlowNode.SelectSceneSetupDiagonal(string step) => inner.SelectSceneSetupDiagonal(step);
         bool ISceneFlowNode.SceneSetupAccuracyLowNodAllowed() => inner.SceneSetupAccuracyLowNodAllowed();
-        bool ISceneFlowNode.SceneSetupPauseOver() => inner.SceneSetupPauseOver();
-        void ISceneFlowNode.StartSecondRound() => inner.StartSecondRound();
-        void ISceneFlowNode.BeginSceneSetupRetry() => inner.BeginSceneSetupRetry();
-        void ISceneFlowNode.BeginNextSceneSetupPlace() => inner.BeginNextSceneSetupPlace();
-        void ISceneFlowNode.ShowSceneSetupSolved() => inner.ShowSceneSetupSolved();
+        bool ISceneFlowNode.SceneSetupPauseOver() => feature.SceneSetupPauseOver(); // как у окна: условие строки читает данные фичи (T112s-b12-b)
+        void ISceneFlowNode.StartSecondRound(string step) { TargetSteps.Add(step); feature.StartSecondRound(step); }
+        void ISceneFlowNode.BeginSceneSetupRetry(string step) { TargetSteps.Add(step); feature.BeginSceneSetupRetry(step); }
+        void ISceneFlowNode.BeginNextSceneSetupPlace(string step) { TargetSteps.Add(step); feature.BeginNextSceneSetupPlace(step); }
+        void ISceneFlowNode.ShowSceneSetupSolved(string step) { TargetSteps.Add(step); feature.ShowSceneSetupSolved(step); }
         void ISceneFlowNode.StartRoundPause() => inner.StartRoundPause();
-        void ISceneFlowNode.BeginSceneSetupAccuracyLow() => inner.BeginSceneSetupAccuracyLow();
+        void ISceneFlowNode.BeginSceneSetupAccuracyLow(string step) { TargetSteps.Add(step); feature.BeginSceneSetupAccuracyLow(step); }
     }
 
     public partial class SceneSetupFeatureTests
@@ -235,6 +242,9 @@ namespace DanceLab.View.Tests
             Assert.Equal(SceneSetupFlowSteps.StageEnum(to), host.SceneSetupStage);
             Assert.Equal(new[] { SceneSetupFlowSteps.StepEnum(to) }, view.SceneSetupStepCalls);
         }
+
+        // Тесты мест 22, 25, 26, 27, 28, 29, 31 (события часов и решателя) — в
+        // SceneSetupFeatureTests.FlowB.cs (T112s-b12-b), файл держат до 200 строк кода.
 
         /// <summary>Единая функция цели для вызовов без ребра (T112s-b12-a, по ревью): на
         /// всех строках, которыми пользуются обёртки окна (Regression, StartupProfileShots),
