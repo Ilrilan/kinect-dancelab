@@ -84,7 +84,7 @@ namespace DanceLab.Player
                 Height = 88,
                 Margin = new Thickness(16, 6, 16, 12),
             };
-            bottom.Tag = "no-gesture"; // полосы HUD вне жестов (S148 layout-gesture.md) — см. BuildTop
+            bottom.Tag = BandItem.NoGestureTag; // полосы HUD вне жестов (S148 layout-gesture.md) — см. BuildTop
             bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -152,7 +152,7 @@ namespace DanceLab.Player
             cameraButton.ToolTip = "Ракурс";
             cameraButton.Margin = new Thickness(8, 0, 0, 0);
             cameraButton.VerticalAlignment = VerticalAlignment.Center;
-            cameraButton.Tag = "no-gesture"; // полосы HUD вне жестов (S148): ракурс на паузе — кнопка меню паузы
+            cameraButton.Tag = BandItem.NoGestureTag; // полосы HUD вне жестов (S148): ракурс на паузе — кнопка меню паузы
             FlowDecl.SetKind(cameraButton, CommandKind.Press);
             FlowDecl.SetTarget(cameraButton, Targets.PauseCameraScreen);
 

@@ -16,6 +16,12 @@ namespace DanceLab.Player
     /// проекта недоступны.</summary>
     internal readonly struct BandItem
     {
+        /// <summary>Tag цели жеста (S95): зоны полосы и рядов по нему строит HaloLayout.</summary>
+        public const string BandTargetTag = "band-target";
+
+        /// <summary>Tag вне жестов (S148): подложки, подписи и полосы HUD целей не дают.</summary>
+        public const string NoGestureTag = "no-gesture";
+
         /// <summary>Кнопка без команды (T111f11c): пустой слот ряда, подпись или выключенная
         /// стрелка соседнего исполнения; ни команды, ни своего обработчика у неё нет.</summary>
         public BandItem(string text, bool selected = false, bool isTarget = true)

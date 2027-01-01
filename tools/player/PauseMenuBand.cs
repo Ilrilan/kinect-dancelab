@@ -81,14 +81,14 @@ namespace DanceLab.Player
             var pauseBackdrop = new Border
             {
                 Background = new SolidColorBrush(Color.FromArgb(0xD9, 0x0A, 0x0E, 0x14)),
-                Tag = "no-gesture", // подложка не цель жеста
+                Tag = BandItem.NoGestureTag, // подложка не цель жеста
             };
             Grid.SetRowSpan(pauseBackdrop, 4);
             pauseMenuGrid.Children.Add(pauseBackdrop);
 
             _pauseMenuHint = GameStyle.MakeText(string.Empty, 18, GameStyle.Solid(GameStyle.DimColor));
             _pauseMenuHint.VerticalAlignment = VerticalAlignment.Center;
-            _pauseMenuHint.Tag = "no-gesture"; // строка подсказки целей не даёт («Считалка»)
+            _pauseMenuHint.Tag = BandItem.NoGestureTag; // строка подсказки целей не даёт («Считалка»)
             // тёмная подложка строки подсказки (правка первого контура T110y3f): плашка цветом
             // панели (alpha 0xE6 ≈ 0,9) со скруглением плашек, шириной по строке текста с
             // полями 12 px; текст и его положение не меняются (строка 0, слева, отступ 16)
@@ -97,7 +97,7 @@ namespace DanceLab.Player
             pauseHintPlate.HorizontalAlignment = HorizontalAlignment.Left;
             pauseHintPlate.VerticalAlignment = VerticalAlignment.Center;
             pauseHintPlate.Margin = new Thickness(16, 0, 0, 0);
-            pauseHintPlate.Tag = "no-gesture"; // подложка целей не даёт
+            pauseHintPlate.Tag = BandItem.NoGestureTag; // подложка целей не даёт
             pauseHintPlate.Child = _pauseMenuHint;
             Grid.SetRow(pauseHintPlate, 0);
             pauseMenuGrid.Children.Add(pauseHintPlate);
@@ -121,7 +121,7 @@ namespace DanceLab.Player
                 // жест ведёт таблица переходов, своего обработчика нет
                 var button = TargetButtons.MakeBandButton(
                     pauseHandlers[i].Text, 287.7, StripMath.BandHeightFrac * 780.0);
-                button.Tag = "band-target"; // цель жеста с ореолом по границам кнопки (S100, ревью T112z-e5-c)
+                button.Tag = BandItem.BandTargetTag; // цель жеста с ореолом по границам кнопки (S100, ревью T112z-e5-c)
                 FlowDecl.SetKind(button, pauseHandlers[i].Kind);
                 if (pauseHandlers[i].Target != null)
                 {

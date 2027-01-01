@@ -68,7 +68,7 @@ namespace DanceLab.Player
             // Полосы HUD вне жестов (S148 layout-gesture.md, dance-flow.md): остаются
             // видимыми и кликаются мышью и клавиатурой, целей жеста в них нет — жест на паузе
             // работает только с кнопками меню паузы.
-            top.Tag = "no-gesture";
+            top.Tag = BandItem.NoGestureTag;
             top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -117,7 +117,7 @@ namespace DanceLab.Player
             debugButton.Margin = new Thickness(8, 0, 0, 0);
             debugButton.VerticalAlignment = VerticalAlignment.Center;
             debugButton.Click += (sender, e) => DebugClick?.Invoke(this, EventArgs.Empty);
-            debugButton.Tag = "no-gesture"; // отладка жестом не открывается (S72, S77)
+            debugButton.Tag = BandItem.NoGestureTag; // отладка жестом не открывается (S72, S77)
 
             // «К трекам» (specs/player/pre-game.md, S66, T70): назад к библиотеке,
             // слева от шестерёнки. Команда без цели (T111f5d2p): мышь ведёт таблица.

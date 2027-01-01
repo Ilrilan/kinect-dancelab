@@ -33,7 +33,7 @@ namespace DanceLab.Player
         public Canvas Canvas { get; } = new Canvas
         {
             IsHitTestVisible = false,
-            Tag = "no-gesture",
+            Tag = BandItem.NoGestureTag,
             Visibility = Visibility.Collapsed,
         };
 

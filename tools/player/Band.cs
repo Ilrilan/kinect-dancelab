@@ -131,7 +131,7 @@ namespace DanceLab.Player
                 var item = visible[i];
                 var slotWidth = slots != null ? slots[i].Width : StripMath.BandHeightFrac * Math.Max(1.0, height);
                 var button = TargetButtons.MakeBandButton(item.Text, slotWidth, StripMath.BandHeightFrac * Math.Max(1.0, height), item.View);
-                button.Tag = item.IsTarget ? "band-target" : "no-gesture";
+                button.Tag = item.IsTarget ? BandItem.BandTargetTag : BandItem.NoGestureTag;
                 if (item.Kind is CommandKind kind)
                 {
                     // кнопка с командой (T111f5d2b): мышь и жест ведёт таблица переходов по
@@ -170,7 +170,7 @@ namespace DanceLab.Player
             foreach (var button in buttons)
             {
                 TargetButtons.DetachFromParent(button); // ряд 2 прежней рамки, если был (правило перевоза)
-                button.Tag = "band-target";
+                button.Tag = BandItem.BandTargetTag;
                 button.Width = slots != null ? slots[bandButtons.Count].Width : StripMath.BandHeightFrac * Math.Max(1.0, height);
                 button.Height = StripMath.BandHeightFrac * Math.Max(1.0, height);
                 button.HorizontalAlignment = HorizontalAlignment.Left;

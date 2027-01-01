@@ -160,7 +160,7 @@ namespace DanceLab.Player
                 }
 
                 var button = TargetButtons.MakeBandButton(item.Text, slot.Width, buttonHeight, item.View);
-                button.Tag = item.IsTarget ? "band-target" : "no-gesture";
+                button.Tag = item.IsTarget ? BandItem.BandTargetTag : BandItem.NoGestureTag;
                 if (item.Kind is CommandKind kind)
                 {
                     // кнопка с командой (T111f5d2d): мышь и жест ведёт таблица переходов по
@@ -212,7 +212,7 @@ namespace DanceLab.Player
             {
                 var card = cards[i];
                 TargetButtons.DetachFromParent(card); // карточка прежнего экрана, если была (правило перевоза)
-                card.Tag = "band-target"; // зона ряда — BuildStrip, как у полосы (T110y1)
+                card.Tag = BandItem.BandTargetTag; // зона ряда — BuildStrip, как у полосы (T110y1)
                 card.Width = slots[i].Width;
                 card.Height = rowHeight;
                 card.HorizontalAlignment = HorizontalAlignment.Left;

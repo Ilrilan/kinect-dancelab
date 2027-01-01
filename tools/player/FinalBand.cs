@@ -53,14 +53,14 @@ namespace DanceLab.Player
             var finalBackdrop = new Border
             {
                 Background = new SolidColorBrush(Color.FromArgb(0xD9, 0x0A, 0x0E, 0x14)),
-                Tag = "no-gesture", // подложка не цель жеста
+                Tag = BandItem.NoGestureTag, // подложка не цель жеста
             };
             Grid.SetRowSpan(finalBackdrop, 4);
             finalBandGrid.Children.Add(finalBackdrop);
 
             _finalHint = GameStyle.MakeText(GestureHints.GestureHintFinal, 18, GameStyle.Solid(GameStyle.DimColor));
             _finalHint.VerticalAlignment = VerticalAlignment.Center;
-            _finalHint.Tag = "no-gesture"; // строка подсказки целей не даёт («Считалка»)
+            _finalHint.Tag = BandItem.NoGestureTag; // строка подсказки целей не даёт («Считалка»)
             // тёмная подложка строки подсказки (правка первого контура T110y3f): серый текст
             // поверх светлого кадра читается плохо — плашка цветом панели (PanelColor, alpha
             // 0xE6 ≈ 0,9) со скруглением плашек, шириной по строке текста с полями 12 px;
@@ -70,7 +70,7 @@ namespace DanceLab.Player
             finalHintPlate.HorizontalAlignment = HorizontalAlignment.Left;
             finalHintPlate.VerticalAlignment = VerticalAlignment.Center;
             finalHintPlate.Margin = new Thickness(16, 0, 0, 0);
-            finalHintPlate.Tag = "no-gesture"; // подложка целей не даёт
+            finalHintPlate.Tag = BandItem.NoGestureTag; // подложка целей не даёт
             finalHintPlate.Child = _finalHint;
             Grid.SetRow(finalHintPlate, 0);
             finalBandGrid.Children.Add(finalHintPlate);
@@ -91,7 +91,7 @@ namespace DanceLab.Player
                 // кнопка (T111f5d2p): вид без цели (T111f5d2b), мышь и жест ведёт таблица переходов
                 var button = TargetButtons.MakeBandButton(
                     finalBandHandlers[i].Text, 390.0, StripMath.BandHeightFrac * 780.0);
-                button.Tag = "band-target"; // цель жеста с ореолом (S151, T110y4)
+                button.Tag = BandItem.BandTargetTag; // цель жеста с ореолом (S151, T110y4)
                 FlowDecl.SetKind(button, finalBandHandlers[i].Kind); // без цели, как GameChrome.NoButton.cs
                 _finalBandButtons[i] = button;
                 _finalBand.Children.Add(button);

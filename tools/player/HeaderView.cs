@@ -120,7 +120,7 @@ namespace DanceLab.Player
             _rightPanel = right;
             // индикатор голоса в шапке (specs/player/voice-menu.md, S86, S88, S90, T82): кнопка микрофона,
             // текст состояния и полоса уровня слева от плашки профиля
-            _voiceButton.Tag = "no-gesture";
+            _voiceButton.Tag = BandItem.NoGestureTag;
             _voiceButton.ToolTip = "Голосовые команды (V)";
             _voiceButton.Visibility = Visibility.Collapsed; // до первого Show экранов
             right.Children.Add(_voiceButton);
@@ -130,7 +130,7 @@ namespace DanceLab.Player
             right.Children.Add(_voiceBox);
             // кнопка звука обучения (specs/player/gesture-menu.md, S81, T78): видна только на
             // обучении и не цель жеста; плашки «Обучение» в шапке больше нет (S142, B1)
-            _tutorialSoundButton.Tag = "no-gesture";
+            _tutorialSoundButton.Tag = BandItem.NoGestureTag;
             _tutorialSoundButton.Margin = new Thickness(12, 0, 0, 0);
             _tutorialSoundButton.Visibility = Visibility.Collapsed;
             right.Children.Add(_tutorialSoundButton);
@@ -141,7 +141,7 @@ namespace DanceLab.Player
             FlowDecl.SetKind(_profileButton, CommandKind.Press);
             FlowDecl.SetTarget(_profileButton, Targets.ProfileOpen);
             _gearButton = GameButtons.MakeRoundButton("⚙", 40);
-            _gearButton.Tag = "no-gesture"; // отладка жестом не открывается (S78)
+            _gearButton.Tag = BandItem.NoGestureTag; // отладка жестом не открывается (S78)
             _gearButton.Margin = new Thickness(12, 0, 0, 0);
             right.Children.Add(_gearButton);
             header.Children.Add(right);

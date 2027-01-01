@@ -140,5 +140,36 @@ namespace DanceLab.View.Tests
                 Assert.Contains("PauseFromStopPose", stopHost.Calls);
             });
         }
+
+        /// <summary>Полнота шагов хода (критик O, T112s-c1): StagePlay не попадает в default
+        /// ни на одном шаге водителя — компилятор полноту switch по строкам не проверяет, и
+        /// убранный case ловится только прогоном. Перечень имён механический — PlaySteps.All;
+        /// паузы с суффиксом .Stop по контракту StagePlay не ставит (их ставит автомат по
+        /// строке, S102) — для них ArgumentException обязателен, исключены по HasStopSuffix;
+        /// Prepare данных водителя не ставит (находка T112s-c1: case в StagePlay нет, правка
+        /// поведения вне задачи). Порог 9 ловит и молчаливое сжатие All. Соседи не строятся:
+        /// конструктор только запоминает (T111f8af5), StagePlay читает carrier, stage и данные
+        /// попытки; MediaElement не создаётся — тест без STA, в сбойной среде (WPF-объекты в
+        /// новом процессе падают, T112s-c1) выполняется всегда.</summary>
+        [Fact]
+        public void StagePlay_EveryDriverStep_NoDefault()
+        {
+            var names = new List<string>();
+            foreach (var name in PlaySteps.All)
+            {
+                if (!PlaySteps.HasStopSuffix(name) && name != PlaySteps.Prepare)
+                {
+                    names.Add(name);
+                }
+            }
+
+            Assert.Equal(9, names.Count);
+            var ops = new AttemptStageOps(new StubStageOpsHost(), new StubAttemptFlow(),
+                new PlayState(), new CarrierState(), null!, null!, null!);
+            foreach (var name in names)
+            {
+                ops.StagePlay(name); // ArgumentException = убранный case вернул шаг в default
+            }
+        }
     }
 }

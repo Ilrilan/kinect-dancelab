@@ -28,7 +28,7 @@ namespace DanceLab.Player
             {
                 var bounds = targets[i].Bounds;
                 zones[i] = new Zone(bounds.Left, bounds.Top, bounds.Width, bounds.Height);
-                if ((targets[i].Element.Tag as string) == "band-target")
+                if ((targets[i].Element.Tag as string) == BandItem.BandTargetTag)
                 {
                     stripIndexes.Add(i);
                 }

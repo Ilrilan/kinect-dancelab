@@ -63,13 +63,13 @@ namespace DanceLab.Player
             // Полосы HUD вне жестов (S148 layout-gesture.md, T109m): цели паузы — только
             // кнопки меню паузы и открытых экранов ракурсов; у записи регрессии все девять
             // файлов камер есть (data/aist/video/10M, gLO_sBM_d14_mLO5_ch01)
-            checks.Assert((window.game.Top.Tag as string) == "no-gesture",
+            checks.Assert((window.game.Top.Tag as string) == BandItem.NoGestureTag,
                 "верхняя полоса HUD помечена no-gesture",
                 "tag=" + (window.game.Top.Tag ?? "null"));
-            checks.Assert((window.game.Bottom.Tag as string) == "no-gesture",
+            checks.Assert((window.game.Bottom.Tag as string) == BandItem.NoGestureTag,
                 "нижняя полоса HUD помечена no-gesture",
                 "tag=" + (window.game.Bottom.Tag ?? "null"));
-            checks.Assert((window.game.CameraButtonElement.Tag as string) == "no-gesture",
+            checks.Assert((window.game.CameraButtonElement.Tag as string) == BandItem.NoGestureTag,
                 "кнопка ракурса в полосе — не цель жеста",
                 "tag=" + (window.game.CameraButtonElement.Tag ?? "null"));
             var playingTargets = window.CollectPauseGestureTargets();

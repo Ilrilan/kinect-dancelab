@@ -72,9 +72,9 @@ namespace DanceLab.Player
         private void UpdateHeaderTargetTags()
         {
             var hide = CurrentScreen == PreGameScreen.SceneSetup && sceneSetupStep == SceneSetupStep.Points;
-            noButton.Tag = hide ? "no-gesture" : null;
-            backButton.Tag = hide ? "no-gesture" : null;
-            headerView.ProfileButton.Tag = hide ? "no-gesture" : null;
+            noButton.Tag = hide ? BandItem.NoGestureTag : null;
+            backButton.Tag = hide ? BandItem.NoGestureTag : null;
+            headerView.ProfileButton.Tag = hide ? BandItem.NoGestureTag : null;
         }
         /// <summary>Текст плашки профиля в шапке (T107c): при duo — имена обоих, иначе имя текущего профиля.</summary>
         public string ProfilePlateText => profilePlateText;

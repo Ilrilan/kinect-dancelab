@@ -36,7 +36,7 @@ namespace DanceLab.Player
             var backdrop = new Border
             {
                 Background = new SolidColorBrush(Color.FromArgb(0xD9, 0x0A, 0x0E, 0x14)),
-                Tag = "no-gesture", // подложка не цель жеста
+                Tag = BandItem.NoGestureTag, // подложка не цель жеста
             };
             Grid.SetRowSpan(backdrop, 4);
             host.Children.Add(backdrop);
@@ -44,7 +44,7 @@ namespace DanceLab.Player
             var heading = GameStyle.MakeText(title, 20, GameStyle.Solid(GameStyle.TextColor), semiBold: true);
             heading.HorizontalAlignment = HorizontalAlignment.Center;
             heading.VerticalAlignment = VerticalAlignment.Center;
-            heading.Tag = "no-gesture";
+            heading.Tag = BandItem.NoGestureTag;
             Grid.SetRow(heading, 0);
             host.Children.Add(heading);
 
@@ -72,7 +72,7 @@ namespace DanceLab.Player
                 }
 
                 var button = TargetButtons.MakeBandButton(item.Text, StripMath.BandHeightFrac * Math.Max(1.0, height), fallbackHeight, item.View);
-                button.Tag = "band-target";
+                button.Tag = BandItem.BandTargetTag;
                 if (item.Kind is CommandKind kind)
                 {
                     // кнопка с командой (T111f5d2p): мышь и жест ведёт таблица переходов по
