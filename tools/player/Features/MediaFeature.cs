@@ -61,8 +61,6 @@ namespace DanceLab.Player
 
         void IMediaActions.ApplySpeedSound() => ApplySpeedSound();
 
-        void IMediaActions.RemoveSpeedSound() => RemoveSpeedSound();
-
         string? IMediaActions.FindVideo(string? fileName) => FindVideo(fileName);
 
         string? IMediaActions.FindMusic(string seq) => FindMusic(seq);
@@ -78,7 +76,7 @@ namespace DanceLab.Player
         internal void ResetForNewRecord()
         {
             RemoveSpeedSound(); // запись сменилась: второй элемент останавливается и закрывается (T106b)
-            host.Media2Ok = false; // носитель второго вида: источник выбирает ApplySecondViewSource ниже (T109zb)
+            host.Media2Ok = false; // носитель второго вида: источник выбирает ApplySecondViewSource при загрузке новой записи (T109zb)
             host.Media2.Stop();
             host.Media2.Close();
             host.Media2.Source = null;

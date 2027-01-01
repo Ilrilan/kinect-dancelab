@@ -25,9 +25,6 @@ namespace DanceLab.Player
         /// <summary>Применить подготовленный звук скорости (T106b).</summary>
         void ApplySpeedSound();
 
-        /// <summary>Снять подготовленный звук скорости (T106b).</summary>
-        void RemoveSpeedSound();
-
         /// <summary>Видео записи в каталоге AIST++ (раздел 13).</summary>
         string? FindVideo(string? fileName);
 
@@ -35,11 +32,11 @@ namespace DanceLab.Player
         string? FindMusic(string seq);
 
     /// <summary>Музыка из строки каталога игры (catalog, раздел 1).</summary>
-    string? MusicFromCatalog(string seq);
+        string? MusicFromCatalog(string seq);
 
-    /// <summary>Сброс носителей прежней записи при загрузке новой (T112s-c3, правило 10 эталона):
-    /// звук скорости снят, носитель второго вида остановлен и закрыт, флаги носителей и слот
-    /// восстановления на чистом листе, поколение носителей сдвинуто.</summary>
-    void ResetForNewRecord();
+        /// <summary>Сброс носителей прежней записи при загрузке новой (T112s-c3, правило 10 эталона):
+        /// звук скорости снят, носитель второго вида остановлен и закрыт, флаги носителей и слот
+        /// восстановления на чистом листе, поколение носителей сдвинуто.</summary>
+        void ResetForNewRecord();
 }
 }

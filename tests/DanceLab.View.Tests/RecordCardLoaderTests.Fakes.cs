@@ -24,7 +24,6 @@ namespace DanceLab.View.Tests
         public void ApplyVideoLayout() { Log.Add("ApplyVideoLayout"); }
         public Task EnsureMusicOpenedAsync(int generation, string musicPath) { Log.Add("EnsureMusicOpenedAsync " + generation); return Task.CompletedTask; }
         public void ApplySpeedSound() { Log.Add("ApplySpeedSound"); }
-        public void RemoveSpeedSound() { Log.Add("RemoveSpeedSound"); }
         public string? FindVideo(string? fileName) { Log.Add("FindVideo " + (fileName ?? "null")); return null; }
         public string? FindMusic(string seq) { Log.Add("FindMusic " + seq); return MusicResult?.Invoke(seq); }
         public string? MusicFromCatalog(string seq) { Log.Add("MusicFromCatalog " + seq); return null; }

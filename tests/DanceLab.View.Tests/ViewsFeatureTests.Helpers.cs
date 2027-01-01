@@ -207,7 +207,6 @@ namespace DanceLab.View.Tests
         public void ApplyVideoLayout() => Calls.Add("ApplyVideoLayout");
         public System.Threading.Tasks.Task EnsureMusicOpenedAsync(int generation, string musicPath) => System.Threading.Tasks.Task.CompletedTask;
         public void ApplySpeedSound() { }
-        public void RemoveSpeedSound() { }
         public void ResetForNewRecord() { }
         public string? FindVideo(string? fileName) => null;
         public string? FindMusic(string seq) => null;

@@ -1,13 +1,12 @@
-// T112s-c3: безоконная проверка операции сброса носителей при загрузке записи (правило 10
-// эталона): MediaFeature.ResetForNewRecord на заглушке окна — флаги носителей и слот
-// восстановления прежней записи на чистом листе, носитель второго вида остановлен, закрыт
-// и без источника, звук скорости снят. У реального MediaElement без окна Stop и Close дают
-// один наблюдаемый эффект — сброс Clock; он и проверяется, источник снимается отдельно.
-// Окно не создаётся, STA-поток тот же, что у соседних проверок фичи носителей.
+// T112s-c3 (+ правка по ревью): безоконная проверка операции сброса носителей при загрузке записи
+// (правило 10 эталона): MediaFeature.ResetForNewRecord на заглушке окна — флаги носителей и слот
+// восстановления прежней записи на чистом листе, носитель второго вида остановлен, закрыт и без
+// источника, звук скорости снят. Источник в предсостоянии задан, чтобы проверка снятия могла
+// падать; Stop и Close у реального MediaElement без окна по отдельности не наблюдаемы (Clock
+// с Source взаимоисключаются), операция проверяется по состоянию после вызова. Окно не создаётся.
 
 using System;
 using System.Windows.Controls;
-using System.Windows.Media;
 using DanceLab.Player;
 using Xunit;
 
@@ -32,13 +31,12 @@ namespace DanceLab.View.Tests
                 host.MediaGenerationValue = 5;
                 host.PendingRestoreValue = TimeSpan.FromSeconds(3);
                 host.PendingResumeValue = true;
-                host.SpeedSoundFileValue = "speed.wav"; // звук скорости прежней записи снят операцией (T106b)
-                host.Media2Value.Clock = (MediaClock)new MediaTimeline(new Uri("file:///second.mp4")).CreateClock(false); // часы носителя: Stop и Close сбрасывают их
+                host.SpeedSoundFileValue = "speed.wav"; // непустое: иначе снятие звука скорости выйдет рано (SpeedSoundController.cs:130-136)
+                host.Media2Value.Source = new Uri("file:///second.mp4"); // источник прежнего вида: снятие может упасть
 
                 feature.ResetForNewRecord();
 
-                Assert.Null(host.Media2Value.Clock); // Stop и Close вызваны (без окна это их наблюдаемый эффект)
-                Assert.Null(host.Media2Value.Source); // источник носителя снят
+                Assert.Null(host.Media2Value.Source); // источник носителя снят (предсостояние ненулевое)
                 Assert.False(host.MediaOkValue);
                 Assert.False(host.VideoOkValue);
                 Assert.False(host.Media2OkValue);
