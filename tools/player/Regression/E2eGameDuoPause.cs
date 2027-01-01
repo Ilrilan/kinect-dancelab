@@ -60,6 +60,13 @@ namespace DanceLab.Player
                 return false; // танец не продолжился: итоги недостижимы
             }
 
+            // T112z-r5-d: пассивная проверка скорости, как в соло (E2eGamePause.cs:83): «медленнее»
+            // подаётся на карточке записи до «старта», во время игры микрофон не слушает,
+            // ничего не подаётся, только отметка в журнале шага.
+            var cardSpeed = Math.Abs(window.speedFactor - 0.5) <= 0.01;
+            walk.StepGame("play", "голос", cardSpeed, "«медленнее» даёт 0.5",
+                "скорость попытки не 0.5, перенос с карточки (S92)");
+
             return await RunFinalTailDuo();
         }
 
@@ -68,11 +75,12 @@ namespace DanceLab.Player
         private async Task<bool> RunFinalTailDuo()
         {
             var duration = window.TrackDurationSec();
+            var limit = E2eGame.TrackLimitSec(duration, window.speedFactor); // как в соло (E2eGame.cs:245)
             var final = await walk.AwaitGame(() => window.finalShown
                 && window.game.DuoColumnName(0) == window.duoPlayers[0].Name
-                && window.game.DuoColumnName(1) == window.duoPlayers[1].Name, duration + 2.0);
+                && window.game.DuoColumnName(1) == window.duoPlayers[1].Name, limit);
             walk.StepGame("final", "запись", final, "запись доиграла до итогов вдвоём: две колонки с именами игроков", null,
-                "предел " + Sec(duration + 2.0) + ": доигрывание записи + 2 с");
+                "предел " + Sec(limit) + ": доигрывание записи с множителем скорости + 2 с");
             if (!final)
             {
                 return false; // итоги не достигнуты: «к трекам» с итогов недостижим
