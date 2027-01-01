@@ -3,11 +3,12 @@ using System.Collections.Generic;
 namespace DanceLab.Core.Reconstruction
 {
     /// <summary>
-    /// Минимальные типы входа Reconstruction (T112s-a1, D1): только члены, которые ядро читает из
-    /// кадра захвата. Ядро не знает типов захвата: перевод типов захвата в эти типы делает
-    /// Conversion.ToCore на границе (DanceLab.Capture), неявные операторы на Capture.RawJoint и
-    /// Capture.SkeletonFrame делегируют ему. Прежний класс Conversion (перевод достроенной позы
-    /// в кадр захвата) переехал в DanceLab.Capture, ядро от него освободилось.
+    /// Минимальные типы входа Reconstruction (T112s-a1, D1): только члены, которые читают
+    /// JointGate, LimbRebuilder и PoseReconstructor. SourceJoint: имя сустава, координаты
+    /// в метрах в системе сенсора, уверенность Conf и метка состояния State; SourceUser:
+    /// идентификатор человека и его суставы; SourceFrame: время устройства, время хоста
+    /// и люди кадра. Перевод внешних представлений в эти типы делает одна функция перевода
+    /// на границе, неявные операторы внешних типов делегируют ей; ядро не знает внешних типов.
     /// </summary>
     public sealed class SourceJoint
     {
