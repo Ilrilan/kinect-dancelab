@@ -1,12 +1,11 @@
 // MainWindow.Settings.cs — настройки игры: пересылки области в фичу SettingsFeature (T111f5b).
 // Тела методов области переехали в Features/SettingsFeature.cs слово в слово (шаблон выноса
 // фичи, specs/player/architecture.md, раздел «Фичи»). Здесь остались: свойство создания
-// фичи, пересылки для вызывающих из других областей окна и из проверок (Regression/), явные
-// реализации поверхности окна ISettingsHost — члены окна живут в файлах других областей
-// и остаются приватными, поэтому реализация явная.
+// фичи, сборка тёмного стиля кнопки окном (T112s-c6g), пересылки для вызывающих из других
+// областей окна и из проверок (Regression/), явные реализации поверхности окна ISettingsHost
+// — члены окна живут в файлах других областей и остаются приватными, поэтому реализация явная.
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Gestures;
 using DanceLab.Core.Profiles;
