@@ -248,8 +248,11 @@
 | PreviewDone | Press PreviewDone.Dance | GateWanted | Play.WaitStartPose | Record.Dance |
 | PreviewDone | Press PreviewDone.Dance | | Play.Countdown | Record.Dance |
 | PreviewDone | Press PreviewDone.Library | | Menu | PreviewDone.Library |
+| PreviewDone | ToTracks (голос «к трекам») | | Menu | PreviewDone.Library |
 | PreviewOffer, PreviewDone | Cancel | | Record | CardBack |
 | PreviewOffer, PreviewDone | Back | | Record | HeaderBack |
+
+Поправка таблицы 01.01.2027 (решение ведущего по умолчанию, показано владельцу; факты и разбор в `specs/player/arch-critic-t109-change.md`, абзац «Разбор неголосовых отказов e2e 255»): голосовое «к трекам» на шаге PreviewDone ведёт в Menu тем же действием, что кнопка «К трекам» карточки (`PreviewDone.Library`); голосовой слой команду по экрану не различает (`VoiceInput` шлёт `ToTracks`, `play-states.md`), строка добавляется в маршруте потока; до поправки команда на этом шаге не применялась.
 | Record | Press Players.Count:<n> | | Record | Players.SetCount |
 | Menu | Press Record.Dance (кнопка «Танцевать» главного меню) | | Styles | Record.OpenStyles |
 
