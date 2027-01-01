@@ -45,7 +45,7 @@ namespace DanceLab.Player
         // конец музыки и конец носителя
         int MediaEndedCount { get; set; }
         double MusicEndSeconds { set; } bool MusicEnded { set; }
-        StopwatchLike MusicTailClock { get; }
+        IMusicClock MusicTailClock { get; }
 
         // подготовленный звук игровых ступеней скорости
         bool SpeedSoundOpened { set; }

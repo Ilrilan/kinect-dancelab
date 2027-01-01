@@ -261,11 +261,11 @@ namespace DanceLab.Player
         bool ITrackClockHost.StartGate => startGate;
         bool ITrackClockHost.MediaOk => carrierState.MediaOk;
         bool ITrackClockHost.VideoOk => carrierState.VideoOk;
-        StopwatchLike ITrackClockHost.FallbackClock => restartState.FallbackClock;
+        IMusicClock ITrackClockHost.FallbackClock => restartState.FallbackClock;
         bool ITrackClockHost.SwitchingCamera => carrierState.SwitchingCamera;
         bool ITrackClockHost.MusicEnded => carrierState.MusicEnded;
         double ITrackClockHost.MusicEndSeconds => carrierState.MusicEndSeconds;
-        StopwatchLike ITrackClockHost.MusicTailClock => carrierState.MusicTailClock;
+        IMusicClock ITrackClockHost.MusicTailClock => carrierState.MusicTailClock;
         TimeSpan ITrackClockHost.MediaPosition { get => media.Position; set => media.Position = value; }
         double ITrackClockHost.LastVideoSeconds { get => lastVideoSeconds; set => lastVideoSeconds = value; }
         DateTime ITrackClockHost.RestartClockGuardUtc => restartState.ClockGuardUtc;

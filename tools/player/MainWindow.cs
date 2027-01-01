@@ -83,7 +83,7 @@ namespace DanceLab.Player
         // --- Состояние носителей (правило 10, T111f8y): хранит CarrierState, прежде это были поля окна.
         // Держатель создаётся вместе с окном: флаги пишут обработчики носителей и читает тик, в том числе
         // когда фича попытки ещё не создана. Читатели обращаются к держателю напрямую (T111f8mw5). ---
-        internal readonly CarrierState carrierState = new CarrierState(); // internal: читатели держателя (T111f8mw5)
+        internal readonly CarrierState carrierState = new CarrierState(new StopwatchLike()); // часы снаружи (T112s-b6-a, D5); internal: читатели держателя (T111f8mw5)
         // --- Состояние настроек окна (T111f8mw6): хранит WindowSettingsState, прежде это были поля окна.
         // Читатели обращаются к держателю напрямую. ---
         internal readonly WindowSettingsState settingsState = new WindowSettingsState(); // internal: читатели держателя (T111f8mw6)

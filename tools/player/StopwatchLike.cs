@@ -9,7 +9,7 @@ namespace DanceLab.Player
     /// Мини-часы на случай, когда видео не нашлось: призраки всё равно двигаются по реальному времени.
     /// Прошедшее время умножается на коэффициент скорости (S17), смена коэффициента не даёт скачка.
     /// </summary>
-    internal sealed class StopwatchLike
+    internal sealed class StopwatchLike : IMusicClock
     {
         private readonly System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
         private double accumulated;

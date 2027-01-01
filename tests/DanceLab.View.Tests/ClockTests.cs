@@ -68,5 +68,42 @@ namespace DanceLab.View.Tests
             Assert.Equal(clock.UtcNow, scene.CalibratedUtc);
             Assert.Equal(clock.UtcNow, scene.CheckedUtc);
         }
+
+        /// <summary>Часы носителя под тестом: TotalSeconds задаёт сам тест (T112s-b6-a).</summary>
+        internal sealed class FakeMusicClock : IMusicClock
+        {
+            public double Seconds { get; set; }
+
+            public double Rate { get; private set; } = 1.0;
+
+            public double TotalSeconds => Seconds;
+
+            public void SetRate(double rate) { Rate = rate; }
+
+            public void Restart() { Seconds = 0; }
+        }
+
+        [Fact]
+        public void CarrierState_MusicTailClock_Injected()
+        {
+            var clock = new FakeMusicClock { Seconds = 3.25 };
+            var carrier = new CarrierState(clock);
+            Assert.Same(clock, carrier.MusicTailClock); // состояние отдаёт именно переданные часы
+            Assert.Equal(3.25, carrier.MusicTailClock.TotalSeconds);
+            carrier.MusicTailClock.SetRate(0.5);
+            Assert.Equal(0.5, ((FakeMusicClock)carrier.MusicTailClock).Rate);
+        }
+
+        [Fact]
+        public void CarrierState_MusicTailClock_DefaultWithoutParameter()
+        {
+            var carrier = new CarrierState(); // прежнее построение без аргументов
+            Assert.IsAssignableFrom<StopwatchLike>(carrier.MusicTailClock); // часы по умолчанию
+            carrier.MusicTailClock.SetRate(0); // члены интерфейса работают на умолчании
+            var frozen = carrier.MusicTailClock.TotalSeconds;
+            carrier.MusicTailClock.Restart();
+            Assert.Equal(0, carrier.MusicTailClock.TotalSeconds);
+            Assert.True(frozen >= 0);
+        }
     }
 }

@@ -23,11 +23,11 @@ namespace DanceLab.View.Tests
             public bool StartGate { get; set; }
             public bool MediaOk { get; set; }
             public bool VideoOk { get; set; }
-            public StopwatchLike FallbackClock { get; } = new StopwatchLike();
+            public IMusicClock FallbackClock { get; } = new StopwatchLike();
             public bool SwitchingCamera { get; set; }
             public bool MusicEnded { get; set; }
             public double MusicEndSeconds { get; set; }
-            public StopwatchLike MusicTailClock { get; } = new StopwatchLike();
+            public IMusicClock MusicTailClock { get; } = new StopwatchLike();
             public TimeSpan MediaPosition { get; set; }
             public double LastVideoSeconds { get; set; }
             public DateTime RestartClockGuardUtc { get; set; }

@@ -145,12 +145,12 @@ namespace DanceLab.Player
             public CanonicalFrame? LastFrame => run.LastFrame;
         }
 
-        /// <summary>Пересылка к часам окна (StopwatchLike): ровно члены, которые перенесённый код зовёт.</summary>
+        /// <summary>Пересылка к часам окна (IMusicClock): ровно члены, которые перенесённый код зовёт.</summary>
         private sealed class AttemptClockForward : IAttemptClock
         {
-            private readonly StopwatchLike clock;
+            private readonly IMusicClock clock;
 
-            public AttemptClockForward(StopwatchLike clock) { this.clock = clock; }
+            public AttemptClockForward(IMusicClock clock) { this.clock = clock; }
 
             public void Restart() => clock.Restart();
 

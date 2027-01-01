@@ -49,7 +49,7 @@ namespace DanceLab.Player
         bool ICarrierEventsHost.PauseViewsOpen => window.game.PauseViewsOpen;
         int ICarrierEventsHost.MediaEndedCount { get => window.carrierState.MediaEndedCount; set => window.carrierState.MediaEndedCount = value; }
         double ICarrierEventsHost.MusicEndSeconds { set => window.carrierState.MusicEndSeconds = value; }
-        StopwatchLike ICarrierEventsHost.MusicTailClock => window.carrierState.MusicTailClock;
+        IMusicClock ICarrierEventsHost.MusicTailClock => window.carrierState.MusicTailClock;
         bool ICarrierEventsHost.MusicEnded { set => window.carrierState.MusicEnded = value; }
         bool ICarrierEventsHost.SpeedSoundOpened { set => window.carrierState.SpeedSoundOpened = value; }
         int ICarrierEventsHost.SpeedSoundRetries { set => window.carrierState.SpeedSoundRetries = value; }

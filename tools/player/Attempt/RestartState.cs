@@ -20,6 +20,14 @@ namespace DanceLab.Player
     /// один экземпляр на окно.</summary>
     internal sealed class RestartState
     {
+        /// <summary>Резервные часы приходят снаружи (T112s-b6-a, находка D5); без параметра
+        /// работает StopwatchLike, прежние построения без аргументов не меняются.
+        /// Диагностический секундомер DiagClock часы не заменяет и не трогается.</summary>
+        public RestartState(IMusicClock? fallbackClock = null)
+        {
+            FallbackClock = fallbackClock ?? new StopwatchLike();
+        }
+
         /// <summary>Момент последнего рестарта, после которого часы трека защищаются (UtcNow; default — защиты нет).</summary>
         public DateTime ClockGuardUtc { get; set; }
 
@@ -42,6 +50,6 @@ namespace DanceLab.Player
         /// <summary>Строки диагностики рестарта; читает и очищает регрессия музыки.</summary>
         public List<string> DiagLines { get; } = new List<string>();
 
-        public StopwatchLike FallbackClock { get; } = new StopwatchLike();
+        public IMusicClock FallbackClock { get; }
     }
 }

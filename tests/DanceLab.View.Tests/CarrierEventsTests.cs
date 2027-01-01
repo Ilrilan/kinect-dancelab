@@ -109,7 +109,7 @@ namespace DanceLab.View.Tests
         public bool PauseViewsOpen => PauseViewsOpenValue;
         public int MediaEndedCount { get => MediaEndedCountValue; set => MediaEndedCountValue = value; }
         public double MusicEndSeconds { set => MusicEndSecondsValue = value; }
-        public StopwatchLike MusicTailClock { get; } = new StopwatchLike();
+        public IMusicClock MusicTailClock { get; } = new StopwatchLike();
         public bool MusicEnded { set => MusicEndedValue = value; }
         public bool SpeedSoundOpened { set => SpeedSoundOpenedValue = value; }
         public int SpeedSoundRetries { set => SpeedSoundRetriesValue = value; }

@@ -25,7 +25,7 @@ namespace DanceLab.Player
         /// <summary>Носитель видео играет.</summary>
         bool VideoOk { get; }
         /// <summary>Резервные часы при отсутствии носителя.</summary>
-        StopwatchLike FallbackClock { get; }
+        IMusicClock FallbackClock { get; }
         /// <summary>Перезагрузка носителя при смене ракурса (S19).</summary>
         bool SwitchingCamera { get; }
         /// <summary>Файл музыки закончился (S4, T98c).</summary>
@@ -33,7 +33,7 @@ namespace DanceLab.Player
         /// <summary>Позиция носителя в момент конца файла музыки.</summary>
         double MusicEndSeconds { get; }
         /// <summary>Часы от конца файла музыки.</summary>
-        StopwatchLike MusicTailClock { get; }
+        IMusicClock MusicTailClock { get; }
         /// <summary>Позиция носителя: чтение в часах и записи в защите часов (T106h).</summary>
         TimeSpan MediaPosition { get; set; }
         /// <summary>Последняя прочитанная позиция видео (держится при смене ракурса, S19).</summary>

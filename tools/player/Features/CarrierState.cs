@@ -11,6 +11,14 @@ namespace DanceLab.Player
 {
     internal sealed class CarrierState
     {
+        /// <summary>Часы носителя приходят снаружи (T112s-b6-a, находка D5): состояние не строит
+        /// конкретные часы само. Без параметра работает StopwatchLike, прежние построения
+        /// без аргументов не меняются.</summary>
+        public CarrierState(IMusicClock? musicTailClock = null)
+        {
+            MusicTailClock = musicTailClock ?? new StopwatchLike();
+        }
+
         /// <summary>Открытый файл вариантов скорости; null — подготовленный звук не активен.</summary>
         public string? SpeedSoundFile { get; set; }
 
@@ -63,7 +71,7 @@ namespace DanceLab.Player
         public string? CurrentVideoFile { get; set; }
         public string? CurrentVideoFile2 { get; set; }                       // открытый файл второй камеры; null — режим призрака (S133)
         public double MusicEndSeconds { get; set; }                          // позиция носителя в момент конца файла музыки
-        public StopwatchLike MusicTailClock { get; } = new StopwatchLike();  // часы от конца файла: остановка — SetRate(0), пуск — SetRate(скорость)
+        public IMusicClock MusicTailClock { get; }                           // часы от конца файла: остановка — SetRate(0), пуск — SetRate(скорость)
         public int MediaEndedCount { get; set; }                             // счётчик событий конца носителя: регрессия музыки ждёт конец файла (T98c)
         public TimeSpan? PendingRestore { get; set; }
         public bool PendingResume { get; set; }
