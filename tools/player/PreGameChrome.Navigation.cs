@@ -26,7 +26,8 @@ namespace DanceLab.Player
 {
     /// <summary>
     /// Часть класса PreGameChrome: навигация: Show, GoBack, страницы, хлебные крошки (specs/player/pre-game.md,
-    /// specs/player/layout-gesture.md). Код перенесён из PreGameChrome.cs без изменений.
+    /// specs/player/layout-gesture.md). Вынесено из PreGameChrome.cs (T111f5d1); чистые таблицы — отдельные
+    /// типы (T111f8sl4), сущности — отдельные типы (T111f8sl27), видимость панелей — словарь (T112s-c2).
     /// </summary>
     internal sealed partial class PreGameChrome : IScreenPagingHost
     {

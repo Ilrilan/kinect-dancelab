@@ -50,5 +50,31 @@ namespace DanceLab.View.Tests
 
             Assert.NotNull(visibility);
         }
+
+        /// <summary>(в) Null-словарь — ArgumentNullException с именем параметра, а не
+        /// NullReferenceException (ревью T112s-c2, замечание 1).</summary>
+        [Fact]
+        public void Constructor_NullDictionary_ThrowsArgumentNull()
+        {
+            ArgumentNullException error = Assert.Throws<ArgumentNullException>(
+                () => new ScreenPanelsVisibility(null!, null!));
+
+            Assert.Equal("panels", error.ParamName);
+        }
+
+        /// <summary>(г) Две недостающие панели: оба имени в тексте ошибки (ревью T112s-c2, замечание 5).</summary>
+        [Fact]
+        public void Constructor_TwoMissingKeys_NamesBothPanels()
+        {
+            Dictionary<PanelId, UIElement> panels = FullDictionary();
+            panels.Remove(PanelId.Login);
+            panels.Remove(PanelId.TopStrip);
+
+            ArgumentException error = Assert.Throws<ArgumentException>(
+                () => new ScreenPanelsVisibility(panels, null!));
+
+            Assert.Contains(PanelId.Login.ToString(), error.Message);
+            Assert.Contains(PanelId.TopStrip.ToString(), error.Message);
+        }
     }
 }

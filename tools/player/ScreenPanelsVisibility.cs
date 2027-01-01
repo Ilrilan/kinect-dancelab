@@ -32,6 +32,11 @@ namespace DanceLab.Player
         /// сверх одной строки регистрации, и это молча проходит.</summary>
         public ScreenPanelsVisibility(IReadOnlyDictionary<PanelId, UIElement> panels, TextBlock statusHint)
         {
+            if (panels == null)
+            {
+                throw new ArgumentNullException(nameof(panels)); // внятная ошибка вместо NullReferenceException (ревью T112s-c2)
+            }
+
             PanelId[] missing = Enum.GetValues(typeof(PanelId)).Cast<PanelId>()
                 .Where(id => !panels.ContainsKey(id))
                 .ToArray();
