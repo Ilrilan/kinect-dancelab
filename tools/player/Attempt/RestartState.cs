@@ -30,7 +30,7 @@ namespace DanceLab.Player
 
         /// <summary>Момент последнего рестарта, после которого часы трека защищаются (UtcNow; default — защиты нет).
         /// Пишется только операциями ниже (T112s-c10b, ревью: единственный писатель поля).</summary>
-        public DateTime ClockGuardUtc { get; set; }
+        public DateTime ClockGuardUtc { get; private set; }
 
         /// <summary>Закрытие окна защиты часов: ClockGuardUtc = DateTime.MinValue (sound.md, раздел 4);
         /// обе реализации IRestartClockGuardOps (окно и AttemptOwnerHost) пересылают сюда (T112s-c10b).</summary>
