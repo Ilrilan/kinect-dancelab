@@ -7,7 +7,6 @@
 // SecondViewLabel, SecondGhost, SecondSceneCanvases) ушли в узкую поверхность ISecondSceneView.
 using System;
 using System.Collections.Generic;
-using System.Windows.Controls;
 
 namespace DanceLab.Player
 {
