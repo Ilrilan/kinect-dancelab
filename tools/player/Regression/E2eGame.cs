@@ -56,28 +56,41 @@ namespace DanceLab.Player
         /// сессии снимается в finally на всех путях (замечание 2 review-t112zb2).</summary>
         private async Task<bool> RunPlayPhase()
         {
-            if (!walk.EnsureMenu())
+            // попытка может быть уже начата сегментом «карточка и показ» ответом «Сразу
+            // танцевать» на предложение (T112z-b1-e-i, решение 3): меню и карточка не нужны,
+            // путь продолжается с открытого ожидания начальной позы
+            var carried = window.startGate && window.paused && walk.CardCarry != null;
+            if (!carried)
             {
-                return false; // SKIP «нет пути в меню» печатает EnsureMenu (T112z-b1-e, пункт Б)
-            }
+                if (!walk.EnsureMenu())
+                {
+                    return false; // SKIP «нет пути в меню» печатает EnsureMenu (T112z-b1-e, пункт Б)
+                }
 
-            var path = await OpenCard();
-            if (path == E2eCardPath.Failed)
-            {
-                return false;
-            }
+                var path = await OpenCard();
+                if (path == E2eCardPath.Failed)
+                {
+                    return false;
+                }
 
-            if (path == E2eCardPath.Direct)
+                if (path == E2eCardPath.Direct)
+                {
+                    // прямой путь: продуктового пути старта нет, каждый шаг части «игра» печатает
+                    // свою строку SKIP с причиной, сегмент закрывается — шаги недостижимое не ждут
+                    // (T112z-b1-e-f, пункт 3; T112z-b1-e-g, пункт 4-г); пропуск обязательных шагов
+                    // делает часть отказной: строка отказа и ложь, итог и RESULT показывают отказ
+                    // (T112z-b1-e-h, пункт 3)
+                    walk.SkipDirectLoadSteps(duo: false, wholePart: true);
+                    walk.StepFact(PreGameScreen.Record, "итог", false, "часть «игра»: обязательные шаги пропущены (прямой путь)",
+                        "пути старта нет: «Старт» несёт карточка записи, прямая загрузка карточку не показывает");
+                    return false;
+                }
+            }
+            else
             {
-                // прямой путь: продуктового пути старта нет, каждый шаг части «игра» печатает
-                // свою строку SKIP с причиной, сегмент закрывается — шаги недостижимое не ждут
-                // (T112z-b1-e-f, пункт 3; T112z-b1-e-g, пункт 4-г); пропуск обязательных шагов
-                // делает часть отказной: строка отказа и ложь, итог и RESULT показывают отказ
-                // (T112z-b1-e-h, пункт 3)
-                walk.SkipDirectLoadSteps(duo: false, wholePart: true);
-                walk.StepFact(PreGameScreen.Record, "итог", false, "часть «игра»: обязательные шаги пропущены (прямой путь)",
-                    "пути старта нет: «Старт» несёт карточка записи, прямая загрузка карточку не показывает");
-                return false;
+                card = walk.CardCarry;
+                walk.SkipFact(PreGameScreen.Record, "жест", "попытка начата ответом «Сразу танцевать» на предложение",
+                    "карточка записи жестом");
             }
 
             var countdown = false;
@@ -85,7 +98,7 @@ namespace DanceLab.Player
             walk.Say("e2e: подмена среды: суррогат сессии: ожидание начальной позы открывается без сенсора (T109zg)");
             try
             {
-                countdown = await StartThroughGate();
+                countdown = carried ? await HoldThroughGate() : await StartThroughGate();
             }
             finally
             {
@@ -142,8 +155,16 @@ namespace DanceLab.Player
                 return false;
             }
 
+            return await HoldThroughGate();
+        }
+
+        /// <summary>Удержание начальной позы демо-кадром: кадр игрока равен кадру эталона
+        /// на нуле (UiStartGateRegression.cs:129); общий хвост старта с карточки и
+        /// продолжения попытки, начатой ответом «Сразу танцевать» (T112z-b1-e-i).</summary>
+        private async Task<bool> HoldThroughGate()
+        {
             var hold = window.settingsState.Tuning.HoldSec;
-            window.startGateDemoFrame = window.track!.Sample(0); // кадр игрока равен кадру эталона на нуле (UiStartGateRegression.cs:129)
+            window.startGateDemoFrame = window.track!.Sample(0);
             walk.Say("e2e: подмена среды: демо-кадр начальной позы: удержание ведёт кадр вместо сенсора");
             return await walk.AwaitGame(() => window.countdownRemaining > 0 && !window.startGate, hold + 2.0);
         }

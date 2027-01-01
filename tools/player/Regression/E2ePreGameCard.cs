@@ -111,6 +111,7 @@ namespace DanceLab.Player
             return false; // строку отказа с вкладкой, страницами и заголовками печатает помощник
         }
 
+        walk.CardCarry = combo; // карточка сочетания для части «игра» (T112z-b1-e-i, решение 3)
         return await walk.GesturePress(combo.Element, PreGameScreen.Record, "карточка записи жестом");
     }
 
@@ -143,19 +144,23 @@ namespace DanceLab.Player
         }
 
         /// <summary>«Ракурс ›» и «Ракурсы ›» жестом, «назад» голосом, «старт» голосом в
-        /// предложение показа, «Посмотреть» и остановка позой, «К трекам» с итога показа.</summary>
+        /// предложение показа, ответ на предложение («Посмотреть» для сочетаний --views 1,
+        /// «Сразу танцевать» для --views 2 — T112z-b1-e-i, решение 3), остановка позой,
+        /// «К трекам» с итога показа.</summary>
         private async Task<bool> RunViewsAndPreview()
         {
             await walk.GesturePressButton("Ракурс ›", PreGameScreen.Camera, "«Ракурс ›» открывает экран положений");
             if (window.preGame.CurrentScreen == PreGameScreen.Camera)
             {
                 // «Ракурсы ›» стоит на второй странице «Ракурса» (положения 6-9 и кнопка,
-                // PreGameChrome.Camera.cs:117, :146); страницы листает голос «дальше» тем же
-                // входом, что листание у края (PlayerFlow.Screens.cs:48, S146)
-                if (walk.Button("Ракурсы ›") == null)
+                // PreGameChrome.Camera.cs:117, :146); страницы листает голос «следующая
+                // страница» — фраза листания словаря (PageNext, VoicePhraseTable.cs, T110x2a);
+                // «дальше» в словаре — вариант «продолжить» (Resume), страниц не листает
+                if (walk.Button("Ракурсы ›") == null
+                    && !await walk.Voice("следующая страница", PreGameScreen.Camera, "страница «Ракурса» вперёд",
+                        () => walk.Button("Ракурсы ›") != null))
                 {
-                    await walk.Voice("дальше", PreGameScreen.Camera, "страница «Ракурса» вперёд",
-                        () => walk.Button("Ракурсы ›") != null);
+                    return false; // отказ с именем шага печатает Voice (замечание 11 review-t112zb1eh)
                 }
 
                 await walk.GesturePressButton("Ракурсы ›", PreGameScreen.Views, "«Ракурсы ›» открывает ракурсы эталона");
@@ -167,11 +172,51 @@ namespace DanceLab.Player
                 await walk.GestureShake(PreGameScreen.Record, "покачивание с положений на карточку");
             }
 
+            // «старт» подаётся только при открытом экране карточки (T112z-b1-e-i, решение 2):
+            // факт экрана, а не тишина; покачивание карточку не открыло — отказ без подачи
+            var cardOpen = window.preGame.CurrentScreen == PreGameScreen.Record;
+            walk.StepFact(PreGameScreen.Record, "жест", cardOpen, "карточка записи открыта перед «стартом»",
+                cardOpen ? null : "покачивание не открыло карточку");
+            if (!cardOpen)
+            {
+                walk.EnsureMenu();
+                return false;
+            }
+
             var started = await walk.Voice("старт", PreGameScreen.PreviewOffer, "«старт» открывает предложение показа");
             if (!started)
             {
                 walk.EnsureMenu();
                 return false;
+            }
+
+            if (window.opts.Views == 2)
+            {
+                // ответ «Сразу танцевать» (T112z-b1-e-i, решение 3): сочетания --views 2 идут
+                // с предложения прямо в ожидание начальной позы, показ пропускают; попытку
+                // продолжает часть «игра» с открытой карточкой (walk.CardCarry)
+                window.startGateSessionDemo = true;
+                walk.Say("e2e: подмена среды: суррогат сессии: ожидание начальной позы открывается без сенсора (T109zg)");
+                var now = walk.RequireButton("Сразу танцевать", PreGameScreen.PreviewOffer, "«Сразу танцевать» предложения");
+                var gate = now != null && await walk.GesturePressGame(now, "start-gate",
+                    "«Сразу танцевать» предложения: ожидание начальной позы",
+                    () => window.startGate && window.paused, 5.0, "суррогат сессии (сенсора нет)");
+                walk.StepFact(PreGameScreen.PreviewOffer, "жест", gate,
+                    "ответ «Сразу танцевать»: ожидание начальной позы");
+                walk.SkipFact(PreGameScreen.PreviewOffer, "жест", "показ пропущен: попытка начата с предложения",
+                    "«Посмотреть»: показ идёт");
+                walk.SkipFact(PreGameScreen.PreviewOffer, "жест", "показ пропущен: попытка начата с предложения",
+                    "поза остановки остановила показ");
+                walk.SkipFact(PreGameScreen.PreviewOffer, "жест", "показ пропущен: попытка начата с предложения",
+                    "«к трекам» голосом с «Показа закончен»");
+                if (!gate)
+                {
+                    window.startGateSessionDemo = false;
+                    walk.EnsureMenu();
+                    return false;
+                }
+
+                return true; // попытка открыта: часть «игра» продолжает её с walk.CardCarry
             }
 
             var watch = walk.Button("Посмотреть");

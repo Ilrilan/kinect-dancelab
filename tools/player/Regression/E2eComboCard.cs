@@ -120,22 +120,24 @@ namespace DanceLab.Player
             return null;
         }
 
-        /// <summary>Страница «Записей» вперёд голосом «дальше», факт — смена заголовков
+        /// <summary>Страница «Записей» вперёд голосом «следующая страница» — фраза листания
+        /// словаря (PageNext, VoicePhraseTable.cs, T110x2a; «дальше» в словаре — вариант
+        /// «продолжить», Resume, страниц не листает, T112z-b1-e-i), факт — смена заголовков
         /// страницы. Фикстуры голоса нет: отказ, не SKIP — пропуск карточки запрещён
         /// (бриф T112z-b1-e-h, пункт 2).</summary>
         private static async Task<bool> TurnPage(MainWindow window, E2eWalk walk, int pages, int next)
         {
             var before = window.preGame.CardTitles.ToList();
-            var fixture = MainWindow.VoiceFixturePath("дальше");
+            var fixture = MainWindow.VoiceFixturePath("следующая страница");
             if (fixture == null || !File.Exists(fixture))
             {
                 walk.StepFact(PreGameScreen.Records, "голос", false, "страница «Записей» вперёд ("
                     + next.ToString(CultureInfo.InvariantCulture) + " из "
-                    + pages.ToString(CultureInfo.InvariantCulture) + ")", "нет фикстуры голоса «дальше»");
+                    + pages.ToString(CultureInfo.InvariantCulture) + ")", "нет фикстуры голоса «следующая страница»");
                 return false;
             }
 
-            return await walk.Voice("дальше", PreGameScreen.Records,
+            return await walk.Voice("следующая страница", PreGameScreen.Records,
                 "страница «Записей» вперёд (" + next.ToString(CultureInfo.InvariantCulture) + " из "
                 + pages.ToString(CultureInfo.InvariantCulture) + ")",
                 () => !window.preGame.CardTitles.SequenceEqual(before));

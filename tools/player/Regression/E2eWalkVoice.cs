@@ -19,9 +19,17 @@ namespace DanceLab.Player
         /// (T112z-b1-e-d, пункт 2): счётчика обработанных команд голоса у продукта нет
         /// (VoiceGate.cs, VoiceInput.cs, UserInput — команда идёт через очередь диспетчера
         /// за один цикл: FeedFixture → VoiceInput.Command → UserInput), поэтому фиксированное
-        /// число: 6 тиков по 50 мс (шаг ожидания шагомера, E2eWalk.cs Await) = 0,3 с с запасом;
-        /// VoiceSkip даёт команде дойти до 1 с.</summary>
-        private const int VoiceSettleTicks = 6;
+        /// число: 50 тиков по 50 мс = 2,5 с — синтез распознаётся до ~1,8 с после подачи
+        /// (журнал прогона 253, data/preview/sessions/20270101-052659: «назад» шага пришло
+        /// через ~1,8 с после конца шага, T112z-b1-e-i, решение 2); прежние 6 тиков (0,3 с)
+        /// такую задержку не покрывали, и команда срабатывала после конца шага.</summary>
+        private const int VoiceSettleTicks = 50;
+
+        /// <summary>Карточка записи сочетания, найденная сегментом «карточка и показ»
+        /// (T112z-b1-e-i, решение 3): после ответа «Сразу танцевать» на предложение попытка
+        /// уже открыта, часть «игра» продолжает её с этой карточкой — без EnsureMenu и
+        /// повторного поиска карточки.</summary>
+        internal E2eComboCard? CardCarry;
 
         /// <summary>Голос фикстурой (T82, T93): FeedFixture подаёт WAV в слушатель
         /// (VoiceController.cs:116-133), команда идёт путём VoiceInput в единый вход;
@@ -44,6 +52,7 @@ namespace DanceLab.Player
                 return false;
             }
 
+            var wasOnScreen = window.preGame.CurrentScreen == expected;
             try
             {
                 var pcm = MainWindow.ReadWavPcm16(path);
@@ -55,7 +64,22 @@ namespace DanceLab.Player
                 return false;
             }
 
+            var startedUtc = DateTime.UtcNow;
             var ok = await Await(expected, fact, 5.0);
+            if (ok && wasOnScreen && (DateTime.UtcNow - startedUtc).TotalSeconds < 1.0)
+            {
+                // Await вернулся на совпавшем экране до обработки команды: шаг не завершается,
+                // пока команда не пришла (распознавание синтеза до ~1,8 с, VoiceSettleTicks);
+                // экран уполз — это и есть честный исход шага (T112z-b1-e-i, решение 2)
+                for (var tick = 0; tick < VoiceSettleTicks && window.preGame.CurrentScreen == expected; tick++)
+                {
+                    await Task.Delay(50);
+                }
+
+                window.shell.UpdateLayout();
+                ok = window.preGame.CurrentScreen == expected && (fact == null || fact());
+            }
+
             StepFact(expected, "голос", ok, label + " «" + phrase + "»",
                 ok ? null : "команда не распознана или переход не случился", note);
             return ok;
