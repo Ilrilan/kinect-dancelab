@@ -22,10 +22,15 @@ namespace DanceLab.Player
         /// с шагом тика за 3 с до момента, снимает панели видео и сцены в лист «девять ракурсов»
         /// sheet-z&lt;Z&gt;-t&lt;T&gt;.png и пишет строку числового отчёта в tour.tsv; ход тура — в tour.log.
         /// Таймер окна остановлен: кадр, призрак и HUD обновляются только командами тура.
-        /// TourReport.ExitCode: 0 — PASS, 1 — FAIL; окно закрывается в конце тура.
+        /// Код возврата: RunTourAsync возвращает вердикт (0 PASS, 1 FAIL) и пишет его в ExitCode;
+        /// окно закрывается в конце тура.
         /// </summary>
     internal sealed class TourRunner
     {
+        /// <summary>Код возврата последнего запуска тура (S34): 0 PASS, 1 FAIL;
+        /// читает Program.Main в режимах --tour и --tour-set (T112s-a5, D4).</summary>
+        public int ExitCode { get; private set; }
+
         private readonly MainWindow window;
         private readonly TourSteps steps;
         private CultureInfo inv = CultureInfo.InvariantCulture;
@@ -42,8 +47,9 @@ namespace DanceLab.Player
 
         /// <summary>Ход тура (S34, T35): подготовка лога и носителей, обход камер, листы,
         /// вердикт; окно закрывается в конце тура. Лог пишется построчно, порциями
-        /// по несколько строк (Say и FlushLog — методы полей log и logPath).</summary>
-        public async Task RunTourAsync()
+        /// по несколько строк (Say и FlushLog — методы полей log и logPath).
+        /// Код возврата тура — возвращаемое значение и ExitCode (T112s-a5, D4).</summary>
+        public async Task<int> RunTourAsync()
         {
             inv = CultureInfo.InvariantCulture;
             var seqDir = MainWindow.RepoPath(Path.Combine(window.opts.Tour!, window.opts.Seq));
@@ -51,6 +57,7 @@ namespace DanceLab.Player
             var tsvPath = Path.Combine(seqDir, "tour.tsv");
             log = new List<string>();
             failures = new List<string>();
+            var exit = 1; // вердикт тура: 0 PASS или 1 FAIL, ставится строкой RESULT ниже (T112s-a5)
 
             // старый tour.log удаляется до первых записей в лог: ранние WARN этого запуска
             // не должны дописаться в файл прошлого прогона и потеряться при удалении
@@ -64,7 +71,7 @@ namespace DanceLab.Player
                 if (window.track == null)
                 {
                     RefMissing();
-                    return;
+                    return 1;
                 }
 
                 Directory.CreateDirectory(seqDir); // каталог записи только при загрузившемся эталоне
@@ -105,12 +112,12 @@ namespace DanceLab.Player
 
                 FlushLog();
                 steps.SaveSheets(seqDir, source, moments, zooms, shots, inv);
-                TourReport.ExitCode = failures.Count == 0 ? 0 : 1;
+                exit = failures.Count == 0 ? 0 : 1;
                 Say("RESULT: " + (failures.Count == 0 ? "PASS" : "FAIL: " + string.Join("; ", failures)));
             }
             catch (Exception ex)
             {
-                TourReport.ExitCode = 1;
+                exit = 1;
                 Say("RESULT: FAIL: " + ex.GetType().Name + ": " + ex.Message);
             }
 
@@ -120,10 +127,12 @@ namespace DanceLab.Player
             }
             catch (Exception)
             {
-                TourReport.ExitCode = 1; // лог не записался: вердикт тура недоказуем, считаем тур проваленным
+                exit = 1; // лог не записался: вердикт тура недоказуем, считаем тур проваленным
             }
 
+            ExitCode = exit; // до window.Close: обработчик Closed режима --tour-set читает ExitCode
             window.Close();
+            return exit;
         }
 
 
@@ -131,7 +140,7 @@ namespace DanceLab.Player
         /// нет, строка провала идёт в журнал ошибок набора каталога тура.</summary>
         private void RefMissing()
         {
-            TourReport.ExitCode = 1;
+            ExitCode = 1; // до window.Close: читатель Closed тура --tour-set (T112s-a5, D4)
             File.AppendAllText(
                 MainWindow.RepoPath(Path.Combine(window.opts.Tour!, "tour-set-errors.log")),
                 window.opts.Seq + ": RESULT: FAIL: эталон не загрузился" + Environment.NewLine);

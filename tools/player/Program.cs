@@ -75,9 +75,12 @@ namespace DanceLab.Player
             }
 
             // тур (S34): код возврата процесса — вердикт тура (0 PASS, 1 FAIL), если он был
+            // (T112s-a5, D4: вердикт возвращает RunTourAsync, читается в ExitCode тура;
+            // тура не было: 0, итого код возврата app.Run, как раньше)
             var window = new MainWindow(opts);
             var code = app.Run(window);
-            return TourReport.ExitCode != 0 ? TourReport.ExitCode : code;
+            var tourCode = window.opts.Tour != null ? window.shotDrivers.Tour.ExitCode : 0;
+            return tourCode != 0 ? tourCode : code;
         }
 
         /// <summary>
@@ -85,7 +88,7 @@ namespace DanceLab.Player
         /// Повторный app.Run(window) в WPF невозможен, поэтому схема: одно app.Run() без окна,
         /// окна показываются по очереди Show(), следующее открывается в обработчике Closed
         /// предыдущего, app.Shutdown() после последнего. Итог тура — в data/preview/tour/tour-set.log,
-        /// код возврата 0, если все записи прошли (TourReport.ExitCode у каждой записи).
+        /// код возврата 0, если все записи прошли (ExitCode тура у каждой записи).
         /// </summary>
         private static int RunTourSet(Application app, Options opts)
         {
@@ -127,7 +130,8 @@ namespace DanceLab.Player
                 var window = new MainWindow(opts, seq);
                 window.Closed += (s, e) =>
                 {
-                    if (TourReport.ExitCode != 0)
+                    // код возврата тура записи: вердикт RunTourAsync в ExitCode тура (T112s-a5, D4)
+                    if (window.shotDrivers.Tour.ExitCode != 0)
                     {
                         exit = 1;
                         File.AppendAllText(logPath, seq + ": FAIL" + Environment.NewLine);
