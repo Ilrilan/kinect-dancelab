@@ -1,5 +1,6 @@
 // StubCarrierView.cs — записывающая заглушка вида носителя (T112s-c6a, образец
-// StubAttemptView): ровно операции ICarrierView, которые зовут фичи карточки записи.
+// StubAttemptView): все девять членов ICarrierView; потребители карточки зовут Open,
+// Play, Pause, Stop, Close и сеттер Speed, остальные члены — под задачу c6d.
 // Position и Duration задаёт тест; заглушка умеет падать (ErrorOnNextCall) — исключение
 // проверяет, что потребитель не глотает ошибки носителя. Без элементов WPF.
 
@@ -34,7 +35,7 @@ namespace DanceLab.View.Tests
             }
         }
 
-        public void Open(Uri source) => Note("Open " + source);
+        public void Open(Uri source) => Note("Open " + source.OriginalString); // путь в том виде, в каком его передали (ревью T112s-c6a)
         public void Play() => Note("Play");
         public void Pause() => Note("Pause");
         public void Stop() => Note("Stop");

@@ -2,10 +2,9 @@
 // раздел «Фичи», шаблон выноса): методы и поля области переехали из MainWindow.Card.cs и MainWindow.cs
 // слово в слово, поведение не меняется (принцип 11). Зависимости — две узкие поверхности
 // (IRecordCardView — PreGameChrome, IRecordCardGameView — GameChrome) и поверхности окна
-// IRecordCardFeatureHost, IRecordCardLoaderHost, IRecordCardSpeedHost, IRecordCardStartHost
-// IRecordCardSpeedHost, IRecordCardStartHost (объединение IRecordCardHost, T112a4-b, без
-// приведений T112a4-b2; носители фича получает видами ICarrierView, T112s-c6a); устройства
-// и ядро фича получает напрямую.
+// IRecordCardFeatureHost, IRecordCardSpeedHost, IRecordCardStartHost (объединение
+// IRecordCardHost, T112a4-b, без приведений T112a4-b2; носители фича получает видами
+// ICarrierView, T112s-c6a); устройства и ядро фича получает напрямую.
 // T111f8sl3 (правило размеров файлов): изолированные части вынесены в свои типы —
 // RecordCardTakes (ряд исполнений), RecordCardStart (старт попытки и предложение показа),
 // RecordCardLoader (чтение записи), RecordCardTitles (заголовок трека); здесь прежние имена
