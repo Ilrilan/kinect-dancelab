@@ -71,6 +71,15 @@ namespace DanceLab.View.Tests
         }
 
         [Fact]
+        public void RecommendRowText_shows_reason_and_numbers_with_non_breaking_space_before_pct()
+        {
+            var pick = new Recommendation("s14", RecommendationReason.Progress, 0.64, 5);
+            var row = HistoryTexts.RecommendRowText(pick, null);
+            Assert.Contains(Recommendations.RecommendationReasonText(RecommendationReason.Progress), row); // причина тем же построителем, что и на экране
+            Assert.Contains("Последняя оценка 64\u00A0%, попыток 5", row); // неразрывный пробел перед «%» (T112z-g1)
+        }
+
+        [Fact]
         public void RecommendRowText_without_catalog_tells_no_dances_yet()
         {
             var pick = new Recommendation("s31", RecommendationReason.NewStyle, double.NaN, 0);

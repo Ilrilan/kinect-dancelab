@@ -42,6 +42,17 @@ namespace DanceLab.Player
             // от числа в карточках истории (ux-profiles 4, бриф T112z-e3-a)
             return (total01 * 100.0).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "\u00A0%";
         }
+        /// <summary>Числа строки варианта (history, раздел 6, T103d2b): «Последняя оценка 64 %,
+        /// попыток 5»; у варианта без попыток — «ещё не танцевали». Одна функция для экрана и
+        /// набора pregame (T112z-g1): проверка берёт текст построителем продукта, а не своим
+        /// литералом, иначе расхождение типографики (неразрывный пробел) набор не замечает.</summary>
+        internal static string RecommendNumbersText(Recommendation pick)
+        {
+            return pick.Attempts > 0 && !double.IsNaN(pick.LastTotal01)
+                ? "Последняя оценка " + Pct(pick.LastTotal01) + ", попыток "
+                    + pick.Attempts.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+                : "ещё не танцевали";
+        }
         /// <summary>Строка варианта (history, раздел 6, T103d2b, T103d2e): «Локинг · базовая
         /// связка 3: есть прогресс, стоит закрепить. Последняя оценка 64 %, попыток 5»; у варианта
         /// без попыток вместо второго предложения «ещё не танцевали». dance — танец каталога
@@ -50,11 +61,7 @@ namespace DanceLab.Player
         {
             var title = dance != null ? DanceRefTitle(dance) : pick.Seq;
             var reason = Recommendations.RecommendationReasonText(pick.Reason);
-            var numbers = pick.Attempts > 0 && !double.IsNaN(pick.LastTotal01)
-                ? "Последняя оценка " + Pct(pick.LastTotal01) + ", попыток "
-                    + pick.Attempts.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
-                : "ещё не танцевали";
-            return title + ": " + reason + ". " + numbers;
+            return title + ": " + reason + ". " + RecommendNumbersText(pick);
         }
         /// <summary>Полное название танца каталога (history, раздел 6, T103d2e): форму со
         /// стилем первым («Локинг · базовая связка 3», «Брейк · AlphaTeam») даёт одна функция

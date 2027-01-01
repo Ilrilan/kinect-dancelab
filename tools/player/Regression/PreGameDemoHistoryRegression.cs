@@ -169,11 +169,11 @@ namespace DanceLab.Player
                     {
                         var pickDance = window.FindDanceRef(pick.Seq);
                         var pickTitle = pickDance != null ? PreGameChrome.DanceRefTitle(pickDance) : pick.Seq;
+                        // причина и числа — построителем продукта (T112z-g1): экран собирает строку
+                        // теми же функциями (HistoryTexts.RecommendNumbersText), литерал набора с
+                        // обычным пробелом перед «%» не замечает неразрывный пробел продукта
                         var pickReason = Recommendations.RecommendationReasonText(pick.Reason);
-                        var pickNumbers = pick.Attempts > 0 && !double.IsNaN(pick.LastTotal01)
-                            ? "Последняя оценка " + (pick.LastTotal01 * 100.0).ToString("0", inv) + " %, попыток "
-                                + pick.Attempts.ToString("0", inv)
-                            : "ещё не танцевали";
+                        var pickNumbers = HistoryTexts.RecommendNumbersText(pick);
                         var rowText = window.preGame.RecommendRowTexts.FirstOrDefault(t =>
                             t.StartsWith(pickTitle + ":", StringComparison.Ordinal));
                         var rowOk = rowText != null
@@ -184,7 +184,15 @@ namespace DanceLab.Player
                         recommendStyleFirst &= pickDance == null || (rowText != null
                             && rowText.StartsWith(pickDance.GenreName + " · ", StringComparison.Ordinal));
                         recommendRowsOk &= rowOk;
-                        recommendDetail += (rowOk ? "+" : "-") + pickTitle + "; ";
+                        recommendDetail += (rowOk ? "+" : "-") + pickTitle;
+                        if (!rowOk)
+                        {
+                            // отказ печатает строку экрана и ожидаемый текст; неразрывный пробел
+                            // U+00A0 показан как (#), расхождение пробелов видно в журнале
+                            recommendDetail += " экран=«" + (rowText ?? "нет").Replace("\u00A0", "(#)")
+                                + "», ждём=«" + (pickReason + ". " + pickNumbers).Replace("\u00A0", "(#)") + "»";
+                        }
+                        recommendDetail += "; ";
                     }
 
                     checks.Assert(recommendRowsOk, "в строках рекомендаций есть названия, причины и числа", recommendDetail);
