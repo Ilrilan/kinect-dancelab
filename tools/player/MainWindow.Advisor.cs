@@ -20,7 +20,7 @@ namespace DanceLab.Player
         /// <summary>Фича истории попыток, рекомендаций и советчика: создаётся при первом
         /// обращении к области (T111f5c); чужие фичи переданы ленивыми свойствами окна, как
         /// у настройки и проверки (правило 9, T111f5b3).</summary>
-        internal HistoryFeature historyFeature => _historyFeature ??= new HistoryFeature(this, preGame, sceneSetupFeature, sceneCheckFeature, () => attemptFeature, () => recordCard, this); // internal: читатели напрямую (T111f8mw7)
+        internal HistoryFeature historyFeature => _historyFeature ??= new HistoryFeature(this, preGame, sceneSetupFeature, sceneCheckFeature, () => attemptFeature, () => recordCard, this, Clock); // internal: читатели напрямую (T111f8mw7), часы окна (T112s-a9)
 
         private HistoryFeature? _historyFeature;
 

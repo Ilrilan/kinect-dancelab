@@ -255,7 +255,18 @@ namespace DanceLab.Player
         private TrackClock? _trackClock; // часы трека и сброс часов (T111f8st3)
         /// <summary>Часы трека, сброс часов, диагностика рестарта и шаг сцены (T111f8st3):
         /// ленивый экземпляр; состояние рестарта и носителей остаётся в окне.</summary>
-        private TrackClock trackClock => _trackClock ??= new TrackClock(this);
+        private TrackClock trackClock
+        {
+            get
+            {
+                if (_trackClock == null)
+                {
+                    _trackClock = new TrackClock(this);
+                    _trackClock.Clock = Clock; // часы трека живут на часах окна (T112s-a9)
+                }
+                return _trackClock;
+            }
+        }
 
         // --- Поверхность ITrackClockHost (T111f8st3): окно реализует её явно, по строке на член ---
         bool ITrackClockHost.StartGate => startGate;

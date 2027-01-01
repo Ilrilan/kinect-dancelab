@@ -6,7 +6,8 @@ namespace DanceLab.Player
     /// <summary>
     /// Якорь фигуры игрока (S123, T110j): первый непустой кадр после ResetFrame или после перерыва
     /// без игрока дольше ResetSec (0,5 с); краткие пропадания трекинга якорь не трогают. Часы
-    /// подставляются для безоконных тестов, в игре — UtcNow. Плюс чистая функция DisplayRoot —
+    /// (IClock) подставляются для безоконных тестов, в игре окно передаёт часы окна (T112s-a9).
+    /// Плюс чистая функция DisplayRoot —
     /// корень фигуры игрока у корня эталона (S123, T110f). Вынесено из GhostCanvas (задача T111f8ea1),
     /// тела перенесены слово в слово.
     /// </summary>
@@ -19,8 +20,8 @@ namespace DanceLab.Player
         /// <summary>Момент последнего непустого кадра игрока (T110j): от него считается перерыв якоря; null — непустого кадра ещё не было.</summary>
         private DateTime? lastUserUtc;
 
-        /// <summary>Часы для перерыва якоря (T110j): тесты подставляют свои; в игре — UtcNow.</summary>
-        internal Func<DateTime> UtcNow { get; set; } = () => SystemClock.Instance.UtcNow;
+        /// <summary>Часы для перерыва якоря (T110j, T112s-a9): тесты подставляют свои; в игре — часы окна.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
 
         /// <summary>
         /// Перерыв в трекинге игрока, после которого якорь ставится заново (S123, T110j): игрок может
@@ -36,7 +37,7 @@ namespace DanceLab.Player
         /// ставит якорь, если его ещё не было или был перерыв дольше ResetSec.</summary>
         internal void Observe(CanonicalFrame frame)
         {
-            var now = UtcNow();
+            var now = Clock.UtcNow;
             if (lastUserUtc.HasValue)
             {
                 var gap = (now - lastUserUtc.Value).TotalSeconds;

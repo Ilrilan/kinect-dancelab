@@ -23,8 +23,8 @@ namespace DanceLab.View.Tests
         public int ViewCount { get; set; } = 1; public double Seconds { get; set; }
         public int MediaGeneration { get; set; } public string? CurrentMusicFile { get; set; }
         public string? SpeedSoundFile { get; set; } public double SpeedSoundStep { get; } = 1.0;
-        public DateTime SpeedSoundAppliedUtc { set { } } public string? SpeedSoundPendingSource { set { } }
-        public DateTime RestartClockGuardUtc { set { } } public DateTime RestartClockStartUtc { set { } }
+        public DateTime SpeedSoundAppliedUtcValue; public DateTime SpeedSoundAppliedUtc { set { SpeedSoundAppliedUtcValue = value; } } public string? SpeedSoundPendingSource { set { } } // значения пишутся для тестов часов (T112s-a9)
+        public DateTime RestartClockGuardUtcValue; public DateTime RestartClockGuardUtc { set { RestartClockGuardUtcValue = value; } } public DateTime RestartClockStartUtc { set { } } // значения пишутся для тестов часов (T112s-a9)
         public int RestartClockFixes { set { } }
         public Stopwatch RestartDiagClock { get; } = new Stopwatch();
         public int RestartDiagRun { get; set; }

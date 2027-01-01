@@ -39,6 +39,9 @@ namespace DanceLab.Player
         private readonly Func<IHistoryActions> history; // история пишется попыткой напрямую (правило 9, T112s-b11)
         private readonly Func<IRecordCardActions> card; // строка статуса рестарта идёт в карточку (правило 9, T112s-b11)
 
+        /// <summary>Часы рестарта (T112s-a9): окно передаёт их через AttemptParts при создании.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
         public AttemptRestart(IAttemptView game, PlayState state, AttemptFlags flags, CarrierState carrier, MediaElement media,
             MediaElement media2, MediaElement speedMedia, DispatcherTimer countdownTimer, SessionJournal? journal, IRestartOwner owner,
@@ -267,7 +270,7 @@ namespace DanceLab.Player
                 owner.StartDuoAttempt();
             }
 
-            RestartMedia.FromZero(owner, media, media2, speedMedia, card, stoppedAtZero); // перезапуск носителей с нуля (T111f8x1)
+            RestartMedia.FromZero(owner, media, media2, speedMedia, card, stoppedAtZero, Clock); // перезапуск носителей с нуля (T111f8x1), часы окна (T112s-a9)
 
             if (gateHere)
             {

@@ -22,7 +22,7 @@ namespace DanceLab.Player
         /// пересылок. Правило приёма показов — поле окна (инициализатор зовёт константу окна),
         /// фича проверки передаётся для записи сцены (ISceneCheckActions).</summary>
         private SceneSetupFeature sceneSetupFeature => _sceneSetupFeature ??= new SceneSetupFeature(
-            this, preGame, journal, sceneSetupState.SceneSetupAccept, sceneCheckFeature, preGameFlow);
+            this, preGame, journal, sceneSetupState.SceneSetupAccept, sceneCheckFeature, preGameFlow, Clock);
 
         // --- Явная реализация ISceneSetupHost: члены окна вне области, которые зовёт перенесённый
         // код, и оставшиеся в окне поля области (шаблон выноса фичи, шаг 3). ---

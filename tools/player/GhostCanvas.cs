@@ -121,11 +121,11 @@ namespace DanceLab.Player
         /// <summary>Якорь и перерывы трекинга игрока (S123, T110j): логика ведётся GhostUserAnchor (T111f8ea1).</summary>
         private readonly GhostUserAnchor userAnchor = new GhostUserAnchor();
 
-        /// <summary>Часы для перерыва якоря (T110j): тесты подставляют свои; в игре — UtcNow.</summary>
-        internal Func<DateTime> AnchorUtcNow
+        /// <summary>Часы для перерыва якоря (T110j, T112s-a9): тесты подставляют свои; в игре — часы окна.</summary>
+        internal IClock AnchorClock
         {
-            get => userAnchor.UtcNow;
-            set => userAnchor.UtcNow = value;
+            get => userAnchor.Clock;
+            set => userAnchor.Clock = value;
         }
 
         /// <summary>Якорь фигуры игрока для безоконных тестов (T110j): какой кадр стал якорем.</summary>

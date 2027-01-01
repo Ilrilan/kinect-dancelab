@@ -172,7 +172,7 @@ namespace DanceLab.Player
             long deviceTimeUs, double profileLegM, out CanonicalFrame? userFrame, bool score = true)
         {
             return UserBodyStep.Step(() => track, body, t, pose, lengths, readyFrame, deviceTimeUs, profileLegM, flags.Paused, score,
-                CollectFloorSample, () => Scene.FloorYm, ReferenceEquals(body, soloBody) ? FollowSoloCalibration : null, out userFrame);
+                CollectFloorSample, () => Scene.FloorYm, ReferenceEquals(body, soloBody) ? FollowSoloCalibration : null, out userFrame, Clock);
         }
 
         /// <summary>Применение закрытой калибровки соло (T111f8u): тело — в UserBodyDisplay

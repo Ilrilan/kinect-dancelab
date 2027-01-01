@@ -65,7 +65,7 @@ namespace DanceLab.View.Tests
             attempt.LastScoreValue = Score(0.9);
             attempt.CoverageSumValue = 1.5;
             attempt.CoverageCountValue = 2;
-            feature.Clock = new ClockTests.FakeClock(new DateTime(2025, 6, 15, 12, 0, 0, DateTimeKind.Utc));
+            feature.Clock = new FakeClock(new DateTime(2025, 6, 15, 12, 0, 0, DateTimeKind.Utc));
 
             feature.AppendAttempt(done: true, sec: 60.0);
 

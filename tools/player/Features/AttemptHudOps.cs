@@ -125,6 +125,6 @@ namespace DanceLab.Player
 
 
         internal string? LegHudLine(CultureInfo inv, bool seen) =>
-            HudTexts.LegLine(inv, opts.NoSensor || session == null, seen, soloBody.Calibration);
+            HudTexts.LegLine(inv, opts.NoSensor || session == null, seen, soloBody.Calibration, Clock);
     }
 }

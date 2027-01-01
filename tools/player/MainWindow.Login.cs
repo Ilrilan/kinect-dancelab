@@ -38,7 +38,7 @@ namespace DanceLab.Player
         // Чужие фичи — узкие поверхности (правило 9, T111f5b3): профили — лениво через Func,
         // фичи профилей и входа зовут друг друга в ответ. ---
         private LoginFeature? _login;
-        private LoginFeature login => _login ??= new LoginFeature(this, preGame, journal, () => Profiles, sceneCheckFeature, preGameFlow); // раковина событий передана фиче (T111f4)
+        private LoginFeature login => _login ??= new LoginFeature(this, preGame, journal, () => Profiles, sceneCheckFeature, preGameFlow, Clock); // раковина событий передана фиче (T111f4), часы окна (T112s-a9)
 
         // --- ILoginHost и пять поверхностей входа: явная реализация окна (шаблон выноса,
         // пункт 3; T112a5-c, T112a5-c3). Тело члена одно, несёт его носитель: поверхность,

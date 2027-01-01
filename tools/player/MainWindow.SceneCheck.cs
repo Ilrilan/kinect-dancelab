@@ -19,7 +19,7 @@ namespace DanceLab.Player
 
         /// <summary>Фича быстрой проверки сцены создаётся при первом обращении; конструктор окна не правился (шаблон выноса, п. 4). Поверхность событий до игры передаётся как у обучения (T111f4, часть e).</summary>
         internal SceneCheckFeature sceneCheckFeature => _sceneCheckFeature ??= new SceneCheckFeature( // internal: читатели напрямую (T111f8mw7)
-            this, preGame, journal, sceneCheckAccept, preGameFlow);
+            this, preGame, journal, sceneCheckAccept, preGameFlow, Clock);
 
         // Пересылки (шаблон выноса, п. 5): зовутся из других областей окна (Login, Tutorial, Solver,
         // SceneSetup, Startup), из подписок окна и из проверок (Regression/).

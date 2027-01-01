@@ -131,7 +131,7 @@ namespace DanceLab.Player
                     // экрана может не быть — для снимка подставляется известная сцена
                     if (window.scene.Screen == null)
                     {
-                        window.scene = SceneCheckFeature.DemoSceneParams();
+                        window.scene = SceneCheckFeature.DemoSceneParams(window.Clock);
                     }
 
                     window.preGame.SetScene(window.scene);
@@ -179,7 +179,7 @@ namespace DanceLab.Player
                     // как у «Параметров сцены»
                     if (window.scene.Screen == null)
                     {
-                        window.scene = SceneCheckFeature.DemoSceneParams();
+                        window.scene = SceneCheckFeature.DemoSceneParams(window.Clock);
                         window.preGame.SetScene(window.scene);
                     }
 
@@ -202,7 +202,7 @@ namespace DanceLab.Player
                     // известная сцена, как у «Параметров сцены»
                     if (window.scene.Screen == null)
                     {
-                        window.scene = SceneCheckFeature.DemoSceneParams();
+                        window.scene = SceneCheckFeature.DemoSceneParams(window.Clock);
                     }
 
                     window.preGame.SetScene(window.scene);

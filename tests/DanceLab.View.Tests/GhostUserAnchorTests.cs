@@ -24,7 +24,8 @@ namespace DanceLab.View.Tests
         public void FirstFrameBecomesAnchor()
         {
             var now = BaseUtc;
-            var anchor = new GhostUserAnchor { UtcNow = () => now };
+            var clock = new FakeClock(now);
+            var anchor = new GhostUserAnchor { Clock = clock }; // часы теперь IClock (T112s-a9)
             var f = Frame(1, 0);
             anchor.Observe(f);
             Assert.Same(f, anchor.Anchor);
@@ -34,11 +35,12 @@ namespace DanceLab.View.Tests
         public void ShortGapKeepsAnchor()
         {
             var now = BaseUtc;
-            var anchor = new GhostUserAnchor { UtcNow = () => now };
+            var clock = new FakeClock(now);
+            var anchor = new GhostUserAnchor { Clock = clock }; // часы теперь IClock (T112s-a9)
             var first = Frame(1, 0);
             var second = Frame(2, 0);
             anchor.Observe(first);
-            now = BaseUtc.AddSeconds(0.2);
+            clock.AdvanceSeconds(0.2);
             anchor.Observe(second);
             Assert.Same(first, anchor.Anchor);
         }
@@ -47,10 +49,11 @@ namespace DanceLab.View.Tests
         public void LongGapReanchors()
         {
             var now = BaseUtc;
-            var anchor = new GhostUserAnchor { UtcNow = () => now };
+            var clock = new FakeClock(now);
+            var anchor = new GhostUserAnchor { Clock = clock }; // часы теперь IClock (T112s-a9)
             var second = Frame(2, 0);
             anchor.Observe(Frame(1, 0));
-            now = BaseUtc.AddSeconds(0.6);
+            clock.AdvanceSeconds(0.6);
             anchor.Observe(second);
             Assert.Same(second, anchor.Anchor);
         }
@@ -59,11 +62,12 @@ namespace DanceLab.View.Tests
         public void ExactResetSecKeepsAnchor()
         {
             var now = BaseUtc;
-            var anchor = new GhostUserAnchor { UtcNow = () => now };
+            var clock = new FakeClock(now);
+            var anchor = new GhostUserAnchor { Clock = clock }; // часы теперь IClock (T112s-a9)
             var first = Frame(1, 0);
             var second = Frame(2, 0);
             anchor.Observe(first);
-            now = BaseUtc.AddSeconds(0.5);
+            clock.AdvanceSeconds(0.5);
             anchor.Observe(second);
             Assert.Same(first, anchor.Anchor);
         }
@@ -72,11 +76,12 @@ namespace DanceLab.View.Tests
         public void BackwardClockKeepsAnchor()
         {
             var now = BaseUtc;
-            var anchor = new GhostUserAnchor { UtcNow = () => now };
+            var clock = new FakeClock(now);
+            var anchor = new GhostUserAnchor { Clock = clock }; // часы теперь IClock (T112s-a9)
             var first = Frame(1, 0);
             var second = Frame(2, 0);
             anchor.Observe(first);
-            now = BaseUtc.AddSeconds(-5);
+            clock.AdvanceSeconds(-5);
             anchor.Observe(second);
             Assert.Same(first, anchor.Anchor);
         }
@@ -85,7 +90,8 @@ namespace DanceLab.View.Tests
         public void ResetClearsAnchorAndNextFrameAnchors()
         {
             var now = BaseUtc;
-            var anchor = new GhostUserAnchor { UtcNow = () => now };
+            var clock = new FakeClock(now);
+            var anchor = new GhostUserAnchor { Clock = clock }; // часы теперь IClock (T112s-a9)
             anchor.Observe(Frame(1, 0));
             anchor.Reset();
             Assert.Null(anchor.Anchor);

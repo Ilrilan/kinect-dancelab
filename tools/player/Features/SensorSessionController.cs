@@ -31,9 +31,10 @@ namespace DanceLab.Player
         /// <summary>Часы контроллера сеанса (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
         internal IClock Clock { get; set; } = SystemClock.Instance;
 
-        internal SensorSessionController()
+        internal SensorSessionController(IClock? clock = null)
         {
-            watchdog = new AttemptSessionWatchdog(this, RestartAttemptSessionAsync);
+            Clock = clock ?? SystemClock.Instance; // часы окна (T112s-a9)
+            watchdog = new AttemptSessionWatchdog(this, RestartAttemptSessionAsync) { Clock = Clock }; // сторож на тех же часах (T112s-a9)
         }
 
         /// <summary>Переключение режима мгновенное (S16): сессия сенсора не трогается, видео продолжает играть.</summary>

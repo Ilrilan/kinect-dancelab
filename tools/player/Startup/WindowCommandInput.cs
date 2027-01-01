@@ -111,7 +111,7 @@ namespace DanceLab.Player
         {
             // голосовые команды: модель, устройство, состояние (S86, T82); журнал сеанса
             // для строки отказа подачи фикстуры в FeedFixture (kind input, what voice)
-            return new VoiceController(MainWindow.RepoRoot()) { Journal = window.journal };
+            return new VoiceController(MainWindow.RepoRoot(), window.Clock) { Journal = window.journal };
         }
 
         internal static VoiceInput MakeVoiceInput(MainWindow window)
@@ -147,7 +147,7 @@ namespace DanceLab.Player
 
             // локальная модель советов и раздел «Что потренировать дальше» (history,
             // разделы 5-6, T103d2b); отладка клиента идёт и из фоновых потоков — в поток интерфейса
-            window.advisor = new AdvisorClient(MainWindow.RepoRoot(), window.AdvisorDebug);
+            window.advisor = new AdvisorClient(MainWindow.RepoRoot(), window.AdvisorDebug, window.Clock); // часы окна советчику (T112s-a9)
             window.SubscribeProfilesHistoryFlow();
         }
     }

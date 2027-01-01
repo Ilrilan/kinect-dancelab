@@ -30,7 +30,7 @@ namespace DanceLab.Player
                 var sessionsRoot = previewRun
                     ? Path.Combine(MainWindow.RepoRoot(), "data", "preview", "sessions")
                     : Path.Combine(MainWindow.RepoRoot(), "data", "sessions");
-                window.journal = SessionJournal.Start(sessionsRoot, Environment.CommandLine);
+                window.journal = SessionJournal.Start(sessionsRoot, Environment.CommandLine, null, window.Clock); // имя каталога сеанса от часов окна (T112s-a9)
                 if (window.journal != null)
                 {
                     Console.WriteLine("отладочная запись: " + window.journal.SessionDir);

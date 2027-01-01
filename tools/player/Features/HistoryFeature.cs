@@ -52,7 +52,7 @@ namespace DanceLab.Player
 
         internal HistoryFeature(IHistoryHost host, IHistoryView view,
             ISceneSetupActions sceneSetup, ISceneCheckActions sceneCheck,
-            Func<IAttemptActions> attempt, Func<IRecordCardActions> card, INextUpAdvisorHost advisorHost)
+            Func<IAttemptActions> attempt, Func<IRecordCardActions> card, INextUpAdvisorHost advisorHost, IClock? clock = null)
         {
             this.host = host;
             this.view = view;
@@ -61,6 +61,7 @@ namespace DanceLab.Player
             this.attemptFactory = attempt;
             this.cardFactory = card;
             advisorFlow = new NextUpAdvisor(advisorHost, view, this); // советнику — его поверхность окна и признак демо-истории (T112a4-c, T112s-b8)
+            advisorFlow.Clock = Clock = clock ?? SystemClock.Instance; // часы окна советчику и фиче (T112s-a9)
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы
@@ -121,7 +122,7 @@ namespace DanceLab.Player
 
             historyOwner = owner;
             history = demoHistory
-                ? DemoHistory.Build()
+                ? DemoHistory.Build(Clock)
                 : profileId.Length == 0 ? Array.Empty<AttemptRecord>() : AttemptHistory.Load(CarrierFiles.HistoryPath(host.ProfilesPath, profileId));
             view.SetHistory(history);
             EnsureDanceRefs();

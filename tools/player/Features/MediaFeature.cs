@@ -36,13 +36,16 @@ namespace DanceLab.Player
 
         internal MediaFeature(IMediaHost host, IMediaView game, MediaElement media, TextBlock soundValue,
             Func<IAttemptActions> attempt, Func<IRecordCardActions> card, Func<IHistoryActions> history,
-            Func<ILoginActions> login)
+            Func<ILoginActions> login, IClock? clock = null)
         {
             this.host = host;
             this.cardFactory = card;
             this.media = media;
+            var opsClock = clock ?? SystemClock.Instance; // часы окна (T112s-a9)
             preview = new PreviewFlow(host, game, media, attempt, login, history);
+            preview.Clock = opsClock; // показ записи живёт на часах окна (T112s-a9)
             speed = new SpeedSoundController(host, media, soundValue, attempt);
+            speed.Clock = opsClock; // звук скорости живёт на часах окна (T112s-a9)
             files = new MediaFiles(host);
         }
 

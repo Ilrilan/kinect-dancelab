@@ -268,6 +268,10 @@ namespace DanceLab.Player
         {
             opts = options;
             sceneCheckAccept = new(sceneCheckHoldSec, SceneSetupState.SceneSetupHoldDriftDeg); // приём показа быстрой проверки собирается при сборке окна (T112s-b6-b); до загрузки файла — умолчание
+            sessionRecord.Clock = Clock; // запись кнопкой «Запись» живёт на часах окна (T112s-a9)
+            sensorSession = new SensorSessionController(Clock); // сеанс сенсора и сторож триала — на часах окна (T112s-a9)
+            solver.Clock = Clock; // решатель настройки сцены живёт на часах окна (T112s-a9)
+            tracker.Clock = Clock; // трекер ритуала живёт на часах окна (T112s-a9)
             secondSceneCanvases = new[] { secondGhost, secondUserLeft, secondUserRight }; // вторая сцена списком: один массив на все тики (S6, T109ze-b2)
             WindowJournal.Start(this);
 

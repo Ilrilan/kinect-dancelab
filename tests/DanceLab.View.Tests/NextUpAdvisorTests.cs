@@ -68,7 +68,7 @@ namespace DanceLab.View.Tests
         [Fact]
         public void RefreshRecommendations_FakeClock_TodayFromFixedMoment()
         {
-            advisor.Clock = new ClockTests.FakeClock(new DateTime(2025, 6, 15, 12, 0, 0, DateTimeKind.Utc));
+            advisor.Clock = new FakeClock(new DateTime(2025, 6, 15, 12, 0, 0, DateTimeKind.Utc));
             host.CatalogValue.Add(new RecordEntry("gLO_sBM_cAll_d14", "LO", advanced: false, typeNo: "14", source: "smpl"));
             host.CatalogValue.Add(new RecordEntry("gZZ_sBM_cAll_d14", "ZZ", advanced: false, typeNo: "14", source: "smpl"));
             var refs = new DanceRefCatalog().Ensure(host.Catalog);

@@ -246,7 +246,7 @@ namespace DanceLab.Player
         // --- T111f8cv1: вынесенные части окна; окно подаёт себя хостом параметром метода ---
         private readonly ReplayClock replayClock = new ReplayClock(); // часы воспроизведения записи (B2)
         private readonly SessionRecorder sessionRecord = new SessionRecorder(); // запись кнопкой «Запись»
-        private readonly SensorSessionController sensorSession = new SensorSessionController(); // сеанс сенсора и сторож триала (B3)
+        private readonly SensorSessionController sensorSession; // сеанс сенсора и сторож триала (B3); создаёт конструктор окна с часами окна (T112s-a9)
         // --replay (specs/player/replay.md, раздел «Игра», T111b): троттлинг строки отладки
         // не чаще 4 раз в секунду; часы записи (первый и последний кадр) — в ReplayClock
         private long lastReplayDebugTicks; // Clock.UtcNow.Ticks: 250 мс = 2 500 000 тиков

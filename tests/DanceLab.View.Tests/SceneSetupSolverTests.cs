@@ -156,5 +156,20 @@ namespace DanceLab.View.Tests
             Assert.Equal(DiagonalIn, host.Scene.DiagonalIn, 3);
             Assert.True(host.Scene.CheckErrorM <= host.SceneCheckTolM, "проверка " + host.Scene.CheckErrorM);
         }
+
+        /// <summary>Факт: штампы сохранённой сцены берутся с часов решателя (T112s-a9):
+        /// WithScreen и WithCheck получают показание подставных часов, а не системное сейчас.</summary>
+        [Fact]
+        public void EndOfRoundWithinTolerance_FakeClock_SceneStampsFromClock()
+        {
+            var host = new StubHost { SceneSetupPlace = SceneSetupPlace.Right };
+            AddConvergingAims(host, Truth());
+            var clock = new FakeClock(new DateTime(2027, 1, 1, 12, 0, 0, DateTimeKind.Utc));
+
+            new SceneSetupSolver { Clock = clock }.Solve(host);
+
+            Assert.Equal(new[] { SceneSetupFeature.SolvedSaved }, host.Outcomes);
+            Assert.Equal(clock.UtcNow, host.Scene!.CheckedUtc);
+        }
     }
 }

@@ -36,7 +36,7 @@ namespace DanceLab.View.Tests
                 CameraYawRad = 0,
                 UserAtReferenceRoot = userAtReferenceRoot
             };
-            canvas.AnchorUtcNow = clock.Now;
+            canvas.AnchorClock = clock; // часы якоря теперь IClock (T112s-a9)
             canvas.SetLengths(GhostLengths.FromLeg(0.85));
             canvas.SetGroundShift(0);
             canvas.SetReference(reference);
@@ -61,13 +61,4 @@ namespace DanceLab.View.Tests
         }
     }
 
-    /// <summary>Подставляемые часы: тест двигает время между кадрами SetUser.</summary>
-    internal sealed class FakeClock
-    {
-        public DateTime Utc { get; private set; } = new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc);
-
-        public DateTime Now() => Utc;
-
-        public void AdvanceSec(double seconds) => Utc = Utc.AddSeconds(seconds);
-    }
 }

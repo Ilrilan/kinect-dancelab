@@ -85,7 +85,7 @@ namespace DanceLab.Player
             Func<ILoginActions> login,
             Func<IViewsActions> views,
             Func<ISceneActions> scene,
-            IAttemptFlow flow)
+            IAttemptFlow flow, IClock? clock = null)
         {
             this.carrierState = carrierState;
             this.media = media;
@@ -93,7 +93,7 @@ namespace DanceLab.Player
             parts = new AttemptParts(host, game, journal, restartState, carrierState, media, media2,
                 speedMedia, follower, playerPicker, soloBody, duoPlayers, stopPoseTrackers,
                 stopPoseParams, countdownTimer, card, mediaActions, history, login, views, scene,
-                flow, core: this);
+                flow, core: this, clock);
         }
 
         /// <summary>Шаг кадра видео (S21, T12 → T22 → S34): тело — в VideoFrameStep (T111f8sl15);

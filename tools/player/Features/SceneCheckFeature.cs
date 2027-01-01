@@ -66,13 +66,14 @@ namespace DanceLab.Player
         /// <summary>Конструктор фичи только запоминает переданное и собирает сущности
         /// (шаблон выноса, п. 2; T111f8sl29).</summary>
         public SceneCheckFeature(ISceneCheckHost host, ISceneCheckView preGame, SessionJournal? journal,
-            SceneSetupShowAccept sceneCheckAccept, IPreGameFlow flow)
+            SceneSetupShowAccept sceneCheckAccept, IPreGameFlow flow, IClock? clock = null)
         {
             this.host = host;
             this.preGame = preGame;
             state = new SceneCheckState();
             run = new SceneCheckRunner(host, preGame, state, sceneCheckAccept, flow, journal);
             finish = new SceneCheckFinish(host, this, preGame, state, journal);
+            finish.Clock = clock ?? SystemClock.Instance; // итог проверки живёт на часах окна (T112s-a9)
             save = new SceneCheckSceneStore(host, preGame, journal);
         }
 
@@ -144,7 +145,7 @@ namespace DanceLab.Player
         /// <summary>Известная сцена для снимка «Параметров сцены» (scene S119, T109t1):
         /// демо-экран 65 дюймов из GestureDemo.Scene, пол 1,2 метра, ритуал дал направление 0 и
         /// точку (0; 0,95; −1,25), проверка 0,05 метра. Расчёт — SceneParamsCalc.Demo (T111f8sl20).</summary>
-        internal static SceneSettings DemoSceneParams() => SceneParamsCalc.Demo();
+        internal static SceneSettings DemoSceneParams(IClock? clock = null) => SceneParamsCalc.Demo(clock);
 
         /// <summary>Быстрая проверка открывается после входа (S114, T110d) — SceneCheckRunner
         /// (T111f8sl29).</summary>

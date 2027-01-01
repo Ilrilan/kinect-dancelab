@@ -26,7 +26,7 @@ namespace DanceLab.Player
         /// лениво, при первом обращении из пересылок. Поверхность хода танца передаётся отложенно
         /// (правило 9, T111f3-lite): resolving в момент вызова, ленивые свойства окна не зацикливаются.</summary>
         private MediaFeature mediaFeature => _mediaFeature ??= new MediaFeature(this, game, media, debugPanel.SoundValue, () => attemptFeature,
-            () => recordCard, () => historyFeature, () => login);
+            () => recordCard, () => historyFeature, () => login, Clock);
 
         // --- Пересылки: методы зовутся из других областей окна и из проверок (шаблон, шаг 5) ---
         private void ApplyVideoLayout() => mediaFeature.ApplyVideoLayout();

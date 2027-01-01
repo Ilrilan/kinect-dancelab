@@ -63,13 +63,14 @@ namespace DanceLab.Player
         internal const string SolvedAccuracyLow = "AccuracyLow";
 
         internal SceneSetupFeature(ISceneSetupHost host, ISceneSetupView preGame, SessionJournal? journal,
-            SceneSetupShowAccept sceneSetupAccept, ISceneCheckActions sceneCheck, IPreGameFlow flow)
+            SceneSetupShowAccept sceneSetupAccept, ISceneCheckActions sceneCheck, IPreGameFlow flow, IClock? clock = null)
         {
             this.host = host;
             roundState = new SceneSetupRoundState(host);
             placeStep = new SceneSetupPlaceStep(host, preGame, journal, sceneSetupAccept, flow, roundState);
             pointsStep = new SceneSetupPointsStep(host, preGame, journal, sceneSetupAccept, sceneSetupTracker, roundState);
             roundSteps = new SceneSetupRoundSteps(host, preGame, roundState, placeStep, sceneCheck);
+            roundSteps.Clock = clock ?? SystemClock.Instance; // шаги раунда живут на часах окна (T112s-a9)
             startSteps = new SceneSetupStartSteps(host, preGame, sceneSetupAccept, sceneSetupTracker, roundState, pointsStep);
             tickRouter = new SceneSetupTickRouter(host, preGame, journal, flow, roundState, placeStep, pointsStep);
             finishExit = new SceneSetupFinishExit(host, preGame, sceneSetupAccept, roundState);

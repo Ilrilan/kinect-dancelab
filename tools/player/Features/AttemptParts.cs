@@ -115,7 +115,7 @@ namespace DanceLab.Player
             Func<IViewsActions> views,
             Func<ISceneActions> scene,
             IAttemptFlow flow,
-            IAttemptCoreActions core)
+            IAttemptCoreActions core, IClock? clock = null)
         {
             this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
             flags = new AttemptFlags(flow, carrierState); // читальщик признаков хода над поверхностью хода и данным носителя (C1c-1, C1c-2)
@@ -138,6 +138,12 @@ namespace DanceLab.Player
             finalOverlay = new FinalOverlay(game, soloBody, duoPlayers, state, () => host.UiMode, () => host.DuoAttemptOn(), () => card().BackToLibrary()); // итоговая вуаль (T111f8sl15): Card фичи — resolving в момент вызова
             liveRun = new AttemptLiveRun(opsHost, game, state, flags, soloBody, userDisplay, playerPicker, scene); // живой тик и тело игрока (T111f8af3) — сущность
             hudOps = new AttemptHudOps(opsHost, game, state, flags, soloBody, media, scene); // надписи экрана (T111f8af3) — сущность
+            var opsClock = clock ?? SystemClock.Instance; // часы окна идут всем сущностям попытки (T112s-a9)
+            stopPoseOps.Clock = opsClock;
+            startGateOps.Clock = opsClock;
+            restart.Clock = opsClock; // у рестарта свои часы, полученные от окна (T112s-a9)
+            liveRun.Clock = opsClock;
+            hudOps.Clock = opsClock;
             commands = new AttemptFlowCommands(opsHost, game); // команды автомата (T111f8af4) — сущность
             stageOps = new AttemptStageOps(opsHost, flow, state, carrierState, playback, restart, stopPoseOps); // входы попытки (T111f8af5) — сущность
         }

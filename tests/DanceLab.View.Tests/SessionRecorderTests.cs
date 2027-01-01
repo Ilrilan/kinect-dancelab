@@ -43,6 +43,21 @@ namespace DanceLab.View.Tests
             Assert.Equal(string.Empty, host.buttonText);
         }
 
+        /// <summary>Факт: имя каталога записи берётся с часов класса (T112s-a9): на подставных
+        /// часах каталог датирован фиксированным местным моментом, а не системным сейчас.</summary>
+        [Fact]
+        public void ToggleWithSession_FakeClock_DirNameFromClock()
+        {
+            using var session = MakeSession();
+            host.session = session;
+            var clock = new FakeClock(new DateTime(2027, 1, 1, 12, 0, 0, DateTimeKind.Utc));
+            recorder.Clock = clock;
+            recorder.ToggleRecord(host);
+            var expected = clock.UtcNow.ToLocalTime().ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+            Assert.StartsWith("Запись: " + dir + "\\data\\captures\\" + expected + "_", host.status);
+            recorder.StopRecorder(host); // остановить запись: Dispose удаляет каталог с файлами сеанса
+        }
+
         [Fact]
         public void ToggleWithSessionStartsRecording()
         {

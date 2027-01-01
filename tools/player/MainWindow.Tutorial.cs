@@ -21,7 +21,7 @@ namespace DanceLab.Player
         /// лениво через Func, фичи профилей и обучения зовут друг друга в ответ.</summary>
         internal TutorialFeature tutorial => _tutorial ??= new TutorialFeature(
             this, preGame, journal, gestures, tutorialStopTracker,
-            () => Profiles, settingsFeature, sceneCheckFeature, preGameFlow);
+            () => Profiles, settingsFeature, sceneCheckFeature, preGameFlow, Clock);
 
         // Пересылки (шаблон выноса, п. 5): зовутся из других областей окна (Profiles, Input, Startup),
         // из подписок окна и из проверок (Regression/, Shots/).

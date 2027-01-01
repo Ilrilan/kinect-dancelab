@@ -72,8 +72,9 @@ namespace DanceLab.Player
         public TutorialFeature(ITutorialHost host, ITutorialView preGame, SessionJournal? journal,
             ITutorialGestures gestures, StopPoseTracker tutorialStopTracker,
             Func<IProfilesActions> profiles, ISettingsActions settings, ISceneCheckActions sceneCheck,
-            IPreGameFlow flow)
+            IPreGameFlow flow, IClock? clock = null)
         {
+            Clock = clock ?? SystemClock.Instance; // часы окна (T112s-a9)
             this.host = host;
             this.preGame = preGame;
             this.journal = journal;
@@ -87,6 +88,7 @@ namespace DanceLab.Player
             tutorialUserFrames = new TutorialUserFrameSource(host);
             tutorialTicker = new TutorialStepTicker(host, preGame, gestures, journal, tutorialStopTracker,
                 tutorialSpeaker, flow, TutorialUserFrame, ShowTutorialStep, RestoreMethodsMask);
+            tutorialTicker.Clock = Clock; // тикер обучения живёт на часах окна (T112s-a9)
         }
 
         // --- Явная реализация узкой поверхности для чужих фич (правило 9, T111f5b3): методы

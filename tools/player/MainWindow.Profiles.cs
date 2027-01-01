@@ -16,7 +16,7 @@ namespace DanceLab.Player
         /// свойство фичи названо во множественном числе. Чужие фичи — узкие поверхности
         /// (правило 9, T111f5b3): обучение, вход и история.</summary>
         internal ProfilesFeature Profiles => _profiles ??= new ProfilesFeature(this, preGame, journal, tutorial, login, historyFeature, // internal: читатели напрямую (T111f8mw7)
-            () => recordCard, () => attemptFeature);
+            () => recordCard, () => attemptFeature, Clock);
 
         private ProfilesFeature? _profiles;
 

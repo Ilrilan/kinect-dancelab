@@ -80,7 +80,7 @@ namespace DanceLab.Player
             return new AttemptFeature(this, game, journal, restartState, carrierState, media, media2, speedMedia, follower,
                 playerPicker, attemptSoloBody, attemptDuoPlayers, stopPoseTrackers, settingsState.StopPoseParams,
                 countdownTimer, () => recordCard, () => mediaFeature, () => historyFeature,
-                () => login, () => viewsFeature, () => sceneFeature, attemptFlow);
+                () => login, () => viewsFeature, () => sceneFeature, attemptFlow, Clock);
         }
 
         // --- Адаптеры над вложенными классами окна (образец — ClockForward/DuoRunForward в

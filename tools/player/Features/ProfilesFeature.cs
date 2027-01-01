@@ -54,8 +54,9 @@ namespace DanceLab.Player
 
         internal ProfilesFeature(IProfilesHost host, IProfilesView preGame, SessionJournal? journal,
             ITutorialActions tutorial, ILoginActions login, IHistoryActions history,
-            Func<IRecordCardActions> card, Func<IAttemptActions> attempt)
+            Func<IRecordCardActions> card, Func<IAttemptActions> attempt, IClock? clock = null)
         {
+            Clock = clock ?? SystemClock.Instance; // часы окна (T112s-a9)
             this.host = host;
             this.preGame = preGame;
             this.journal = journal;

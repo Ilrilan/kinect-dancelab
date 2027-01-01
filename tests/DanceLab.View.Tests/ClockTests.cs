@@ -9,24 +9,6 @@ namespace DanceLab.View.Tests
     /// подставные часы двигают интервал и штамп без реального ожидания.</summary>
     public class ClockTests
     {
-        /// <summary>Подставные часы с фиксированным временем: показание двигает только тест.</summary>
-            internal sealed class FakeClock : IClock
-        {
-            private DateTime utc;
-
-            internal FakeClock(DateTime startUtc)
-            {
-                utc = startUtc;
-            }
-
-            public DateTime UtcNow => utc;
-
-            internal void AdvanceSeconds(double seconds)
-            {
-                utc = utc.AddSeconds(seconds);
-            }
-        }
-
         [Fact]
         public void SystemClock_ReadsUtcNow()
         {

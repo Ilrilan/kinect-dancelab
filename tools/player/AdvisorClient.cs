@@ -44,7 +44,7 @@ namespace DanceLab.Player
         private Task<bool>? readinessTask;
         private bool disposed;
 
-        public AdvisorClient(string repoRoot, Action<string> debugLog)
+        public AdvisorClient(string repoRoot, Action<string> debugLog, IClock? clock = null)
         {
             this.debugLog = debugLog;
             dispatcher = Dispatcher.CurrentDispatcher;
@@ -53,6 +53,7 @@ namespace DanceLab.Player
             status = new AdvisorStatusChannel(sync, () => disposed, debugLog);
             http = new AdvisorHttp(debugLog);
             server = new AdvisorServer(repoRoot, modelPath, serverPath, sync, debugLog, http, status.Set, () => disposed);
+            server.Clock = clock ?? SystemClock.Instance; // часы окна или проверки (T112s-a9)
             unloadTimer = new AdvisorUnloadTimer(UnloadDelay, debugLog, StopNowCore);
             Installed = File.Exists(modelPath) && File.Exists(serverPath);
         }

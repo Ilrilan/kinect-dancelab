@@ -29,9 +29,10 @@ namespace DanceLab.Player
         private bool voiceAllowed = true;
         private readonly VoicePhraseWindow phraseWindow = new();
 
-        public VoiceController(string repoRoot)
+        public VoiceController(string repoRoot, IClock? clock = null)
         {
             dispatcher = Dispatcher.CurrentDispatcher;
+            phraseWindow.Clock = clock ?? SystemClock.Instance; // окно фраз живёт на часах окна (T112s-a9)
             modelDir = Path.Combine(repoRoot, ModelDir);
             ModelPresent = VoiceDeviceProbe.IsModelPresent(modelDir);
             DeviceName = VoiceDeviceProbe.FindDevice() ?? string.Empty;

@@ -52,7 +52,7 @@ namespace DanceLab.View.Tests
                 CameraYawRad = 0,
                 UserAtReferenceRoot = userAtReferenceRoot
             };
-            canvas.AnchorUtcNow = () => FixedUtcNow;
+            canvas.AnchorClock = new FakeClock(FixedUtcNow); // часы якоря теперь IClock (T112s-a9)
             canvas.SetLengths(GhostLengths.FromLeg(0.85));
             canvas.SetGroundShift(0);
             canvas.SetReference(referenceFrame);
