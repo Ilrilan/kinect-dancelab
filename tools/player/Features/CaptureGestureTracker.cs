@@ -44,7 +44,10 @@ namespace DanceLab.Player
         internal readonly List<CursorFrameSample> captureCursorFrames = new List<CursorFrameSample>(); // честные метрики курсора, T110h5; internal: окно-переходник (T111f8sv1)
         internal readonly List<double> captureNodSecs = new List<double>(); // internal: окно-переходник Regression/CaptureRegression (T111f8sv1)
         internal readonly List<double> captureShakeSecs = new List<double>(); // internal: окно-переходник Regression/CaptureRegression (T111f8sv1)
-        internal long captureLastFrameTicks; // internal: окно-переходник Regression/CaptureRunRegression (T111f8sr) // DateTime.UtcNow.Ticks последнего кадра записи: конец записи — 3 секунды тишины
+        internal long captureLastFrameTicks; // internal: окно-переходник Regression/CaptureRunRegression (T111f8sr) // Clock.UtcNow.Ticks последнего кадра записи: конец записи — 3 секунды тишины
+
+        /// <summary>Часы трекера протокола (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
 
         /// <summary>Плоскость экрана и размер окна для расчёта курсора протокола (T111c):
         /// тик окна снимает значения на потоке окна, поток кадров читает снимок. Гейт регрессии
@@ -62,7 +65,7 @@ namespace DanceLab.Player
         {
             var inv = CultureInfo.InvariantCulture;
             var sec = host.ReplaySec();
-            captureLastFrameTicks = DateTime.UtcNow.Ticks;
+            captureLastFrameTicks = Clock.UtcNow.Ticks;
             var pose = host.NearestPoseForGestures(hold: false); // поток кадров записи, поле не трогает; поза первого человека кадра — тот же путь, что у жестов окна
             var frame = captureGestures.Update(sec, pose);
             string? nodLine = frame.Nod ? sec.ToString("0.00", inv) + " nod" : null;

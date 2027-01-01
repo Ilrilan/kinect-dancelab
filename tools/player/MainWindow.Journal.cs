@@ -34,6 +34,10 @@ namespace DanceLab.Player
     internal sealed partial class MainWindow : Window
     {
 
+        /// <summary>Устройство часов окна (T112s-a6, D2): единый источник всемирного времени
+        /// для фич и служб; по умолчанию рабочие часы, тесты подставляют свои.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         /// <summary>Наблюдаемые состояния журнала (T110ad2, таблица контракта): регистрируются
         /// один раз после создания журнала; причины без ввода — по таблице контракта. Наблюдатели
         /// stage и screen сняты 26.12.2026 (T111f6b, specs/player/debug-journal.md, редакция 6):
@@ -102,7 +106,7 @@ namespace DanceLab.Player
             var live = s != null && opts.Replay == null && !opts.NoSensor;
             if (live && lastSensorFrameUtc.HasValue)
             {
-                var nowUtc = DateTime.UtcNow;
+                var nowUtc = Clock.UtcNow;
                 var quiet = (nowUtc - lastSensorFrameUtc.Value).TotalSeconds;
                 if (quiet > 0.5 && (nowUtc - lastGapNoteUtc).TotalSeconds > 0.5)
                 {

@@ -49,6 +49,9 @@ namespace DanceLab.Player
         private readonly IAttemptView game; // поверхность показа; имя прежнее — тела методов не менялись
         private readonly StartGateWatcher startGateWatcher; // сущность «ожидание начальной позы» (T111f8h): удержание, подсказки, время удержания
 
+        /// <summary>Часы ожидания начальной позы (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2): наблюдатель
         /// StartGateWatcher строится с правилом покрытия от фичи (CoverageOk), как прежде у фичи;
         /// буферы тика — в собственности наблюдателя (T111f8ad).</summary>
@@ -107,7 +110,7 @@ namespace DanceLab.Player
                 startGateWatcher.TickNames[0] = null;
             }
 
-            var tick = startGateWatcher.Update(DateTime.UtcNow, start, host.AttemptParams.DeadZone, players,
+            var tick = startGateWatcher.Update(Clock.UtcNow, start, host.AttemptParams.DeadZone, players,
                 startGateWatcher.TickFrames, startGateWatcher.TickNames);
             game.SetStartGateHint(string.Join(Environment.NewLine, tick.Hints));
             game.ShowStartGate(true); // надпись и подсказка живут, пока идёт ожидание

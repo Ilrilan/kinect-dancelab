@@ -28,6 +28,9 @@ namespace DanceLab.Player
 
         private readonly AttemptSessionWatchdog watchdog;
 
+        /// <summary>Часы контроллера сеанса (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         internal SensorSessionController()
         {
             watchdog = new AttemptSessionWatchdog(this, RestartAttemptSessionAsync);
@@ -179,7 +182,7 @@ namespace DanceLab.Player
                 host.Session = created;
                 created.Source.FrameReceived += host.TrackFloorY; // T17: FloorY с сырых кадров сенсора
                 created.Source.FrameReceived += host.TrackReplayFrame; // строка отладки --replay (T111b)
-                created.Source.FrameReceived += t => host.LastSensorFrameUtc = DateTime.UtcNow; // время кадра для строки gap (S5, T110ad2)
+                created.Source.FrameReceived += t => host.LastSensorFrameUtc = Clock.UtcNow; // время кадра для строки gap (S5, T110ad2)
                 if (host.Journal != null && host.Opts.Replay == null && !host.Opts.NoSensor)
                 {
                     // запись скелета сеанса (S2, T110ad2): тот же писатель, что кнопка «Запись»

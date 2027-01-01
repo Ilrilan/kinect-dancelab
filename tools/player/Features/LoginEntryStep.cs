@@ -32,6 +32,9 @@ namespace DanceLab.Player
         private readonly LoginDuoStep duoStep; // шаг счёта и панель вдвоём: тик и пересчёт панели (T111f8lf2)
         private readonly LoginDuoAnswers answers; // ответы мест и вход сторон: тик зовёт ApplyDuoAnswer (T111f8lf3)
 
+        /// <summary>Часы тика ритуала (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         public LoginEntryStep(ILoginEntryStepHost host, ILoginView preGame, SessionJournal? journal,
             LoginRitual ritualCount, DuoLogin duoLogin, LoginSoloStep solo, LoginDuoStep duoStep, LoginDuoAnswers answers)
         {
@@ -154,7 +157,7 @@ namespace DanceLab.Player
             }
 
             journal?.Reason("счёт ритуала телом игрока"); // дальше — шаг трекеров ритуала (T110ad2, контракт «Явные причины»)
-            var now = DateTime.UtcNow;
+            var now = Clock.UtcNow;
             var dt = ritualLastTickUtc == DateTime.MinValue ? 0.0 : Math.Min(0.1, (now - ritualLastTickUtc).TotalSeconds);
             ritualLastTickUtc = now;
             if (DuoLoginEngaged())

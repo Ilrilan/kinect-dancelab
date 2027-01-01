@@ -20,7 +20,7 @@ namespace DanceLab.Player
         private DateTime? lastUserUtc;
 
         /// <summary>Часы для перерыва якоря (T110j): тесты подставляют свои; в игре — UtcNow.</summary>
-        internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
+        internal Func<DateTime> UtcNow { get; set; } = () => SystemClock.Instance.UtcNow;
 
         /// <summary>
         /// Перерыв в трекинге игрока, после которого якорь ставится заново (S123, T110j): игрок может

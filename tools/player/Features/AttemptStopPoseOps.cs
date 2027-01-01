@@ -62,6 +62,9 @@ namespace DanceLab.Player
         private readonly StopPoseParams stopPoseParams;
         private readonly StopPoseWatcher stopPose;  // сущность «поза остановки» (T111f8c): тики, интервалы, лидер
 
+        /// <summary>Часы позы остановки (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2): наблюдатель
         /// StopPoseWatcher строится из тех же трекеров и параметров, что прежде у фичи (T111f8c).</summary>
         public AttemptStopPoseOps(StopPoseTracker[] stopPoseTrackers, StopPoseParams stopPoseParams,
@@ -100,7 +103,7 @@ namespace DanceLab.Player
 
             var running = !(host.Track == null || host.Paused || host.CountdownRemaining > 0 || host.FinalShown);
             var players = duoAttempt ? Math.Min(stopPoseTrackers.Length, host.DuoPlayers.Length) : 1;
-            var tick = stopPose.Update(DateTime.UtcNow, t, running, null, players, stopPose.TickFrames);
+            var tick = stopPose.Update(Clock.UtcNow, t, running, null, players, stopPose.TickFrames);
             if (!tick.Active)
             {
                 ResetStopPoseTrackers(); // поза ничего не делает вне идущего трека или на отрезке эталона (S101)

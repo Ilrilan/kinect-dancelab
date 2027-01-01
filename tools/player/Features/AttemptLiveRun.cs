@@ -53,6 +53,9 @@ namespace DanceLab.Player
         private readonly PlayerPicker playerPicker;
         private readonly Func<ISceneActions> sceneFactory; // лениво: сцена зовёт ход танца в ответ (правило 9, T111f5b3-2)
 
+        /// <summary>Часы живого хода (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
         public AttemptLiveRun(IAttemptLiveHost host, IAttemptView game, PlayState state, AttemptFlags flags,
             IAttemptBody soloBody, UserBodyDisplay userDisplay, PlayerPicker playerPicker, Func<ISceneActions> sceneFactory)
@@ -148,7 +151,7 @@ namespace DanceLab.Player
 
             if (comparison.Coverage > 0)
             {
-                lastUserSeen = DateTime.UtcNow;
+                lastUserSeen = Clock.UtcNow;
             }
         }
 

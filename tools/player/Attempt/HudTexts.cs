@@ -73,7 +73,7 @@ namespace DanceLab.Player
         /// перезапуск вырожденного окна сбрасывает CalibStart — счёт снова с нуля), после —
         /// «нога: X.XX м, готово» (LegM, фактически откалиброванная длина ноги).
         /// Без сенсора или без видимого пользователя строки нет.</summary>
-        internal static string? LegLine(CultureInfo inv, bool sensorOff, bool seen, BodyCalibration calibration)
+        internal static string? LegLine(CultureInfo inv, bool sensorOff, bool seen, BodyCalibration calibration, IClock? clock = null)
         {
             if (sensorOff || !seen)
             {
@@ -87,7 +87,7 @@ namespace DanceLab.Player
                     return null;
                 }
 
-                var elapsed = (int)(DateTime.UtcNow - calibration.CalibStart.Value).TotalSeconds;
+                var elapsed = (int)((clock ?? SystemClock.Instance).UtcNow - calibration.CalibStart.Value).TotalSeconds;
                 if (elapsed < 0)
                 {
                     elapsed = 0;

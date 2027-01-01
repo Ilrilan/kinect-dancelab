@@ -25,6 +25,9 @@ namespace DanceLab.Player
         private readonly MediaElement media;   // носитель: поле окна, передано в конструктор
         private readonly TextBlock soundValue; // подпись звука: поле окна (инициализатор зовёт Text окна)
 
+        /// <summary>Часы сторожа открытия (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         /// <summary>Фича хода танца: resolving в момент вызова, не в конструкторе (как Func&lt;IProfilesActions&gt;).</summary>
         private IAttemptActions Attempt => attemptFactory();
 
@@ -81,7 +84,7 @@ namespace DanceLab.Player
                 // уводит загрузку в MediaFailed — найдено прогоном T106b 18.12.2026)
                 host.SpeedSoundRetries = 0;
                 host.SpeedSoundOpened = false;
-                host.SpeedSoundAppliedUtc = DateTime.UtcNow;
+                host.SpeedSoundAppliedUtc = Clock.UtcNow;
                 host.SpeedSoundFailMessage = null;
                 host.SpeedSoundFile = file;
                 host.SpeedSoundStep = step!.Value;
@@ -91,14 +94,14 @@ namespace DanceLab.Player
                 host.SpeedSoundPendingSource = file;
             }
             else if (!host.SpeedSoundOpened
-                && (DateTime.UtcNow - host.SpeedSoundAppliedUtc).TotalSeconds > SpeedSoundOpenTimeoutSec)
+                && (Clock.UtcNow - host.SpeedSoundAppliedUtc).TotalSeconds > SpeedSoundOpenTimeoutSec)
             {
                 if (host.SpeedSoundRetries < SpeedSoundOpenRetries)
                 {
                     // события открытия нет — переоткрываем, как сторож музыки (T91): Close,
                     // Source следующим тиком; после лимита цель помечается неудачей
                     host.SpeedSoundRetries++;
-                    host.SpeedSoundAppliedUtc = DateTime.UtcNow;
+                    host.SpeedSoundAppliedUtc = Clock.UtcNow;
                     host.SpeedSoundFailMessage = "нет события открытия за 3 с, переоткрываю " + host.SpeedSoundRetries.ToString(CultureInfo.InvariantCulture);
                     host.SpeedMedia.Close();
                     host.SpeedSoundPendingSource = file;

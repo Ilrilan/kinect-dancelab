@@ -27,6 +27,9 @@ namespace DanceLab.Player
         private bool attemptRestarting;      // цикл Stop->Start идёт, сторож молчит
         private bool attemptRestartLimitHit; // лимит достигнут, ждём ручного включения
 
+        /// <summary>Часы сторожа (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         internal AttemptSessionWatchdog(SensorSessionController controller, Func<ISensorSessionHost, int, Task> restart)
         {
             this.controller = controller;
@@ -67,8 +70,8 @@ namespace DanceLab.Player
                 return;
             }
 
-            attemptDeadSince ??= DateTime.UtcNow;
-            if ((DateTime.UtcNow - attemptDeadSince.Value).TotalSeconds < AttemptDeadSeconds)
+            attemptDeadSince ??= Clock.UtcNow;
+            if ((Clock.UtcNow - attemptDeadSince.Value).TotalSeconds < AttemptDeadSeconds)
             {
                 return;
             }

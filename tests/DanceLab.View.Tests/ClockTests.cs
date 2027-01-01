@@ -1,0 +1,63 @@
+using System;
+using System.Globalization;
+using DanceLab.Player;
+using Xunit;
+
+namespace DanceLab.View.Tests
+{
+    /// <summary>Устройство часов (T112s-a6, D2): рабочие часы читают DateTime.UtcNow,
+    /// подставные часы двигают интервал и штамп без реального ожидания.</summary>
+    public class ClockTests
+    {
+        /// <summary>Подставные часы с фиксированным временем: показание двигает только тест.</summary>
+        private sealed class FakeClock : IClock
+        {
+            private DateTime utc;
+
+            internal FakeClock(DateTime startUtc)
+            {
+                utc = startUtc;
+            }
+
+            public DateTime UtcNow => utc;
+
+            internal void AdvanceSeconds(double seconds)
+            {
+                utc = utc.AddSeconds(seconds);
+            }
+        }
+
+        [Fact]
+        public void SystemClock_ReadsUtcNow()
+        {
+            var before = DateTime.UtcNow;
+            var now = SystemClock.Instance.UtcNow;
+            var after = DateTime.UtcNow;
+            Assert.InRange(now.Ticks, before.Ticks, after.Ticks);
+            Assert.Equal(DateTimeKind.Utc, now.Kind);
+        }
+
+        [Fact]
+        public void VoicePhraseWindow_FakeClock_Interval()
+        {
+            var clock = new FakeClock(new DateTime(2027, 1, 1, 12, 0, 0, DateTimeKind.Utc));
+            var window = new VoicePhraseWindow { Clock = clock };
+            window.Set("да"); // момент фразы берётся из подставных часов
+            Assert.Equal("да", window.Current);
+            clock.AdvanceSeconds(VoiceController.PhraseShowSec); // ровно на границе окна показа
+            Assert.Equal("да", window.Current);
+            clock.AdvanceSeconds(0.1); // окно показа прошло: пусто
+            Assert.Equal(string.Empty, window.Current);
+        }
+
+        [Fact]
+        public void LocalStamp_FromUtc_MatchesLocalTimeAndFormat()
+        {
+            var utc = new DateTime(2027, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+            Assert.Equal(utc.ToLocalTime(), LocalStamp.FromUtc(utc));
+            Assert.Equal(
+                utc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+                LocalStamp.Text(utc, "yyyy-MM-dd HH:mm:ss"));
+        }
+    }
+}

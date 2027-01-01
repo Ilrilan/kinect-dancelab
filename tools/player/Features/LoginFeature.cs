@@ -54,6 +54,9 @@ namespace DanceLab.Player
         private readonly LoginDuoAnswers answers; // ответы мест и вход сторон: тела в типе LoginDuoAnswers (T111f8lf3)
         private readonly LoginEntryStep entry; // вход, смена режима и тик входа: тела в типе LoginEntryStep (T111f8lf4)
 
+        /// <summary>Часы фичи входа (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         public LoginFeature(ILoginHost host, ILoginView preGame, SessionJournal? journal,
             Func<IProfilesActions> profiles, ISceneCheckActions sceneCheck, IPreGameFlow flow)
         {
@@ -308,7 +311,7 @@ namespace DanceLab.Player
         /// <summary>Вход выполнен (S60, S61): мерки дописываются версией, профиль становится текущим, библиотека открывается.</summary>
         internal void EnterAs(UserProfile profile, BodyMeasures? measures)
         {
-            var updated = profile.WithLastUsed(DateTime.UtcNow);
+            var updated = profile.WithLastUsed(Clock.UtcNow);
             if (measures is { IsValid: true })
             {
                 updated = updated.WithVersion(measures);

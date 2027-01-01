@@ -32,7 +32,7 @@ namespace DanceLab.Player
             IReadOnlyDictionary<string, LimbLengths>? lengths, CanonicalFrame? readyFrame,
             long deviceTimeUs, double profileLegM, bool paused, bool score,
             Action<ReconstructedPose, long> collectFloorSample, Func<double> floorYm,
-            Action<CalibrationResult>? soloCalibrated, out CanonicalFrame? userFrame)
+            Action<CalibrationResult>? soloCalibrated, out CanonicalFrame? userFrame, IClock? clock = null)
         {
             userFrame = null;
             body.LastFrame = null; // кадра в этом тике может не быть: поза остановки не держится на застывшем кадре
@@ -48,7 +48,7 @@ namespace DanceLab.Player
                     return null;
                 }
 
-                var done = body.Calibration.Collect(lengths, deviceTimeUs, DateTime.UtcNow);
+                var done = body.Calibration.Collect(lengths, deviceTimeUs, (clock ?? SystemClock.Instance).UtcNow);
                 if (done != null && soloCalibrated != null)
                 {
                     soloCalibrated(done.Value);

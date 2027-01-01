@@ -48,6 +48,9 @@ namespace DanceLab.Player
         private readonly MediaElement media;
         private readonly Func<ISceneActions> sceneFactory; // лениво: сцена зовёт ход танца в ответ (правило 9, T111f5b3-2)
 
+        /// <summary>Часы надписей экрана (T112s-a6): единый источник времени; тесты подставляют свои.</summary>
+        internal IClock Clock { get; set; } = SystemClock.Instance;
+
         /// <summary>Конструктор только запоминает переданное (шаблон выноса, п. 2).</summary>
         public AttemptHudOps(IAttemptHudHost host, IAttemptView game, PlayState state, AttemptFlags flags,
             IAttemptBody soloBody, MediaElement media, Func<ISceneActions> sceneFactory)
@@ -79,7 +82,7 @@ namespace DanceLab.Player
         internal void UpdateHud(double t)
         {
             var inv = CultureInfo.InvariantCulture;
-            var seen = lastUserSeen.HasValue && (DateTime.UtcNow - lastUserSeen.Value).TotalSeconds <= 1.0;
+            var seen = lastUserSeen.HasValue && (Clock.UtcNow - lastUserSeen.Value).TotalSeconds <= 1.0;
             HudTexts.ShowHud(game, t, opts.NoSensor || session == null, seen, FloorHudLine(inv), LegHudLine(inv, seen),
                 lastScore, flags.Paused, livePoseValid, livePose01);
         }
