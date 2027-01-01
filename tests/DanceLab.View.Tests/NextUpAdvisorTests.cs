@@ -2,7 +2,7 @@
 // (NextUpAdvisor; тела переехали из HistoryFeature слово в слово). Заглушки вида, окна
 // и чужих фич — те же, что у HistoryFeatureTests; работа с моделью по сети и запуск
 // процесса модели без окна не проверяются (как в HistoryFeatureTests). Окно и WPF-видео
-// не создаются; Dispatcher подставляется заглушкой.
+// не создаются; RunOnUi заглушка выполняет переданное действие сразу.
 
 using System;
 using System.Collections.Generic;

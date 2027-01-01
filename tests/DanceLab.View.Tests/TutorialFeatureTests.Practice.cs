@@ -158,7 +158,7 @@ namespace DanceLab.View.Tests
 
             StaRunner.Run(() =>
             {
-                var (targets, button, activations) = BuildTarget(controller);
+                var (_, button, activations) = BuildTarget(controller);
                 view.PracticeButton = button;
 
                 var other = new Button { Width = 120, Height = 48, Content = "Другая" };
@@ -176,6 +176,7 @@ namespace DanceLab.View.Tests
                 StepFrames(controller, aim, otherTargets, 10); // курсор на другом элементе
                 StepFrames(controller, GestureDemo.WithSideArm(aim, 90.0), otherTargets, 20); // вторая рука нажимает другой элемент
 
+                Assert.Equal("side-arm", controller.LastConfirmSource); // источник нажатия совпал с шагом: шаг не засчитан именно признаком вида (ревью T112s-c6i)
                 Assert.Single(otherActivations); // другой элемент нажат
                 Assert.Empty(activations); // учебная кнопка не нажималась
                 Assert.Equal(2, flow.Events.Count); // два от сетапа: нажатие другого элемента шаг не засчитало
