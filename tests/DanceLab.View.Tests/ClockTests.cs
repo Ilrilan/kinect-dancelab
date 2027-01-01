@@ -101,9 +101,30 @@ namespace DanceLab.View.Tests
             Assert.IsAssignableFrom<StopwatchLike>(carrier.MusicTailClock); // часы по умолчанию
             carrier.MusicTailClock.SetRate(0); // члены интерфейса работают на умолчании
             var frozen = carrier.MusicTailClock.TotalSeconds;
+            Assert.Equal(frozen, carrier.MusicTailClock.TotalSeconds); // при нулевом коэффициенте показание стабильно
             carrier.MusicTailClock.Restart();
             Assert.Equal(0, carrier.MusicTailClock.TotalSeconds);
-            Assert.True(frozen >= 0);
+        }
+
+        [Fact]
+        public void RestartState_FallbackClock_Injected()
+        {
+            var clock = new FakeMusicClock { Seconds = 2.5 };
+            var restart = new RestartState(clock);
+            Assert.Same(clock, restart.FallbackClock); // состояние отдаёт именно переданные часы
+            Assert.Equal(2.5, restart.FallbackClock.TotalSeconds);
+        }
+
+        [Fact]
+        public void RestartState_FallbackClock_DefaultWithoutParameter()
+        {
+            var restart = new RestartState(); // прежнее построение без аргументов
+            Assert.IsAssignableFrom<StopwatchLike>(restart.FallbackClock); // часы по умолчанию
+            restart.FallbackClock.SetRate(0);
+            var frozen = restart.FallbackClock.TotalSeconds;
+            Assert.Equal(frozen, restart.FallbackClock.TotalSeconds); // при нулевом коэффициенте показание стабильно
+            restart.FallbackClock.Restart();
+            Assert.Equal(0, restart.FallbackClock.TotalSeconds);
         }
     }
 }

@@ -114,8 +114,9 @@ namespace DanceLab.Player
         string IRecordCardLoaderHost.RepoRoot() => ((IRecordCardFeatureHost)this).RepoRoot();
         bool IRecordCardStartHost.DuoAttemptOn() => DuoAttemptOn();
 
-        /// <summary>Часы носителя: StopwatchLike — закрытый вложенный тип окна, фича зовёт Restart/SetRate
-        /// через IRecordCardClock; адаптер пересылает к полю окна (поведение то же).</summary>
+        /// <summary>Часы носителя: StopwatchLike (вынесен из окна в StopwatchLike.cs, T111f8f) под
+        /// интерфейсом IMusicClock, фича зовёт Restart/SetRate через IRecordCardClock; адаптер
+        /// пересылает к часам состояния окна (поведение то же).</summary>
         private IRecordCardClock? _fallbackClockForward;
         private IRecordCardClock fallbackClockForward => _fallbackClockForward ??= new ClockForward(this, fallback: true);
         private IRecordCardClock? _musicTailClockForward;

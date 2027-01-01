@@ -33,7 +33,7 @@ using DanceLab.Voice;
 namespace DanceLab.Player
 {
 
-    /// <summary>Часы окна (StopwatchLike — закрытый вложенный тип окна): ровно те члены,
+    /// <summary>Часы окна (реализация StopwatchLike под интерфейсом IMusicClock): ровно те члены,
     /// которые зовёт перенесённый код (Restart, SetRate).</summary>
     internal interface IRecordCardClock
     {

@@ -96,7 +96,7 @@ namespace DanceLab.Player
         // --- Состояние рестарта (правило 10, T111f8ab): хранит RestartState, прежде это были поля окна.
         // Держатель создаётся вместе с окном: защита часов читается в начале каждого тика, в том числе
         // когда фича попытки ещё не создана. Читатели обращаются к держателю напрямую (T111f8mw5). ---
-        internal readonly RestartState restartState = new RestartState(); // internal: читатели держателя (T111f8mw5)
+        internal readonly RestartState restartState = new RestartState(new StopwatchLike()); // часы снаружи (T112s-b6-a, D5); internal: читатели держателя (T111f8mw5)
 
         // --- Второй вид эталона (specs/player/reference-views.md, S131-S133, S135, S136, T109zb,
         // T109ze-a): окно поменьше в правом нижнем углу панели сцены из двух частей — видео второй
