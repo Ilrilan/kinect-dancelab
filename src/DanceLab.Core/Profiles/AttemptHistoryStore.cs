@@ -147,21 +147,6 @@ namespace DanceLab.Core.Profiles
             public bool Preview { get; set; }
         }
 
-        /// <summary>Даты в виде yyyy-MM-ddTHH:mm:ssZ (UTC), как в хранилище профилей.</summary>
-        private sealed class UtcSecondsConverter : JsonConverter<DateTime>
-        {
-            public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-            {
-                throw new NotSupportedException("Чтение идёт вручную через JsonDocument, конвертер нужен только для записи.");
-            }
-
-            public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
-            {
-                var utc = value.Kind == DateTimeKind.Utc ? value : value.ToUniversalTime();
-                writer.WriteStringValue(utc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
-            }
-        }
-
         /// <summary>
         /// Число пишется округлённым до четырёх знаков короткой десятичной формой («0.72», а не
         /// 17-значная форма net48). Значение при записи уже округлено в ToDto; чтение идёт

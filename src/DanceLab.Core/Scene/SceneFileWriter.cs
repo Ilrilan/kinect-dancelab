@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace DanceLab.Core.Scene
 {
@@ -177,21 +175,6 @@ namespace DanceLab.Core.Scene
             public double Y { get; set; }
 
             public double Z { get; set; }
-        }
-
-        /// <summary>Даты в виде yyyy-MM-ddTHH:mm:ssZ (UTC), как в scene.json.</summary>
-        private sealed class UtcSecondsConverter : JsonConverter<DateTime>
-        {
-            public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-            {
-                throw new NotSupportedException("Чтение идёт вручную через JsonDocument, конвертер нужен только для записи.");
-            }
-
-            public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
-            {
-                var utc = value.Kind == DateTimeKind.Utc ? value : value.ToUniversalTime();
-                writer.WriteStringValue(utc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
-            }
         }
     }
 }
