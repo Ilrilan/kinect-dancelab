@@ -63,18 +63,19 @@ namespace DanceLab.View.Tests
             public string CameraPageText { get; set; } = "1 из 2";
             public string CameraHintText { get; set; } = "";
             public PreGameScreen CurrentScreen => Screen;
-            public void HighlightRecordSpeed(double shownSpeed) => Calls.Add("HighlightRecordSpeed");
-            public void MarkCameraButtonSelected(int number) => Calls.Add("MarkCameraButtonSelected");
-            public void SetStatusHintText(string text) => Calls.Add("SetStatusHintText");
+            public void HighlightRecordSpeed(double shownSpeed)
+                => Calls.Add("HighlightRecordSpeed " + shownSpeed.ToString(CultureInfo.InvariantCulture));
+            public void MarkCameraButtonSelected(int number) => Calls.Add("MarkCameraButtonSelected " + number);
+            public void SetStatusHintText(string text) => Calls.Add("SetStatusHintText " + text);
             public void ClearStatusHintInlines() => Calls.Add("ClearStatusHintInlines");
             public void RebuildRecord() => Calls.Add("RebuildRecord");
             public void RebuildCamera() => Calls.Add("RebuildCamera");
             public void RebuildViews() => Calls.Add("RebuildViews");
             public void BuildCameraPositionRows() => Calls.Add("BuildCameraPositionRows");
             public void BuildRecordCard(RecordEntry entry, string title, string difficulty, string cameraText, string takeText)
-                => Calls.Add("BuildRecordCard");
+                => Calls.Add("BuildRecordCard " + title + " | " + difficulty + " | " + cameraText + " | " + takeText);
             public void SetBreadcrumbs() => Calls.Add("SetBreadcrumbs");
-            public void SetStatusLine(string text) => Calls.Add("SetStatusLine");
+            public void SetStatusLine(string text) => Calls.Add("SetStatusLine " + text);
         }
 
         /// <summary>Запись с показателями: темп и повороты малы против опорных чисел.</summary>

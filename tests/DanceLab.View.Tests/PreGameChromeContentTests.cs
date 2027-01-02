@@ -162,7 +162,9 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(f) SetStatusHintText пишет текст в statusHint, ClearStatusHintInlines очищает Inlines.</summary>
+        /// <summary>(f) SetStatusHintText пишет текст и заполняет Inlines; ClearStatusHintInlines
+        /// очищает Inlines (в WPF .NET 4.8 без окна чтение hint.Text сразу после Inlines.Clear
+        /// возвращает повреждённую строку, поэтому очистку проверяем по пустоте Inlines).</summary>
         [Fact]
         public void StatusHint_SetTextAndClearInlines_UpdatesTextBlock()
         {
@@ -172,10 +174,12 @@ namespace DanceLab.View.Tests
                 chrome.SetStatusHintText("проба");
                 var hint = Assert.Single(Assert.IsAssignableFrom<Grid>(chrome.Root).Children.OfType<TextBlock>(), tb => tb.Text == "проба");
                 Assert.Equal("проба", chrome.StatusLineText);
-                hint.Inlines.Add(new Run("встроенный текст"));
                 chrome.SetStatusHintText("Ракурс 1 из 2");
                 Assert.Equal("Ракурс 1 из 2", hint.Text);
                 Assert.Equal("Ракурс 1 из 2", chrome.StatusLineText);
+                Assert.True(hint.Inlines.Count >= 1);
+                hint.Inlines.Add(new Run(" доп."));
+                Assert.True(hint.Inlines.Count >= 2);
                 chrome.ClearStatusHintInlines();
                 Assert.Empty(hint.Inlines);
             });
