@@ -1,14 +1,12 @@
-// T111f8pr3: безоконные проверки построения содержания экранов профилей (ProfileContentBuilder,
-// вынесено из PreGameChrome.Profiles.cs): экран «Профиль» без игрока и с игроком, повторная
-// сборка карточки, поиск по идентификатору, строки-карточки, содержание «Изменить» без поля
-// имени. WPF-элементы живут в STA-потоке (StaRunner), окно не создаётся — как в
-// RecordCardStateTests.
+// T111f8pr3; T112s-c6h: безоконные проверки построения содержания экранов профилей
+// (ProfileContentBuilder): экран «Профиль» без игрока и с игроком, повторная сборка карточки,
+// поиск по идентификатору, строки-карточки, содержание «Изменить». Заглушка IProfileContentHost
+// записывает вызовы операций окна; настоящие элементы WPF проверяет PreGameChromeContentTests.
 
 using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
 using DanceLab.Player;
@@ -16,25 +14,23 @@ using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Построение содержания экранов профилей (T111f8pr3): «Профиль», карточка,
-    /// поиск профиля, строки-карточки, содержание «Изменить».</summary>
+    /// <summary>Построение содержания экранов профилей (T111f8pr3; T112s-c6h): «Профиль»,
+    /// карточка, поиск профиля, строки-карточки, содержание «Изменить».</summary>
     public class ProfileContentBuilderTests
     {
-        /// <summary>Подставная поверхность окна: поле содержания, журнал строк состояния, полосы.</summary>
+        /// <summary>Подставная поверхность окна: журнал вызовов операций окна и полос.</summary>
         private sealed class StubHost : IProfileContentHost
         {
             public List<string> Calls { get; } = new List<string>();
             public List<BandItem[]> Bands { get; } = new List<BandItem[]>();
-            public Panel ContentPanel { get; } = new Grid();
-            public List<FrameworkElement?> ContentRowElements { get; } = new List<FrameworkElement?>();
-            public List<Button> ContentRowButtons { get; } = new List<Button>();
-            public TextBlock? ContentRowLabel { get; set; }
             public string? SelectedProfileId { get; set; }
             public ProfileStoreState ProfileState { get; set; } = new ProfileStoreState(new UserProfile[0], null);
             public string ProfileStatusText { get; set; } = string.Empty;
-            public double LayoutHeight { get; set; } = 800.0;
-            public TextBox? EditorNameField { get; set; }
-            public Brush ColorBrush(string colorHex) => Brushes.SteelBlue;
+            public void ClearContent() => Calls.Add("ClearContent");
+            public void ShowProfileCard(string name, string colorHex, string summary)
+                => Calls.Add("ShowProfileCard " + name + " | " + colorHex + " | " + summary);
+            public void ShowNameEditor(string measuresText)
+                => Calls.Add("ShowNameEditor " + measuresText);
             public void SetStatusLine(string text) => Calls.Add("SetStatusLine " + text);
             public void SetBand(bool paged, params BandItem[] items)
             {
@@ -49,8 +45,8 @@ namespace DanceLab.View.Tests
         /// <summary>Состояние хранилища профилей с данными игроками.</summary>
         private static ProfileStoreState State(params UserProfile[] profiles) => new ProfileStoreState(profiles, null);
 
-        /// <summary>(1) Игрок не выбран: сводка зовёт выбрать, строка состояния получает её,
-        /// полоса закрыта, карточка не строится.</summary>
+        /// <summary>(1) Игрок не выбран: очистка содержания, сводка зовёт выбрать, строка
+        /// состояния получает её, полоса закрыта, карточка не строится.</summary>
         [Fact]
         public void NoPlayer_ShowsPrompt_ClosesBand_SkipsCard()
         {
@@ -60,44 +56,57 @@ namespace DanceLab.View.Tests
                 var builder = new ProfileContentBuilder(host);
                 builder.RebuildProfile();
                 Assert.Equal("Выберите профиль или создайте новый", host.ProfileStatusText);
-                Assert.Equal(new[] { "SetStatusLine Выберите профиль или создайте новый", "SetBand 0" }, host.Calls);
-                Assert.Empty(host.ContentPanel.Children);
+                Assert.Equal(new[] { "ClearContent", "SetStatusLine Выберите профиль или создайте новый", "SetBand 0" }, host.Calls);
+                Assert.DoesNotContain(host.Calls, call => call.StartsWith("ShowProfileCard"));
             });
         }
 
-        /// <summary>(2) Игрок выбран: полоса из шести пунктов, карточка с именем игрока в поле
-        /// содержания, строка подсказки пуста.</summary>
+        /// <summary>(2) Игрок выбран: очистка, полоса из шести пунктов, пустая строка подсказки
+        /// и ShowProfileCard с именем, цветом и текстом мерок.</summary>
         [Fact]
         public void PlayerSelected_SetsBandOfSix_BuildsNameCard()
         {
             StaRunner.Run(() =>
             {
                 var profile = Profile("Алиса");
+                var measures = ProfileTexts.MeasuresText(profile);
                 var host = new StubHost { SelectedProfileId = profile.Id, ProfileState = State(profile) };
                 var builder = new ProfileContentBuilder(host);
                 builder.RebuildProfile();
                 Assert.Equal(6, host.Bands[host.Bands.Count - 1].Length);
-                Assert.Equal("SetStatusLine ", host.Calls[host.Calls.Count - 1]);
-                Assert.Single(host.ContentPanel.Children);
-                var card = Assert.IsType<Border>(host.ContentPanel.Children[0]);
-                var column = Assert.IsType<StackPanel>(card.Child);
-                var name = Assert.IsType<TextBlock>(column.Children[0]);
-                Assert.Equal("Алиса", name.Text);
+                Assert.Equal(new[]
+                {
+                    "ClearContent",
+                    "SetBand 6",
+                    "SetStatusLine ",
+                    "ShowProfileCard Алиса | #7FD3FF | " + measures,
+                }, host.Calls);
             });
         }
 
-        /// <summary>(3) Повторная сборка убирает старую карточку: в поле содержания одна.</summary>
+        /// <summary>(3) Повторная сборка вызывает очистку и ShowProfileCard дважды по порядку.</summary>
         [Fact]
         public void RebuildTwice_KeepsSingleCard()
         {
             StaRunner.Run(() =>
             {
                 var profile = Profile("Алиса");
+                var measures = ProfileTexts.MeasuresText(profile);
                 var host = new StubHost { SelectedProfileId = profile.Id, ProfileState = State(profile) };
                 var builder = new ProfileContentBuilder(host);
                 builder.RebuildProfile();
                 builder.RebuildProfile();
-                Assert.Single(host.ContentPanel.Children);
+                Assert.Equal(new[]
+                {
+                    "ClearContent",
+                    "SetBand 6",
+                    "SetStatusLine ",
+                    "ShowProfileCard Алиса | #7FD3FF | " + measures,
+                    "ClearContent",
+                    "SetBand 6",
+                    "SetStatusLine ",
+                    "ShowProfileCard Алиса | #7FD3FF | " + measures,
+                }, host.Calls);
             });
         }
 
@@ -143,18 +152,25 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(7) BuildEditorContent без поля имени ничего не меняет: поле содержания
-        /// пусто, строки состояния и полоса не тронуты.</summary>
+        /// <summary>(7) BuildEditorContent передаёт текст мерок в ShowNameEditor (для null —
+        /// текст по умолчанию, для профиля — сводку мерок; проверка editorNameField == null
+        /// живёт в PreGameChrome.ShowNameEditor и проверяется в PreGameChromeContentTests).</summary>
         [Fact]
-        public void BuildEditorContent_WithoutNameField_DoesNothing()
+        public void BuildEditorContent_PassesMeasuresTextToShowNameEditor()
         {
             StaRunner.Run(() =>
             {
-                var host = new StubHost { EditorNameField = null };
+                var profile = Profile("Алиса");
+                var measures = ProfileTexts.MeasuresText(profile);
+                var host = new StubHost { ProfileState = State(profile) };
                 var builder = new ProfileContentBuilder(host);
                 builder.BuildEditorContent(null);
-                Assert.Empty(host.ContentPanel.Children);
-                Assert.Empty(host.Calls);
+                builder.BuildEditorContent(profile);
+                Assert.Equal(new[]
+                {
+                    "ShowNameEditor Мерок появятся после входа",
+                    "ShowNameEditor " + measures,
+                }, host.Calls);
             });
         }
     }

@@ -6,17 +6,16 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows.Controls;
 using DanceLab.Core.Canonical;
 using DanceLab.Core.Flow;
 using DanceLab.Core.Profiles;
 
 namespace DanceLab.Player
 {
-    /// <summary>Поверхность окна для состояния карточки записи (T111f8pgc1): показанный экран,
-    /// чужие поля показа (число ракурсов, ряд второго вида, кнопки «Ракурса» и «Скорости»,
-    /// подсказка жестов) и операции перестройки, которые тип зовёт как прежде звал класс.
-    /// PreGameChrome реализует её явно; сужается с шагами дробления.</summary>
+    /// <summary>Поверхность окна для состояния карточки записи (T111f8pgc1; T112s-c6h):
+    /// показанный экран, число ракурсов, ряд второго вида, тексты подсказки «Ракурса»,
+    /// операции перестройки и операции окна над кнопками скорости, кнопками ракурсов и строкой
+    /// подсказки. Элементы окна остаются у PreGameChrome, который реализует поверхность явно.</summary>
     internal interface IPreGameCardHost
     {
         /// <summary>Показанный экран до игры (S145, S146): от него зависит перестройка и строка состояния.</summary>
@@ -25,12 +24,14 @@ namespace DanceLab.Player
         int ShownViewCount { get; set; }
         /// <summary>Ряд второго ракурса открыт (S132, T109zc2): пишет SetViewsState, читает подсветка.</summary>
         bool SecondRowOpen { get; set; }
-        /// <summary>Кнопки положений экрана «Ракурс»: подсветка выбранного (S146).</summary>
-        Dictionary<int, Button> CameraButtons { get; }
-        /// <summary>Кнопки ряда «Скорость» карточки: подсветка ступени (S92, T93).</summary>
-        List<(Button Button, double Step)> RecordSpeedButtons { get; }
-        /// <summary>Подсказка жестов под рамкой (T110y1b): строка состояния «Ракурса» пишется в неё.</summary>
-        TextBlock StatusHint { get; }
+        /// <summary>Подсветка ступени скорости в ряду «Скорость» карточки (S92, T93; T112s-c6h).</summary>
+        void HighlightRecordSpeed(double shownSpeed);
+        /// <summary>Подсветка кнопки выбранного положения на экране «Ракурс» (S146; T112s-c6h).</summary>
+        void MarkCameraButtonSelected(int number);
+        /// <summary>Запись текста в подсказку жестов экрана «Ракурс» (T110y1b; T112s-c6h).</summary>
+        void SetStatusHintText(string text);
+        /// <summary>Очистка встроенных фрагментов (Inlines) подсказки жестов (T112s-c6h).</summary>
+        void ClearStatusHintInlines();
         /// <summary>Индикатор страницы «Ракурса» («1 из 2»); одной страницы нет — пусто
         /// (ux-scene, замечание 8, T112z-e3-b).</summary>
         string CameraPageText { get; }
@@ -151,7 +152,7 @@ namespace DanceLab.Player
             shownSpeed = speed;
             if (host.CurrentScreen == PreGameScreen.Record)
             {
-                RecordSpeedBand.Highlight(host.RecordSpeedButtons, shownSpeed);
+                host.HighlightRecordSpeed(speed);
             }
         }
         /// <summary>Доступные положения ракурса карточки (S146, T109lc): окно зовёт при открытии
@@ -221,10 +222,7 @@ namespace DanceLab.Player
             {
                 var number = ViewCameraLabels.ViewCameraNumber(
                     host.ShownViewCount == ViewModes.Max && host.SecondRowOpen ? shownSecondCamera : shownViewCamera);
-                foreach (var pair in host.CameraButtons)
-                {
-                    TargetButtons.MarkTargetSelected(pair.Value, pair.Key == number);
-                }
+                host.MarkCameraButtonSelected(number);
             }
 
             if (host.CurrentScreen == PreGameScreen.Record || host.CurrentScreen == PreGameScreen.Camera)
@@ -247,7 +245,7 @@ namespace DanceLab.Player
                 var page = host.CameraPageText;
                 recordStatusText = (page.Length > 0 ? page + " · " : string.Empty)
                     + GestureHints.WithVoice(host.CameraHintText, true);
-                host.StatusHint.Text = recordStatusText;
+                host.SetStatusHintText(recordStatusText);
                 return;
             }
 
@@ -276,7 +274,7 @@ namespace DanceLab.Player
                 + (takeText.Length > 0 ? " · исполнение " + takeText : string.Empty) + " · " + cameraText;
             // строка состояния остаётся для подсказки жестов (S145, T110y2): сведения записи
             // уходят в карточку поля содержания
-            host.StatusHint.Inlines.Clear();
+            host.ClearStatusHintInlines();
             host.SetStatusLine(string.Empty); // пустая строка на экране рамки — подсказка жестов (T110y1b)
             host.BuildRecordCard(entry, title, difficulty, cameraText, takeText);
         }

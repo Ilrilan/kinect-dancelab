@@ -1,32 +1,34 @@
-// T111f8pgc1: безоконные проверки состояния карточки записи (RecordCardState, вынесено из
-// PreGameChrome.Card.cs): запоминание входов окна SetRecord…SetViewsState и строка состояния,
-// что давал класс. WPF-элементы (Button, TextBlock) живут в STA-потоке (StaRunner), окно
-// не создаётся — как в PausePillViewTests.
+// T111f8pgc1; T112s-c6h: безоконные проверки состояния карточки записи (RecordCardState):
+// запоминание входов окна SetRecord…SetViewsState и строка состояния. Заглушка IPreGameCardHost
+// записывает вызовы операций окна без создания элементов WPF; настоящие элементы WPF проверяет
+// PreGameChromeContentTests.
 
 using System.Collections.Generic;
-using System.Windows.Controls;
+using System.Globalization;
 using DanceLab.Core.Flow;
 using DanceLab.Player;
 using Xunit;
 
 namespace DanceLab.View.Tests
 {
-    /// <summary>Состояние карточки записи (T111f8pgc1): входы окна и строка состояния.</summary>
+    /// <summary>Состояние карточки записи (T111f8pgc1; T112s-c6h): входы окна и строка состояния.</summary>
     public class RecordCardStateTests
     {
-        /// <summary>Подставная поверхность окна: показанный экран, журнал вызовов перестроек.</summary>
+        /// <summary>Подставная поверхность окна: показанный экран, журнал вызовов операций.</summary>
         private sealed class StubHost : IPreGameCardHost
         {
             public PreGameScreen Screen = PreGameScreen.Login;
             public List<string> Calls { get; } = new List<string>();
             public int ShownViewCount { get; set; } = 1;
             public bool SecondRowOpen { get; set; } = true;
-            public Dictionary<int, Button> CameraButtons { get; } = new Dictionary<int, Button>();
-            public List<(Button Button, double Step)> RecordSpeedButtons { get; } = new List<(Button, double)>();
-            public TextBlock StatusHint { get; } = new TextBlock();
             public string CameraPageText { get; set; } = "1 из 2";
             public string CameraHintText { get; set; } = "Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад";
             public PreGameScreen CurrentScreen => Screen;
+            public void HighlightRecordSpeed(double shownSpeed)
+                => Calls.Add("HighlightRecordSpeed " + shownSpeed.ToString(CultureInfo.InvariantCulture));
+            public void MarkCameraButtonSelected(int number) => Calls.Add("MarkCameraButtonSelected " + number);
+            public void SetStatusHintText(string text) => Calls.Add("SetStatusHintText " + text);
+            public void ClearStatusHintInlines() => Calls.Add("ClearStatusHintInlines");
             public void RebuildRecord() => Calls.Add("RebuildRecord");
             public void RebuildCamera() => Calls.Add("RebuildCamera");
             public void RebuildViews() => Calls.Add("RebuildViews");
@@ -73,7 +75,7 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(3) SetSpeed запоминает скорость и на карточке подсвечивает кнопку ступени.</summary>
+        /// <summary>(3) SetSpeed запоминает скорость и на карточке зовёт HighlightRecordSpeed.</summary>
         [Fact]
         public void SetSpeed_RemembersSpeed_AndHighlightsMatchingStep()
         {
@@ -81,13 +83,11 @@ namespace DanceLab.View.Tests
             {
                 var host = new StubHost { Screen = PreGameScreen.Record };
                 var state = new RecordCardState(host);
-                var button = new Button();
-                host.RecordSpeedButtons.Add((button, 1.5));
                 state.SetSpeed(1.5);
                 Assert.Equal(1.5, state.ShownSpeed);
-                var selected = button.Background;
                 state.SetSpeed(2.0);
-                Assert.NotEqual(selected, button.Background); // подсветка ушла со ступени 1,5x
+                Assert.Equal(2.0, state.ShownSpeed);
+                Assert.Equal(new[] { "HighlightRecordSpeed 1.5", "HighlightRecordSpeed 2" }, host.Calls);
             });
         }
 
@@ -123,8 +123,7 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(6) SetViewsState сжимает число ракурсов к 1-2, один закрывает ряд второго вида,
-        /// на «Ракурсе» строка подсказки складывается из индикатора страницы и подсказки жестов
-        /// (ux-scene, замечание 8, T112z-e3-b).</summary>
+        /// на «Ракурсе» строка подсказки передаётся в SetStatusHintText.</summary>
         [Fact]
         public void SetViewsState_NormalizesCount_BuildsCameraStatusLine()
         {
@@ -135,19 +134,23 @@ namespace DanceLab.View.Tests
                 state.SetViewsState(2, "c07");
                 Assert.Equal(2, host.ShownViewCount);
                 Assert.True(host.SecondRowOpen);
-                Assert.Equal("1 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад · Голос: назовите команду", state.RecordStatusText);
-                Assert.Equal("1 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад · Голос: назовите команду", host.StatusHint.Text);
+                const string expectedLine = "1 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад · Голос: назовите команду";
+                Assert.Equal(expectedLine, state.RecordStatusText);
+                Assert.Equal("SetStatusHintText " + expectedLine, host.Calls[host.Calls.Count - 1]);
                 state.SetViewsState(3, "c09"); // чужое число сжимается к одному
                 Assert.Equal(1, host.ShownViewCount);
                 Assert.False(host.SecondRowOpen);
-                Assert.Equal(new[] { "BuildCameraPositionRows", "BuildCameraPositionRows" }, host.Calls);
+                Assert.Equal(new[]
+                {
+                    "BuildCameraPositionRows",
+                    "SetStatusHintText " + expectedLine,
+                    "BuildCameraPositionRows",
+                    "SetStatusHintText " + expectedLine,
+                }, host.Calls);
             });
         }
 
-        /// <summary>(6c) Основной ракурс назван в строке состояния карточки (ux-scene,
-        /// замечание 8, T112z-e3-b): вместо прежней строки экрана «Положений: 9 · основной:
-        /// Ракурс c01» строка карточки сверяется с полной строкой буквально — прежняя
-        /// проверка Contains пропустила бы старый вид (ревью T112z-e3-b, п. 3; T112z-e3-b-c).</summary>
+        /// <summary>(6c) Основной ракурс назван в строке состояния карточки.</summary>
         [Fact]
         public void StatusLine_NamesMainCamera()
         {
@@ -162,8 +165,8 @@ namespace DanceLab.View.Tests
             });
         }
 
-        /// <summary>(6b) Индикатор страницы в строке «Ракурса» (ux-scene, замечание 8,
-        /// T112z-e3-b): пустой текст страницы — строка без префикса «N из M».</summary>
+        /// <summary>(6b) Экран «Ракурс»: выбор ракурса зовёт MarkCameraButtonSelected и
+        /// SetStatusHintText с индикатором страницы или без него.</summary>
         [Fact]
         public void CameraStatusLine_PageIndicatorPrefixFollowsHost()
         {
@@ -172,15 +175,27 @@ namespace DanceLab.View.Tests
                 var host = new StubHost { Screen = PreGameScreen.Camera, CameraPageText = string.Empty };
                 var state = new RecordCardState(host);
                 state.SetViewCamera("c03", 9, gameForm: true);
-                Assert.Equal("Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад · Голос: назовите команду", state.RecordStatusText);
+                const string withoutPage = "Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад · Голос: назовите команду";
+                Assert.Equal(withoutPage, state.RecordStatusText);
+                Assert.Equal(new[]
+                {
+                    "MarkCameraButtonSelected 3",
+                    "SetStatusHintText " + withoutPage,
+                }, host.Calls);
+                host.Calls.Clear();
                 host.CameraPageText = "2 из 2";
                 state.SetViewCamera("c03", 9, gameForm: true);
-                Assert.Equal("2 из 2 · Рука: наведите на кнопку · Кивок: да · Покачивание: нет и назад · Голос: назовите команду", state.RecordStatusText);
+                Assert.Equal("2 из 2 · " + withoutPage, state.RecordStatusText);
+                Assert.Equal(new[]
+                {
+                    "MarkCameraButtonSelected 3",
+                    "SetStatusHintText 2 из 2 · " + withoutPage,
+                }, host.Calls);
             });
         }
 
-        /// <summary>(7) Строка состояния карточки складывается из записи, исполнения и ракурса —
-        /// та же, что давал класс; сведения уходят в карточку поля содержания.</summary>
+        /// <summary>(7) Строка состояния карточки складывается из записи, исполнения и ракурса;
+        /// на экране записи ClearStatusHintInlines идёт перед SetStatusLine и BuildRecordCard.</summary>
         [Fact]
         public void StatusLine_CombinesRecordTakeAndCamera_AsClassDid()
         {
@@ -195,6 +210,7 @@ namespace DanceLab.View.Tests
                 state.SetViewCamera("c03", 7, gameForm: false);
                 Assert.Equal("Локинг · Связка 14 · Сложность — · исполнение Танцор 4 · без видео (1 из 2) · Ракурс c03",
                     state.RecordStatusText);
+                Assert.Equal("ClearStatusHintInlines", host.Calls[host.Calls.Count - 3]);
                 Assert.Equal("SetStatusLine ", host.Calls[host.Calls.Count - 2]);
                 Assert.Equal("BuildRecordCard Связка 14 | Сложность — | Ракурс c03 | Танцор 4 · без видео (1 из 2)",
                     host.Calls[host.Calls.Count - 1]);

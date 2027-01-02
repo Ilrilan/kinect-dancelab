@@ -1,9 +1,8 @@
 // DefaultsDeliveryTests.cs — проверки доставки умолчаний при сборке частей (T112s-b6-b):
 // часть использует переданные настройки; без передачи работает умолчание ядра.
 // Тесты GestureController и SceneSetupState идут без окна и без WPF-статиков; тесты
-// RecordCardState и RecordsCardFactory строят WPF-элементы (TextBlock, StackPanel, Border)
-// в StaRunner: окна нет, но от статиков WPF тест зависит, на сбойной машине они падают
-// по среде (TypeInitializationException TextBlock), на здоровой проходят.
+// RecordCardState (заглушка без элементов WPF, T112s-c6h) и RecordsCardFactory (строит Border)
+// идут в StaRunner без окна.
 
 using System.Collections.Generic;
 using System.Globalization;
@@ -61,12 +60,13 @@ namespace DanceLab.View.Tests
             public List<string> Calls { get; } = new List<string>();
             public int ShownViewCount { get; set; } = 1;
             public bool SecondRowOpen { get; set; } = true;
-            public Dictionary<int, Button> CameraButtons { get; } = new Dictionary<int, Button>();
-            public List<(Button Button, double Step)> RecordSpeedButtons { get; } = new List<(Button, double)>();
-            public TextBlock StatusHint { get; } = new TextBlock();
             public string CameraPageText { get; set; } = "1 из 2";
             public string CameraHintText { get; set; } = "";
             public PreGameScreen CurrentScreen => Screen;
+            public void HighlightRecordSpeed(double shownSpeed) => Calls.Add("HighlightRecordSpeed");
+            public void MarkCameraButtonSelected(int number) => Calls.Add("MarkCameraButtonSelected");
+            public void SetStatusHintText(string text) => Calls.Add("SetStatusHintText");
+            public void ClearStatusHintInlines() => Calls.Add("ClearStatusHintInlines");
             public void RebuildRecord() => Calls.Add("RebuildRecord");
             public void RebuildCamera() => Calls.Add("RebuildCamera");
             public void RebuildViews() => Calls.Add("RebuildViews");

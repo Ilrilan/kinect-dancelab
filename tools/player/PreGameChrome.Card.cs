@@ -245,13 +245,14 @@ namespace DanceLab.Player
         /// карточек пересчитывает перестройка экрана.</summary>
         internal double LayoutHeight => root.ActualHeight > 0 ? root.ActualHeight : 780.0; // internal: ProfileScreens (T111f8pr5)
 
-        // --- IPreGameCardHost: чужие члены окна, которые зовёт RecordCardState (T111f8pgc1) ---
+        // --- IPreGameCardHost: операции и данные окна, которые зовёт RecordCardState (T111f8pgc1; T112s-c6h) ---
         PreGameScreen IPreGameCardHost.CurrentScreen => CurrentScreen;
         int IPreGameCardHost.ShownViewCount { get => shownViewCount; set => shownViewCount = value; }
         bool IPreGameCardHost.SecondRowOpen { get => secondRowOpen; set => secondRowOpen = value; }
-        Dictionary<int, Button> IPreGameCardHost.CameraButtons => cameraButtons;
-        List<(Button Button, double Step)> IPreGameCardHost.RecordSpeedButtons => recordSpeedButtons;
-        TextBlock IPreGameCardHost.StatusHint => statusHint;
+        void IPreGameCardHost.HighlightRecordSpeed(double shownSpeed) => HighlightRecordSpeed(shownSpeed);
+        void IPreGameCardHost.MarkCameraButtonSelected(int number) => MarkCameraButtonSelected(number);
+        void IPreGameCardHost.SetStatusHintText(string text) => SetStatusHintText(text);
+        void IPreGameCardHost.ClearStatusHintInlines() => ClearStatusHintInlines();
         string IPreGameCardHost.CameraPageText => CameraPageLabel(); // индикатор страницы «1 из 2» (T112z-e3-b)
         string IPreGameCardHost.CameraHintText => GestureHints.GestureHint(false, confirmMethods.Nod, confirmMethods.Shake); // подсказка «Ракурса» (T112z-e3-b)
         void IPreGameCardHost.RebuildRecord() => RebuildRecord();
@@ -261,6 +262,20 @@ namespace DanceLab.Player
         void IPreGameCardHost.BuildRecordCard(RecordEntry entry, string title, string difficulty, string cameraText, string takeText) => BuildRecordCard(entry, title, difficulty, cameraText, takeText);
         void IPreGameCardHost.SetBreadcrumbs() => SetBreadcrumbs();
         void IPreGameCardHost.SetStatusLine(string text) => SetStatusLine(text);
+
+        internal void HighlightRecordSpeed(double shownSpeed) => RecordSpeedBand.Highlight(recordSpeedButtons, shownSpeed);
+
+        internal void MarkCameraButtonSelected(int number)
+        {
+            foreach (var pair in cameraButtons)
+            {
+                TargetButtons.MarkTargetSelected(pair.Value, pair.Key == number);
+            }
+        }
+
+        internal void SetStatusHintText(string text) => statusHint.Text = text;
+
+        internal void ClearStatusHintInlines() => statusHint.Inlines.Clear();
         /// <summary>Подвид полной настройки (S112): порядок текстов колонки после смены шага
         /// проверяет тест (результат над инструкцией, ux-scene 1, T112z-e3-b-b). Здесь, потому
         /// что SceneSetup.cs у границы правила размеров.</summary>

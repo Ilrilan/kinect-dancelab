@@ -292,30 +292,25 @@ namespace DanceLab.Player
         internal Button? profileCancelButton; // internal: ProfileScreens (T111f8pr5)
         /// <summary>Поле имени в панели правки; доступность «Сохранить» ведётся по его тексту (S67, T71).</summary>
         internal TextBox? editorNameField; // internal: ProfileScreens (T111f8pr5)
-        // --- T111f8pr3: построение содержания экранов профилей («Профиль», карточка игрока,
-        // содержание «Изменить», строки-карточки списков) вынесено в ProfileContentBuilder
-        // (правило размеров файлов); состояние группы (карточка игрока) живёт в типе, чужие
-        // поля и операции окна приходят поверхностью IProfileContentHost, которую класс
-        // реализует явно ниже; тип строится лениво, потому что члены класса доступны только
-        // после конструктора ---
+        // --- T111f8pr3; T112s-c6h: построение содержания экранов профилей («Профиль», карточка
+        // игрока, содержание «Изменить», строки-карточки списков) вынесено в ProfileContentBuilder
+        // (правило размеров файлов); карточка игрока и сборка элементов живут в
+        // PreGameChrome.ProfileContent.cs, поверхность IProfileContentHost реализована явно ниже;
+        // тип строится лениво, потому что члены класса доступны только после конструктора ---
         private ProfileContentBuilder? profileContentField;
 
         /// <summary>Построение содержания экранов профилей (T111f8pr3): строится лениво.</summary>
         private ProfileContentBuilder profileContent => profileContentField ??= new ProfileContentBuilder(this);
 
-        // --- IProfileContentHost: чужие члены окна, которые зовёт ProfileContentBuilder (T111f8pr3) ---
-        Panel IProfileContentHost.ContentPanel => contentPanel;
-        List<FrameworkElement?> IProfileContentHost.ContentRowElements => contentRowElements;
-        List<Button> IProfileContentHost.ContentRowButtons => contentRowButtons;
-        TextBlock? IProfileContentHost.ContentRowLabel { set => contentRowLabel = value; }
+        // --- IProfileContentHost: операции и данные окна, которые зовёт ProfileContentBuilder (T111f8pr3; T112s-c6h) ---
+        void IProfileContentHost.ClearContent() => ClearContent();
+        void IProfileContentHost.ShowProfileCard(string name, string colorHex, string summary) => ShowProfileCard(name, colorHex, summary);
+        void IProfileContentHost.ShowNameEditor(string measuresText) => ShowNameEditor(measuresText);
         string? IProfileContentHost.SelectedProfileId => selectedProfileId;
         ProfileStoreState IProfileContentHost.ProfileState => profileState;
         string IProfileContentHost.ProfileStatusText { get => profileStatusText; set => profileStatusText = value; }
         void IProfileContentHost.SetStatusLine(string text) => SetStatusLine(text);
         void IProfileContentHost.SetBand(bool paged, params BandItem[] items) => band.SetBand(paged, items);
-        double IProfileContentHost.LayoutHeight => LayoutHeight;
-        TextBox? IProfileContentHost.EditorNameField => editorNameField;
-        Brush IProfileContentHost.ColorBrush(string colorHex) => ColorBrush(colorHex);
 
         // --- T111f8pr4: открытие экранов редактора профилей («Новый профиль» входа и списка,
         // «Изменить», «Цвет», «Удалить», шаг редактора) вынесено в ProfileEditorEntry (правило
