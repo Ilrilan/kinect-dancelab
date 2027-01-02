@@ -8,6 +8,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using DanceLab.Player;
 using Xunit;
 
@@ -113,29 +114,41 @@ namespace DanceLab.View.Tests
             catch (Exception ex) { return ex; }
         }
 
-        /// <summary>Play ставит Clock носителя: операция дошла до MediaElement (T112s-c6a).</summary>
+        /// <summary>Часы носителя для проверок Play/Pause/Stop: Clock у MediaElement непуст
+        /// только в часовом режиме — часы ставит MediaTimeline (T112s-t, среда после
+        /// перезагрузки машины 03.01.2027). В независимом режиме (Source + Play) Clock
+        /// всегда пуст — Play его не ставит, прежние проверки NotNull после Play без часов
+        /// были недостижимы. Часовой режим держит позицию и запрещает Open (Source):
+        /// InvalidOperationException, поэтому в часовых проверках Open не зовётся.</summary>
+        private static void ArrangeClock(MediaElement media)
+            => media.Clock = new MediaTimeline(new Uri("file:///C:/temp/v.mp4")).CreateClock();
+
+        /// <summary>Play доходит до носителя в его часовом режиме: часы носителя, поставленные
+        /// заглушкой, остаются при Play (T112s-c6a; независимый режим Clock не ставит —
+        /// свойство «часы носителя при Play» проверяется в часовом режиме).</summary>
         [Fact]
         public void Play_Forwards_SettingCarrierClock()
         {
             var clock = InSta(media =>
             {
+                ArrangeClock(media);
                 var view = new CarrierView(media);
-                view.Open(new Uri("file:///C:/temp/v.mp4"));
                 view.Play();
                 return media.Clock;
             });
             Assert.NotNull(clock);
         }
 
-        /// <summary>Pause не сбрасывает Clock поставленный Play (носитель остаётся под
-        /// управлением часов — состояние паузы у MediaElement без файла иначе не видно).</summary>
+        /// <summary>Pause не сбрасывает Clock носителя (носитель остаётся под управлением
+        /// часов — состояние паузы у MediaElement иначе не видно; часы ставит заглушка,
+        /// Play и Pause пересланы носителю в его часовом режиме) (T112s-c6a).</summary>
         [Fact]
         public void Pause_Forwards_KeepsCarrierClock()
         {
             var clock = InSta(media =>
             {
+                ArrangeClock(media);
                 var view = new CarrierView(media);
-                view.Open(new Uri("file:///C:/temp/v.mp4"));
                 view.Play();
                 view.Pause();
                 return media.Clock;
@@ -144,14 +157,14 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>Stop отматывает носитель на начало (Position 0), Clock остаётся —
-        /// наблюдаемое действие Stop у MediaElement (T112s-c6a).</summary>
+        /// наблюдаемое действие Stop у MediaElement в часовом режиме (T112s-c6a).</summary>
         [Fact]
         public void Stop_Forwards_PositionRewoundToStart()
         {
             var state = InSta(media =>
             {
+                ArrangeClock(media);
                 var view = new CarrierView(media);
-                view.Open(new Uri("file:///C:/temp/v.mp4"));
                 view.Play();
                 view.Stop();
                 return (media.Clock, media.Position);

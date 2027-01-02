@@ -104,7 +104,9 @@ namespace DanceLab.View.Tests
         }
 
         /// <summary>(1) Часть использует переданные настройки: своя шкала даёт максимум,
-        /// значение сверяется с формулой источника (звёзды 1 + round(4 * Score) = 5).</summary>
+        /// сегмент сложности составной строки сверяется с формулой источника
+        /// (звёзды 1 + round(4 * Score) = 5) — строка целиком составная
+        /// («Локинг · Связка 14 · Сложность N/5 · Ракурс…», RecordCardState.cs).</summary>
         [Fact]
         public void PassedScale_IsUsed()
         {
@@ -113,13 +115,14 @@ namespace DanceLab.View.Tests
                 var entry = EntryWithStats();
                 var tiny = new DifficultyScale(0.0001, 0.0001, 0.0001, 0.0001, new[] { 0.30, 0.25, 0.15, 0.30 });
                 var passed = StatusText(new RecordCardState(new StubHost(), tiny), entry);
-                Assert.Equal("Сложность 5/5", passed); // все показатели выше крошечных опорных: Score 1
+                Assert.Contains("Сложность 5/5", passed); // сегмент сложности: все показатели выше крошечных опорных, Score 1
                 var fallback = StatusText(new RecordCardState(new StubHost()), entry);
                 Assert.NotEqual(passed, fallback);
             });
         }
 
-        /// <summary>(2) Без передачи работает умолчание ядра: текст равен значению из источника
+        /// <summary>(2) Без передачи работает умолчание ядра: составная строка содержит
+        /// сегмент сложности со значением из источника
         /// entry.Stats.Difficulty(DifficultyScale.Default) в том же оформлении.</summary>
         [Fact]
         public void WithoutParameter_DefaultScaleWorks()
@@ -129,7 +132,7 @@ namespace DanceLab.View.Tests
                 var entry = EntryWithStats();
                 var stats = entry.Stats!;
                 var without = StatusText(new RecordCardState(new StubHost()), entry);
-                Assert.Equal("Сложность " + stats.Difficulty(DifficultyScale.Default).ToString(CultureInfo.InvariantCulture) + "/5", without);
+                Assert.Contains("Сложность " + stats.Difficulty(DifficultyScale.Default).ToString(CultureInfo.InvariantCulture) + "/5", without);
             });
         }
 
