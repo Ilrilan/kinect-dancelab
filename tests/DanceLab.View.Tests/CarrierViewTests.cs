@@ -1,9 +1,11 @@
-// CarrierViewTests.cs — обёртка CarrierView над настоящим MediaElement (T112s-c6a):
-// каждая операция проверена на точную пересылку носителю (ревью T112s-c6a). ВНИМАНИЕ
-// (среда): на машине со сбоем среды создание элементов WPF падает в новом процессе
-// (RegisterClassEx «Недостаточно ресурсов памяти»), поэтому прогоны этих тестов не
-// подтверждены до перезагрузки машины; после восстановления среды тесты идут через
-// StaRunner, как соседние STA-факты.
+// CarrierViewTests.cs — обёртка CarrierView над настоящим MediaElement (T112s-c6a): члены с
+// состоянием проверены на точную пересылку носителю в обе стороны (ревью T112s-c6a). Play,
+// Pause, Stop и Close наблюдаемой пересылки в тестовой среде не имеют (пробники 03.01.2027,
+// после перезагрузки машины: в независимом режиме Clock всегда пуст и медиа без окна не
+// открывается даже с реальным файлом и прокачкой диспетчера; в часовом режиме MediaClock
+// инертен — CurrentState Stopped и Position 0 при любых операциях, Close часы не снимает);
+// для них проверяется часовой режим носителя — факты в ArrangeClock, пробел покрытия
+// записан в отчёте задачи T112s-t. Элементы создаются в StaRunner, как соседние STA-факты.
 
 using System;
 using System.Windows;
@@ -95,7 +97,8 @@ namespace DanceLab.View.Tests
 
         /// <summary>HasDuration пересылает NaturalDuration.HasTimeSpan (дополнение ревью):
         /// оба чтения совпадают в текущем состоянии носителя; у неоткрытого носителя ложь,
-        /// истина требует открытого файла — не подтверждено до перезагрузки машины.</summary>
+        /// истина требует открытого файла. Прогон подтверждён после перезагрузки машины
+        /// 03.01.2027.</summary>
         [Fact]
         public void HasDuration_ForwardsNaturalDurationHasTimeSpan()
         {
@@ -114,18 +117,22 @@ namespace DanceLab.View.Tests
             catch (Exception ex) { return ex; }
         }
 
-        /// <summary>Часы носителя для проверок Play/Pause/Stop: Clock у MediaElement непуст
-        /// только в часовом режиме — часы ставит MediaTimeline (T112s-t, среда после
-        /// перезагрузки машины 03.01.2027). В независимом режиме (Source + Play) Clock
-        /// всегда пуст — Play его не ставит, прежние проверки NotNull после Play без часов
-        /// были недостижимы. Часовой режим держит позицию и запрещает Open (Source):
-        /// InvalidOperationException, поэтому в часовых проверках Open не зовётся.</summary>
+        /// <summary>Факты среды для часовых проверок (пробники 03.01.2027, после перезагрузки
+        /// машины): Clock у MediaElement непуст только в часовом режиме — часы ставит
+        /// MediaTimeline; в независимом режиме (Source + Play) Clock всегда null. Часовой
+        /// режим без окна инертен: Begin/Seek контроллера не меняют CurrentState (всегда
+        /// Stopped) и Position (0), Close часы не снимает — наблюдаемого пересылки Play,
+        /// Pause, Stop и Close нет. Часовые проверки ниже фиксируют наличие часов носителя
+        /// и их сохранение при операциях обёртки, не саму пересылку (мутации пересылки
+        /// 03.01.2027: все часовые тесты остались зелёными; пробел покрытия — в отчёте
+        /// T112s-t). Часовой режим запрещает Open (Source): InvalidOperationException,
+        /// поэтому часовые проверки Open не зовут.</summary>
         private static void ArrangeClock(MediaElement media)
             => media.Clock = new MediaTimeline(new Uri("file:///C:/temp/v.mp4")).CreateClock();
 
-        /// <summary>Play доходит до носителя в его часовом режиме: часы носителя, поставленные
-        /// заглушкой, остаются при Play (T112s-c6a; независимый режим Clock не ставит —
-        /// свойство «часы носителя при Play» проверяется в часовом режиме).</summary>
+        /// <summary>Часы носителя, поставленные заглушкой, при Play остаются поставленными
+        /// (T112s-c6a); сам факт пересылки Play в безоконной среде ненаблюдаем — факты
+        /// в ArrangeClock.</summary>
         [Fact]
         public void Play_Forwards_SettingCarrierClock()
         {
@@ -139,9 +146,8 @@ namespace DanceLab.View.Tests
             Assert.NotNull(clock);
         }
 
-        /// <summary>Pause не сбрасывает Clock носителя (носитель остаётся под управлением
-        /// часов — состояние паузы у MediaElement иначе не видно; часы ставит заглушка,
-        /// Play и Pause пересланы носителю в его часовом режиме) (T112s-c6a).</summary>
+        /// <summary>Pause не снимает часы носителя (T112s-c6a); сам факт пересылки Pause
+        /// в безоконной среде ненаблюдаем — факты в ArrangeClock.</summary>
         [Fact]
         public void Pause_Forwards_KeepsCarrierClock()
         {
@@ -156,8 +162,8 @@ namespace DanceLab.View.Tests
             Assert.NotNull(clock);
         }
 
-        /// <summary>Stop отматывает носитель на начало (Position 0), Clock остаётся —
-        /// наблюдаемое действие Stop у MediaElement в часовом режиме (T112s-c6a).</summary>
+        /// <summary>После Stop позиция в начале (Zero), часы носителя остаются (T112s-c6a);
+        /// позиция 0 и без Stop, пересылка Stop ненаблюдаема — факты в ArrangeClock.</summary>
         [Fact]
         public void Stop_Forwards_PositionRewoundToStart()
         {
@@ -173,7 +179,9 @@ namespace DanceLab.View.Tests
             Assert.Equal(TimeSpan.Zero, state.Item2);
         }
 
-        /// <summary>Close закрывает носитель: Clock снят (T112s-c6a).</summary>
+        /// <summary>Close закрывает носитель (T112s-c6a): в независимом режиме Clock всегда
+        /// пуст и после Close не снимает ничего — проверка инварианта режима, не пересылки:
+        /// потерянная пересылка Close тестом не обнаруживается (мутация 03.01.2027).</summary>
         [Fact]
         public void Close_Forwards_ClearingCarrierClock()
         {
