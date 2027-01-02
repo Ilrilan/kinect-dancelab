@@ -1,16 +1,17 @@
 // CarrierViewTests.cs — обёртка CarrierView над настоящим MediaElement (T112s-c6a): члены с
-// состоянием проверены на точную пересылку носителю в обе стороны (ревью T112s-c6a). Play,
-// Pause, Stop и Close наблюдаемой пересылки в тестовой среде не имеют (пробники 03.01.2027,
-// после перезагрузки машины: в независимом режиме Clock всегда пуст и медиа без окна не
-// открывается даже с реальным файлом и прокачкой диспетчера; в часовом режиме MediaClock
-// инертен — CurrentState Stopped и Position 0 при любых операциях, Close часы не снимает);
-// для них проверяется часовой режим носителя — факты в ArrangeClock, пробел покрытия
-// записан в отчёте задачи T112s-t. Элементы создаются в StaRunner, как соседние STA-факты.
+// состоянием проверены на точную пересылку носителю в обе стороны (ревью T112s-c6a).
+// Play, Pause, Stop и Close проверяются через шов вида (T112s-t, второй круг): продукт
+// пересылает операции элементу через защищённые виртуальные ElementPlay, ElementPause,
+// ElementStop и ElementClose, тестовый RecordingCarrierView переопределяет их и записывает
+// дошедшие операции (аргументов у операций нет — часов и позиции продукт на них не ставит,
+// поэтому записи только имена). Независимый режим носителя без часового режима — факт:
+// Clock у MediaElement пуст, продукт на этих операциях часов не ставит. Элементы создаются
+// в StaRunner, как соседние STA-факты.
 
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using DanceLab.Player;
 using Xunit;
 
@@ -117,83 +118,88 @@ namespace DanceLab.View.Tests
             catch (Exception ex) { return ex; }
         }
 
-        /// <summary>Факты среды для часовых проверок (пробники 03.01.2027, после перезагрузки
-        /// машины): Clock у MediaElement непуст только в часовом режиме — часы ставит
-        /// MediaTimeline; в независимом режиме (Source + Play) Clock всегда null. Часовой
-        /// режим без окна инертен: Begin/Seek контроллера не меняют CurrentState (всегда
-        /// Stopped) и Position (0), Close часы не снимает — наблюдаемого пересылки Play,
-        /// Pause, Stop и Close нет. Часовые проверки ниже фиксируют наличие часов носителя
-        /// и их сохранение при операциях обёртки, не саму пересылку (мутации пересылки
-        /// 03.01.2027: все часовые тесты остались зелёными; пробел покрытия — в отчёте
-        /// T112s-t). Часовой режим запрещает Open (Source): InvalidOperationException,
-        /// поэтому часовые проверки Open не зовут.</summary>
-        private static void ArrangeClock(MediaElement media)
-            => media.Clock = new MediaTimeline(new Uri("file:///C:/temp/v.mp4")).CreateClock();
+        /// <summary>Проверяющий подкласс вида носителя (T112s-t, второй круг): переопределяет
+        /// шов пересылки ElementPlay, ElementPause, ElementStop и ElementClose, записывает
+        /// имя каждой дошедшей до элемента операции и вызывает базовый шаблон — пересылка
+        /// настоящему MediaElement сохраняется. Аргументов у операций нет (часы и позицию
+        /// продукт на Play, Pause, Stop и Close не ставит), поэтому записываются имена.</summary>
+        private sealed class RecordingCarrierView : CarrierView
+        {
+            public RecordingCarrierView(MediaElement carrier) : base(carrier) { }
 
-        /// <summary>Часы носителя, поставленные заглушкой, при Play остаются поставленными
-        /// (T112s-c6a); сам факт пересылки Play в безоконной среде ненаблюдаем — факты
-        /// в ArrangeClock.</summary>
+            /// <summary>Записи операций, дошедших до элемента, в порядке вызовов.</summary>
+            public List<string> Calls { get; } = new List<string>();
+
+            protected override void ElementPlay() { Calls.Add("Play"); base.ElementPlay(); }
+            protected override void ElementPause() { Calls.Add("Pause"); base.ElementPause(); }
+            protected override void ElementStop() { Calls.Add("Stop"); base.ElementStop(); }
+            protected override void ElementClose() { Calls.Add("Close"); base.ElementClose(); }
+        }
+
+        /// <summary>Play доходит до элемента через шов вида: в записях подкласса Play
+        /// (T112s-c6a). Установки часов у продукта на Play нет — в независимом режиме Clock
+        /// носителя пуст всегда; поэтому утверждение — запись вызова, имя сохранено по брифу
+        /// задачи T112s-t.</summary>
         [Fact]
         public void Play_Forwards_SettingCarrierClock()
         {
-            var clock = InSta(media =>
+            var calls = InSta(media =>
             {
-                ArrangeClock(media);
-                var view = new CarrierView(media);
+                var view = new RecordingCarrierView(media);
                 view.Play();
-                return media.Clock;
+                return view.Calls;
             });
-            Assert.NotNull(clock);
+            Assert.Equal(new List<string> { "Play" }, calls);
         }
 
-        /// <summary>Pause не снимает часы носителя (T112s-c6a); сам факт пересылки Pause
-        /// в безоконной среде ненаблюдаем — факты в ArrangeClock.</summary>
+        /// <summary>Pause доходит до элемента через шов вида после Play: в записях подкласса
+        /// Play и Pause (T112s-c6a). Часы на этих операциях продукт не трогает, у
+        /// независимого носителя Clock пуст — сниматься нечему; имя сохранено по брифу.</summary>
         [Fact]
         public void Pause_Forwards_KeepsCarrierClock()
         {
-            var clock = InSta(media =>
+            var calls = InSta(media =>
             {
-                ArrangeClock(media);
-                var view = new CarrierView(media);
+                var view = new RecordingCarrierView(media);
                 view.Play();
                 view.Pause();
-                return media.Clock;
+                return view.Calls;
             });
-            Assert.NotNull(clock);
+            Assert.Equal(new List<string> { "Play", "Pause" }, calls);
         }
 
-        /// <summary>После Stop позиция в начале (Zero), часы носителя остаются (T112s-c6a);
-        /// позиция 0 и без Stop, пересылка Stop ненаблюдаема — факты в ArrangeClock.</summary>
+        /// <summary>Stop доходит до элемента через шов вида, позиция после Stop в начале
+        /// (T112s-c6a): у прямого Stop элемента наблюдаемое то же — сброс к началу (позиция
+        /// носителя без файла равна нулю и до Stop, факт среды).</summary>
         [Fact]
         public void Stop_Forwards_PositionRewoundToStart()
         {
             var state = InSta(media =>
             {
-                ArrangeClock(media);
-                var view = new CarrierView(media);
+                var view = new RecordingCarrierView(media);
                 view.Play();
                 view.Stop();
-                return (media.Clock, media.Position);
+                return (view.Calls, media.Position);
             });
-            Assert.NotNull(state.Item1);
-            Assert.Equal(TimeSpan.Zero, state.Item2);
+            Assert.Equal(new List<string> { "Play", "Stop" }, state.Item1); // Stop дошёл до элемента
+            Assert.Equal(TimeSpan.Zero, state.Item2); // позиция в начале, как у прямого Stop
         }
 
-        /// <summary>Close закрывает носитель (T112s-c6a): в независимом режиме Clock всегда
-        /// пуст и после Close не снимает ничего — проверка инварианта режима, не пересылки:
-        /// потерянная пересылка Close тестом не обнаруживается (мутация 03.01.2027).</summary>
+        /// <summary>Close доходит до элемента через шов вида (T112s-c6a): в записях подкласса
+        /// Play и Close. Часы при Close продукт не трогает, у независимого носителя Clock
+        /// пуст и после Close — утверждение: запись вызова и пустота часов носителя.</summary>
         [Fact]
         public void Close_Forwards_ClearingCarrierClock()
         {
-            var clock = InSta(media =>
+            var state = InSta(media =>
             {
-                var view = new CarrierView(media);
-                view.Open(new Uri("file:///C:/temp/v.mp4"));
+                var view = new RecordingCarrierView(media);
                 view.Play();
                 view.Close();
-                return media.Clock;
+                return (view.Calls, media.Clock);
             });
-            Assert.Null(clock);
+            Assert.Equal(new List<string> { "Play", "Close" }, state.Item1); // Close дошёл до элемента
+            Assert.Null(state.Item2); // часы носителя после Close пусты, как и были
         }
 
         /// <summary>Visible пересылает Visibility обеими сторонами (T112s-c6d): скрытие —

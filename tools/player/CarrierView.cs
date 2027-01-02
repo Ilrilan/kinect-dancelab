@@ -4,6 +4,10 @@
 // общая для всех мест, которые его отдают. Каждый член пересылает носителю в точности то
 // же действие, что было прямым обращением, поведение не меняется. T112s-c6d: добавлены
 // Visible, Height, чтение Source/HasAudio и раскладки видео для оставшихся носителей.
+// T112s-t (второй круг): операции воспроизведения идут через защищённые виртуальные
+// шаблоны ElementPlay, ElementPause, ElementStop и ElementClose — шов для проверяющих
+// подклассов вида (запись пересылки в тестах); тела шаблонов — прежние обращения
+// слово в слово, публичное поведение не меняется.
 
 using System;
 using System.Windows;
@@ -13,7 +17,7 @@ namespace DanceLab.Player
 {
     /// <summary>Вид одного носителя окна (T112s-c6a): пересылка операций ICarrierView
     /// одному MediaElement.</summary>
-    internal sealed class CarrierView : ICarrierView
+    internal class CarrierView : ICarrierView
     {
         private readonly MediaElement carrier;
 
@@ -24,11 +28,20 @@ namespace DanceLab.Player
 
         /// <summary>Открыть источник (замена присваивания Source); null снимает источник.</summary>
         public void Open(Uri? source) => carrier.Source = source;
-        public void Play() => carrier.Play();
-        public void Pause() => carrier.Pause();
-        public void Stop() => carrier.Stop();
-        public void Close() => carrier.Close();
+        public void Play() => ElementPlay();
+        public void Pause() => ElementPause();
+        public void Stop() => ElementStop();
+        public void Close() => ElementClose();
         public TimeSpan Position { get => carrier.Position; set => carrier.Position = value; }
+
+        /// <summary>Шов пересылки воспроизведения (T112s-t): прежнее carrier.Play().</summary>
+        protected virtual void ElementPlay() => carrier.Play();
+        /// <summary>Шов пересылки паузы (T112s-t): прежнее carrier.Pause().</summary>
+        protected virtual void ElementPause() => carrier.Pause();
+        /// <summary>Шов пересылки останова (T112s-t): прежнее carrier.Stop().</summary>
+        protected virtual void ElementStop() => carrier.Stop();
+        /// <summary>Шов пересылки закрытия носителя (T112s-t): прежнее carrier.Close().</summary>
+        protected virtual void ElementClose() => carrier.Close();
 
         /// <summary>NaturalDuration.TimeSpan; без TimeSpan бросает, как прямой член носителя
         /// (ревью T112s-c6d: ровно прежнее выражение потребителей, различие «нет TimeSpan» и
